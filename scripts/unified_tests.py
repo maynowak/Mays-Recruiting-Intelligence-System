@@ -52,6 +52,7 @@ class Job:
     python_path: str = ""
     mays_source: bool = False
     module_artifact: bool = False
+    allows_scoped_deselection: bool = False
 
 
 def load_versions() -> dict:
@@ -101,9 +102,9 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
 
 
 def _pytest(key: str, cwd: Path, files: Sequence[str], *, mays_source=False,
-            module_artifact=False, python_path="") -> Job:
+            module_artifact=False, python_path="", allows_scoped_deselection=False) -> Job:
     return Job(key, "RIS", str(cwd), "pytest", ["-q", "-ra", *files], python_path,
-               mays_source, module_artifact)
+               mays_source, module_artifact, allows_scoped_deselection)
 
 
 def _mays_pytest(key: str, mays: Path, files: Sequence[str]) -> Job:
@@ -148,7 +149,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "-k", "result_persist_race_with_erasure_fence or "
                      "completed_result_replay_is_suppressed_after_fence or "
                      "result_persistence_uses_atomic_fence",
-            ]),
+            ], allows_scoped_deselection=True),
             _pytest("reference_dummy_originals", ROOT, [
                 "tests/test_reference_agent.py",
                 "tests/test_agent_body.py",
@@ -173,6 +174,9 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
             ]),
             _pytest("privacy_package_contracts", ROOT, [
                 "tests/test_privacy_package_material.py",
+                "tests/test_privacy_test_selection.py",
+                "tests/test_git_mode_audit.py",
+                "tests/test_unified_test_result.py",
                 "tests/test_analysis_agent_privacy.py",
             ]),
             _pytest("orders_jwt_identity_synthetic", ROOT, [
@@ -328,14 +332,37 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
         counts = {"passed": 0, "failed": 0, "skipped": 0, "subtests_passed": 0,
                   "duration_seconds": duration, "summary_parse": "unrecognized"}
     status = "PASS" if completed.returncode == 0 else "FAIL"
-    if unittest_match and int(unittest_match.group(1)) == 0:
+    if unittest_match and (int(unittest_match.group(1)) == 0 or not outcome):
         status = "BLOCKED"
     if counts.get("summary_parse") == "unrecognized":
-        status = "BLOCKED" if completed.returncode else "PASS_WITH_UNPARSED_SUMMARY"
+        status = "BLOCKED"
+    collection_errors = len(re.findall(r"(?m)^ERROR collecting ", text))
+    allowed_deselection = bool(
+        counts.get("deselected", 0)
+        and job.allows_scoped_deselection
+        and any(arg in {"-k", "--keyword"} for arg in job.args)
+    )
+    # pytest treats non-strict XPASS as success (exit code 0). In a security
+    # gate that can hide a regression when an expected failure starts passing;
+    # require the marker to be reviewed/removed rather than silently green.
+    if counts.get("xpassed", 0):
+        status = "FAIL"
+    if counts.get("xfailed", 0) or counts.get("skipped", 0):
+        status = "BLOCKED"
+    if counts.get("deselected", 0) and not allowed_deselection:
+        status = "BLOCKED"
+    if collection_errors:
+        status = "BLOCKED"
     return {
         "group": job.key, "repository": job.repository, "status": status,
         "return_code": completed.returncode, **counts,
-        "collection_errors": len(re.findall(r"(?m)^ERROR collecting ", text)),
+        "unexpected_skipped": counts.get("skipped", 0),
+        "unexpected_xfailed": counts.get("xfailed", 0),
+        "unexpected_deselected": (counts.get("deselected", 0)
+                                   if not allowed_deselection else 0),
+        "allowed_scoped_deselected": (counts.get("deselected", 0)
+                                      if allowed_deselection else 0),
+        "collection_errors": collection_errors,
         "command": completed.args,
         "stdout_tail": (completed.stdout or "")[-5000:],
         "stderr_tail": (completed.stderr or "")[-3000:],
