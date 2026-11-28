@@ -1,6 +1,6 @@
 # RIS-GH-SECURITY-ORCHESTRATOR-01 — Security QA report
 
-**Status:** `PARTIAL — first candidate scan failed closed; remediation/re-scan pending`
+**Status:** `PARTIAL — two exact-candidate scans failed closed; targeted fixes pending re-scan`
 **Baseline commit:** `63df15de97cd2a7720f3c802ad3b8c49c80099e1`
 **Branch:** `feature/ris-dsgvo-compliance-01`
 **Scope:** read-only GitHub configuration/alert review and local synthetic source/configuration review. No production authorization is implied.
@@ -25,7 +25,7 @@ Observed through GitHub REST API on 2026-11-28:
 
 No GitHub security setting, alert, or dismissal was changed. Current token lacks `admin:repo_hook`; any API data requiring that scope is unavailable and is not inferred. Public repository state plus API results are an observed baseline, not proof that every organization-level policy is known.
 
-**CodeQL coverage/filter review is separate from fixture review:** GitHub reports default setup `not-configured` (language metadata `actions`, `python`); no tracked `.github/codeql` configuration or `paths-ignore` was found. The candidate workflow analyzes **Actions and Python** with `+security-and-quality` and defines no source-path exclusions. CodeQL is static and does not execute tests, so runtime fixtures cannot make it pass; actual CodeQL findings remain **BLOCKED pending first workflow execution**, not zero.
+**CodeQL coverage/filter review is separate from fixture review:** GitHub reports default setup `not-configured` (language metadata `actions`, `python`); no tracked `.github/codeql` configuration or `paths-ignore` was found. The candidate workflow analyzes **Actions and Python** with `+security-and-quality` and defines no source-path exclusions. CodeQL is static and does not execute tests, so runtime fixtures cannot make it pass. Actual findings are recorded below; they are not zero.
 
 ## Existing automation / dependencies
 
@@ -81,3 +81,26 @@ Run `46189227182` failed closed: https://github.com/maynowak/Mays-Recruiting-Int
 | Consolidated gate | **FAIL**; report completeness `false`, normalized findings `405` (401 CodeQL + 4 Bandit). Missing pip-audit/Trivy reports and scanner job failures remained blockers. |
 
 The follow-up candidate corrects the Trivy action reference, uses Bandit 1.9.4 for Python 3.14 compatibility, and pins third-party GitHub Actions to verified immutable commit SHAs. Gitleaks SARIF messages are forced to a generic redacted description. This only makes subsequent coverage possible; the failed first candidate remains in the audit trail and must not be represented as a clean scan. pip-audit remains blocked until the declared `types-all` requirement can be resolved without excluding it or changing project dependencies outside scope.
+
+### Second candidate scan — commit `70707f59e2b48e5ee6e41c6972838e38b9a89f78`
+
+Run `46189757447` failed closed: https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46189757447
+
+| Scanner/check | Observed result |
+|---|---|
+| CodeQL Actions + Python | Succeeded; **400 findings**, including two clear-text-sensitive-logging findings in `agents/ecosystem/health_plane.py` and the local `lambda/handler.py` smoke output, plus unpinned Terraform actions in two workflows. The current worktree removes the logged health reason and handler response and pins those Terraform actions; these are not yet scanned. |
+| Bandit | **Failed with 2,111 findings**: 1,923 B101 assertions (predominantly tests), plus 188 further findings. Relevant non-test items include B310 URL-open checks in `agents/ats_agent/agent.py` and `agents/orders/real.py`; HIGH B103 findings are in test permission-mode fixtures. Full report remains required; no test-path exclusion or finding suppression is applied. |
+| pip-audit | **BLOCKED/no report**: `types-all>=2024.1.0` cannot be resolved from the configured package index (only `1.0.0` offered). |
+| Gitleaks | Succeeded; report present. |
+| Trivy | Ran using its default Trivy **v0.70.0** (the action's input key is `version`, absent from this run); **13 HIGH Terraform findings**, including customer-managed-key expectations for S3/SQS/CloudTrail and WAF on the public distribution. No IaC/AWS changes are authorized as a scanner workaround. Current worktree explicitly supplies `version: v0.76.2` for the next scan; this needs verification from the resulting log. |
+| Consolidated gate | **FAIL**, report completeness `false`, **2,524 normalized findings**: Bandit 2,111, CodeQL 400, Trivy 13. Bandit and Trivy failed on findings; pip-audit report missing. |
+
+The Trivy findings describe security posture and require architecture/ownership review before changing Terraform. They are recorded, not dismissed or fixed by weakening scanner severity. Bandit assertions remain visible rather than being hidden through path exclusions.
+
+## Evidence bootstrap — Addition only
+
+**Status: `BLOCKED`; no provisional or final evidence was issued.** On the clean pushed candidate `70707f59e2b48e5ee6e41c6972838e38b9a89f78`, the unfiltered Addition selection ran **34 tests: 32 passed, 2 failed**. Both failures are the original runtime-success assertions in `tests/test_addition_agent.py` (lines 152–173); `register_addition_agent` calls `load_local_privacy_material`, and the current candidate has no valid final package evidence. The stale historical `-k not ...` record is not used. The failures are preserved as blockers, not excluded or substituted with fake package evidence.
+
+The independent deterministic artifact build did succeed: `terraform/lambda.zip`, 118 entries, SHA-256 `ed4c1f84289322f13046565abd9a0871c599b561f3af74620819adf361d776b1`; required Addition/privacy runtime modules were present. This is artifact validation only, **not** a provisional runtime credential or privacy evidence.
+
+The phase review found a real cycle in the current contract: these two mandatory integration assertions require successful package runtime eligibility, while eligibility intentionally requires final evidence; final evidence generation in turn requires all declared tests to pass. Emitting provisional evidence that runtime accepts, injecting synthetic package evidence, bypassing the loader, or filtering either test would violate the explicit constraints. Therefore the preliminary proof and final-evidence phases were not implemented by weakening the gate. A safe recovery requires an approved test-contract redesign that distinguishes pre-evidence fail-closed/contract tests from package activation acceptance while preserving the latter as a mandatory check; until then do not issue evidence for Addition or any of the other ten capabilities.
