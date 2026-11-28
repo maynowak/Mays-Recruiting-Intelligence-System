@@ -123,6 +123,61 @@ Run [46190320123](https://github.com/maynowak/Mays-Recruiting-Intelligence-Syste
 
 The ATS and Orders URL base constructors reject non-HTTP(S), missing-host, userinfo, query, or fragment URLs. Their stdlib fallback now uses an explicitly constructed HTTP/HTTPS-only opener and rejects non-HTTP(S) request URLs before opening; no file/FTP/custom-scheme handlers are installed. Regression coverage includes `file:`, `ftp:`, malformed authority, URL userinfo, query-string, and a direct stdlib-fallback file-scheme attempt; 66 focused ATS/Orders/demo tests passed. The two remaining `B310` findings at baseline `bb6b623` were confined to the local HTTP test harness. Commit `c668aa2` replaced those helpers with direct `http.client.HTTPConnection` requests to fixed loopback plus request paths; `tests/test_partner_addition_demo.py` passes (15 tests, 4 subtests). The scan of the new exact candidate is pending; no finding has been suppressed or excluded.
 
+## RIS-GH-SECURITY-REMEDIATION-04 review — exact baseline `bd12b49`
+
+Source evidence: exact candidate `bd12b49beaa37217eb34f1efef109e5178eb5404`, run [46193763255](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46193763255). The consolidated report has **2,519 alerts** and complete artifacts. The sections below distinguish scanner alert volume from confirmed vulnerability counts; no scanner result was dismissed.
+
+### Complete Bandit Rule-ID histogram (2,111)
+
+| Rule | Count | Severity / confidence | Common cause and disposition |
+|---|---:|---|---|
+| `B101` | 1,927 | LOW / HIGH | Python `assert` in tests and agent-package tests. Test correctness checks; preserve them, do not rewrite to lower scanner volume. |
+| `B105` | 63 | LOW / MEDIUM | Password-like string heuristics; largely synthetic tests. Non-test strings reviewed include `ris_` prefix, `None`, demo `access`, and Terraform output-name text; none is a credential value. |
+| `B603` | 43 | LOW / HIGH | Subprocess calls (`shell=False` pattern); review each caller/input boundary, not a common injection proof. |
+| `B404` | 24 | LOW / HIGH | Subprocess imports, co-reported context for the same tooling cluster. |
+| `B607` | 17 | LOW / HIGH | Partial executable names; 16 overlap `B603`. Check PATH trust at the underlying call site. |
+| `B110` | 13 | LOW / HIGH | `except/pass`; context-sensitive cleanup/error swallowing, overlaps CodeQL `py/empty-except`. |
+| `B106` | 6 | LOW / MEDIUM | Password-like argument literals; test/tooling values, not evidence of a deployed secret. |
+| `B108` | 6 | MEDIUM / MEDIUM | Fixed `/tmp` paths in test harnesses, including fake runner working dirs and a read-only optional captured-plan path; no production temp-file creation identified. |
+| `B112` | 3 | LOW / HIGH | `except/continue`; inspect skipped failures at each cleanup/iteration boundary. |
+| `B311` | 3 | LOW / HIGH | PRNG for retry jitter/development simulation; no cryptographic-token use identified. |
+| `B107` | 3 | LOW / MEDIUM | Password-like defaults in tests. |
+| `B103` | 3 | HIGH / HIGH 2; MEDIUM / HIGH 1 | Deliberately permissive `chmod` in credential-file negative tests (`0666`, `0777`, `0770`); these verify fail-closed rejection and are not production modes. |
+
+Severity total: **HIGH 2, MEDIUM 7, LOW 2,102**. Confidence total: **HIGH 2,033, MEDIUM 78, LOW 0**. The two runtime B310 findings remain closed and absent; no B310 rows appear in this exact scan. The largest shared clusters are assertions (1,927) and subprocess API/import/executable checks (84 alerts, with B603/B607 overlap). Review found no shared production defect supported by these pattern counts alone. Broad assertion rewrites, test fixture weakening, and blanket subprocess changes would be unsafe; hence no speculative source change or scanner-specific workaround was made. B110/B112 remain for call-site remediation only when a swallowed error is shown to affect a security-relevant outcome.
+
+### CodeQL — 395 findings, grouped by rule and causal family
+
+All results are SARIF severity `WARNING` in Python; Actions SARIF has zero results. Query/language scope is Actions + Python with `+security-and-quality`; it does not cover Terraform or JavaScript.
+
+| Rule ID | Count | Root-cause family |
+|---|---:|---|
+| `py/unused-import` | 193 | Unused imports; confirm no dynamic/plugin registration dependency before cleanup. |
+| `py/unused-local-variable` | 43 | Unused locals; correctness/hygiene review. |
+| `py/file-not-closed` | 39 | File resource lifecycle; all 39 occur in tests in this report. |
+| `py/import-and-import-from` | 31 | Inconsistent duplicate import form. |
+| `py/empty-except` | 25 | Empty handlers; 9 overlap Bandit B110. |
+| `py/cyclic-import` | 16 | Module dependency cycles; review initialization side effects/contracts. |
+| `py/unused-global-variable` | 13 | Unused globals. |
+| `py/repeated-import` | 8 | Repeated imports. |
+| `py/ineffectual-statement` | 7 | Statements with no observable effect. |
+| `py/imprecise-assert` | 7 | Assertions not expressing a precise comparison. |
+| `py/overly-permissive-file` | 4 | Permission fixtures; overlap Bandit B103 on 3 negative-test locations. |
+| `py/call/wrong-arguments` | 2 | Test call arity/call-contract mismatch. |
+| `py/multiple-definition` | 2 | Overwritten definitions. |
+| `py/implicit-string-concatenation-in-list` | 2 | Possible missing list comma. |
+| `py/procedure-return-value-used` | 1 | Procedure result treated as a value. |
+| `py/unreachable-statement` | 1 | Unreachable code. |
+| `py/unnecessary-lambda` | 1 | Lambda only wraps a callable. |
+
+The CodeQL job itself **succeeded**. At the workflow-policy level, `security-gate` requires every scanner job to succeed, complete reports, and aggregate `finding_count == 0`; therefore CodeQL findings count toward a green gate, even though they did not make the CodeQL job fail. For run `46193763255`, the immediate failed required jobs were Bandit and Trivy; CodeQL/Gitleaks/pip-audit succeeded. The gate also failed its nonzero aggregate-finding test. Thus the 395 CodeQL alerts are gate-relevant policy inputs, but they were not the failing CodeQL job/root cause for this run. No alert dismissal, threshold change, or branch-protection claim is made.
+
+### Trivy and Addition dispositions
+
+The 13 HIGH findings remain a **separate architecture decision**, not code remediation: six S3 `AWS-0132`, five SQS `AWS-0135`, one CloudTrail `AWS-0015`, one WAF `AWS-0011`. The 13-resource matrix above records current configured controls, risks, conditional CMK/WAF options, integration/cost effects, and required owners. Existing S3/CloudTrail SSE-S3 and SQS `alias/aws/sqs` mean the encryption findings primarily concern customer-key control, not plaintext. No CMK/WAF implementation is authorized without the documented owner/security/cost decisions. No AWS state was queried or changed.
+
+Addition remains `BLOCKED`: the evidence producer runs tests before writing final evidence; Addition registration/eligibility for the full worker/order tests requires verified final evidence. A build proof that cannot authorize runtime cannot break this cycle. Under unchanged gate semantics, no first-run staged bootstrap meets unfiltered integration tests + post-check final evidence + no synthetic permit/bypass. Approval is needed either for a genuinely independent trusted runtime attestation boundary or an explicit isolated, ephemeral test-only permit architecture that cannot yield production eligibility or final evidence; until then keep the runtime gate unchanged and do not claim full integration acceptance.
+
 ### Bandit confidence and causal review — exact baseline `bb6b623`
 
 The raw Bandit JSON contains 2,113 results: **HIGH confidence 2,035** (2 HIGH, 3 MEDIUM, 2,030 LOW severity) and **MEDIUM confidence 78** (6 MEDIUM, 72 LOW severity); LOW confidence 0. Severity is HIGH 2, MEDIUM 9, LOW 2,102. The one HIGH-severity rule group is `B103` (three calls in `tests/test_ris_admin_credentials.py`); the fixture deliberately creates permissive modes to prove the authorization-file guard rejects them. These are isolated adversarial tests, not production mode settings. Keep the negative tests intact; if portability is an issue, change only their fixture mechanism while preserving assertion of rejection.
