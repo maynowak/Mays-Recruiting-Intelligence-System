@@ -80,7 +80,7 @@ Run `46189227182` failed closed: https://github.com/maynowak/Mays-Recruiting-Int
 | Git index / npm | Mode audit passed (exact four expected executable paths); npm inventory `NOT_APPLICABLE`, no npm manifests/lockfiles. |
 | Consolidated gate | **FAIL**; report completeness `false`, normalized findings `405` (401 CodeQL + 4 Bandit). Missing pip-audit/Trivy reports and scanner job failures remained blockers. |
 
-The follow-up candidate corrects the Trivy action reference, uses Bandit 1.9.4 for Python 3.14 compatibility, and pins third-party GitHub Actions to verified immutable commit SHAs. Gitleaks SARIF messages are forced to a generic redacted description. This only makes subsequent coverage possible; the failed first candidate remains in the audit trail and must not be represented as a clean scan. pip-audit remains blocked until the declared `types-all` requirement can be resolved without excluding it or changing project dependencies outside scope.
+The follow-up candidate corrects the Trivy action reference, uses Bandit 1.9.4 for Python 3.14 compatibility, and pins third-party GitHub Actions to verified immutable commit SHAs. Gitleaks SARIF messages are forced to a generic redacted description. This only makes subsequent coverage possible; the failed first candidate remains in the audit trail and must not be represented as a clean scan. The optional `types-all>=2024.1.0` declaration was later found impossible (PyPI has only release 1.0.0) and is removed in the current follow-up; a fresh pip-audit report is still required.
 
 ### Second candidate scan — commit `70707f59e2b48e5ee6e41c6972838e38b9a89f78`
 
@@ -96,6 +96,14 @@ Run `46189757447` failed closed: https://github.com/maynowak/Mays-Recruiting-Int
 | Consolidated gate | **FAIL**, report completeness `false`, **2,524 normalized findings**: Bandit 2,111, CodeQL 400, Trivy 13. Bandit and Trivy failed on findings; pip-audit report missing. |
 
 The Trivy findings describe security posture and require architecture/ownership review before changing Terraform. They are recorded, not dismissed or fixed by weakening scanner severity. Bandit assertions remain visible rather than being hidden through path exclusions.
+
+### Third candidate scan — commit `ad343b1c4e4fce36276ad6c436fae682c2c572ef`
+
+Run `46190320123` failed closed: https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46190320123. CodeQL (Actions + Python) and Gitleaks jobs succeeded; Bandit and Trivy ran and failed on findings. Trivy's log confirms binary `v0.76.2` and 12 detected Terraform files. The consolidated report has **2,521 findings**: Bandit 2,112; CodeQL 396; Trivy 13. `pip-audit` has no report, therefore dependency coverage is `BLOCKED`; report completeness is false. CodeQL's clear-text logging and unpinned Terraform-action findings from the prior candidate no longer appear in this report; this is candidate-specific scan evidence. Trivy HIGH findings remain. Report artifact: `ris-security-qa-ad343b1c4e4fce36276ad6c436fae682c2c572ef`.
+
+The pip-audit resolution cause is the optional `types-all>=2024.1.0` requirement, which cannot be installed because the project publishes only `1.0.0`. The invalid optional requirement has been removed from the current follow-up (not replaced with a scanner exclusion); the next exact-candidate run must supply the missing report before dependency coverage changes from `BLOCKED`.
+
+Detailed rule, severity, code-context, duplicate, root-cause and confidence triage is recorded in `docs/security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md`.
 
 ## Evidence bootstrap — Addition only
 
