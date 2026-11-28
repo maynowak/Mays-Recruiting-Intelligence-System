@@ -1,6 +1,6 @@
 # RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01 — Execution
 
-**Status:** `PARTIAL — RIS_PRIVACY PASS; Mays/XRepo/FULL remain blocked; policy and artifact review open`
+**Status:** `PARTIAL — not accepted; package-evidence bootstrap, RIS_NATIVE and XRepo remain blocked; stop before merge/deployment`
 **Branch:** `feature/ris-dsgvo-compliance-01`
 **Baseline:** `6ddb6f32c2b85b876ede3682cdfbdb1899e6be7d`
 **Orders pin:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` (unchanged)
@@ -109,6 +109,15 @@ represented as current acceptance. Stop before merge/deployment.
 ## Resume order
 
 Proceed B/C/E only against owner-approved synthetic capability policies; develop F with required groups represented as blocked until selectors/provenance exist; integrate D after C stabilizes; run `RIS_PRIVACY`, `FULL`, and XRepo only after profiles can distinguish intentional policy-blocked fixtures from regression defects without weakening Eligibility. Keep DSGVO-02C `PARTIAL`.
+
+## Checkpoint — IMPLEMENTATION-05 continuation (2026-11-28; RIS commit `71a2a85015d0dfd9e0ed2227e0d334d5351beea8`)
+
+- Corrected direct AgentBody capability resolution to require exactly one registered capability match; removed the prior Addition test exclusion; expanded package test selections; updated active Orders pins to `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; and added a cross-package package-material verifier. Changes are pushed to `feature/ris-dsgvo-compliance-01`. No Main merge or deployment.
+- Candidate builds on Windows: `terraform/lambda.zip` SHA-256 `c6f2a8e37910a9d97cc8647400fe61016309546e4c49129d4a4a7e0dabca7e74` (118 files); `terraform/analysis-lambda.zip` SHA-256 `e023548c4ec326e29aa610ea1ae3e5b4bd06d41792e488e59bc4db49470458d4` (116 files); Orders reader SHA-256 `bea4c3e59666bed8ad071ad4e405bcdfd57dafdac68096ce648667f0effb1b41`. Historical worker baseline `507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d` was not changed.
+- **Evidence regeneration is blocked, not waived.** On the committed candidate, the installer rebuilt the agent ZIP and the required Addition original tests failed **2** (`test_executes_through_existing_agent_body`, `test_body_routes_by_capability_without_agent_id`). The old package evidence is stale against the new source/contract/artifact, so runtime descriptors correctly fail closed; analogous Reference/Dummy, ATS and Analysis tests cannot yet produce current package-bound evidence. No provisional evidence, test exclusion, or eligibility bypass was used. The cross-package material test consequently fails until this dependency is resolved.
+- Windows `RIS_PRIVACY` on this exact commit: **BLOCKED**. Passed groups: lifecycle/application **76**, runtime fences **34**, result-fence races **3**, CV/Job parser originals **39**, synthetic Orders JWT **2**, pinned Mays provider originals **240**, provider JWT verifier **53**. Failed groups: Addition/boundary **41/2**, Reference/Dummy **63/23**, ATS/result-link **11/8**, Analysis **24/18**, package material **1/1**. Mays provenance was verified for pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Existing read-only Ubuntu workflow `RIS Mays Compatibility QA (read-only)` was dispatched against the exact commit; run [46185254678](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46185254678) completed **FAIL**. Ubuntu Python 3.14.10 built bundles twice and validated the generated module; `MAYS_MODULE` passed (240 Lambda, 100 builder, 81 installer, 28 seed, 2 Cognito-backup tests) and `MODULE_BUILD` passed (100 builder, 81 installer, 57 RIS builder contract, 9 generated-module artifact checks). `RIS_NATIVE` was BLOCKED (3,223 passed / 96 failed / 134 skipped); `XREPO_CONTRACT` BLOCKED (130/3 plus 4 subtests); `XREPO_E2E` BLOCKED (21/19); `FULL` BLOCKED with corresponding failures. Mays provenance verified. CI artifacts were downloaded to the local temp directory; no workflow artifact or test report was represented as a pass for the RIS candidate.
+- Acceptance remains **PARTIAL / NOT READY FOR REVIEW**. Resolve the circular package-evidence bootstrap without weakening fail-closed runtime behavior, then regenerate all eleven capability evidence packages and rerun the complete RIS, XRepo, and Ubuntu profiles against the resulting exact commit. Keep external ATS/Mays-Orders processing blocked absent separate authorization; do not start `LIVE`, merge, or deploy.
 
 ## Checkpoint — IMPLEMENTATION-03 (2026-11-28)
 
