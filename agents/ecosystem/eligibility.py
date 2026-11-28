@@ -217,6 +217,10 @@ def validate_direct_work_result(registry, work_item: Dict[str, Any],
     agent_id = work_item.get("agentId")
     capability = work_item.get("capability")
     descriptor = registry.get(agent_id) if isinstance(agent_id, str) else None
+    if descriptor is None and isinstance(capability, str):
+        matches = registry.list_by_capability(capability)
+        if len(matches) == 1:
+            descriptor = matches[0]
     if descriptor is None or not capability:
         return False
     declaration = descriptor.privacy_declarations.get(capability)

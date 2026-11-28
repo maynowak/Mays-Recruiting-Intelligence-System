@@ -29,6 +29,5 @@ privacy:
     - scripts/unified_test_process.py
   testPaths:
     - tests/test_agent_privacy_contracts.py
-  testArgs: [-k, test_dummy_b_is_bounded]
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip

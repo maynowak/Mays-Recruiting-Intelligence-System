@@ -1,6 +1,6 @@
 {
   "capability": "math.add",
-  "processing_purpose": "deterministic-arithmetic",
+  "processing_purpose": "local synthetic deterministic-arithmetic QA",
   "technical_inputs": ["workId", "idempotencyKey", "capability", "left", "right"],
   "business_inputs": ["left", "right"],
   "allowed_input_fields": ["left", "right"],
@@ -9,7 +9,7 @@
   "actor_identity": "verified-runtime-context",
   "requester_identity": "verified-request-context",
   "tenant_identity": "verified-runtime-tenant",
-  "authorization_requirements": ["runtime-agent-eligibility", "existing-order-or-api-authorization"],
+  "authorization_requirements": ["runtime-agent-eligibility", "existing-order-or-api-authorization", "local-synthetic-only"],
   "storage_locations": ["existing-workitem-runtime-storage-if-invoked-through-worker"],
   "external_recipients": [],
   "result_categories": ["left-number", "right-number", "sum-number"],
@@ -18,5 +18,6 @@
   "allowed_order_result_fields": ["left", "right", "sum"],
   "result_field_types": [["left", "number"], ["right", "number"], ["sum", "number"]],
   "lifecycle_phases": ["create", "dispatch", "execution", "result-delivery", "completion", "failure", "cancellation"],
-  "cleanup_mechanism": "existing-runtime-workitem-retention-policy-owner-decision-pending"
+  "cleanup_mechanism": "existing runtime lifecycle; retention remains separately undecided",
+  "synthetic_scope_only": true
 }

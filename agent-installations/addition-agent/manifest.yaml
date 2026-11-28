@@ -29,9 +29,6 @@ privacy:
     - tests/test_addition_agent.py
     - agent-installations/addition-agent/tests/test_addition_privacy_contract.py
     - tests/test_privacy_capability_boundary.py
-  testArgs:
-    - -k
-    - not executes_through_existing_agent_body and not body_routes_by_capability
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip
 source:
@@ -78,7 +75,7 @@ dependencies:
 compatibility:
   risRuntime: ">=1.0"
   transport: "1"
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 install:
   steps:
     - No separate infrastructure; reuse the ats-agent transport.

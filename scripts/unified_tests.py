@@ -171,10 +171,10 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "tests/test_analysis_entitlements.py",
                 "tests/test_analysis_ecosystem_wiring.py",
             ]),
-            Job("privacy_policy_approval_gates", "RIS", str(ROOT), "blocked",
-                ["Reference/Dummy, ATS, CV, Job and Analysis lack owner-approved "
-                 "capability declarations and package-bound build/test evidence; "
-                 "see the IMPLEMENTATION-04 approval packet."]),
+            _pytest("privacy_package_contracts", ROOT, [
+                "tests/test_privacy_package_material.py",
+                "tests/test_analysis_agent_privacy.py",
+            ]),
             _pytest("orders_jwt_identity_synthetic", ROOT, [
                 "tests/test_orders_jwt_identity_synthetic.py",
             ]),

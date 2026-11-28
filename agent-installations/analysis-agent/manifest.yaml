@@ -27,6 +27,10 @@ privacy:
     - scripts/unified_test_process.py
   testPaths:
     - tests/test_analysis_agent_privacy.py
+    - tests/test_analysis_runner_pipeline.py
+    - tests/test_analysis_order_boundary.py
+    - tests/test_analysis_entitlements.py
+    - tests/test_analysis_ecosystem_wiring.py
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip
   composite: true
@@ -55,7 +59,7 @@ source:
     commit: e77ee94
     artifactSourceCommit: c40bf78
   ordersRepository: maynowak/mays-order-aws
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 versions:
   workItem: "1.0"
   agentOrder: "1.0"

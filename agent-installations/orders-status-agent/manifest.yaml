@@ -30,7 +30,9 @@ privacy:
     - agents/runtime/pipeline.py
     - agents/agent_body/executor.py
     - scripts/unified_test_process.py
-  testPaths: [tests/test_agent_privacy_contracts.py]
-  testArgs: [-k, test_orders_status_uses_synthetic_port]
+  testPaths:
+    - tests/test_agent_privacy_contracts.py
+    - tests/test_orders_adapter.py
+    - tests/test_real_orders_adapter.py
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip

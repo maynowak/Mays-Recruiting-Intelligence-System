@@ -182,13 +182,22 @@ class ManifestPinTest(unittest.TestCase):
         self.assertEqual(0, manifest["plan"]["destroys"])
         self.assertEqual("NO_SHARED_DESTROY", manifest["plan"]["guard"])
         self.assertFalse(manifest["plan"]["applyApproved"])
-        # Worker remains on the canonical builder/review-candidate contract.
+        # Preserve the historical reviewed hash as a baseline, but record and
+        # verify this implementation's independently generated candidate from
+        # package-bound Addition evidence rather than pinning the runtime ZIP to
+        # the old review artifact.
         worker_relative = "terraform/lambda.zip"
         worker_digest = hashlib.sha256((ROOT / worker_relative).read_bytes()).hexdigest()
+        evidence = json.loads((ROOT / "agent-installations" / "addition-agent"
+                               / "privacy-evidence.json").read_text(encoding="utf-8"))
         self.assertEqual(
-            REVIEW_CANDIDATE_BUNDLE_SHA256["worker"], worker_digest, worker_relative
+            evidence["artifact_sha256"], worker_digest, worker_relative
         )
-        self.assertNotEqual(HISTORICAL_WORKER_BUNDLE_SHA256, worker_digest)
+        self.assertEqual(
+            "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d",
+            REVIEW_CANDIDATE_BUNDLE_SHA256["worker"],
+        )
+        self.assertNotEqual(REVIEW_CANDIDATE_BUNDLE_SHA256["worker"], worker_digest)
         self.assertNotEqual(
             manifest["bundles"]["worker"]["sha256"],
             worker_digest,

@@ -25,7 +25,7 @@ privacy:
     - scripts/unified_test_process.py
   testPaths:
     - tests/test_ats_domain_agent.py
-  testArgs: [-k, test_success_result_fits_runtime_contract]
+    - tests/test_ats_result_link.py
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip
 source:
@@ -34,7 +34,7 @@ source:
   sha: fd38288ddffc36ee7380cd36bc5a63f9501ac78a
   branch: feature/ris-dev2-ats-agent-pinned-core-01
   ordersRepository: maynowak/mays-order-aws
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 versions:
   workItem: "1.0"
   agentOrder: "1.0"
