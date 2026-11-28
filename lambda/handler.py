@@ -6558,4 +6558,5 @@ if __name__ == '__main__':
         ]
     }
     
-    print(json.dumps(handler(test_event, None), indent=2))
+    handler(test_event, None)
+    print("local handler smoke test complete")
