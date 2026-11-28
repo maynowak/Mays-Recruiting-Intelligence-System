@@ -30,6 +30,7 @@ def declaration():
         result_field_types=(("synthetic-result", "string"),),
         lifecycle_phases=("create", "execution", "completion"),
         cleanup_mechanism="test-fixture-cleanup",
+        synthetic_scope_only=True,
     )
 
 
@@ -68,8 +69,16 @@ def test_missing_contract_or_evidence_fails_closed():
     assert "PRIVACY_EVIDENCE_MISSING" in result.reasons
 
 
-def test_valid_synthetic_contract_evidence_is_eligible():
+def test_synthetic_fixture_requires_explicit_isolated_test_scope(monkeypatch):
     d = descriptor()
+    monkeypatch.delenv("RIS_PRIVACY_LOCAL_SYNTHETIC", raising=False)
+    monkeypatch.delenv("RIS_PRIVACY_NETWORK_DISABLED", raising=False)
+    blocked = check_eligibility(d.agent_id, d, capability="test.synthetic")
+    assert not blocked.eligible
+    assert "LOCAL_SYNTHETIC_SCOPE_REQUIRED" in blocked.reasons
+
+    monkeypatch.setenv("RIS_PRIVACY_LOCAL_SYNTHETIC", "1")
+    monkeypatch.setenv("RIS_PRIVACY_NETWORK_DISABLED", "1")
     assert check_eligibility(d.agent_id, d, capability="test.synthetic").eligible
 
 
@@ -104,9 +113,12 @@ def test_declaration_digest_changes_with_policy():
     assert declaration_digest(original) != declaration_digest(changed)
 
 
-def test_direct_executor_uses_eligibility_privacy_gate():
+def test_direct_executor_uses_eligibility_privacy_gate(monkeypatch):
     from agents.agent_body.executor import AgentExecutor
     from agents.agent_body.router import AgentRouter
+
+    monkeypatch.setenv("RIS_PRIVACY_LOCAL_SYNTHETIC", "1")
+    monkeypatch.setenv("RIS_PRIVACY_NETWORK_DISABLED", "1")
 
     registry = AgentRegistry()
     registry.register("synthetic-agent", descriptor())

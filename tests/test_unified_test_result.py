@@ -65,3 +65,15 @@ def test_collection_errors_block_even_with_zero_exit_code():
 
     assert result["collection_errors"] == 1
     assert result["status"] == "BLOCKED"
+
+
+def test_empty_collection_cannot_be_a_pass():
+    job = Job("empty", "RIS", ".", "pytest", ["tests/missing.py"])
+    completed = subprocess.CompletedProcess(
+        args=["pytest"], returncode=0,
+        stdout="0 passed in 0.01s\n", stderr="")
+
+    result = parse_result(job, completed, 0.01)
+
+    assert result["tests_run"] == 0
+    assert result["status"] == "BLOCKED"

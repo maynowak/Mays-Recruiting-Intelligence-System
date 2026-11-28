@@ -65,8 +65,17 @@ def load_local_privacy_material(
                 "test_report_sha256"):
             return None, None, None, None
         report = json.loads(report_bytes)
+        test_integrity = report.get("testIntegrity")
         if (report.get("exitCode") != 0 or report.get("requiredTestsSkipped")
-                or report.get("sourceSha256") != source_sha):
+                or report.get("sourceSha256") != source_sha
+                or not isinstance(test_integrity, dict)
+                or test_integrity.get("status") != "PASS"
+                or not isinstance(test_integrity.get("tests_run"), int)
+                or test_integrity.get("tests_run", 0) < 1
+                or any(test_integrity.get(key, 0) for key in (
+                    "failed", "skipped", "xfailed", "xpassed", "collection_errors",
+                    "unexpected_skipped", "unexpected_xfailed",
+                    "unexpected_deselected"))):
             return None, None, None, None
         artifact_sha = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
         if artifact_sha != evidence_data.get("artifact_sha256"):

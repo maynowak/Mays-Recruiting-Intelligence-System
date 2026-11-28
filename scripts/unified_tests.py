@@ -328,13 +328,19 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
             "xpassed": count("xpassed"), "subtests_passed": count("subtests? passed"),
             "duration_seconds": float(duration_match.group(1)) if duration_match else duration,
         }
+        counts["tests_run"] = sum(counts[key] for key in
+                                  ("passed", "failed", "skipped", "xfailed", "xpassed"))
     else:
         counts = {"passed": 0, "failed": 0, "skipped": 0, "subtests_passed": 0,
                   "duration_seconds": duration, "summary_parse": "unrecognized"}
     status = "PASS" if completed.returncode == 0 else "FAIL"
     if unittest_match and (int(unittest_match.group(1)) == 0 or not outcome):
         status = "BLOCKED"
+    if unittest_match and outcome and outcome.group(1) == "OK":
+        counts["tests_run"] = int(unittest_match.group(1))
     if counts.get("summary_parse") == "unrecognized":
+        status = "BLOCKED"
+    if not counts.get("tests_run"):
         status = "BLOCKED"
     collection_errors = len(re.findall(r"(?m)^ERROR collecting ", text))
     allowed_deselection = bool(

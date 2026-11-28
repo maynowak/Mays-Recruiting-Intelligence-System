@@ -278,9 +278,14 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     completed = subprocess.run(command, cwd=repo_root, env=env,
                                capture_output=True, text=True, check=False)
     output = (completed.stdout or "") + "\n" + (completed.stderr or "")
-    skipped = sum(int(value) for value in re.findall(r"\b(\d+) skipped\b", output))
-    deselected = sum(int(value) for value in re.findall(
-        r"\b(\d+) deselected\b", output))
+    from scripts.unified_tests import Job, parse_result
+    test_result = parse_result(
+        Job(package.name, "RIS", str(repo_root), "pytest", command[4:],
+            allows_scoped_deselection=any(arg in {"-k", "--keyword"}
+                                          for arg in test_args)),
+        completed, 0.0)
+    skipped = test_result.get("skipped", 0)
+    deselected = test_result.get("deselected", 0)
     report = {
         "buildCommand": build_command,
         "buildExitCode": build_result.returncode,
@@ -290,13 +295,22 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
         "testPaths": test_paths, "testArgs": test_args, "stdout": completed.stdout,
         "stderr": completed.stderr, "sourceSha256": source_sha,
         "artifactSha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
+        "testIntegrity": {
+            key: test_result.get(key, 0) for key in (
+                "status", "tests_run", "passed", "failed", "skipped",
+                "xfailed", "xpassed", "deselected", "collection_errors",
+                "unexpected_skipped", "unexpected_xfailed",
+                "unexpected_deselected", "allowed_scoped_deselected")
+        },
         "requiredTestsSkipped": skipped > 0, "deselectedTests": deselected,
     }
     report_bytes = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode()
     report_path = package / "privacy-test-report.json"
-    if completed.returncode != 0 or skipped:
+    if completed.returncode != 0 or test_result.get("status") != "PASS":
         raise AgentInstallError(
-            f"{package.name}: required privacy/original tests failed or skipped; evidence not written")
+            f"{package.name}: test integrity is {test_result.get('status')}; "
+            "required tests failed, skipped, deselected, xfailed, xpassed, "
+            "or did not collect; final evidence not written")
     from agents.ecosystem.privacy_contract import (
         PRIVACY_CONTRACT_VERSION, PrivacyEvidence, declaration_from_mapping,
         declaration_digest,
