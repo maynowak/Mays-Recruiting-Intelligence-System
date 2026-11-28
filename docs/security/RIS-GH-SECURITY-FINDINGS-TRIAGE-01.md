@@ -64,3 +64,5 @@ Run [46190320123](https://github.com/maynowak/Mays-Recruiting-Intelligence-Syste
 ## Follow-up
 
 `requirements.txt` had `types-all>=2024.1.0`, but PyPI's `types-all` project has only release `1.0.0` (a 2021 shim). The optional invalid line was removed rather than altering/pinning providers or weakening pip-audit. A fresh exact-candidate run must show a real pip-audit report; until then dependency coverage remains BLOCKED. Trivy HIGH findings need architecture-approved Terraform remediation; no AWS mutation or scanner suppression is in scope.
+
+The two runtime `B310` call paths are now guarded at their HTTP client boundary: ATS and Orders reject non-HTTP(S), missing-host, userinfo-bearing, query, or fragment base URLs before selecting any transport. Regression coverage includes `file:`, `ftp:`, malformed authority, URL userinfo, and query-string cases; 64 focused ATS/Orders/demo tests passed. This is a targeted root-cause fix, not a Bandit exception; closure awaits a scanner report on the new exact candidate. The two `B310` findings in the local HTTP test harness remain classified by their actual loopback HTTP usage and were not filtered.

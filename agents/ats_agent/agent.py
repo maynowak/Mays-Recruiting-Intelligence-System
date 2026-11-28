@@ -11,6 +11,7 @@ All ATS functionality is delegated to the external ATS API.
 import logging
 import json
 import os
+from urllib.parse import urlsplit
 from typing import Dict, Any, Optional
 
 if '.' not in __import__('sys').path:
@@ -79,7 +80,14 @@ class ATSHttpClient:
     
     def __init__(self, base_url: Optional[str] = None, timeout: int = 30):
         """Initialize the HTTP client."""
-        self.base_url = base_url or self.DEFAULT_BASE_URL
+        configured_url = base_url or self.DEFAULT_BASE_URL
+        parsed_url = urlsplit(configured_url)
+        if (parsed_url.scheme.lower() not in {"http", "https"}
+                or not parsed_url.hostname or parsed_url.username is not None
+                or parsed_url.password is not None or parsed_url.query
+                or parsed_url.fragment):
+            raise ValueError("ATS API base URL must be an HTTP(S) origin/path")
+        self.base_url = configured_url.rstrip("/")
         self.timeout = timeout
         self._session = None
         self._http_lib = None

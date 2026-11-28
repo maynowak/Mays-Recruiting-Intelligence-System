@@ -25,6 +25,7 @@ import json
 import logging
 import urllib.request
 import urllib.error
+from urllib.parse import urlsplit
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from agents.orders.adapter import OrdersPort, OrderResult, OrdersResultType
@@ -100,6 +101,12 @@ class RealMaysOrdersAdapter(OrdersPort):
         timeout: float = 10.0,
         request_fn: Optional[Callable] = None,
     ):
+        parsed_url = urlsplit(base_url)
+        if (parsed_url.scheme.lower() not in {"http", "https"}
+                or not parsed_url.hostname or parsed_url.username is not None
+                or parsed_url.password is not None or parsed_url.query
+                or parsed_url.fragment):
+            raise ValueError("Orders base URL must be an HTTP(S) origin/path")
         self._base_url = base_url.rstrip("/")
         self._token_provider = token_provider
         self._timeout = timeout

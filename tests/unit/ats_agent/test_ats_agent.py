@@ -59,6 +59,14 @@ class TestATSHttpClient:
         """Test client can be configured with custom URL."""
         client = ATSHttpClient(base_url='http://localhost:3000')
         assert client.base_url == 'http://localhost:3000'
+
+    @pytest.mark.parametrize("url", [
+        "file:///etc/passwd", "ftp://example.test/api", "https:///missing-host",
+        "https://user:password@example.test", "https://example.test/path?token=x",
+    ])
+    def test_client_rejects_non_http_or_credential_bearing_origins(self, url):
+        with pytest.raises(ValueError, match=r"HTTP\(S\)"):
+            ATSHttpClient(base_url=url)
     
     def test_client_timeout_configuration(self):
         """Test client timeout can be configured."""

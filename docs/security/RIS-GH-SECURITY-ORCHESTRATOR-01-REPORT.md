@@ -105,6 +105,8 @@ The pip-audit resolution cause is the optional `types-all>=2024.1.0` requirement
 
 Detailed rule, severity, code-context, duplicate, root-cause and confidence triage is recorded in `docs/security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md`.
 
+The runtime `B310` URL-open root cause has a targeted code fix in the next candidate: ATS and Orders base URLs now require HTTP(S) with a valid host and reject embedded userinfo/query/fragment values before transport selection. Focused regression suite: 64 passed; scanner closure is pending.
+
 ## Evidence bootstrap — Addition only
 
 **Status: `BLOCKED`; no provisional or final evidence was issued.** On the clean pushed candidate `70707f59e2b48e5ee6e41c6972838e38b9a89f78`, the unfiltered Addition selection ran **34 tests: 32 passed, 2 failed**. Both failures are the original runtime-success assertions in `tests/test_addition_agent.py` (lines 152–173); `register_addition_agent` calls `load_local_privacy_material`, and the current candidate has no valid final package evidence. The stale historical `-k not ...` record is not used. The failures are preserved as blockers, not excluded or substituted with fake package evidence.
