@@ -60,6 +60,22 @@ def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
     assert result["npm_applicability"] == "NOT_APPLICABLE"
 
 
+def test_combined_python_job_reports_independent_scanner_results(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text('{"results": [{"test_id":"B101"}]}')
+    (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
+    (artifacts / "scanner-status.json").write_text(
+        '{"bandit_exit":1,"pip_audit_exit":0}')
+    monkeypatch.setenv("PYTHON_RESULT", "failure")
+
+    result = write_report(artifacts, tmp_path / "out", "candidate")
+
+    assert result["scan_coverage"]["bandit"] == "failure:REPORT_FOUND"
+    assert result["scan_coverage"]["pip-audit"] == "success:REPORT_FOUND"
+    assert result["scanner_exit_codes"] == {"bandit": 1, "pip-audit": 0}
+
+
 def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()

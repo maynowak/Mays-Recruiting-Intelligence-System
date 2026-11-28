@@ -133,6 +133,12 @@ def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any
         scanner: os.environ.get(env_key, "UNKNOWN")
         for scanner, env_key in JOB_ENV.items()
     }
+    scanner_status_path = next(iter(artifacts.rglob("scanner-status.json")), None)
+    scanner_status = _load(scanner_status_path) if scanner_status_path else None
+    scanner_exit_codes = {
+        "bandit": scanner_status.get("bandit_exit"),
+        "pip-audit": scanner_status.get("pip_audit_exit"),
+    } if isinstance(scanner_status, dict) else {}
     findings.sort(key=lambda item: (item["severity"], item["tool"],
                                     item["path"], str(item["line"]), item["rule"]))
     mode_report = next(iter(artifacts.rglob("git-mode-audit.json")), None)
@@ -147,7 +153,11 @@ def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any
         statuses["gitleaks"] += ":CLEAN_NO_SARIF_EMITTED"
     for scanner, state in report_status.items():
         if state == "REPORT_FOUND":
-            statuses[scanner] += ":REPORT_FOUND"
+            exit_code = scanner_exit_codes.get(scanner)
+            result = ("success" if exit_code == 0 else
+                      "failure" if exit_code is not None else
+                      statuses[scanner])
+            statuses[scanner] = f"{result}:REPORT_FOUND"
         elif scanner != "gitleaks" or not statuses[scanner].endswith(
                 ":CLEAN_NO_SARIF_EMITTED"):
             statuses[scanner] += ":REPORT_MISSING"
@@ -161,6 +171,7 @@ def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any
     summary = {
         "candidate_sha": candidate or "UNKNOWN",
         "scan_coverage": statuses,
+        "scanner_exit_codes": scanner_exit_codes,
         "finding_count": len(findings),
         "reports_complete": reports_complete,
         "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
@@ -176,6 +187,9 @@ def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any
              f"Total findings: **{len(findings)}**", "",
              "## Scanner coverage", "", "| Scanner | Status |", "|---|---|"]
     lines.extend(f"| {name} | `{state}` |" for name, state in statuses.items())
+    if scanner_exit_codes:
+        lines.extend(["", "Scanner exit codes: " + ", ".join(
+            f"{name}={code}" for name, code in sorted(scanner_exit_codes.items()))])
     lines.extend(["", "Git index mode audit: **" +
                   ("PASS" if mode_complete else "BLOCKED") + "**", ""])
     lines.extend(["", "## Findings", "",
