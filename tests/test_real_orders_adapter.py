@@ -72,6 +72,13 @@ class TestRealAdapterContract(unittest.TestCase):
             with self.subTest(url=url), self.assertRaisesRegex(ValueError, r"HTTP\(S\)"):
                 RealMaysOrdersAdapter(base_url=url)
 
+    def test_stdlib_transport_rejects_file_scheme(self):
+        import urllib.error
+        from agents.orders.real import _default_request
+
+        with self.assertRaises(urllib.error.URLError):
+            _default_request("GET", "file:///etc/passwd", {}, None, 1)
+
     def test_create_posts_and_maps_pending(self):
         t = FakeTransport()
         t.when("POST", "/orders", 201, order_payload("ord_n1", "PENDING"))

@@ -67,6 +67,15 @@ class TestATSHttpClient:
     def test_client_rejects_non_http_or_credential_bearing_origins(self, url):
         with pytest.raises(ValueError, match=r"HTTP\(S\)"):
             ATSHttpClient(base_url=url)
+
+    def test_stdlib_transport_rejects_file_scheme(self):
+        import urllib.error
+        import urllib.request
+        from agents.ats_agent.agent import _open_http_only
+
+        request = urllib.request.Request("file:///etc/passwd")
+        with pytest.raises(urllib.error.URLError):
+            _open_http_only(urllib.request, request, timeout=1)
     
     def test_client_timeout_configuration(self):
         """Test client timeout can be configured."""

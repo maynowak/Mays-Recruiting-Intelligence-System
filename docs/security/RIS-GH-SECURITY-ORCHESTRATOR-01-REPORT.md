@@ -111,7 +111,7 @@ CodeQL coverage configured at this checkpoint: GitHub Actions + Python, `build-m
 
 Detailed rule, severity, code-context, duplicate, root-cause and confidence triage is recorded in `docs/security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md`.
 
-The runtime `B310` URL-open root cause has a targeted code fix in the next candidate: ATS and Orders base URLs now require HTTP(S) with a valid host and reject embedded userinfo/query/fragment values before transport selection. Focused regression suite: 64 passed; scanner closure is pending.
+The runtime `B310` URL-open root cause has a targeted code fix in the next candidate: ATS and Orders base URLs require HTTP(S) with a valid host and reject embedded userinfo/query/fragment values; the stdlib fallback uses an explicit HTTP/HTTPS-only opener and rejects other schemes at the request boundary. Focused regression suite: 66 passed; scanner closure is pending.
 
 ## Evidence bootstrap — Addition only
 

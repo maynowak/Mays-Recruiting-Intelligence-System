@@ -34,6 +34,29 @@ logger = logging.getLogger(__name__)
 from agents.timeutil import utcnow, utcnow_naive_iso
 
 
+def _http_only_opener(urllib_request: Any) -> Any:
+    """Create a stdlib transport with no file/FTP/custom-scheme handlers."""
+    opener = urllib_request.OpenerDirector()
+    for handler in (
+        urllib_request.ProxyHandler(),
+        urllib_request.HTTPHandler(),
+        urllib_request.HTTPSHandler(),
+        urllib_request.HTTPDefaultErrorHandler(),
+        urllib_request.HTTPRedirectHandler(),
+        urllib_request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
+def _open_http_only(urllib_request: Any, request: Any, timeout: float) -> Any:
+    parsed = urlsplit(request.full_url)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        import urllib.error
+        raise urllib.error.URLError("only HTTP(S) URLs with a host are allowed")
+    return _http_only_opener(urllib_request).open(request, timeout=timeout)
+
+
 
 class ATSAPIError(Exception):
     """Error communicating with ATS API."""
@@ -152,7 +175,7 @@ class ATSHttpClient:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with _urllib.urlopen(req, timeout=self.timeout) as resp:
+            with _open_http_only(_urllib, req, self.timeout) as resp:
                 return _json.loads(resp.read().decode("utf-8") or "{}")
         except _urlerror.HTTPError as e:
             code = "ATS_BAD_REQUEST" if e.code < 500 else "ATS_UPSTREAM_ERROR"
