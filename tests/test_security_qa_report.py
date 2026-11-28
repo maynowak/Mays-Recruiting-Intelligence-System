@@ -70,3 +70,19 @@ def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
     assert result["npm_applicability"] == "SCANNED"
     assert result["npm_manifests"] == ["package.json"]
     assert result["reports_complete"] is False
+
+
+def test_gitleaks_sarif_message_is_redacted(tmp_path):
+    secret = "ghp_NEVER_COPY_THIS_TOKEN"
+    (tmp_path / "gitleaks.sarif").write_text(json.dumps({
+        "runs": [{
+            "tool": {"driver": {"name": "Gitleaks", "rules": [{"id": "secret"}]}},
+            "results": [{"ruleId": "secret", "message": {"text": secret}}],
+        }],
+    }))
+
+    findings, statuses = collect(tmp_path)
+
+    assert statuses["gitleaks"] == "REPORT_FOUND"
+    assert secret not in json.dumps(findings)
+    assert "redacted" in findings[0]["root_cause"]

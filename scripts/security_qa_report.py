@@ -120,7 +120,9 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                 findings.append(_finding(
                     tool, severity, row.get("ruleId", ""),
                     artifact, region.get("startLine"),
-                    message or rule.get("shortDescription", {}).get("text", "")))
+                    ("Potential secret detected; value redacted."
+                     if tool == "Gitleaks" else
+                     message or rule.get("shortDescription", {}).get("text", ""))))
 
     return findings, statuses
 
