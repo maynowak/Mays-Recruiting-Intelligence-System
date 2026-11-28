@@ -25,7 +25,7 @@ Observed through GitHub REST API on 2026-11-28:
 
 No GitHub security setting, alert, or dismissal was changed. Current token lacks `admin:repo_hook`; any API data requiring that scope is unavailable and is not inferred. Public repository state plus API results are an observed baseline, not proof that every organization-level policy is known.
 
-**CodeQL coverage/filter review is separate from fixture review:** GitHub reports default setup `not-configured` (language metadata `actions`, `python`); no tracked `.github/codeql` configuration or `paths-ignore` was found. The candidate workflow analyzes Python with `+security-and-quality` and defines no source-path exclusions. CodeQL is static and does not execute tests, so runtime fixtures cannot make it pass; actual CodeQL findings remain **BLOCKED pending first workflow execution**, not zero.
+**CodeQL coverage/filter review is separate from fixture review:** GitHub reports default setup `not-configured` (language metadata `actions`, `python`); no tracked `.github/codeql` configuration or `paths-ignore` was found. The candidate workflow analyzes **Actions and Python** with `+security-and-quality` and defines no source-path exclusions. CodeQL is static and does not execute tests, so runtime fixtures cannot make it pass; actual CodeQL findings remain **BLOCKED pending first workflow execution**, not zero.
 
 ## Existing automation / dependencies
 
@@ -64,6 +64,6 @@ No scanner findings are declared resolved in this baseline. The previous privacy
 
 ## Consolidated workflow
 
-`.github/workflows/security.yml` composes CodeQL (Python), Bandit, pip-audit, Gitleaks and Trivy Terraform configuration scanning. It has least-privilege job permissions, no AWS credentials, and a required scanner-result gate. npm is recorded as not applicable because the repository has no npm manifests. Scanner tools run in CI; they are not added to application runtime dependencies. No broad ignore/suppression file is introduced.
+`.github/workflows/security.yml` composes CodeQL (Actions + Python), full Bandit JSON output, pip-audit, Gitleaks and Trivy Terraform configuration scanning. It has least-privilege job permissions, no AWS credentials, and a required scanner-result gate. It records npm manifest/lockfile applicability from a CI-generated inventory. The consolidated report requires each scanner report, npm inventory and Git-index mode report; a successful Gitleaks run without SARIF is explicitly called out. Scanner tools run in CI; they are not added to application runtime dependencies. No broad ignore/suppression file is introduced.
 
 **Candidate SHA / scan coverage / findings:** `BLOCKED — run the workflow against the committed candidate and review its artifacts before replacing this status.` Missing or skipped required scanners are blockers, not clean results.
