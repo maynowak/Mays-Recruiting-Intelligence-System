@@ -23,6 +23,11 @@ JOB_PARSER_AGENT_ID = "job-parser-agent"
 JOB_PARSER_AGENT_VERSION = "1.0.0"
 JOB_PARSER_CAPABILITY = "parse.job"
 JOB_PARSER_WORK_TYPE = "agent_job_parser_agent"
+JOB_RESULT_FIELDS = frozenset({
+    "stableId", "jobTags", "requirements", "requiredSkills", "preferredSkills",
+    "experienceRequirements", "workMode", "location", "confidence",
+    "analysisStatus", "parserVersion", "provenance",
+})
 
 
 class JobParserAgent(AgentBase):
@@ -82,7 +87,8 @@ class JobParserAgent(AgentBase):
                     work_id, result.parser_version)
         return {
             "success": True,
-            "data": result.data,
+            "data": {key: value for key, value in result.data.items()
+                     if key in JOB_RESULT_FIELDS},
             "confidence": result.confidence,
             "metrics": {
                 "workId": work_id,

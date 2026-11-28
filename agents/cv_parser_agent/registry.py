@@ -25,6 +25,9 @@ BODY_VERSION = "1.0.0"
 
 
 def get_cv_parser_descriptor() -> AgentDescriptor:
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        "cv-parser-agent", CV_PARSER_CAPABILITY)
     return AgentDescriptor(
         agent_id=CV_PARSER_AGENT_ID,
         name=CV_PARSER_AGENT_ID,
@@ -39,6 +42,13 @@ def get_cv_parser_descriptor() -> AgentDescriptor:
             "Deterministischer CV-Parser-Agent (parse.cv) auf der geteilten "
             "Jobsearch-Parserbibliothek; keine Persistenz, keine Queue"
         ),
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({CV_PARSER_CAPABILITY: declaration}
+                              if declaration else {}),
+        privacy_evidence=({CV_PARSER_CAPABILITY: evidence}
+                          if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

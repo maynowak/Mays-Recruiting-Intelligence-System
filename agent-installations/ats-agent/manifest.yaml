@@ -9,6 +9,25 @@ agent:
   capability: analyze.job
   workType: ats_process
   runtimeAgentVersion: "1.0.0"
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/ats_agent/agent.py
+    - agents/ats_agent/registry.py
+    - agents/ats_agent/result_body.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_ats_domain_agent.py
+  testArgs: [-k, test_success_result_fits_runtime_contract]
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip
 source:
   repository: mays-ris
   path: agents/ats_agent

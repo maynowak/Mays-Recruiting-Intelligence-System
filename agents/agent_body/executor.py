@@ -15,7 +15,9 @@ sys.path.insert(0, '.')
 from agents.agent_body.context import AgentContext
 from agents.agent_body.router import AgentRouter
 from agents.ecosystem.registry import get_registry
-from agents.ecosystem.eligibility import authorize_direct_work_item
+from agents.ecosystem.eligibility import (
+    authorize_direct_work_item, validate_direct_work_result,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +36,9 @@ class AgentExecutor:
         self.router = router or AgentRouter()
         self.context_class = context_class
         self.registry = registry or get_registry()
-        self.privacy_authorizer = privacy_authorizer or (
-            lambda item: authorize_direct_work_item(self.registry, item)
-        )
+        # An optional caller authorization hook is additive, never a replacement
+        # for repository-owned capability declaration/evidence verification.
+        self.privacy_authorizer = privacy_authorizer
 
     def execute(self, work_item: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -71,8 +73,16 @@ class AgentExecutor:
         # This legacy direct router does not have an AgentDescriptor to run
         # Ecosystem Eligibility. Require an injected authority rather than
         # silently bypassing the capability privacy evidence gate.
+        # Legacy generic handlers without a declared agent/capability are not
+        # ecosystem agents. Preserve that non-agent utility path; any explicit
+        # agent identity or capability must pass the fail-closed contract gate.
+        requires_privacy_gate = bool(work_item.get("agentId")
+                                     or work_item.get("capability"))
         try:
-            authorized = self.privacy_authorizer(work_item)
+            authorized = (authorize_direct_work_item(self.registry, work_item)
+                          if requires_privacy_gate else True)
+            if authorized and requires_privacy_gate and self.privacy_authorizer:
+                authorized = self.privacy_authorizer(work_item) is True
         except Exception:
             authorized = False
         if authorized is not True:
@@ -83,6 +93,14 @@ class AgentExecutor:
 
         try:
             result = handler(work_item)
+
+            if (requires_privacy_gate and work_item.get("capability")
+                    and not validate_direct_work_result(
+                        self.registry, work_item, result)):
+                return self._error_result(
+                    work_item, "Privacy result contract rejected output",
+                    "PRIVACY_RESULT_REJECTED",
+                )
             
             duration_ms = (utcnow() - start_time).total_seconds() * 1000
             

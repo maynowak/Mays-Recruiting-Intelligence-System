@@ -116,23 +116,13 @@ def ensure_reference_agent(
     )
     from agents.orders.function import register_orders_function
     from agents.reference_agent.service import ReferenceAgent
+    from agents.reference_agent.registry import get_reference_descriptor
 
     registry = registry or get_registry()
     if not registry.is_registered(REFERENCE_AGENT_ID):
         registry.register(
             REFERENCE_AGENT_ID,
-            AgentDescriptor(
-                agent_id=REFERENCE_AGENT_ID,
-                name="reference_agent",
-                version="1.0.0",
-                status=AgentStatus.ACTIVE,
-                capabilities=[REFERENCE_CAPABILITY],
-                supported_bodies=[BODY_VERSION],
-                supported_runtimes=[RUNTIME_LAMBDA],
-                execution_profile=ExecutionProfile.LAMBDA,
-                risk_level="low",
-                description="Technischer Nachweis-Agent (Echo, keine Domain-Logik)",
-            ),
+            get_reference_descriptor(),
         )
     body = body or AgentBody()
     agent = ReferenceAgent()

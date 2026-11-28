@@ -1,0 +1,23 @@
+{
+  "capability": "parse.job",
+  "processing_purpose": "local synthetic job parser contract QA",
+  "technical_inputs": ["workId", "tenantId", "userId", "capability", "job"],
+  "business_inputs": ["job.title", "job.descriptionPlain"],
+  "allowed_input_fields": ["job"],
+  "input_field_types": [["job", "object"]],
+  "prohibited_inline_categories": ["credentials", "unbounded-free-text", "unrelated-personal-data"],
+  "actor_identity": "verified-runtime-context",
+  "requester_identity": "verified-synthetic-test-principal",
+  "tenant_identity": "verified-runtime-tenant",
+  "authorization_requirements": ["existing-order-or-api-authorization", "runtime-agent-eligibility", "local-synthetic-only"],
+  "storage_locations": ["existing RIS WorkItem/result storage"],
+  "external_recipients": [],
+  "result_categories": ["structured job requirements and tags"],
+  "allowed_result_fields": ["stableId", "jobTags", "requirements", "requiredSkills", "preferredSkills", "experienceRequirements", "workMode", "location", "confidence", "analysisStatus", "parserVersion", "provenance"],
+  "order_result_disposition": "forbidden",
+  "allowed_order_result_fields": [],
+  "result_field_types": [["stableId", "string"], ["jobTags", "array"], ["requirements", "object"], ["requiredSkills", "array"], ["preferredSkills", "array"], ["experienceRequirements", "array"], ["workMode", "string"], ["location", "array"], ["confidence", "string"], ["analysisStatus", "string"], ["parserVersion", "string"], ["provenance", "object"]],
+  "lifecycle_phases": ["admission", "execution", "result-persistence", "existing-fence-erasure"],
+  "cleanup_mechanism": "existing RIS fence and erasure mechanisms; retention remains separately undecided",
+  "synthetic_scope_only": true
+}

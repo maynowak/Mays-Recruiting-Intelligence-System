@@ -9,6 +9,26 @@ agent:
   capability: analysis.run
   workType: agent_analysis_agent
   runtimeAgentVersion: "1.0.0"
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/analysis_agent/agent.py
+    - agents/analysis_agent/registry.py
+    - agents/analysis/orchestrator.py
+    - agents/analysis/contracts.py
+    - agents/analysis/cv_bridge.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_analysis_agent_privacy.py
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip
   composite: true
   offers: offers.yaml
   # One outer order/work item; these are technical subfunctions, not

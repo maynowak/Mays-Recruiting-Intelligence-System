@@ -219,6 +219,9 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     privacy, contract, contract_path = _privacy_inputs(package, info)
     import yaml
     manifest_data = yaml.safe_load(info["manifest"])
+    test_paths = manifest_data["privacy"]["testPaths"]
+    test_args = manifest_data["privacy"].get("testArgs", [])
+    source_paths = manifest_data["privacy"]["sourcePaths"]
     declared_artifact = (repo_root / manifest_data["privacy"]["evidenceArtifact"]).resolve()
     artifact_path = artifact_path.resolve()
     if artifact_path != declared_artifact:
@@ -232,15 +235,14 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
         import zipfile
         with zipfile.ZipFile(artifact_path) as archive:
             names = set(archive.namelist())
-        required = {"agents/addition_agent/agent.py",
-                    "agents/ecosystem/privacy_contract.py"}
+        required = {"agents/ecosystem/privacy_contract.py"}
+        required.update(
+            name for name in source_paths
+            if name.startswith("agents/") and Path(name).suffix == ".py")
         if not required.issubset(names):
             raise AgentInstallError("built artifact omits declared agent/privacy runtime")
     except (OSError, zipfile.BadZipFile) as exc:
         raise AgentInstallError("built privacy evidence artifact is not a valid ZIP") from exc
-    test_paths = manifest_data["privacy"]["testPaths"]
-    test_args = manifest_data["privacy"].get("testArgs", [])
-    source_paths = manifest_data["privacy"]["sourcePaths"]
     test_files = [_resolve_repo_file(repo_root, p, package, "test") for p in test_paths]
     source_files = [_resolve_repo_file(repo_root, p, package, "source") for p in source_paths]
     manifest_path = package / "manifest.yaml"
@@ -249,11 +251,14 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     selection = {"paths": test_paths, "args": test_args}
     selection_sha = hashlib.sha256(json.dumps(selection, sort_keys=True, separators=(",", ":"),
                                         ensure_ascii=False).encode()).hexdigest()
-    command = [sys.executable, "-m", "pytest", "-q", "-ra", *test_args, *test_paths]
+    command = [sys.executable, "scripts/unified_test_process.py", "--pytest", "--",
+               "-q", "-ra", *test_args, *test_paths]
     env = dict(os.environ)
     for key in tuple(env):
         if key.startswith("AWS_") or key in {"MO_ORDERS_SRC", "API_BASE_URL"}:
             env.pop(key, None)
+    env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
+    env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
     completed = subprocess.run(command, cwd=repo_root, env=env,
                                capture_output=True, text=True, check=False)
     output = (completed.stdout or "") + "\n" + (completed.stderr or "")

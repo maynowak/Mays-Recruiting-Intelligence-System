@@ -55,6 +55,8 @@ class AgentDescriptor:
     privacy_contract_version: Optional[str] = None
     privacy_declarations: Dict[str, CapabilityPrivacyDeclaration] = field(default_factory=dict)
     privacy_evidence: Dict[str, PrivacyEvidence] = field(default_factory=dict)
+    privacy_source_shas: Dict[str, str] = field(default_factory=dict)
+    privacy_artifact_shas: Dict[str, str] = field(default_factory=dict)
     source_sha: Optional[str] = None
     artifact_sha256: Optional[str] = None
     

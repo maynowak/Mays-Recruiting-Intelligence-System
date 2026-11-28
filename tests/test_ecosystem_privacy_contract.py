@@ -113,7 +113,10 @@ def test_direct_executor_uses_eligibility_privacy_gate():
     called = []
     router = AgentRouter()
     router.register(work_type="synthetic-work",
-                    handler=lambda work: called.append(work) or {"success": True})
+                    handler=lambda work: called.append(work) or {
+                        "success": True,
+                        "data": {"synthetic-result": "synthetic"},
+                    })
     executor = AgentExecutor(router=router, registry=registry)
     work = {
         "workId": "synthetic-work-1", "type": "synthetic-work",
@@ -135,6 +138,32 @@ def test_direct_executor_uses_eligibility_privacy_gate():
     }
     assert executor.execute(wrapped_work)["success"] is True
     assert len(called) == 2
+
+
+def test_injected_authorizer_cannot_replace_missing_privacy_evidence():
+    from agents.agent_body.executor import AgentExecutor
+    from agents.agent_body.router import AgentRouter
+
+    registry = AgentRegistry()
+    registry.register("synthetic-agent", descriptor(privacy_evidence={}))
+    called = []
+    router = AgentRouter()
+    router.register(work_type="synthetic-work",
+                    handler=lambda work: called.append(work) or {
+                        "success": True,
+                        "data": {"synthetic-result": "synthetic"},
+                    })
+    executor = AgentExecutor(
+        router=router, registry=registry, privacy_authorizer=lambda _work: True)
+    work = {
+        "workId": "synthetic-no-evidence", "type": "synthetic-work",
+        "tenantId": "synthetic-tenant", "userId": "synthetic-user",
+        "idempotencyKey": "synthetic-idempotency", "agentId": "synthetic-agent",
+        "capability": "test.synthetic",
+        "payload": {"reference": "ref:synthetic"},
+    }
+    assert executor.execute(work)["success"] is False
+    assert called == []
 
 
 def test_capability_input_and_result_field_types_are_enforceable():

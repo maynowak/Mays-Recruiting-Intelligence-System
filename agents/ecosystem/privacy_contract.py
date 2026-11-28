@@ -41,6 +41,8 @@ class CapabilityPrivacyDeclaration:
     result_field_types: tuple[tuple[str, str], ...]
     lifecycle_phases: tuple[str, ...]
     cleanup_mechanism: str
+    optional_input_fields: tuple[str, ...] = ()
+    synthetic_scope_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,7 @@ _TUPLE_FIELDS = (
     "allowed_result_fields",
     "authorization_requirements", "storage_locations", "external_recipients",
     "result_categories", "lifecycle_phases",
+    "optional_input_fields",
 )
 
 
@@ -91,7 +94,9 @@ def declaration_from_mapping(value: Mapping[str, Any]) -> CapabilityPrivacyDecla
 
 
 def _valid_typed_fields(fields: tuple[tuple[str, str], ...], allowed: tuple[str, ...]) -> bool:
-    kinds = {"number", "integer", "string", "opaque-reference", "boolean"}
+    kinds = {"number", "integer", "string", "opaque-reference", "boolean",
+             "object", "array", "null", "nullable:string", "nullable:object",
+             "nullable:array", "nullable:integer", "nullable:number"}
     if not isinstance(fields, tuple):
         return False
     if any(not isinstance(pair, tuple) or len(pair) != 2
@@ -103,6 +108,10 @@ def _valid_typed_fields(fields: tuple[tuple[str, str], ...], allowed: tuple[str,
 
 
 def _value_matches(value: Any, kind: str) -> bool:
+    if kind.startswith("nullable:"):
+        return value is None or _value_matches(value, kind.split(":", 1)[1])
+    if kind == "null":
+        return value is None
     if kind == "number":
         return (isinstance(value, (int, float)) and not isinstance(value, bool)
                 and (not isinstance(value, float) or math.isfinite(value)))
@@ -114,6 +123,10 @@ def _value_matches(value: Any, kind: str) -> bool:
         return isinstance(value, str) and bool(value.strip())
     if kind == "boolean":
         return isinstance(value, bool)
+    if kind == "object":
+        return isinstance(value, dict)
+    if kind == "array":
+        return isinstance(value, list)
     return False
 
 
@@ -169,6 +182,7 @@ def validate_capability_privacy(
         declaration.authorization_requirements,
         declaration.storage_locations, declaration.external_recipients,
         declaration.result_categories, declaration.lifecycle_phases,
+        declaration.optional_input_fields,
     )
     if any(not isinstance(values, tuple)
            or any(not isinstance(value, str) or not value.strip()
@@ -180,6 +194,10 @@ def validate_capability_privacy(
                                 declaration.allowed_input_fields)
             or not _valid_typed_fields(declaration.result_field_types,
                                        declaration.allowed_result_fields)):
+        return PrivacyValidation(False, "PRIVACY_CONTRACT_INVALID")
+    if (not set(declaration.optional_input_fields).issubset(
+            declaration.allowed_input_fields)
+            or not isinstance(declaration.synthetic_scope_only, bool)):
         return PrivacyValidation(False, "PRIVACY_CONTRACT_INVALID")
     if evidence.contract_version != PRIVACY_CONTRACT_VERSION:
         return PrivacyValidation(False, "PRIVACY_EVIDENCE_STALE")
@@ -214,7 +232,8 @@ def validate_capability_input(declaration: CapabilityPrivacyDeclaration,
     if not isinstance(payload, dict):
         return False
     allowed = set(declaration.allowed_input_fields)
-    if set(payload) != allowed:
+    required = allowed - set(declaration.optional_input_fields)
+    if not required.issubset(payload) or not set(payload).issubset(allowed):
         return False
     kinds = dict(declaration.input_field_types)
     return all(_value_matches(value, kinds[key]) for key, value in payload.items())

@@ -16,10 +16,13 @@ privacy:
     - agents/addition_agent/agent.py
     - agents/addition_agent/registry.py
     - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/registry.py
     - agents/ecosystem/eligibility.py
     - agents/ecosystem/registry.py
     - agents/agent_body/executor.py
     - agents/runtime/pipeline.py
+    - scripts/unified_test_process.py
     - installer/agent_install.py
     - lambda/build_zip.py
   testPaths:

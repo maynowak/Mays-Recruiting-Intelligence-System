@@ -24,6 +24,9 @@ BODY_VERSION = "1.0.0"
 
 
 def get_analysis_descriptor() -> AgentDescriptor:
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        "analysis-agent", ANALYSIS_CAPABILITY)
     return AgentDescriptor(
         agent_id=ANALYSIS_AGENT_ID,
         name=ANALYSIS_AGENT_ID,
@@ -38,6 +41,13 @@ def get_analysis_descriptor() -> AgentDescriptor:
             "Dünne Analyse-Orchestrierung (analysis.run): CV-, Job-, ATS-Tags "
             "und deterministischer Vergleich über die vorhandenen Parser"
         ),
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({ANALYSIS_CAPABILITY: declaration}
+                              if declaration else {}),
+        privacy_evidence=({ANALYSIS_CAPABILITY: evidence}
+                          if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

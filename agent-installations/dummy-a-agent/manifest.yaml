@@ -1,0 +1,34 @@
+schemaVersion: "1.0"
+package:
+  name: dummy-a-agent
+  version: "0.0.1-dev"
+  status: controlled-test
+  classification: synthetic-only
+agent:
+  agentId: dummy-a
+  capability: dummy-a
+  workType: agent_dummy_a
+  runtimeAgentVersion: "0.0.1-dev"
+source:
+  sha: e186df5cc1ac8caa5690d404229aa0cee3e6f935
+versions:
+  transport: "1"
+  resultBody: "1"
+ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/dummy/agents.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_agent_privacy_contracts.py
+  testArgs: [-k, test_dummy_a_is_bounded]
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip

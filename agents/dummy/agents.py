@@ -78,12 +78,21 @@ class DummyAgentB(DummyAgentBase):
 def dummy_descriptor(agent_id: str, capability: str, work_type: str):
     from agents.ecosystem.registry import (
         AgentDescriptor, AgentStatus, ExecutionProfile)
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    package_name = f"{agent_id}-agent"
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        package_name, capability)
     return AgentDescriptor(
         agent_id=agent_id, name=agent_id, version="0.0.1-dev",
         status=AgentStatus.ACTIVE, capabilities=[capability],
         supported_bodies=["1.0.0"], supported_runtimes=["python3.14"],
         execution_profile=ExecutionProfile.LAMBDA, risk_level="low",
         description=f"Gate-8-Dummy-Agent (DEV/TEST ONLY): {capability}",
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({capability: declaration} if declaration else {}),
+        privacy_evidence=({capability: evidence} if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

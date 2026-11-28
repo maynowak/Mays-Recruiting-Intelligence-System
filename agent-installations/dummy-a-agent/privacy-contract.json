@@ -1,0 +1,23 @@
+{
+  "capability": "dummy-a",
+  "processing_purpose": "bounded dummy-a synthetic routing QA",
+  "technical_inputs": ["workId", "tenantId", "userId", "capability", "probe"],
+  "business_inputs": ["probe"],
+  "allowed_input_fields": ["probe"],
+  "input_field_types": [["probe", "string"]],
+  "prohibited_inline_categories": ["personal-data", "cv-content", "credentials", "free-text"],
+  "actor_identity": "verified-runtime-context",
+  "requester_identity": "verified-synthetic-test-principal",
+  "tenant_identity": "verified-runtime-tenant",
+  "authorization_requirements": ["runtime-agent-eligibility", "dev-test-only-registration", "local-synthetic-only"],
+  "storage_locations": ["existing RIS WorkItem/result storage"],
+  "external_recipients": [],
+  "result_categories": ["dummy marker and bounded probe"],
+  "allowed_result_fields": ["processed_by", "capability", "input", "workId", "processedAt"],
+  "order_result_disposition": "forbidden",
+  "allowed_order_result_fields": [],
+  "result_field_types": [["processed_by", "string"], ["capability", "string"], ["input", "object"], ["workId", "string"], ["processedAt", "string"]],
+  "lifecycle_phases": ["admission", "execution", "result-persistence", "existing-fence-erasure"],
+  "cleanup_mechanism": "existing RIS fence and erasure mechanisms; retention remains separately undecided",
+  "synthetic_scope_only": true
+}

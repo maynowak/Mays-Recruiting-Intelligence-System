@@ -40,6 +40,9 @@ def get_ats_descriptor() -> AgentDescriptor:
     Returns:
         AgentDescriptor configured for ATS capabilities.
     """
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        "ats-agent", ATS_ANALYZE_CAPABILITY)
     return AgentDescriptor(
         agent_id='ats-agent',
         name='ATS Agent',
@@ -54,7 +57,14 @@ def get_ats_descriptor() -> AgentDescriptor:
         metadata={
             'integration': 'http',
             'source': 'mays-jobsearch',
-        }
+        },
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({ATS_ANALYZE_CAPABILITY: declaration}
+                              if declaration else {}),
+        privacy_evidence=({ATS_ANALYZE_CAPABILITY: evidence}
+                          if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

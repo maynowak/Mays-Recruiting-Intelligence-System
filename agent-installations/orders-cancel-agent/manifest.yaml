@@ -1,0 +1,36 @@
+schemaVersion: "1.0"
+package:
+  name: orders-cancel-agent
+  version: "1.0.0"
+  status: controlled-test
+  classification: synthetic-only
+agent:
+  agentId: orders_function
+  capability: orders.cancel
+  workType: agent_orders
+  runtimeAgentVersion: "1.0.0"
+source:
+  sha: e186df5cc1ac8caa5690d404229aa0cee3e6f935
+versions:
+  transport: "1"
+  resultBody: "1"
+ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/orders/function.py
+    - agents/orders/real.py
+    - agents/orders/adapter.py
+    - agents/orders/agent_order.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/eligibility.py
+    - agents/ecosystem/registry.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths: [tests/test_agent_privacy_contracts.py]
+  testArgs: [-k, test_orders_cancel_uses_synthetic_port]
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip

@@ -55,8 +55,10 @@ def main() -> int:
 
     if args.pytest:
         import pytest
-
-        return int(pytest.main([*args.arguments, *extra]))
+        pytest_args = [*args.arguments, *extra]
+        if pytest_args and pytest_args[0] == "--":
+            pytest_args = pytest_args[1:]
+        return int(pytest.main(pytest_args))
     if args.unittest_module:
         suite = unittest.defaultTestLoader.loadTestsFromName(args.unittest_module)
         result = unittest.TextTestRunner(verbosity=2).run(suite)

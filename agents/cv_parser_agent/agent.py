@@ -24,6 +24,10 @@ CV_PARSER_AGENT_VERSION = "1.0.0"
 CV_PARSER_CAPABILITY = "parse.cv"
 CV_PARSER_WORK_TYPE = "agent_cv_parser_agent"
 MIN_CV_CHARS = 20
+CV_RESULT_FIELDS = frozenset({
+    "stableId", "cvTags", "skills", "experience", "education", "languages",
+    "location", "confidence", "parserVersion", "provenance",
+})
 
 
 class CvParserAgent(AgentBase):
@@ -81,7 +85,10 @@ class CvParserAgent(AgentBase):
                     work_id, result.parser_version)
         return {
             "success": True,
-            "data": result.data,
+            # Keep the result body to its reviewed parser projection. Contact
+            # identifiers or undocumented upstream additions are not forwarded.
+            "data": {key: value for key, value in result.data.items()
+                     if key in CV_RESULT_FIELDS},
             "confidence": result.confidence,
             "metrics": {
                 "workId": work_id,

@@ -78,6 +78,13 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
     env.pop("MO_ORDERS_MODULE", None)
     env.pop("MO_ORDERS_MODULE_ZIP_SHA256", None)
     env.pop("MO_ORDERS_SOURCE_COMMIT", None)
+    env.pop("RIS_PRIVACY_LOCAL_SYNTHETIC", None)
+    env.pop("RIS_PRIVACY_NETWORK_DISABLED", None)
+    if job.repository == "RIS":
+        # Only process-isolated RIS QA gets synthetic execution authority; the
+        # subprocess wrapper separately denies non-loopback network access.
+        env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
+        env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
     if job.python_path:
         env["PYTHONPATH"] = job.python_path
     if job.mays_source:
