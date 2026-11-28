@@ -141,6 +141,7 @@ def _privacy_inputs(package: Path, info: Dict[str, Any]) -> tuple[dict, dict, Pa
             or any(not isinstance(arg, str) for arg in test_args)):
         raise AgentInstallError(
             f"{package.name}: privacy contractPath, testPaths and sourcePaths are required")
+    _validate_privacy_test_args(package.name, test_args)
     contract_path = (package / contract_name).resolve()
     if package.resolve() not in contract_path.parents or not contract_path.is_file():
         raise AgentInstallError(f"{package.name}: privacy contract path is missing/unsafe")
@@ -165,6 +166,21 @@ def _privacy_inputs(package: Path, info: Dict[str, Any]) -> tuple[dict, dict, Pa
     resolved_tests = [_resolve_repo_file(repo_root, value, package, "test") for value in tests]
     resolved_sources = [_resolve_repo_file(repo_root, value, package, "source") for value in sources]
     return privacy, contract, contract_path
+
+
+def _validate_privacy_test_args(package_name: str, test_args: list[str]) -> None:
+    """Reject pytest selectors that can silently exclude failing required tests."""
+    if not test_args:
+        return
+    # Package-scoped names (e.g. TestCvParserAgent) are allowed when multiple
+    # independent agents share one original test module. All other pytest
+    # arguments are denied so --ignore/--deselect/markers/-k boolean expressions
+    # cannot silently remove failing required tests from evidence.
+    if (len(test_args) != 2 or test_args[0] not in {"-k", "--keyword"}
+            or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test_args[1])
+            or test_args[1].lower() in {"not", "and", "or"}):
+        raise AgentInstallError(
+            f"{package_name}: privacy testArgs allow only one positive class/test selector")
 
 
 def _resolve_repo_file(repo_root: Path, value: Any, package: Path, label: str) -> Path:
@@ -263,6 +279,8 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
                                capture_output=True, text=True, check=False)
     output = (completed.stdout or "") + "\n" + (completed.stderr or "")
     skipped = sum(int(value) for value in re.findall(r"\b(\d+) skipped\b", output))
+    deselected = sum(int(value) for value in re.findall(
+        r"\b(\d+) deselected\b", output))
     report = {
         "buildCommand": build_command,
         "buildExitCode": build_result.returncode,
@@ -272,7 +290,7 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
         "testPaths": test_paths, "testArgs": test_args, "stdout": completed.stdout,
         "stderr": completed.stderr, "sourceSha256": source_sha,
         "artifactSha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
-        "requiredTestsSkipped": skipped > 0,
+        "requiredTestsSkipped": skipped > 0, "deselectedTests": deselected,
     }
     report_bytes = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode()
     report_path = package / "privacy-test-report.json"
