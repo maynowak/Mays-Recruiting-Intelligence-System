@@ -8,6 +8,40 @@ Primary inventory: exact consolidated report for candidate `70707f59e2b48e5ee6e4
 
 File-context categories were counted from artifact paths, but do **not** determine inclusion: test paths 2,239; Terraform 13; example/fixture 3; runtime/tooling/other 269. “Runtime/tooling/other” is deliberately not equated with production runtime; every item there requires context review. The consolidated inventory has 2,493 distinct `(path,line)` locations; 31 rows are additional alerts at locations already reported by one or more rules.
 
+### Latest exact checkpoint inventory
+
+Run [46191234307](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46191234307) scanned exact candidate `7538f25ebd3547ff4e47f33762ee76b1d83a6e93`. It has **2,520 alert rows** (Bandit 2,112; CodeQL 395; Trivy 13), complete artifacts, but failed gates. The 2,520 rows map to 2,489 file/line locations and 2,518 scanner/rule/location tuples. There are **34 scanner/rule groups**, not 34 confirmed vulnerabilities. Context counts: tests 2,239; Terraform 13; examples/fixtures 3; runtime/tooling/other 265. Of those, all 13 Trivy locations are Terraform; generated `terraform/modules/mays_orders/` was not reported. No result is classified as provider-owned.
+
+Exact alert groups (severity and count):
+
+| Bandit | Count | CodeQL | Count | Trivy | Count |
+|---|---:|---|---:|---|---:|
+| `B101` LOW | 1,924 | `py/unused-import` WARNING | 193 | `AWS-0132` HIGH (S3 CMK) | 6 |
+| `B103` HIGH / MEDIUM | 2 / 1 | `py/unused-local-variable` WARNING | 43 | `AWS-0135` HIGH (SQS CMK) | 5 |
+| `B105` LOW | 63 | `py/file-not-closed` WARNING | 39 | `AWS-0015` HIGH (CloudTrail CMK) | 1 |
+| `B106` LOW | 6 | `py/import-and-import-from` WARNING | 31 | `AWS-0011` HIGH (WAF) | 1 |
+| `B107` LOW | 3 | `py/empty-except` WARNING | 25 | | |
+| `B108` MEDIUM | 6 | `py/cyclic-import` WARNING | 16 | | |
+| `B110` LOW | 13 | `py/unused-global-variable` WARNING | 13 | | |
+| `B112` LOW | 3 | `py/repeated-import` WARNING | 8 | | |
+| `B310` MEDIUM | 4 | `py/ineffectual-statement` WARNING | 7 | | |
+| `B311` LOW | 3 | `py/imprecise-assert` WARNING | 7 | | |
+| `B404` LOW | 24 | `py/overly-permissive-file` WARNING | 4 | | |
+| `B603` LOW | 43 | `py/call/wrong-arguments` WARNING | 2 | | |
+| `B607` LOW | 17 | `py/implicit-string-concatenation-in-list` WARNING | 2 | | |
+| | | `py/multiple-definition` WARNING | 2 | | |
+| | | `py/procedure-return-value-used` WARNING | 1 | | |
+| | | `py/unreachable-statement` WARNING | 1 | | |
+| | | `py/unnecessary-lambda` WARNING | 1 | | |
+
+Bandit B310 had two runtime hits (ATS/Orders stdlib `urlopen`) and two loopback HTTP test-harness hits. The runtime fix in `92f2bbd` adds HTTP/HTTPS-only openers and request-boundary scheme validation; the exact-candidate scan after that commit is required to establish whether the two runtime alerts disappear. `B103` and CodeQL `py/overly-permissive-file` overlap on synthetic, temporary authorization/permission test fixtures; those modes intentionally exercise fail-closed checks and are not evidence of deployed writable credentials. Review/retain them as adversarial tests rather than weakening the fixture. Bandit `B404/B603/B607` co-report subprocess imports/calls/PATH lookup; inspect each call site once, with 16 `B603`/`B607` same-location overlaps.
+
+### Remediation candidate `92f2bbd` — run `46192449581`
+
+Exact candidate inventory: **2,521 alerts** = Bandit 2,113 (2 HIGH, 9 MEDIUM, 2,102 LOW), CodeQL 395 WARNING, Trivy 13 HIGH; report artifacts are complete, gate failed. Context: tests 2,242; Terraform 13; examples/fixtures 3; runtime/tooling/other 263. This is **34 scanner/rule groups**, 2,490 distinct `(path,line)` locations, and 2,519 scanner/rule/location tuples. Compared with exact baseline `7538f25` (2,520 alerts), the two runtime B310 findings are gone; two test-harness B310 alerts remain. Alert rows increased by one because the regression tests contributed Bandit B101 assertions; do not interpret this as an increased vulnerability count. CodeQL remains 395 findings across the same 17 Python query IDs and zero Actions results; no Terraform/JavaScript CodeQL coverage is claimed. pip-audit exit 0: 53 resolved dependencies, zero advisories. Gitleaks and CodeQL succeeded; Bandit and Trivy failed on reported findings.
+
+Trivy inventory remains exactly six S3 `AWS-0132`, five SQS `AWS-0135`, one CloudTrail `AWS-0015`, and one WAF `AWS-0011`, all on RIS Terraform paths. These are configuration findings, not provider-owned findings or evidence of deployed AWS state. There are no findings on the generated/ignored `terraform/modules/mays_orders/` in this scan. The CMK/WAF design decisions remain open; no provider/pin change, AWS mutation, or scanner suppression is appropriate absent the required architecture/ownership decision.
+
 ## Rule-level classification
 
 | Scanner / Rule | Severity / Count | Context in this report | Common root cause / triage |
