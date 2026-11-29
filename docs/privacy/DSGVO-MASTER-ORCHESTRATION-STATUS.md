@@ -1,11 +1,13 @@
 # DSGVO Master Orchestration Status
 
-**Version:** 2.6
-**Updated:** 2026-11-28
+**Version:** 2.7
+**Updated:** 2026-11-29
 **Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ `7ff2912daa6af3b1a403675fc71e1bff8c197017` (IMPLEMENTATION-04 checkpoint pushed)
+**Latest DSGVO implementation candidate:** `71a2a85015d0dfd9e0ed2227e0d334d5351beea8` (IMPLEMENTATION-05 continuation; evidence regeneration blocked)
+**Security candidate:** `feature/ris-dsgvo-compliance-01` @ `9b4c0f8f216cdbd0b0f4c6cd5bb76b945e08d864`; complete scanner reports, fail-closed finding gate (run `46237789558`)
 **Orders pin constraint:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` — immutable for this orchestration.
 **Current review base:** RIS `d8a7fffb112fc39ad839aef4a87e5722b521db1f`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; provider Main reviewed `716a16590673cdb649df414c08fc0bf7814caac7`.
-**Overall:** `PARTIAL — RIS_PRIVACY, RIS_NATIVE, MAYS_MODULE, MODULE_BUILD, XREPO_CONTRACT, XREPO_E2E and FULL have current blockers; DSGVO-02C remains PARTIAL`.
+**Overall:** `PARTIAL — DSGVO-02C and unified privacy QA have recorded blockers; agent build-evidence coverage is incomplete; security findings and owner risk acceptance remain open. No compliance, release, or live-state conclusion is implied.`
 
 ## Package graph
 
@@ -49,12 +51,16 @@ Interpretation (v2.3): A–E are ecosystem-centered workstreams; F depends on st
 | DSGVO-02B | RIS coordinator; Mays-Orders provider reviewed read-only | Pin/Main capability and evidence matrix, adapter gaps, provider CR drafts | 02A | READY FOR REVIEW; no implementation |
 | DSGVO-02C | RIS coordinator | Actual AgentOrder/result producers, storage/lifecycle, existing privacy flow and provider-CR need | 02B | PARTIAL; content boundary and terminal/provider data coverage remain unresolved |
 | A / DSGVO-03 | RIS Ecosystem | Typed capability contract, descriptor, Eligibility and direct-execution gate | 02C | IMPLEMENTED; synthetic tests green; shipped capabilities blocked pending evidence |
-| B / DSGVO-05 | Agent owners / Factory | Manifest + original-test/build evidence binding and invalidation | A | COMPLETE FOR ADDITION SYNTHETIC REFERENCE at `ee6055a`; exact post-C evidence recorded; other manifests blocked pending owner-reviewed contracts |
+| B / DSGVO-05 | Agent owners / Factory | Manifest + original-test/build evidence binding and invalidation | A | Evidence pipeline exists; historical Addition reference is stale for the IMPLEMENTATION-05 candidate. Current regeneration BLOCKED by 2 required Addition original-test failures; all eleven current package evidences must be regenerated after cycle resolution. |
 | C / DSGVO-04 | RIS domain/runtime/privacy owners | Capability input/result policy and resolver integration | A + owner-approved policy | PARTIAL; typed input/result/ORDER_RESULT runtime gates tested for Addition; generic retention and unclassified capabilities remain open |
 | D | RIS runtime/privacy owners | Existing fence, erasure and lifecycle integration | C policy stable | PARTIAL; atomic result-write fence check plus RUNNING/attempt CAS and fenced replay suppression implemented; synthetic races 3 pass, fence/erasure suites 34 pass. External ORDER_RESULT delivery is not atomic; retention unresolved |
 | E | RIS/Orders contract owners | Synthetic JWT identity proof, provider originals and CR disposition | A/C + identity decision | PARTIAL; exact clean Orders pin restored; originals 240 and JWT-focused 53 pass. Pin unchanged; historical worker SHA differs and inventory delta remains unverified |
-| F / DSGVO-06 | RIS QA | `RIS_PRIVACY`, existing groups, exact SHA/artifact provenance | A–E selectors/evidence | PARTIAL; current RIS_PRIVACY and all other requested profiles are BLOCKED/FAIL. Windows native run: 3,218 pass/81 fail; Mays builder/installer platform-specific failures; XREPO_CONTRACT 130/3; XREPO_E2E 21/19; FULL 3,203/99. Explicit policy approval gate is BLOCKED |
+| F / DSGVO-06 | RIS QA | `RIS_PRIVACY`, existing groups, exact SHA/artifact provenance | A–E selectors/evidence | PARTIAL; IMPLEMENTATION-05 Windows `RIS_PRIVACY` BLOCKED (Addition 41/2, Reference/Dummy 63/23, ATS/result-link 11/8, Analysis 24/18, package material 1/1); Ubuntu run `46185254678`: MAYS_MODULE and MODULE_BUILD PASS, RIS_NATIVE 3,223/96 BLOCKED, XREPO_CONTRACT 130/3 BLOCKED, XREPO_E2E 21/19 BLOCKED, FULL BLOCKED. See execution report; no profile is accepted as current PASS. |
 | DSGVO-07 | RIS/provider/security/privacy reviewers | Review exact-SHA implementation evidence; separately gate live/legal acceptance | A–F complete | NOT STARTED / NOT AUTHORIZED |
+| RIS-GH-SECURITY-REMEDIATION-05 | RIS Security / package owners | Bandit, CodeQL, Trivy, Gitleaks, pip-audit; root-cause remediation; exact-SHA consolidated reports | Existing security baseline and safe package tests | IN PROGRESS; exact SHA `9b4c0f8`; 2,472 findings (Bandit 2,105, CodeQL 354, Trivy 13), B310=0; reports complete; Bandit/Trivy and fail-closed gate remain finding-blocked. See security audit/triage; no suppressions. |
+| Addition evidence bootstrap | RIS agent factory / Addition owner | Resolve producer-test → runtime eligibility → final-evidence cycle without provisional evidence authorizing runtime | Approved trust/evidence boundary | BLOCKED on boundary; runtime remains fail-closed; no test/runtime bypass or synthetic permit. Continue boundary design in parallel; implementation requires approved boundary. |
+| Agent privacy-contract migration | RIS agent owners / Factory | Migrate capabilities to mandatory Privacy Contract, package-bound Build Evidence and eligibility; reuse existing RIS privacy functions/provider capabilities | A–C and per-capability policy approvals | PARTIAL; Addition synthetic reference only; remaining capabilities blocked until declarations, owner-reviewed policy and bound evidence are complete. No fabricated/borrowed evidence. |
+| Unified privacy QA | RIS QA / Mays-Orders provider owners | Reuse `scripts/unified_tests.py` and existing profiles; exact pin/provenance; RIS_PRIVACY plus RIS-native, provider/module and XRepo profiles | A–E and evidence selectors | PARTIAL; profile blockers/counts remain those in IMPLEMENTATION-04; no profile re-run by this documentation consolidation. |
 
 ## Shared quality constraints
 
@@ -84,6 +90,58 @@ Interpretation (v2.3): A–E are ecosystem-centered workstreams; F depends on st
 | 2.6 | C typed runtime boundaries added; Addition evidence refreshed; RIS_PRIVACY local groups pass and unavailable Provider groups explicitly block; synthetic Orders JWT tests do not claim Provider verification | [`RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md`](RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md) |
 | 2.5 | Exact Orders pin recovered; RIS_PRIVACY PASS with provider originals/JWT tests; XREPO_CONTRACT PASS; platform/dependency/ATS and artifact-review blockers recorded; no pin or review-baseline change | [`RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md`](RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md), IMPLEMENTATION-03 checkpoint |
 | 2.6 | IMPLEMENTATION-04 baseline `e186df5` retained; atomic write-time fence/CAS and replay suppression added; all required profile groups executed and failures/blockers recorded; six capability policy questions submitted for owner review; candidate ZIP reproducible twice but not approved; overall PARTIAL | [`RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md`](RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md), IMPLEMENTATION-04 checkpoint |
+| 2.7 | Security work packages consolidated; binding architecture targets recorded; 13 Trivy findings mapped to required risk evidence; technical target, owner risk acceptance and implementation approval separated; exact-SHA security report complete but finding gate remains failed | Security extension below; [`../security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md`](../security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md); [`../security/RIS-GH-SECURITY-ORCHESTRATOR-01-AUDIT.md`](../security/RIS-GH-SECURITY-ORCHESTRATOR-01-AUDIT.md) |
+
+## Binding technical architecture targets — do not reopen
+
+These are confirmed target decisions, not options for another selection round:
+
+| Area | Confirmed target | Rationale / source status | Separate residual status |
+|---|---|---|---|
+| S3 | SSE-S3 (`AES256`); CMK only for demonstrated additional protection need | Terraform source configures SSE-S3; customer-managed keys add key/IAM, operations and cost obligations and do not replace authorization or tenant isolation. Per-bucket proof below and in security triage. | Per-resource safeguards and owner risk evidence remain open; keep Trivy findings visible. |
+| SQS / DLQ | SSE-SQS; no blanket CMK | Target is fixed. **Source delta:** `terraform/modules/sqs/main.tf` currently sets `kms_master_key_id = "alias/aws/sqs"` for all five queues; that is the configured AWS-managed KMS key, not proof that SSE-SQS is enabled. Do not silently call it SSE-SQS or change Terraform here. | Implementation authorization/review is required to reconcile source with the locked SSE-SQS target. Until then, keep all five Trivy findings visible. |
+| CloudTrail | SSE-S3, log-file integrity validation and restricted bucket access | Existing Terraform specifies SSE-S3, log validation, multi-region management events and restricted S3 delivery/read access. | Preserve the Trivy finding; source evidence is not live-state evidence. |
+| CloudFront `health_public` | No additional AWS WAF; static public health presentation only | Terraform source: HTTPS redirect, GET/HEAD, private SSE-S3 origin, OAC SigV4, distribution-scoped `s3:GetObject`, no query/cookie forwarding, zero TTL. | **ARCHITECTURE DECISION CONFIRMED — OWNER RISK ACCEPTANCE PENDING.** Request-volume/cost and public-information risks are documented; `AWS-0011` stays open. |
+| Privacy / Mays-Orders | Reuse existing RIS privacy functions and Mays-Orders provider capabilities; no privacy requests as `AgentOrders` | Preserve provider ownership and pin; reuse RIS erasure/fence/resolver paths, not a duplicated provider engine. | `DSGVO-02C` remains PARTIAL on subject linkage, content boundary, terminal-data lifecycle and provider coverage. |
+| Agent standard | Privacy Contract + package-bound Build Evidence are mandatory for every agent capability | Existing eligibility is fail-closed and binds capability to source/contract/test/build evidence; provisional evidence cannot authorize runtime. | Addition is not current for the later candidate; all eleven capability evidence packages need valid regeneration after bootstrap is resolved. |
+
+No architecture decision alone authorizes implementation, Terraform changes, AWS mutation, provider/pin upgrades, deployment or release. Formal owner risk acceptance and implementation approval are distinct from the confirmed target. No scanner finding is dismissed by an architecture decision.
+
+## Trivy finding-to-decision and required risk-evidence register
+
+All 13 findings remain visible. This condensed register maps each to the confirmed target and required proof; detailed controls remain in [`RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md`](../security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md). Terraform source is configuration evidence, not proof of deployed AWS state.
+
+| Finding / resource | Confirmed target | Required risk evidence | Formal risk acceptance | Implementation approval |
+|---|---|---|---|---|
+| `AWS-0132` S3 `data` (`terraform/main.tf`) | SSE-S3 | `AES256`, versioning, all public-access blocks; validate bucket policy/access and data purpose/retention. | Data/resource owner to confirm evidence and record residual CMK-control risk. | No change for target; no AWS mutation. |
+| `AWS-0132` S3 `jobs` (`modules/analysis_runtime`) | SSE-S3 | `AES256`, private access, one-day lifecycle, opt-in/default-off runtime; classify payload and verify role scope. | Analysis/data owner confirmation and residual-risk record. | No change for target. |
+| `AWS-0132` S3 `trail` (`modules/cloudtrail`) | SSE-S3 | `AES256`, private, ACLs disabled, public-access blocks and CloudTrail-restricted delivery/read policy. | Audit/security owner confirmation and residual-risk record. | No change for target. |
+| `AWS-0132` S3 `documents` (`modules/documents`) | SSE-S3 | `AES256`, versioning, public-access blocks, tenant/user-scoped keys and short-lived presigned URLs; verify policy/role scope. | Document/data and privacy owner confirmation. | No change for target. |
+| `AWS-0132` S3 `health_state` (`modules/health_plane`) | SSE-S3 | `AES256`, versioning, public-access blocks and writer/publisher scope. | Health-plane/security owner confirmation. | No change for target. |
+| `AWS-0132` S3 `public_presentation` (`modules/health_public`) | SSE-S3 | `AES256`, public-access blocks, OAC SigV4 and distribution-ARN-restricted bucket policy; review public fields. | Publication/privacy owner confirmation of content and residual risk. | No change for target. |
+| `AWS-0135` SQS `work_queue` (`modules/sqs`) | SSE-SQS | Prove effective encryption mode, producer/worker IAM, payload class and DLQ/redrive; record current `alias/aws/sqs` source discrepancy. | Queue/runtime owner evidence and residual-risk record. | **Pending** reviewed IaC approval to align source to SSE-SQS; no change authorized by this document. |
+| `AWS-0135` SQS `dlq` (`modules/sqs`) | SSE-SQS | Prove encryption mode, 14-day retention, redrive and least-privilege incident read access; record source discrepancy. | DLQ/privacy owner evidence and retention-risk record. | Same source-alignment approval pending. |
+| `AWS-0135` SQS `agent_cv_queue` (`modules/sqs`) | SSE-SQS | Prove encryption, CV payload purpose/minimization, producer/consumer scope and redrive; record source discrepancy. | Runtime/data owner evidence. | Same source-alignment approval pending. |
+| `AWS-0135` SQS `agent_ats_queue` (`modules/sqs`) | SSE-SQS | Prove encryption and actual use; if used, payload/IAM; if unused, retain source/use proof; record source discrepancy. | Queue owner evidence and use-status confirmation. | Same source-alignment approval pending. |
+| `AWS-0135` SQS `agent_match_queue` (`modules/sqs`) | SSE-SQS | Prove encryption, payload class, consumer scope and redrive; record source discrepancy. | Queue/runtime owner evidence. | Same source-alignment approval pending. |
+| `AWS-0015` CloudTrail trail (`modules/cloudtrail`) | SSE-S3 + integrity + restricted access | Prove multi-region management events, log-file validation, SSE-S3 destination and restricted bucket delivery/read policy. | Audit/security owner confirmation and residual CMK-control record. | No change for target. |
+| `AWS-0011` CloudFront `health_public` (`modules/health_public`) | No additional WAF | Prove static-only scope, HTTPS, GET/HEAD, private SSE-S3 origin, OAC SigV4, distribution-scoped `s3:GetObject`, zero TTL; record volume/cost and disclosure risks. | **PENDING:** named health/public owner approval; Security/network review; date and review trigger. | No WAF/Terraform change authorized; reassess before public-scope expansion. |
+
+The user-fixed S3/SQS/CloudTrail choices are not reopened in this table. Where source and target differ (SQS), the missing item is implementation authorization/evidence, not another architecture selection. For all resources, source evidence and owner risk records do not imply live AWS verification.
+
+## Consolidated continuation queue
+
+Continue independent tracks in parallel where test/source boundaries permit. Reuse linked reports rather than copying them. For each completed package, record focused validation and exact commit/push; scanner-bound changes need complete same-SHA coverage.
+
+| Track | Next bounded action | Exit proof / stop condition | Approval distinction |
+|---|---|---|---|
+| Security remediation | Continue causal Bandit/CodeQL packages only; retain all 13 Trivy rows and all gates. Latest security candidate `9b4c0f8` / run `46237789558`: 2,472 findings (Bandit 2,105, CodeQL 354, Trivy 13), `reports_complete=true`, B310=0; Bandit/Trivy and gate failed on findings. | Focused tests, commit/push, complete exact-SHA Bandit, CodeQL, Gitleaks, pip-audit, Trivy and consolidated evidence. | Architecture decisions fixed; owner risk records and SQS source-alignment implementation approval remain separate. |
+| Addition evidence bootstrap | Resolve test → runtime eligibility → final-evidence cycle without weakening Eligibility; required Addition original tests currently fail 2 on IMPLEMENTATION-05 candidate, making prior evidence stale. | Approve a trust boundary that prevents provisional evidence authorizing runtime; then regenerate all eleven evidence packages and re-run full profiles on exact SHA. | No bypass, fake evidence, test exclusion or synthetic permit. Boundary implementation only after its safe design is approved. |
+| Agent migration | Migrate capabilities to owner-reviewed Privacy Contracts and package-bound Build Evidence; keep unapproved capabilities fail-closed and reuse existing RIS/provider operations. | Eleven packages have current source/contract/test/build provenance and per-capability authorization, with invalidation and eligibility proof. | Existing mandatory standard is fixed; outstanding capability-specific purpose/data/recipient/retention decisions remain only where unapproved in the approval packet. |
+| Unified privacy QA / Provider | Reuse `scripts/unified_tests.py`; preserve Orders pin `db4f9e7…`; isolate RIS, provider and XRepo jobs; distinguish BLOCKED from FAIL/PASS. | Current exact-SHA `RIS_PRIVACY`, `RIS_NATIVE`, `MAYS_MODULE`, `MODULE_BUILD`, `XREPO_CONTRACT`, `XREPO_E2E`, `FULL`; Linux original suite and source/artifact provenance included. | Tests do not grant legal, operational, release or deployment approval. |
+| Owner risk acceptance | Route prepared CloudFront record and resource evidence to accountable owners; record sign-off only when actually supplied. | Named owner, scope, residual risks, date, reviewer and review/expiry captured; findings stay visible. | Actual missing owner approval, not a re-selection of confirmed architecture. |
+
+Overall remains `PARTIAL` until complete source-bound technical proof and separately required owner/legal/release approvals exist. Do not mark compliance or live deployment state from test or Terraform-source evidence alone.
 
 ## Stop gate
 
