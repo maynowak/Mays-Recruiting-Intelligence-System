@@ -72,6 +72,28 @@ No Terraform change is approved by this matrix alone. Obtain the listed data/ser
 
 The distribution must not serve user, CV, order, or agent APIs. Residual risks are request-volume abuse and resulting CloudFront/origin costs, plus inadvertent disclosure if the public status content contains sensitive detail. The CloudFront/platform owner is responsible for monitoring request volume and cost and enforcing static-only scope; the content owner must keep the published information minimal; Security/network reviews the exposure; the accountable health/public resource owner must provide formal risk acceptance. Obtain and record that owner sign-off before marking acceptance complete. If the public function expands, reassess WAF before release. Keep the Trivy `AWS-0011` finding visible and open; no suppression, Terraform change, or AWS mutation is authorized. For the six S3 buckets, document existing encryption, access restrictions, tenant isolation, and privacy controls. CMK findings remain open until individual risk assessment and owner approval; only introduce customer-managed keys for demonstrated additional protection need. All 13 Trivy findings remain visible; none is dismissed by this decision.
 
+#### Prepared formal risk-acceptance record — awaiting owner
+
+This record is prepared for owner review only. The requester authorized documentation and preparation; that authorization is **not** the accountable resource owner's approval and does not close or dismiss `AWS-0011`.
+
+| Approval field | Entry |
+|---|---|
+| Decision status | **PENDING — do not treat as formally accepted until signed by the accountable owner** |
+| Accountable health/public resource owner (name/title) | To be identified and completed by the service/resource owner |
+| Security/network reviewer (name/title) | Pending review |
+| CloudFront/platform operator | Responsible role: monitor request volume/cost and maintain static-only scope; named owner pending |
+| Public-content owner | Responsible role: approve and minimize published health information; named owner pending |
+| Risk decision | Confirm target architecture: no additional AWS WAF on `health_public`; retain Trivy `AWS-0011` visibly open |
+| Scope and controls acknowledged | Static public health-status page only; HTTPS redirect; GET/HEAD only; private SSE-S3 S3 origin; OAC SigV4; distribution-restricted `s3:GetObject`; no user/CV/order/agent APIs |
+| Residual risks acknowledged | Request-volume abuse and resulting CloudFront/origin costs; unintended disclosure through public status content |
+| Reassessment trigger | Before any expansion of public functionality or exposure; reassess WAF need and risk |
+| Owner decision / rationale | Pending — owner to complete |
+| Owner name, signature, date | Pending — owner to complete |
+| Security review / date | Pending |
+| Review/expiry date | Owner to set at approval |
+
+Do not change the decision status from pending without recording the accountable owner's explicit approval and date. Keep the Trivy finding, scanner configuration, Terraform, and AWS state unchanged until separately authorized.
+
 ## Rule-level classification
 
 | Scanner / Rule | Severity / Count | Context in this report | Common root cause / triage |
