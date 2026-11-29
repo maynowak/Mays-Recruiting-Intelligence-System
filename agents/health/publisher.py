@@ -3,7 +3,7 @@
 import json
 import os
 from datetime import datetime, timezone
-from agents.health.contract import HealthState, HealthStatus
+from agents.health.contract import HealthStatus
 import boto3
 
 s3_private = boto3.client('s3')
@@ -23,6 +23,7 @@ def lambda_handler(event, context):
         objects = response.get('Contents', [])
         
         public_components = []
+        invalid_state_seen = False
         now = datetime.now(timezone.utc)
         min_valid_until = None
         
@@ -38,13 +39,23 @@ def lambda_handler(event, context):
             data = s3_private.get_object(Bucket=PRIVATE_BUCKET, Key=key)
             state_data = json.loads(data['Body'].read())
             
+            observed_at = None
+            valid_until = None
+            is_valid = False
             try:
                 observed_at = datetime.fromisoformat(state_data['observedAt'])
                 valid_until = datetime.fromisoformat(state_data['validUntil'])
                 status = HealthStatus(state_data['status'])
-                is_valid = status == HealthStatus.ALIVE and now <= valid_until
-            except Exception:
-                continue
+                if observed_at > now:
+                    invalid_state_seen = True
+                is_valid = (
+                    status == HealthStatus.ALIVE
+                    and observed_at <= now <= valid_until
+                )
+            except (KeyError, TypeError, ValueError):
+                # A malformed allowlisted component must never disappear from
+                # the aggregate and leave the remaining components as public OK.
+                invalid_state_seen = True
             
             if is_valid:
                 public_components.append({
@@ -55,7 +66,11 @@ def lambda_handler(event, context):
                     min_valid_until = valid_until
         
         # Build public status
-        overall_ok = len(public_components) > 0 and all(c['status'] == 'OK' for c in public_components)
+        overall_ok = (
+            not invalid_state_seen
+            and len(public_components) > 0
+            and all(c['status'] == 'OK' for c in public_components)
+        )
         
         if overall_ok and min_valid_until:
             public_valid_until = min_valid_until
