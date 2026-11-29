@@ -2,6 +2,20 @@
 
 **Status: `PARTIAL`** — triage is a grouped review, not scanner clearance. No findings were dismissed, path-excluded, or suppressed.
 
+## ATS outbound transport removal — local checkpoint (not scanner clearance)
+
+The unfinished ATS package is now explicitly disabled (`manifest: disabled`,
+registry descriptor: `INACTIVE`). Its runtime HTTP client/fallbacks and ATS
+endpoint allowlist were removed; no alternative transport was added. Focused
+ATS tests pass and include outbound-network denial hooks plus checks that
+inactive eligibility prevents ATS execution and `ORDER_RESULT` delivery. The
+shared `requests` dependency and other RIS HTTP functionality remain unchanged.
+Terraform/provider files and the nine verified capability evidence packages
+were not changed; the four pre-existing ATS/Analysis evidence/report artifacts
+were preserved. No ATS/Analysis evidence was generated. This source-level
+checkpoint has not been independently scanned or hosted-validated; findings in
+the historical exact-run inventories below remain tied to their scanned SHAs.
+
 ## Latest bootstrap remediation checkpoint — exact run 46265757607
 
 Run [46265757607](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46265757607) scanned exact PR head `77acfc2b971759f12cbf82160bd55c56cf646b1c`. Consolidated report is complete: **2,488 findings** (Bandit 2,133; CodeQL 347; Trivy 8); pip-audit exit 0; Gitleaks and CodeQL succeeded; Bandit and Trivy reported findings and the mandatory security gate failed. Compared with run `46255500946` (2,462), the net increase is 26; this includes visible Bandit test-assertion findings from adversarial bootstrap coverage and must not be equated with 26 demonstrated vulnerabilities.

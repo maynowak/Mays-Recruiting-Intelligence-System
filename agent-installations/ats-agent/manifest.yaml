@@ -2,7 +2,7 @@ schemaVersion: "1.0"
 package:
   name: ats-agent
   version: "1.0.0"
-  status: active
+  status: disabled
   classification: controlled-test
 agent:
   agentId: ats-agent
@@ -72,7 +72,6 @@ infrastructure:
     - existing users and non-test data
 configuration:
   env:
-    - ATS_API_BASE_URL
     - ORDER_RESULT_QUEUE_URL
     - ORDER_RESULT_SECRET_ARN
     - RIS_DISPATCH_QUEUE_URL

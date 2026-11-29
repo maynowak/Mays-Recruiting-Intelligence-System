@@ -5,13 +5,14 @@ exercised directly.
 """
 
 import copy
+import json
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.ats_agent.agent import ATSAPIError, ATSAgent, ATSHttpClient
+from agents.ats_agent.agent import ATSAgent
 from agents.ats_agent.contract import (
     ATSContractError,
     CONTRACT_VERSION,
@@ -155,44 +156,12 @@ class ContractValidationTest(unittest.TestCase):
 
 
 class AgentContractIntegrationTest(unittest.TestCase):
-    def _run_with(self, analyze):
-        original = ATSHttpClient.analyze
-        ATSHttpClient.analyze = analyze
-        try:
-            return ATSAgent().process_work(work_item())
-        finally:
-            ATSHttpClient.analyze = original
-
-    def test_success_carries_contract_version(self):
-        out = self._run_with(lambda self, job, profile=None: copy.deepcopy(VALID))
-        self.assertTrue(out["success"])
+    def test_analysis_is_disabled_before_contract_projection(self):
+        out = ATSAgent().process_work(work_item())
+        self.assertFalse(out["success"])
+        self.assertEqual(out["error"]["type"], "AgentDisabled")
+        self.assertEqual(out["error"]["code"], "ATS_DISABLED")
         self.assertEqual(out["metrics"]["contractVersion"], CONTRACT_VERSION)
-
-    def test_schema_mismatch_is_controlled(self):
-        broken = copy.deepcopy(VALID)
-        del broken["analysis"]["matches"]
-
-        def analyze(self, job, profile=None):
-            return broken
-
-        out = self._run_with(analyze)
-        self.assertFalse(out["success"])
-        self.assertEqual(out["error"]["type"], "ATSContractError")
-        self.assertEqual(out["error"]["code"], "ATS_CONTRACT_MISMATCH")
-
-    def test_timeout_is_controlled(self):
-        def analyze(self, job, profile=None):
-            raise ATSAPIError("timeout", "ATS_TIMEOUT")
-
-        out = self._run_with(analyze)
-        self.assertFalse(out["success"])
-        self.assertEqual(out["error"]["type"], "ATSAPIError")
-        self.assertEqual(out["error"]["code"], "ATS_TIMEOUT")
-
-    def test_http_error_keeps_status_code(self):
-        error = ATSAPIError("HTTP 503", "ATS_UPSTREAM_ERROR", 503)
-        self.assertEqual(error.status, 503)
-        self.assertEqual(error.code, "ATS_UPSTREAM_ERROR")
 
 
 class FailClosedTest(unittest.TestCase):
@@ -221,7 +190,8 @@ class FailClosedTest(unittest.TestCase):
         work["capability"] = "ats.delete"
         out = self.agent.process_work(work)
         self.assertFalse(out["success"])
-        self.assertEqual(out["error"]["type"], "UnsupportedCapability")
+        self.assertEqual(out["error"]["type"], "AgentDisabled")
+        self.assertEqual(out["error"]["code"], "ATS_DISABLED")
 
     def test_profile_and_description_never_reach_the_log(self):
         sentinel = "RAW-CV-SENTINEL-DO-NOT-LOG"
@@ -230,17 +200,11 @@ class FailClosedTest(unittest.TestCase):
             "job": {"title": "QA Engineer", "descriptionPlain": sentinel},
             "profile": {"skills": sentinel},
         }
-        original = ATSHttpClient.analyze
-        ATSHttpClient.analyze = lambda self, job, profile=None: copy.deepcopy(VALID)
-        try:
-            with self.assertLogs("agents.ats_agent.agent", level="DEBUG") as captured:
-                out = self.agent.process_work(work)
-        finally:
-            ATSHttpClient.analyze = original
-        self.assertTrue(out["success"])
-        joined = "\n".join(captured.output)
-        self.assertNotIn(sentinel, joined)
-        self.assertNotIn("descriptionPlain", joined)
+        out = self.agent.process_work(work)
+        self.assertFalse(out["success"])
+        self.assertEqual(out["error"]["code"], "ATS_DISABLED")
+        self.assertNotIn(sentinel, json.dumps(out))
+        self.assertNotIn("descriptionPlain", json.dumps(out))
 
 
 class TransactionClientTest(unittest.TestCase):
