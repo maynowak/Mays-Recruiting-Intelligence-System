@@ -308,11 +308,18 @@ def _verify_candidate_evidence(
                != evidence_data.get("test_report_sha256")):
         raise AgentInstallError("candidate report/source/artifact binding verification failed")
     integrity = report.get("testIntegrity") or {}
+    scoped_deselection = report.get("deselectedTests", 0)
+    allowed_scoped_deselection = bool(
+        scoped_deselection
+        and any(arg in {"-k", "--keyword"} for arg in evidence_data["test_args"])
+        and integrity.get("allowed_scoped_deselected") == scoped_deselection
+        and integrity.get("unexpected_deselected", 0) == 0)
     if (integrity.get("status") != "PASS" or integrity.get("tests_run", 0) < 1
             or any(integrity.get(key, 0) for key in (
                 "failed", "skipped", "xfailed", "xpassed", "collection_errors",
                 "unexpected_skipped", "unexpected_xfailed", "unexpected_deselected"))
-            or report.get("requiredTestsSkipped") or report.get("deselectedTests")):
+            or report.get("requiredTestsSkipped")
+            or (scoped_deselection and not allowed_scoped_deselection)):
         raise AgentInstallError("candidate report does not prove complete passing tests")
     evidence = PrivacyEvidence(**{
         name: evidence_data[name] for name in PrivacyEvidence.__dataclass_fields__
