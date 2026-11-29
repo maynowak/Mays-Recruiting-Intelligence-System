@@ -18,6 +18,7 @@ Zusaetzlich wird die Capability-Wirkung belegt (Auftrag §14/§16): nach einem
 Grant erscheint der Offer-Agent in /agents, nach dem Entzug nicht mehr.
 """
 
+from pathlib import Path
 import json
 import os
 import re
@@ -644,7 +645,7 @@ class TestRouteAndIamContract(OfferHarness):
 
     def test_handler_never_writes_dynamodb_directly_for_offers(self):
         """Kein DDB-Workaround: die Route nutzt ausschliesslich die Domaene."""
-        source = open(h.__file__, encoding="utf-8").read()
+        source = Path(h.__file__).read_text(encoding="utf-8")
         body = source[source.index("def _handle_offer_routes"):
                       source.index("# P19: APIProfile management HTTP")]
         for forbidden in ("put_item(", "update_item(", "delete_item(",

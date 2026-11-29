@@ -5,6 +5,7 @@ in-memory stores. No credential generator is reimplemented, no secret is
 asserted in output, and no test contacts AWS.
 """
 
+from pathlib import Path
 import json
 import os
 import stat
@@ -212,7 +213,7 @@ class TestOutputDestination(Base):
         with self.assertRaises(ops.OutputDestinationError):
             ops.open_secret_file(link)
         # The symlink target must be untouched.
-        self.assertEqual(open(target).read(), "x")
+        self.assertEqual(Path(target).read_text(), "x")
 
     @unittest.skipIf(os.name == "nt", "Windows symlink privilege unavailable")
     def test_symlink_guard_survives_without_nofollow(self):
@@ -231,7 +232,7 @@ class TestOutputDestination(Base):
                 ops.open_secret_file(link)
         finally:
             os.open = real_open
-        self.assertEqual(open(target).read(), "x")
+        self.assertEqual(Path(target).read_text(), "x")
 
     @unittest.skipIf(os.name == "nt", "Windows symlink privilege unavailable")
     def test_symlinked_parent_directory_is_rejected(self):
@@ -373,7 +374,7 @@ class TestIssue(Base):
         # replay must reuse the identical value.
         fixed_expiry = _ts(30)
         first = self.issue(idempotency_key="k1", expires_at=fixed_expiry)
-        secret_first = open(self.out).read()
+        secret_first = Path(self.out).read_text()
         # A replay has no secret to write, so it targets a fresh destination.
         replay_out = os.path.join(self.tmp, "replay.txt")
         self.assertTrue(secret_first)
@@ -385,7 +386,7 @@ class TestIssue(Base):
         # The placeholder for the replay is cleaned up, and the ORIGINAL
         # secret file is untouched and still owner-only.
         self.assertFalse(os.path.exists(replay_out))
-        self.assertEqual(open(self.out).read(), secret_first)
+        self.assertEqual(Path(self.out).read_text(), secret_first)
         self.assertEqual(stat.S_IMODE(os.stat(self.out).st_mode), 0o600)
 
     def test_output_failure_after_issuance_is_reported_not_rolled_back(self):
@@ -490,7 +491,7 @@ class TestRevoke(Base):
                         actor=self.actor, output_path=self.out, reason="t",
                         profile_store=self.profiles,
                         credential_store=self.creds)
-        secret = open(self.out).read()
+        secret = Path(self.out).read_text()
         ops.revoke(res["credentialId"], self.actor, reason="t",
                    credential_store=self.creds)
         with self.assertRaises(Exception) as ctx:
@@ -643,7 +644,7 @@ class TestCliSurface(Base):
         self.assertFalse(os.path.exists(self.out))
 
     def test_cli_does_not_reuse_a_second_secret_generator(self):
-        source = open(ops.__file__, encoding="utf-8").read()
+        source = Path(ops.__file__).read_text(encoding="utf-8")
         for forbidden in ("secrets.token_urlsafe", "uuid4()", "token_hex"):
             self.assertNotIn(forbidden, source,
                              "CLI must not generate secrets itself")

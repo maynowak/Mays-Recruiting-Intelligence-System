@@ -15,6 +15,7 @@ Kein AWS, keine Mutation: die Deklaration wird aus der Terraform-Datei
 gelesen und gegen echten Produktivcode validiert.
 """
 
+from pathlib import Path
 import json
 import os
 import re
@@ -68,7 +69,7 @@ def _ts(days):
 
 def declared_item_keys():
     """Attribute names the Terraform seed resource actually writes."""
-    text = open(TF_MAIN, encoding="utf-8").read()
+    text = Path(TF_MAIN).read_text(encoding="utf-8")
     start = text.index('resource "aws_dynamodb_table_item" '
                        '"foundation_entitlement"')
     body = text[start:text.index("\n}", start)]
@@ -81,12 +82,12 @@ def declared_item_keys():
 
 class TestDeclarationMatchesExistingContract(unittest.TestCase):
     def test_seed_resource_exists(self):
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         self.assertIn('resource "aws_dynamodb_table_item" '
                       '"foundation_entitlement"', text)
 
     def test_uses_existing_entitlements_table(self):
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         start = text.index('resource "aws_dynamodb_table_item" '
                            '"foundation_entitlement"')
         block = text[start:text.index("\n}", start)]
@@ -98,7 +99,7 @@ class TestDeclarationMatchesExistingContract(unittest.TestCase):
 
     def test_no_range_key(self):
         """The entitlements table has a hash key only (verified live)."""
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         start = text.index('resource "aws_dynamodb_table_item" '
                            '"foundation_entitlement"')
         block = text[start:text.index("\n}", start)]
@@ -140,7 +141,7 @@ class TestDeclarationMatchesExistingContract(unittest.TestCase):
         for path in (TF_VARS,
                      os.path.join(ROOT, "terraform", "modules", "dynamodb",
                                   "variables.tf")):
-            body = open(path, encoding="utf-8").read()
+            body = Path(path).read_text(encoding="utf-8")
             idx = body.index('variable "foundation_entitlements"')
             end = body.find("\nvariable ", idx + 1)
             block = body[idx:end if end != -1 else len(body)]
@@ -148,12 +149,12 @@ class TestDeclarationMatchesExistingContract(unittest.TestCase):
             self.assertRegex(block, r"default\s*=\s*\{\}", path)
 
     def test_root_passes_variable_through(self):
-        body = open(TF_ROOT, encoding="utf-8").read()
+        body = Path(TF_ROOT).read_text(encoding="utf-8")
         self.assertIn("foundation_entitlements = var.foundation_entitlements",
                       body)
 
     def test_entitlements_table_untouched(self):
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         start = text.index('resource "aws_dynamodb_table" "entitlements"')
         block = text[start:start + 2000]
         block = block[:block.index("\n}\n")]
@@ -175,9 +176,7 @@ class TestRuntimeStaysReadOnly(unittest.TestCase):
                                    "test_agent_catalog_terraform_seed.py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        iam = mod._strip_comments(open(
-            os.path.join(ROOT, "terraform", "modules", "lambda", "main.tf"),
-            encoding="utf-8").read())
+        iam = mod._strip_comments(Path(os.path.join(ROOT, "terraform", "modules", "lambda", "main.tf")).read_text(encoding="utf-8"))
         actions = []
         for st in mod._iam_statements(iam):
             if any("entitlement" in r for r in st["resources"]):
@@ -218,7 +217,7 @@ class TestRuntimeStaysReadOnly(unittest.TestCase):
         schlicht verboten haette.
         """
         tf_path = os.path.join(ROOT, "terraform", "modules", "lambda", "main.tf")
-        text = open(tf_path, encoding="utf-8").read()
+        text = Path(tf_path).read_text(encoding="utf-8")
         # Find the specific IAM policy block
         start = text.index('resource "aws_iam_role_policy" "lambda_dynamodb_entitlements_admin"')
         block = text[start:start + 800]
@@ -450,12 +449,12 @@ class TestProvisioningIdempotency(unittest.TestCase):
     def test_entitlement_id_is_the_map_key(self):
         """No extra id logic is invented: the for_each key becomes the
         primary key."""
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         self.assertIn("for_each = var.foundation_entitlements", text)
         self.assertIn("entitlementId = { S = each.key }", text)
 
     def test_no_generated_identifier(self):
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         start = text.index('resource "aws_dynamodb_table_item" '
                            '"foundation_entitlement"')
         block = _strip_tf_comments(text[start:text.index("\n}", start)])
@@ -469,7 +468,7 @@ class TestProvisioningIdempotency(unittest.TestCase):
         self.assertEqual(row["agentId"], AGENT)
 
     def test_values_come_from_the_variable_not_hardcoded(self):
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         start = text.index('resource "aws_dynamodb_table_item" '
                            '"foundation_entitlement"')
         block = _strip_tf_comments(text[start:text.index("\n}", start)])
@@ -478,7 +477,7 @@ class TestProvisioningIdempotency(unittest.TestCase):
 
     def test_catalog_seed_and_entitlement_seed_are_separate(self):
         """The B4 catalog seed must remain untouched by B5."""
-        text = open(TF_MAIN, encoding="utf-8").read()
+        text = Path(TF_MAIN).read_text(encoding="utf-8")
         self.assertIn('resource "aws_dynamodb_table_item" "agent_catalog_seed"',
                       text)
         self.assertIn('resource "aws_dynamodb_table_item" '
