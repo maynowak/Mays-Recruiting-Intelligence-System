@@ -1,8 +1,8 @@
 # RIS-DSGVO-EVIDENCE-BOOTSTRAP-BOUNDARY-PROPOSAL-01
 
-**Status:** `PROPOSAL ONLY — NOT APPROVED OR IMPLEMENTED`
+**Status:** `APPROVED FOR IMPLEMENTATION; LOCAL PATH VERIFIED; CI RUN PENDING`
 **Historical failure candidate:** RIS commit `71a2a85015d0dfd9e0ed2227e0d334d5351beea8` (IMPLEMENTATION-05; see execution report)
-**Overall privacy status:** `PARTIAL`; this proposal authorizes no capability or runtime execution.
+**Overall privacy status:** `PARTIAL`; approval authorizes only the isolated test boundary and does not approve additional capability policies or runtime execution.
 
 ## Verified cycle
 
@@ -39,7 +39,16 @@ The only new decision in this proposal is whether to approve the test-only activ
 |---|---|
 | Privacy Contract + package-bound final evidence | **CONFIRMED STANDARD; mandatory.** |
 | Ordinary runtime eligibility | **MUST REMAIN FAIL-CLOSED.** |
-| Test-only activation boundary | **PROPOSED; owner/security approval pending.** |
-| Implementation or test changes | **NOT AUTHORIZED by this proposal.** |
-| Addition evidence regeneration / eleven-package migration | **BLOCKED pending approved safe boundary and passing original tests.** |
-| Current technical acceptance | **PARTIAL; no profile PASS inferred from historical reports.** |
+| Test-only activation boundary | **APPROVED for local and CI implementation by `RIS-DSGVO-EVIDENCE-BOOTSTRAP-IMPLEMENTATION-01`.** |
+| Implementation or test changes | **AUTHORIZED within the constraints above; no productive eligibility/runtime changes.** |
+| Addition evidence regeneration / eleven-package migration | **Addition regeneration verified locally. Other packages remain blocked unless their capability policies are approved.** |
+| Current technical acceptance | **Local bootstrap PASS: 41/41 selected tests; zero skip/deselect/xfail/xpass. `RIS_PRIVACY` remains BLOCKED for unapproved packages. CI workflow execution pending.** |
+
+## Implementation and verification record
+
+- Bootstrap implementation: `f5f1dd4`; pytest import-path correction: `7b5d7c1`; teardown isolation: `9c66d95`; permit-lifecycle tightening: `5905598`; verified Addition Build Evidence/report: `baeb685` (all pushed to `feature/ris-dsgvo-compliance-01`).
+- The installer signs a one-run HMAC permit in its parent, bound to committed manifest/contract/source/test selection, plugin digest, artifact digest, test IDs and candidate commit. The pytest plugin consumes the token/key, verifies bindings and parent PID, and applies only an in-memory test-process patch for the two original Addition AgentBody tests. Ordinary Eligibility and `load_local_privacy_material` do not read or accept the permit; tests assert missing/manipulated/stale/mismatched/reused permits fail and teardown restores runtime symbols.
+- Installer snapshots every existing package evidence/report before test execution, requires a verified HEAD or supplied backup-manifest match before replacing evidence, rejects changes during the run, independently verifies candidate bindings after all tests pass, atomically installs report then evidence, and confirms acceptance through the ordinary loader. Existing unapproved package evidence was not changed.
+- Addition run: **41 passed**, no skipped, deselected, xfailed or xpassed tests; source commit `5905598`; source SHA `6c41c945…`; artifact SHA `bc0d6fcf…`; normal loader PASS. The deterministic ZIP contains 118 entries and excludes tests and the bootstrap plugin. `eligibility.py` and productive runtime paths were not modified.
+- CI workflow job `addition-privacy-bootstrap` is implemented in `.github/workflows/ci-cd.yml` with read-only repository permissions, no AWS credentials, no evidence/artifact upload, and is pending execution on a PR/merge event. No CI PASS is inferred.
+- Unified profile `RIS_PRIVACY` on source `5905598` is **BLOCKED**: Addition-related and unrelated privacy/fence/provider groups passed, but 23 Reference/Dummy, 8 ATS, 17 Analysis runtime tests and one all-package material assertion failed because their policies/evidence remain unapproved/currently unavailable. The report also flags the generated worker bundle as differing from the historical expected SHA; this is not deployment approval. No other package evidence was regenerated.
