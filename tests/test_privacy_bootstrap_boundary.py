@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
+from installer.agent_install import _git_command
 import installer.privacy_test_bootstrap as plugin
+from agents.ecosystem.privacy_contract import privacy_source_digest
 
 
 KEY = b"k" * 32
@@ -29,6 +31,46 @@ BINDINGS = {
 def test_missing_attestation_fails_closed():
     assert plugin.verify_attestation(None, KEY, BINDINGS, test_pid=TEST_PID) == (False, "missing")
     assert plugin.verify_attestation({}, None, BINDINGS, test_pid=TEST_PID) == (False, "missing")
+
+
+def test_source_digest_is_checkout_and_order_independent_but_content_sensitive(tmp_path):
+    first = tmp_path / "a" / "source.py"
+    second = tmp_path / "b" / "test_source.py"
+    first.parent.mkdir()
+    second.parent.mkdir()
+    first.write_bytes(b"value = 1\r\n")
+    second.write_bytes(b"assert value == 1\n")
+
+    crlf_digest = privacy_source_digest([first, second, first], tmp_path)
+    first.write_bytes(b"value = 1\n")
+    lf_digest = privacy_source_digest([second, first], tmp_path)
+    assert crlf_digest == lf_digest
+
+    second.write_bytes(b"assert value == 2\n")
+    assert privacy_source_digest([first, second], tmp_path) != lf_digest
+
+    outside = tmp_path.parent / "outside.py"
+    outside.write_text("value = 1\n", encoding="utf-8")
+    try:
+        try:
+            privacy_source_digest([outside], tmp_path)
+        except ValueError as exc:
+            assert "unsafe" in str(exc)
+        else:
+            raise AssertionError("out-of-root digest input was accepted")
+    finally:
+        outside.unlink(missing_ok=True)
+
+
+def test_git_commands_use_a_resolved_executable_not_a_partial_path(monkeypatch, tmp_path):
+    import installer.agent_install as agent_install
+
+    executable = tmp_path / "git.exe"
+    executable.write_bytes(b"test executable placeholder")
+    monkeypatch.setattr(agent_install.shutil, "which", lambda name: str(executable))
+    assert _git_command("rev-parse", "HEAD") == [
+        str(executable.resolve()), "rev-parse", "HEAD",
+    ]
 
 
 def test_manipulated_and_mismatched_attestations_fail_closed():
@@ -88,7 +130,6 @@ def test_productive_eligibility_does_not_consume_environment_attestation(monkeyp
 
 
 def test_pytest_teardown_drops_activation_and_restores_runtime_symbols(monkeypatch):
-    import installer.privacy_test_bootstrap as plugin
     import agents.addition_agent.registry as addition_registry
     import agents.agent_body.executor as executor_module
 

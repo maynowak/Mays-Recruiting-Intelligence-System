@@ -11,12 +11,41 @@ import json
 import math
 import re
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Mapping, Optional
 
 
 PRIVACY_CONTRACT_VERSION = "RIS-CAPABILITY-PRIVACY/1"
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _SOURCE_SHA = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+
+
+def privacy_source_digest(paths: list[Path], root: Path) -> str:
+    """Hash path-bound source bytes using platform-independent text newlines.
+
+    The evidence inputs are repository text files. CRLF is normalized to LF;
+    every other byte remains significant. Relative POSIX paths are sorted and
+    framed with NUL separators to make the digest independent of checkout root,
+    caller ordering, duplicate manifest paths, and Git's autocrlf setting.
+    """
+    root = root.resolve()
+    keyed_paths: dict[str, Path] = {}
+    for path in paths:
+        resolved = path.resolve()
+        if (resolved == root or root not in resolved.parents
+                or not resolved.is_file()):
+            raise ValueError("privacy evidence input missing or unsafe")
+        relative = resolved.relative_to(root).as_posix()
+        keyed_paths[relative] = resolved
+    digest = hashlib.sha256()
+    digest.update(b"RIS-PRIVACY-SOURCE-DIGEST/2\0")
+    for relative in sorted(keyed_paths):
+        content = keyed_paths[relative].read_bytes().replace(b"\r\n", b"\n")
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(content)
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)

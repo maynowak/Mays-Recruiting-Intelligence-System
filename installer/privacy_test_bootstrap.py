@@ -12,6 +12,7 @@ import hmac
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -152,7 +153,13 @@ def _verify_live_bindings(token: dict, config) -> dict:
     if (raw.get("bootstrap_path") != bootstrap_path.relative_to(root).as_posix()
             or raw.get("bootstrap_sha256") != _sha(bootstrap_path)):
         raise ValueError("bootstrap plugin digest mismatch")
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+    git_executable = shutil.which("git")
+    if not git_executable:
+        raise ValueError("Git executable is unavailable")
+    git_path = Path(git_executable).resolve()
+    if not git_path.is_file():
+        raise ValueError("resolved Git executable is not a file")
+    head = subprocess.run([str(git_path), "rev-parse", "HEAD"], cwd=root,
                           capture_output=True, text=True, check=True).stdout.strip()
     if head != raw.get("candidate_commit"):
         raise ValueError("candidate commit changed after attestation")

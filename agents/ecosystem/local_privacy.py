@@ -17,26 +17,15 @@ from agents.ecosystem.privacy_contract import (
     PrivacyEvidence,
     declaration_digest,
     declaration_from_mapping,
+    privacy_source_digest,
 )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _inside_root(path: Path) -> bool:
-    return ROOT == path or ROOT in path.parents
-
-
 def _content_digest(paths: list[Path]) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(set(paths), key=lambda item: item.as_posix()):
-        if not path.is_file() or not _inside_root(path.resolve()):
-            raise ValueError("privacy evidence input missing or unsafe")
-        digest.update(path.relative_to(ROOT).as_posix().encode("utf-8"))
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
+    return privacy_source_digest(paths, ROOT)
 
 
 def load_local_privacy_material(

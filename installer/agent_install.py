@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import subprocess
 import tempfile
@@ -45,6 +46,17 @@ DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "agent-installations"
 
 class AgentInstallError(RuntimeError):
     """A package or stage could not be validated."""
+
+
+def _git_command(*args: str) -> List[str]:
+    """Resolve Git once per invocation; subprocesses never search PATH."""
+    executable = shutil.which("git")
+    if not executable:
+        raise AgentInstallError("Git executable is unavailable")
+    resolved = Path(executable).resolve()
+    if not resolved.is_file():
+        raise AgentInstallError("resolved Git executable is not a file")
+    return [str(resolved), *args]
 
 
 def _now() -> str:
@@ -194,17 +206,8 @@ def _resolve_repo_file(repo_root: Path, value: Any, package: Path, label: str) -
 
 
 def _content_digest(files: List[Path], repo_root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(set(files), key=lambda item: item.as_posix()):
-        try:
-            name = path.relative_to(repo_root).as_posix()
-        except ValueError:
-            name = path.as_posix()
-        digest.update(name.encode("utf-8"))
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
+    from agents.ecosystem.privacy_contract import privacy_source_digest
+    return privacy_source_digest(files, repo_root)
 
 
 def _evidence_snapshot(repo_root: Path) -> Dict[str, str]:
@@ -239,7 +242,7 @@ def _assert_existing_evidence_is_preserved(
             raise AgentInstallError("invalid evidence backup manifest") from exc
     for relative, digest in snapshot.items():
         baseline = subprocess.run(
-            ["git", "show", f"HEAD:{relative}"], cwd=repo_root,
+            _git_command("show", f"HEAD:{relative}"), cwd=repo_root,
             capture_output=True, check=False)
         head_digest = (hashlib.sha256(baseline.stdout).hexdigest()
                        if baseline.returncode == 0 else None)
@@ -395,7 +398,7 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
                 "test bootstrap plugin or test files leaked into deployable artifact")
         try:
             candidate_commit = subprocess.run(
-                ["git", "rev-parse", "HEAD"], cwd=repo_root,
+                _git_command("rev-parse", "HEAD"), cwd=repo_root,
                 capture_output=True, text=True, check=True).stdout.strip()
             if not re.fullmatch(r"[0-9a-f]{40}", candidate_commit):
                 raise ValueError("invalid HEAD")
@@ -405,11 +408,12 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
             relative_inputs = [path.relative_to(repo_root).as_posix()
                                for path in committed_inputs]
             clean = subprocess.run(
-                ["git", "diff", "--quiet", "HEAD", "--", *relative_inputs],
+                _git_command("diff", "--quiet", "HEAD", "--", *relative_inputs),
                 cwd=repo_root, check=False)
             untracked = subprocess.run(
-                ["git", "ls-files", "--error-unmatch", "--",
-                 *relative_inputs], cwd=repo_root, capture_output=True, text=True,
+                _git_command("ls-files", "--error-unmatch", "--",
+                             *relative_inputs), cwd=repo_root,
+                capture_output=True, text=True,
                 check=False)
             if clean.returncode != 0 or untracked.returncode != 0:
                 raise AgentInstallError(
@@ -509,7 +513,7 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     artifact_rel = artifact_path.relative_to(repo_root).as_posix()
     try:
         source_commit = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=repo_root,
+            _git_command("rev-parse", "HEAD"), cwd=repo_root,
             capture_output=True, text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         source_commit = ""
