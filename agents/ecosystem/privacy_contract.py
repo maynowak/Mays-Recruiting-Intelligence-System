@@ -72,6 +72,7 @@ class CapabilityPrivacyDeclaration:
     cleanup_mechanism: str
     optional_input_fields: tuple[str, ...] = ()
     synthetic_scope_only: bool = False
+    nested_input_field_types: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -118,7 +119,11 @@ def declaration_from_mapping(value: Mapping[str, Any]) -> CapabilityPrivacyDecla
     for name in ("input_field_types", "result_field_types"):
         if name in fields and isinstance(fields[name], list):
             fields[name] = tuple(tuple(pair) if isinstance(pair, list) else pair
-                                 for pair in fields[name])
+                                  for pair in fields[name])
+    if isinstance(fields.get("nested_input_field_types"), list):
+        fields["nested_input_field_types"] = tuple(
+            tuple(item) if isinstance(item, list) else item
+            for item in fields["nested_input_field_types"])
     return CapabilityPrivacyDeclaration(**fields)
 
 
@@ -239,6 +244,16 @@ def validate_capability_privacy(
             declaration.allowed_input_fields)
             or not isinstance(declaration.synthetic_scope_only, bool)):
         return PrivacyValidation(False, "PRIVACY_CONTRACT_INVALID")
+    nested = declaration.nested_input_field_types
+    if (not isinstance(nested, tuple)
+            or any(not isinstance(item, tuple) or len(item) != 3
+                   or not all(isinstance(part, str) and part for part in item)
+                   or item[0] not in declaration.allowed_input_fields
+                   or not re.fullmatch(r"bounded-string:[1-9][0-9]{0,5}", item[2])
+                   for item in nested)
+            or len({(item[0], item[1]) for item in nested
+                    if isinstance(item, tuple) and len(item) == 3}) != len(nested)):
+        return PrivacyValidation(False, "PRIVACY_CONTRACT_INVALID")
     if evidence.contract_version != PRIVACY_CONTRACT_VERSION:
         return PrivacyValidation(False, "PRIVACY_EVIDENCE_STALE")
     if (evidence.agent_id != agent_id
@@ -276,7 +291,21 @@ def validate_capability_input(declaration: CapabilityPrivacyDeclaration,
     if not required.issubset(payload) or not set(payload).issubset(allowed):
         return False
     kinds = dict(declaration.input_field_types)
-    return all(_value_matches(value, kinds[key]) for key, value in payload.items())
+    if not all(_value_matches(value, kinds[key]) for key, value in payload.items()):
+        return False
+    nested_by_parent: dict[str, dict[str, str]] = {}
+    for parent, child, kind in declaration.nested_input_field_types:
+        nested_by_parent.setdefault(parent, {})[child] = kind
+    for parent, child_kinds in nested_by_parent.items():
+        if parent not in payload:
+            continue
+        nested_payload = payload[parent]
+        if (not isinstance(nested_payload, dict)
+                or not set(nested_payload).issubset(child_kinds)
+                or not all(_value_matches(value, child_kinds[key])
+                           for key, value in nested_payload.items())):
+            return False
+    return True
 
 
 def capability_input_payload(declaration: CapabilityPrivacyDeclaration,

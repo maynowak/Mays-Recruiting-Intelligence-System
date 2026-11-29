@@ -65,6 +65,14 @@ class JobParserAgent(AgentBase):
                 "Field 'payload.job' must be an object", "ValidationError")
         title = job.get("title")
         description = job.get("descriptionPlain")
+        if set(job) - {"title", "descriptionPlain"}:
+            return self._error(
+                "Field 'payload.job' contains unsupported fields",
+                "ValidationError")
+        if isinstance(title, str) and len(title) > 256:
+            return self._error(
+                "Field 'payload.job.title' exceeds the supported limit",
+                "ValidationError")
         if not isinstance(title, str) and not isinstance(description, str):
             return self._error(
                 "Field 'payload.job' needs a title or descriptionPlain",

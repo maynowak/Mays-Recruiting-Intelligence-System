@@ -5,6 +5,7 @@
   "business_inputs": ["job.title", "job.descriptionPlain"],
   "allowed_input_fields": ["job"],
   "input_field_types": [["job", "object"]],
+  "nested_input_field_types": [["job", "title", "bounded-string:256"], ["job", "descriptionPlain", "bounded-string:100000"]],
   "prohibited_inline_categories": ["credentials", "unbounded-free-text", "unrelated-personal-data"],
   "actor_identity": "verified-runtime-context",
   "requester_identity": "verified-synthetic-test-principal",
