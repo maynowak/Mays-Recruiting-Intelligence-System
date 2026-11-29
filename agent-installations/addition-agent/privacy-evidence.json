@@ -2,38 +2,39 @@
   "agent_id": "addition_agent",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "471166c1b178d48437cc5dc310349567e55e214ca990f1bbb7c78eda1f539e7d",
+  "artifact_sha256": "bc0d6fcf4a451c070619a03eb412532018e9cef0cf4751da2321fc35c6ad7f2a",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "math.add",
   "contract_path": "agent-installations/addition-agent/privacy-contract.json",
-  "contract_sha256": "b6ab1d98ab2659bc2fa25eea82f751ae536d7c908850d64d0c428b87cb9fbeb4",
+  "contract_sha256": "c6e4832c630bf97bd196e95227092fd0059f36dd19195943da4ffb2938a5aa9c",
   "contract_version": "RIS-CAPABILITY-PRIVACY/1",
   "manifest_path": "agent-installations/addition-agent/manifest.yaml",
   "required_tests_skipped": false,
-  "source_commit": "54a4871d6df9904ae13bfb3019be1f7d8e45085e",
+  "source_commit": "9c66d95bc47f0909064ed33a969a035e87e23412",
   "source_paths": [
     "agents/addition_agent/agent.py",
     "agents/addition_agent/registry.py",
     "agents/ecosystem/privacy_contract.py",
+    "agents/ecosystem/local_privacy.py",
+    "agents/ecosystem/registry.py",
     "agents/ecosystem/eligibility.py",
     "agents/ecosystem/registry.py",
     "agents/agent_body/executor.py",
     "agents/runtime/pipeline.py",
+    "scripts/unified_test_process.py",
     "installer/agent_install.py",
     "lambda/build_zip.py"
   ],
-  "source_sha": "6986b0815fed1c4db40579ceacf55cd529788e58ab335ef7907c4f7f4967860a",
-  "test_args": [
-    "-k",
-    "not executes_through_existing_agent_body and not body_routes_by_capability"
-  ],
+  "source_sha": "0dd599282aee4c8b1f98895c5e5a632e6a0ffa78f91dbff91735af73f250ce3b",
+  "test_args": [],
   "test_paths": [
     "tests/test_addition_agent.py",
     "agent-installations/addition-agent/tests/test_addition_privacy_contract.py",
-    "tests/test_privacy_capability_boundary.py"
+    "tests/test_privacy_capability_boundary.py",
+    "tests/test_privacy_bootstrap_boundary.py"
   ],
   "test_report_path": "agent-installations/addition-agent/privacy-test-report.json",
-  "test_report_sha256": "c0672a8e191e795193b98623cdcde9c2ce329e6c2a12ef3168b7ae015643aa37",
-  "test_selection_sha256": "1b8c68317b80b36f9e9b4e4146bacea15d997f23104af2fdec825966511c3194",
+  "test_report_sha256": "d449e44bb4f6786cdf939dacc9d05c5913641605ff771aaad28eac10074aee56",
+  "test_selection_sha256": "77cbc3e7d1702275280c1443e29532098ef5bb5504bb3e96e5d00b5685313394",
   "tests_passed": true
 }
