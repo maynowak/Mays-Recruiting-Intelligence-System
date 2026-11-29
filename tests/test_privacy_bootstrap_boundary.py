@@ -1,0 +1,102 @@
+"""Adversarial tests for the isolated Addition test activation attestation."""
+
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+from installer.privacy_test_bootstrap import (
+    MAX_AGE_SECONDS,
+    sign_attestation,
+    verify_attestation,
+)
+
+
+KEY = b"k" * 32
+PARENT = 12345
+BINDINGS = {
+    "package": "addition-agent", "manifest_path": "agent-installations/addition-agent/manifest.yaml",
+    "manifest_sha256": "a" * 64, "contract_path": "agent-installations/addition-agent/privacy-contract.json",
+    "contract_file_sha256": "b" * 64, "contract_sha256": "c" * 64,
+    "source_paths": ["agents/addition_agent/agent.py"], "source_sha256": "d" * 64,
+    "test_paths": ["tests/test_addition_agent.py"], "test_args": [],
+    "test_selection_sha256": "e" * 64,
+    "pytest_args": ["-p", "installer.privacy_test_bootstrap", "-q", "-ra", "tests/test_addition_agent.py"],
+    "activation_test_ids": [
+        "tests/test_addition_agent.py::TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
+        "tests/test_addition_agent.py::TestAdditionRegistration::test_executes_through_existing_agent_body",
+    ], "artifact_path": "terraform/lambda.zip", "artifact_sha256": "f" * 64,
+    "bootstrap_path": "installer/privacy_test_bootstrap.py",
+    "bootstrap_sha256": "0" * 64, "candidate_commit": "1" * 40,
+}
+
+
+def test_missing_attestation_fails_closed():
+    assert verify_attestation(None, KEY, BINDINGS, parent_pid=PARENT) == (False, "missing")
+    assert verify_attestation({}, None, BINDINGS, parent_pid=PARENT) == (False, "missing")
+
+
+def test_manipulated_and_mismatched_attestations_fail_closed():
+    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    altered = json.loads(json.dumps(token))
+    altered["bindings"]["artifact_sha256"] = "0" * 64
+    assert verify_attestation(altered, KEY, BINDINGS, parent_pid=PARENT,
+                              now=1001)[1] == "manipulated"
+    changed = {**BINDINGS, "artifact_sha256": "0" * 64}
+    assert verify_attestation(token, KEY, changed, parent_pid=PARENT,
+                              now=1001)[1] == "binding-mismatch"
+
+
+def test_stale_and_wrong_process_attestations_fail_closed():
+    stale = sign_attestation(BINDINGS, KEY, parent_pid=PARENT,
+                             issued_at=1000 - MAX_AGE_SECONDS - 1)
+    assert verify_attestation(stale, KEY, BINDINGS, parent_pid=PARENT,
+                              now=1000)[1] == "stale"
+    fresh = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    assert verify_attestation(fresh, KEY, BINDINGS, parent_pid=PARENT + 1,
+                              now=1001)[1] == "process-mismatch"
+
+
+def test_attestation_nonce_is_single_use():
+    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000,
+                             nonce="a" * 32)
+    seen = set()
+    assert verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+                              now=1001, used_nonces=seen) == (True, "valid")
+    assert verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+                              now=1001, used_nonces=seen) == (False, "reused")
+
+
+def test_productive_eligibility_does_not_consume_environment_attestation(monkeypatch):
+    from agents.ecosystem.eligibility import check_eligibility
+    from agents.ecosystem.privacy_contract import PRIVACY_CONTRACT_VERSION, declaration_from_mapping
+    from agents.ecosystem.registry import AgentDescriptor, AgentStatus
+
+    root = Path(__file__).resolve().parents[1]
+    policy = declaration_from_mapping(json.loads((root / BINDINGS["contract_path"])
+                                                  .read_text(encoding="utf-8")))
+    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    monkeypatch.setenv("RIS_PRIVACY_LOCAL_SYNTHETIC", "1")
+    monkeypatch.setenv("RIS_PRIVACY_NETWORK_DISABLED", "1")
+    monkeypatch.setenv("RIS_TEST_BOOTSTRAP_ATTESTATION", json.dumps(token))
+    monkeypatch.setenv("RIS_TEST_BOOTSTRAP_KEY", KEY.hex())
+    descriptor = AgentDescriptor(
+        agent_id="addition_agent", name="addition_agent", version="1.0.0",
+        status=AgentStatus.ACTIVE, capabilities=[policy.capability],
+        privacy_contract_version=PRIVACY_CONTRACT_VERSION,
+        privacy_declarations={policy.capability: policy}, privacy_evidence={},
+    )
+    result = check_eligibility(descriptor.agent_id, descriptor,
+                               capability=policy.capability)
+    assert not result.eligible
+    assert "PRIVACY_EVIDENCE_MISSING" in result.reasons
+
+
+def test_deployable_artifact_excludes_bootstrap_plugin_and_tests():
+    root = Path(__file__).resolve().parents[1]
+    artifact = root / "terraform/lambda.zip"
+    if not artifact.is_file():
+        return
+    with ZipFile(artifact) as archive:
+        names = archive.namelist()
+    assert not any(name.startswith("installer/privacy_test_bootstrap") for name in names)
+    assert not any(name.startswith("tests/") for name in names)

@@ -29,6 +29,7 @@ privacy:
     - tests/test_addition_agent.py
     - agent-installations/addition-agent/tests/test_addition_privacy_contract.py
     - tests/test_privacy_capability_boundary.py
+    - tests/test_privacy_bootstrap_boundary.py
   evidencePath: privacy-evidence.json
   evidenceArtifact: terraform/lambda.zip
 source:

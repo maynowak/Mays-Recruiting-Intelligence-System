@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import subprocess
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -206,6 +207,112 @@ def _content_digest(files: List[Path], repo_root: Path) -> str:
     return digest.hexdigest()
 
 
+def _evidence_snapshot(repo_root: Path) -> Dict[str, str]:
+    """Hash every current package evidence file before an isolated test run."""
+    result = {}
+    for package in sorted((repo_root / "agent-installations").glob("*")):
+        if not package.is_dir():
+            continue
+        for name in ("privacy-evidence.json", "privacy-test-report.json"):
+            path = package / name
+            if path.is_file():
+                result[path.relative_to(repo_root).as_posix()] = hashlib.sha256(
+                    path.read_bytes()).hexdigest()
+    return result
+
+
+def _assert_existing_evidence_is_preserved(
+    repo_root: Path, snapshot: Dict[str, str],
+) -> None:
+    """Reject test-time writes and replacement of evidence not tied to a baseline."""
+    current = _evidence_snapshot(repo_root)
+    if current != snapshot:
+        raise AgentInstallError("privacy evidence files changed during test execution")
+    backup_manifest = os.environ.get("RIS_PRIVACY_EVIDENCE_BACKUP_MANIFEST")
+    backup_hashes: Dict[str, str] = {}
+    if backup_manifest:
+        try:
+            backup = json.loads(Path(backup_manifest).read_text(encoding="utf-8"))
+            backup_hashes = {item["path"]: item["sha256"]
+                             for item in backup["files"]}
+        except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise AgentInstallError("invalid evidence backup manifest") from exc
+    for relative, digest in snapshot.items():
+        baseline = subprocess.run(
+            ["git", "show", f"HEAD:{relative}"], cwd=repo_root,
+            capture_output=True, check=False)
+        head_digest = (hashlib.sha256(baseline.stdout).hexdigest()
+                       if baseline.returncode == 0 else None)
+        if digest not in {head_digest, backup_hashes.get(relative)}:
+            raise AgentInstallError(
+                f"existing evidence lacks a verified HEAD/backup baseline: {relative}")
+
+
+def _atomic_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.",
+                                     delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+
+
+def _verify_candidate_evidence(
+    *, repo_root: Path, package: Path, manifest_path: Path, contract_path: Path,
+    source_files: List[Path], test_files: List[Path], source_sha: str,
+    artifact_path: Path, artifact_sha: str, selection_sha: str,
+    report_data: dict, report_bytes: bytes, evidence_data: dict,
+) -> None:
+    """Independently validate all candidate bindings before installation."""
+    from agents.ecosystem.privacy_contract import (
+        PRIVACY_CONTRACT_VERSION, PrivacyEvidence, declaration_digest,
+        declaration_from_mapping, validate_capability_privacy,
+    )
+    report = json.loads(report_bytes)
+    declaration = declaration_from_mapping(json.loads(
+        contract_path.read_text(encoding="utf-8")))
+    actual_source = _content_digest(
+        [manifest_path, contract_path, *source_files, *test_files], repo_root)
+    actual_artifact = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+    expected_report = {
+        "exitCode": 0, "sourceSha256": actual_source,
+        "artifactSha256": actual_artifact,
+        "testPaths": evidence_data["test_paths"],
+        "testArgs": evidence_data["test_args"],
+    }
+    if (actual_source != source_sha or actual_artifact != artifact_sha
+            or any(report.get(key) != value for key, value in expected_report.items())
+            or hashlib.sha256(report_bytes).hexdigest()
+               != evidence_data.get("test_report_sha256")):
+        raise AgentInstallError("candidate report/source/artifact binding verification failed")
+    integrity = report.get("testIntegrity") or {}
+    if (integrity.get("status") != "PASS" or integrity.get("tests_run", 0) < 1
+            or any(integrity.get(key, 0) for key in (
+                "failed", "skipped", "xfailed", "xpassed", "collection_errors",
+                "unexpected_skipped", "unexpected_xfailed", "unexpected_deselected"))
+            or report.get("requiredTestsSkipped") or report.get("deselectedTests")):
+        raise AgentInstallError("candidate report does not prove complete passing tests")
+    evidence = PrivacyEvidence(**{
+        name: evidence_data[name] for name in PrivacyEvidence.__dataclass_fields__
+    })
+    if (evidence.source_sha != actual_source
+            or evidence.artifact_sha256 != actual_artifact
+            or evidence.contract_sha256 != declaration_digest(declaration)
+            or evidence.test_selection_sha256 != selection_sha
+            or evidence.test_report_sha256 != hashlib.sha256(report_bytes).hexdigest()
+            or evidence.contract_version != PRIVACY_CONTRACT_VERSION):
+        raise AgentInstallError("candidate Build Evidence digest verification failed")
+    validation = validate_capability_privacy(
+        agent_id=evidence.agent_id, agent_version=evidence.agent_version,
+        capability=evidence.capability, declaration=declaration, evidence=evidence,
+        source_sha=actual_source, artifact_sha256=actual_artifact)
+    if not validation.valid:
+        raise AgentInstallError(
+            f"candidate Build Evidence rejected by normal verifier: {validation.reason}")
+
+
 def _stage_fingerprint(package: Path, repo_root: Path) -> str:
     files = [path for path in package.rglob("*") if path.is_file()
              and path.name not in {"install-status.json", "privacy-evidence.json",
@@ -267,16 +374,93 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     selection = {"paths": test_paths, "args": test_args}
     selection_sha = hashlib.sha256(json.dumps(selection, sort_keys=True, separators=(",", ":"),
                                         ensure_ascii=False).encode()).hexdigest()
-    command = [sys.executable, "scripts/unified_test_process.py", "--pytest", "--",
-               "-q", "-ra", *test_args, *test_paths]
+    # The only permitted bootstrap is Addition's isolated, synthetic test
+    # cycle. All other packages continue through the ordinary pytest path.
+    bootstrap = package.name == "addition-agent"
+    plugin_args: list[str] = []
     env = dict(os.environ)
+    if bootstrap:
+        if test_args:
+            raise AgentInstallError(
+                "Addition bootstrap requires the complete manifest test selection")
+        from installer.privacy_test_bootstrap import (
+            ACTIVATION_TEST_IDS, sign_attestation,
+        )
+        import zipfile
+        with zipfile.ZipFile(artifact_path) as archive:
+            archive_names = set(archive.namelist())
+        if any(name.startswith("installer/privacy_test_bootstrap")
+               or name.startswith("tests/") for name in archive_names):
+            raise AgentInstallError(
+                "test bootstrap plugin or test files leaked into deployable artifact")
+        try:
+            candidate_commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo_root,
+                capture_output=True, text=True, check=True).stdout.strip()
+            if not re.fullmatch(r"[0-9a-f]{40}", candidate_commit):
+                raise ValueError("invalid HEAD")
+            committed_inputs = [manifest_path, contract_path, *source_files, *test_files]
+            bootstrap_path = repo_root / "installer/privacy_test_bootstrap.py"
+            committed_inputs.append(bootstrap_path)
+            relative_inputs = [path.relative_to(repo_root).as_posix()
+                               for path in committed_inputs]
+            clean = subprocess.run(
+                ["git", "diff", "--quiet", "HEAD", "--", *relative_inputs],
+                cwd=repo_root, check=False)
+            untracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", "--",
+                 *relative_inputs], cwd=repo_root, capture_output=True, text=True,
+                check=False)
+            if clean.returncode != 0 or untracked.returncode != 0:
+                raise AgentInstallError(
+                    "bootstrap source/manifest/test inputs must be committed exactly")
+            key = os.urandom(32)
+            pytest_args = ["-p", "installer.privacy_test_bootstrap", "-q", "-ra",
+                           *test_args, *test_paths]
+            declaration = __import__(
+                "agents.ecosystem.privacy_contract", fromlist=["declaration_from_mapping"]
+            ).declaration_from_mapping(contract)
+            bindings = {
+                "package": package.name,
+                "manifest_path": manifest_path.relative_to(repo_root).as_posix(),
+                "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                "contract_path": contract_path.relative_to(repo_root).as_posix(),
+                "contract_file_sha256": hashlib.sha256(contract_path.read_bytes()).hexdigest(),
+                "contract_sha256": __import__(
+                    "agents.ecosystem.privacy_contract",
+                    fromlist=["declaration_digest"],
+                ).declaration_digest(declaration),
+                "source_paths": source_paths,
+                "source_sha256": source_sha,
+                "test_paths": test_paths,
+                "test_args": test_args,
+                "test_selection_sha256": selection_sha,
+                "pytest_args": pytest_args,
+                "activation_test_ids": sorted(ACTIVATION_TEST_IDS),
+                "artifact_path": artifact_path.relative_to(repo_root).as_posix(),
+                "artifact_sha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
+                "bootstrap_path": bootstrap_path.relative_to(repo_root).as_posix(),
+                "bootstrap_sha256": hashlib.sha256(bootstrap_path.read_bytes()).hexdigest(),
+                "candidate_commit": candidate_commit,
+            }
+            token = sign_attestation(bindings, key, parent_pid=os.getpid())
+        except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+            raise AgentInstallError("could not establish committed bootstrap bindings") from exc
+        env["RIS_TEST_BOOTSTRAP_ATTESTATION"] = json.dumps(
+            token, sort_keys=True, separators=(",", ":"))
+        env["RIS_TEST_BOOTSTRAP_KEY"] = key.hex()
+        plugin_args = ["-p", "installer.privacy_test_bootstrap"]
+    command = [sys.executable, "scripts/unified_test_process.py", "--pytest", "--",
+               *plugin_args, "-q", "-ra", *test_args, *test_paths]
     for key in tuple(env):
         if key.startswith("AWS_") or key in {"MO_ORDERS_SRC", "API_BASE_URL"}:
             env.pop(key, None)
     env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
     env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
+    evidence_before = _evidence_snapshot(repo_root)
     completed = subprocess.run(command, cwd=repo_root, env=env,
                                capture_output=True, text=True, check=False)
+    _assert_existing_evidence_is_preserved(repo_root, evidence_before)
     output = (completed.stdout or "") + "\n" + (completed.stderr or "")
     from scripts.unified_tests import Job, parse_result
     test_result = parse_result(
@@ -342,7 +526,6 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
         test_selection_sha256=selection_sha,
         build_tool_version="lambda.build_zip --bundle agent; deterministic bundle v1",
     )
-    report_path.write_bytes(report_bytes)
     evidence_data = {
         **evidence.__dict__, "test_paths": test_paths,
         "test_args": test_args, "source_paths": source_paths,
@@ -352,8 +535,44 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
         "test_report_path": report_path.relative_to(repo_root).as_posix(),
     }
     evidence_path = package / "privacy-evidence.json"
-    evidence_path.write_text(json.dumps(evidence_data, indent=2, sort_keys=True) + "\n",
-                             encoding="utf-8")
+    # Independently recalculate all candidate bindings before either final
+    # evidence file becomes visible to normal runtime loading.
+    _verify_candidate_evidence(
+        repo_root=repo_root, package=package, manifest_path=manifest_path,
+        contract_path=contract_path, source_files=source_files,
+        test_files=test_files, source_sha=source_sha,
+        artifact_path=artifact_path, artifact_sha=artifact_sha,
+        selection_sha=selection_sha, report_data=report,
+        report_bytes=report_bytes, evidence_data=evidence_data)
+    _assert_existing_evidence_is_preserved(repo_root, evidence_before)
+    old_report = report_path.read_bytes() if report_path.is_file() else None
+    old_evidence = evidence_path.read_bytes() if evidence_path.is_file() else None
+    evidence_bytes = (json.dumps(evidence_data, indent=2, sort_keys=True) + "\n").encode()
+    try:
+        _atomic_write(report_path, report_bytes)
+        _atomic_write(evidence_path, evidence_bytes)
+        # Independently exercise the ordinary filesystem loader after atomic
+        # installation. Roll back both files if normal verification disagrees.
+        from agents.ecosystem.local_privacy import load_local_privacy_material
+        loaded = load_local_privacy_material(package.name, declaration.capability)
+        if (loaded[0] != declaration or loaded[1] != evidence
+                or loaded[2] != source_sha or loaded[3] != artifact_sha):
+            raise AgentInstallError(
+                "normal privacy evidence loader rejected candidate")
+    except Exception as exc:
+        if old_report is None:
+            report_path.unlink(missing_ok=True)
+        else:
+            _atomic_write(report_path, old_report)
+        if old_evidence is None:
+            evidence_path.unlink(missing_ok=True)
+        else:
+            _atomic_write(evidence_path, old_evidence)
+        if isinstance(exc, AgentInstallError):
+            raise AgentInstallError(
+                f"{exc}; previous evidence files restored") from exc
+        raise AgentInstallError(
+            "atomic evidence installation failed; previous files restored") from exc
     return {"evidence": str(evidence_path), "sourceSha256": source_sha,
             "contractSha256": evidence.contract_sha256,
             "testReportSha256": evidence.test_report_sha256,
