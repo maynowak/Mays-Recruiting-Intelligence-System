@@ -25,6 +25,7 @@ import json
 import logging
 import urllib.request
 import urllib.error
+from urllib.parse import urlsplit
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from agents.orders.adapter import OrdersPort, OrderResult, OrdersResultType
@@ -63,6 +64,28 @@ _CLIENT_ERRORS = {400, 401, 403, 404, 405, 409, 410, 422}
 _RETRYABLE_STATUS = {408, 425, 429, 502, 503, 504}
 
 
+def _http_only_opener() -> urllib.request.OpenerDirector:
+    """Create a stdlib transport with no file/FTP/custom-scheme handlers."""
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.HTTPHandler(),
+        urllib.request.HTTPSHandler(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.HTTPRedirectHandler(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
+def _open_http_only(request: urllib.request.Request, timeout: float) -> Any:
+    parsed = urlsplit(request.full_url)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise urllib.error.URLError("only HTTP(S) URLs with a host are allowed")
+    return _http_only_opener().open(request, timeout=timeout)
+
+
 class TransientOrdersError(Exception):
     """Retrybarer Adapter-Fehler (Runtime entscheidet RETRY)."""
 
@@ -78,7 +101,7 @@ def _default_request(
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _open_http_only(req, timeout) as resp:
             raw = resp.read().decode("utf-8") or "{}"
             return resp.status, json.loads(raw)
     except urllib.error.HTTPError as exc:
@@ -100,6 +123,12 @@ class RealMaysOrdersAdapter(OrdersPort):
         timeout: float = 10.0,
         request_fn: Optional[Callable] = None,
     ):
+        parsed_url = urlsplit(base_url)
+        if (parsed_url.scheme.lower() not in {"http", "https"}
+                or not parsed_url.hostname or parsed_url.username is not None
+                or parsed_url.password is not None or parsed_url.query
+                or parsed_url.fragment):
+            raise ValueError("Orders base URL must be an HTTP(S) origin/path")
         self._base_url = base_url.rstrip("/")
         self._token_provider = token_provider
         self._timeout = timeout
