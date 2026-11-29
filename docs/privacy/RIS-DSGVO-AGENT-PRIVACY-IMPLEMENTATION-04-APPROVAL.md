@@ -1,16 +1,15 @@
 # RIS Ecosystem Agent Privacy — IMPLEMENTATION-04 Approval Packet
 
-**Status:** `DRAFT FOR OWNER REVIEW — NOT APPROVED; no declarations/evidence enabled`
-**Source baseline inspected:** `e186df5cc1ac8caa5690d404229aa0cee3e6f935`
+**Status:** `TECHNICAL IMPLEMENTATION APPROVED — synthetic local/Hosted-CI verification only; real-data/legal/operational approvals remain outstanding`
+**Approval recorded:** user directive `RIS-DSGVO-CAPABILITY-MIGRATION-05`, against implementation baseline `45004df027e6912c85a19ac219607e1410c35143`
 **Orders pin:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` (unchanged)
 
-**Decision status:** Addition `math.add` synthetic-reference policy is the sole approved capability policy. The owner decisions below remain open; technical test passes do not constitute approval.
+**Decision status:** Addition remains the verified bootstrap reference. The four capability packages are approved for the synthetic-only technical scope stated below. This approval does not authorize real-data processing, external ATS requests, real `ORDER_RESULT` delivery, deployment, or changes to AWS/provider state.
 
-This packet records source-observed data flows and the policy questions required
-before adding capability declarations to manifests/registries. It is not a
-privacy contract, legal assessment, or execution approval. No proposed policy
-is loaded by runtime code. Missing declarations and package-bound test/build
-evidence continue to fail closed.
+This packet records source-observed data flows, the approved synthetic technical
+scope, and separate legal/operational questions. It is not a legal assessment or
+real-data execution approval. Package-bound test/build evidence remains required;
+runtime eligibility continues to fail closed when evidence is stale or missing.
 
 ## Source-observed data flows and proposed review scope
 
@@ -27,7 +26,7 @@ evidence continue to fail closed.
 
 ## Consolidated outstanding capability-policy decisions
 
-Please return decisions for these four review packages, with named accountable owners. Addition is excluded. Treat existing Privacy Contracts as the technical proposal, not as approval: retain the already-recorded typed boundaries, verified runtime/requester/tenant identities, authorization/entitlement/consent gates, provider ownership, current RIS privacy functions, Orders pin, and `ORDER_RESULT` dispositions unless an owner explicitly identifies a concrete conflict. Decide only the missing purposes/data categories, real-data enablement or prohibition, actual operator/recipient and region, legal/notice/retention requirements, and accountable lifecycle/cleanup owner. Existing proposals mark Reference/Dummy/parser `ORDER_RESULT` forbidden, Orders `ORDER_RESULT` forbidden, and ATS/Analysis allowlisted; explicitly confirm the applicable disposition. A decision may prohibit a path/capability. Until the approved details can be represented and tested, keep eligibility fail-closed and do not regenerate evidence.
+The synthetic implementation decisions are approved by directive `RIS-DSGVO-CAPABILITY-MIGRATION-05`. The following owner questions are separate and do not block synthetic verification: real-data enablement/prohibition, legal basis and notice, production operator/recipient and region, retention/deletion/DSAR requirements, and named lifecycle/cleanup owners. They remain open and cannot be inferred from this technical approval. Keep runtime eligibility fail-closed for real use.
 
 ### Technical recommendations for the owner decisions
 
