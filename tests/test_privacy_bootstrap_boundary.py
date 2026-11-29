@@ -91,6 +91,30 @@ def test_productive_eligibility_does_not_consume_environment_attestation(monkeyp
     assert "PRIVACY_EVIDENCE_MISSING" in result.reasons
 
 
+def test_pytest_teardown_drops_activation_and_restores_runtime_symbols(monkeypatch):
+    import installer.privacy_test_bootstrap as plugin
+    import agents.addition_agent.registry as addition_registry
+    import agents.agent_body.executor as executor_module
+
+    loader = lambda: None
+    authorizer = lambda registry, item: False
+    monkeypatch.setattr(plugin, "_original_loader", loader)
+    monkeypatch.setattr(plugin, "_original_authorize", authorizer)
+    monkeypatch.setattr(plugin, "_active", {"expires_at": 0})
+    monkeypatch.setattr(addition_registry, "_load_local_privacy_material", lambda: "patched")
+    monkeypatch.setattr(executor_module, "authorize_direct_work_item", lambda *_: True)
+    monkeypatch.setenv(plugin.TOKEN_ENV, "one-run-token")
+    monkeypatch.setenv(plugin.KEY_ENV, "one-run-key")
+
+    plugin.pytest_unconfigure(None)
+
+    assert addition_registry._load_local_privacy_material is loader
+    assert executor_module.authorize_direct_work_item is authorizer
+    assert plugin._active == {}
+    assert plugin.TOKEN_ENV not in __import__("os").environ
+    assert plugin.KEY_ENV not in __import__("os").environ
+
+
 def test_deployable_artifact_excludes_bootstrap_plugin_and_tests():
     root = Path(__file__).resolve().parents[1]
     artifact = root / "terraform/lambda.zip"
