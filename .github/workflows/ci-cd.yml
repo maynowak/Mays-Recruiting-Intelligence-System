@@ -8,6 +8,7 @@ name: Ground Zero CI
 # applies against AWS and uses no AWS credentials.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
