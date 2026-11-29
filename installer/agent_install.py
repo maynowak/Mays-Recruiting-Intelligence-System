@@ -59,6 +59,23 @@ def _git_command(*args: str) -> List[str]:
     return [str(resolved), *args]
 
 
+def _latest_input_commit(repo_root: Path, inputs: List[Path]) -> str:
+    """Return the newest commit that changed any bound evidence input."""
+    relative = []
+    for path in inputs:
+        resolved = path.resolve()
+        if repo_root.resolve() not in resolved.parents:
+            raise AgentInstallError("source provenance input is outside repository")
+        relative.append(resolved.relative_to(repo_root.resolve()).as_posix())
+    result = subprocess.run(
+        _git_command("log", "-1", "--format=%H", "HEAD", "--", *sorted(set(relative))),
+        cwd=repo_root, capture_output=True, text=True, check=True)
+    commit = result.stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise AgentInstallError("could not establish source-input commit provenance")
+    return commit
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -511,14 +528,9 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     artifact_sha = report["artifactSha256"]
     # Store artifact paths repo-relative so runtime can verify the local artifact.
     artifact_rel = artifact_path.relative_to(repo_root).as_posix()
-    try:
-        source_commit = subprocess.run(
-            _git_command("rev-parse", "HEAD"), cwd=repo_root,
-            capture_output=True, text=True, check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        source_commit = ""
-    if source_commit and not re.fullmatch(r"[0-9a-f]{40}", source_commit):
-        source_commit = ""
+    source_commit = _latest_input_commit(
+        repo_root, [manifest_path, contract_path, *source_files, *test_files,
+                    repo_root / "installer/privacy_test_bootstrap.py"])
     evidence = PrivacyEvidence(
         agent_id=_value(info["manifest"], "agentId"),
         agent_version=str((manifest_data.get("agent") or {}).get("runtimeAgentVersion") or
