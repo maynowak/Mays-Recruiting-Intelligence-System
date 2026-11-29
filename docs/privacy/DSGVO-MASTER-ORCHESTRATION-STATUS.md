@@ -1,9 +1,10 @@
 # DSGVO Master Orchestration Status
 
-**Version:** 3.9
+**Version:** 4.0
 **Updated:** 2026-11-29
-**Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ evidence commit `e3d3c80` (verified Addition source candidate `f951f62`)
+**Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ CI fix commit `9a84921`; hosted bootstrap executed on this candidate (Addition evidence source commit `f951f62`)
 **Latest completed consolidated security report:** source `f951f62828dcd9fa2d596ac2d62a351b4562be4f`; run `46262279231`; 2,491 findings (Bandit 2,135; CodeQL 348; Trivy 8), complete reports, Gate FAIL. B310=0; Bandit/Trivy remain finding-bearing; no finding is dismissed. Counts are unchanged from the prior source scan; three low Bandit heuristics apply to the isolated runner's git subprocess call.
+**Hosted bootstrap:** Ground Zero CI run `46263408224` PASS on `9a84921`; both `Addition isolated privacy evidence bootstrap` and `terraform-static` passed. No artifacts were uploaded. Draft PR [#19](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/19) remains open and unmerged.
 **Security source change:** two unused imports removed from `mocks/jobsearch_server.py`; `py_compile` passed. Import smoke was blocked by missing local `requests` dependency.
 **Orders pin constraint:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` — immutable for this orchestration.
 **Current review base:** RIS `d8a7fffb112fc39ad839aef4a87e5722b521db1f`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; provider Main reviewed `716a16590673cdb649df414c08fc0bf7814caac7`.

@@ -2,6 +2,14 @@
 
 **Status: `PARTIAL`** — triage is a grouped review, not scanner clearance. No findings were dismissed, path-excluded, or suppressed.
 
+## Bootstrap security delta — exact-source comparison
+
+Compared complete reports for run [46255500946](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46255500946) (SHA `cea597c4b67c731cdb215ea675291c910aaf93a3`, 2,462 rows) and run [46262279231](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46262279231) (SHA `f951f62828dcd9fa2d596ac2d62a351b4562be4f`, 2,491 rows): net **+29** rows. The causal additions are 17 Bandit B101 assertion heuristics in new adversarial boundary tests; five Bandit B603 subprocess-call heuristics and five co-located B607 partial-PATH heuristics on installer/bootstrap subprocess operations; one related B404 subprocess-module heuristic; and one CodeQL repeated-import alert in the adversarial test. The B603/B607 pairs overlap at five call sites and are not ten distinct demonstrated injection flaws. Reviewed subprocess arguments are internally constructed (Python executable, fixed script/pytest command, or fixed `git show` with repository-relative evidence paths); no shell execution or attacker-controlled command construction was demonstrated. The tests’ assertions remain necessary and were not weakened. These scanner rows remain visible; this review does not clear the security gate.
+
+The `+29` is the **net inventory change**, not a claim that only 29 new raw fingerprint tuples appeared: exact fingerprint differencing also records removals/re-lines as implementation edits. The latest exact-source result remains 2,491 findings and Gate FAIL. No scanner suppression, exclusion, provider upgrade, or security-test weakening was made.
+
+The separate hosted Ground Zero CI run [46263408224](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46263408224) passed the isolated Addition bootstrap and terraform-static checks on `9a84921`; this is not a security-gate pass. Draft PR #19 remains open/unmerged.
+
 ## Scope and evidence
 
 Primary inventory: exact consolidated report for candidate `70707f59e2b48e5ee6e41c6972838e38b9a89f78`, run [46189757447](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46189757447). It contains **2,524 alert rows**: Bandit 2,111, CodeQL 400, Trivy 13. Severity counts are HIGH 15, MEDIUM 11, LOW 2,098, CodeQL WARNING 400. `pip-audit` produced no report, so this inventory has no dependency coverage and is incomplete.
