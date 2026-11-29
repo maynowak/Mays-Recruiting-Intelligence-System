@@ -1,7 +1,6 @@
 import json
 from datetime import datetime, timezone, timedelta
 from unittest.mock import patch, MagicMock
-import boto3
 from agents.health.publisher import lambda_handler
 
 
