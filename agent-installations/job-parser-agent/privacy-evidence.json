@@ -1,0 +1,37 @@
+{
+  "agent_id": "job-parser-agent",
+  "agent_version": "1.0.0",
+  "artifact_path": "terraform/lambda.zip",
+  "artifact_sha256": "2f3a255fc066e749201aeb93b6f8ff32cfda2a9277ba80351eab8aae2e9419a8",
+  "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
+  "capability": "parse.job",
+  "contract_path": "agent-installations/job-parser-agent/privacy-contract.json",
+  "contract_sha256": "2f30309efb29ffb5ea6760b947d74a3547aa346162d9ea368f6a204e0c1e1177",
+  "contract_version": "RIS-CAPABILITY-PRIVACY/1",
+  "manifest_path": "agent-installations/job-parser-agent/manifest.yaml",
+  "required_tests_skipped": false,
+  "source_commit": "18ed551de76b2d42ccd233c50bb5cfda5060454e",
+  "source_paths": [
+    "agents/job_parser_agent/agent.py",
+    "agents/job_parser_agent/registry.py",
+    "agents/ecosystem/local_privacy.py",
+    "agents/ecosystem/privacy_contract.py",
+    "agents/ecosystem/registry.py",
+    "agents/ecosystem/eligibility.py",
+    "agents/runtime/pipeline.py",
+    "agents/agent_body/executor.py",
+    "scripts/unified_test_process.py"
+  ],
+  "source_sha": "ac91ce7494e74e8e0c35d1defc7c6f7ae7ee8e4469505b885b1a28eea406242e",
+  "test_args": [
+    "-k",
+    "TestJobParserAgent"
+  ],
+  "test_paths": [
+    "tests/test_parser_agents.py"
+  ],
+  "test_report_path": "agent-installations/job-parser-agent/privacy-test-report.json",
+  "test_report_sha256": "122c50737b13ea1cb8c63b81ab43b4970e0f45b94689a6087497f15cf365fc54",
+  "test_selection_sha256": "81c4abc56e4f0f226ba4330513ab2960c15981f872c6de9e892f05069e6f5c67",
+  "tests_passed": true
+}
