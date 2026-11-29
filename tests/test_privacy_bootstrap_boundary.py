@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from installer.agent_install import _git_command
+import installer.agent_install as agent_install
 import installer.privacy_test_bootstrap as plugin
 from agents.ecosystem.privacy_contract import privacy_source_digest
 
@@ -63,12 +63,10 @@ def test_source_digest_is_checkout_and_order_independent_but_content_sensitive(t
 
 
 def test_git_commands_use_a_resolved_executable_not_a_partial_path(monkeypatch, tmp_path):
-    import installer.agent_install as agent_install
-
     executable = tmp_path / "git.exe"
     executable.write_bytes(b"test executable placeholder")
     monkeypatch.setattr(agent_install.shutil, "which", lambda name: str(executable))
-    assert _git_command("rev-parse", "HEAD") == [
+    assert agent_install._git_command("rev-parse", "HEAD") == [
         str(executable.resolve()), "rev-parse", "HEAD",
     ]
 
