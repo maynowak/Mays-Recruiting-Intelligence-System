@@ -4,11 +4,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from installer.privacy_test_bootstrap import (
-    MAX_AGE_SECONDS,
-    sign_attestation,
-    verify_attestation,
-)
+import installer.privacy_test_bootstrap as plugin
 
 
 KEY = b"k" * 32
@@ -31,39 +27,39 @@ BINDINGS = {
 
 
 def test_missing_attestation_fails_closed():
-    assert verify_attestation(None, KEY, BINDINGS, parent_pid=PARENT) == (False, "missing")
-    assert verify_attestation({}, None, BINDINGS, parent_pid=PARENT) == (False, "missing")
+    assert plugin.verify_attestation(None, KEY, BINDINGS, parent_pid=PARENT) == (False, "missing")
+    assert plugin.verify_attestation({}, None, BINDINGS, parent_pid=PARENT) == (False, "missing")
 
 
 def test_manipulated_and_mismatched_attestations_fail_closed():
-    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
     altered = json.loads(json.dumps(token))
     altered["bindings"]["artifact_sha256"] = "0" * 64
-    assert verify_attestation(altered, KEY, BINDINGS, parent_pid=PARENT,
-                              now=1001)[1] == "manipulated"
+    assert plugin.verify_attestation(altered, KEY, BINDINGS, parent_pid=PARENT,
+                                     now=1001)[1] == "manipulated"
     changed = {**BINDINGS, "artifact_sha256": "0" * 64}
-    assert verify_attestation(token, KEY, changed, parent_pid=PARENT,
-                              now=1001)[1] == "binding-mismatch"
+    assert plugin.verify_attestation(token, KEY, changed, parent_pid=PARENT,
+                                     now=1001)[1] == "binding-mismatch"
 
 
 def test_stale_and_wrong_process_attestations_fail_closed():
-    stale = sign_attestation(BINDINGS, KEY, parent_pid=PARENT,
-                             issued_at=1000 - MAX_AGE_SECONDS - 1)
-    assert verify_attestation(stale, KEY, BINDINGS, parent_pid=PARENT,
-                              now=1000)[1] == "stale"
-    fresh = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
-    assert verify_attestation(fresh, KEY, BINDINGS, parent_pid=PARENT + 1,
-                              now=1001)[1] == "process-mismatch"
+    stale = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT,
+                                    issued_at=1000 - plugin.MAX_AGE_SECONDS - 1)
+    assert plugin.verify_attestation(stale, KEY, BINDINGS, parent_pid=PARENT,
+                                     now=1000)[1] == "stale"
+    fresh = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    assert plugin.verify_attestation(fresh, KEY, BINDINGS, parent_pid=PARENT + 1,
+                                     now=1001)[1] == "process-mismatch"
 
 
 def test_attestation_nonce_is_single_use():
-    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000,
-                             nonce="a" * 32)
+    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000,
+                                    nonce="a" * 32)
     seen = set()
-    assert verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
-                              now=1001, used_nonces=seen) == (True, "valid")
-    assert verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
-                              now=1001, used_nonces=seen) == (False, "reused")
+    assert plugin.verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+                                     now=1001, used_nonces=seen) == (True, "valid")
+    assert plugin.verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+                                     now=1001, used_nonces=seen) == (False, "reused")
 
 
 def test_productive_eligibility_does_not_consume_environment_attestation(monkeypatch):
@@ -74,7 +70,7 @@ def test_productive_eligibility_does_not_consume_environment_attestation(monkeyp
     root = Path(__file__).resolve().parents[1]
     policy = declaration_from_mapping(json.loads((root / BINDINGS["contract_path"])
                                                   .read_text(encoding="utf-8")))
-    token = sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
     monkeypatch.setenv("RIS_PRIVACY_LOCAL_SYNTHETIC", "1")
     monkeypatch.setenv("RIS_PRIVACY_NETWORK_DISABLED", "1")
     monkeypatch.setenv("RIS_TEST_BOOTSTRAP_ATTESTATION", json.dumps(token))
@@ -98,12 +94,13 @@ def test_pytest_teardown_drops_activation_and_restores_runtime_symbols(monkeypat
 
     loader = lambda: None
     authorizer = lambda registry, item: False
-    monkeypatch.setattr(plugin, "_original_loader", loader)
-    monkeypatch.setattr(plugin, "_original_authorize", authorizer)
-    monkeypatch.setattr(plugin, "_active", {"expires_at": 0})
+    monkeypatch.setattr(plugin, "_active", {
+        "expires_at": 0, "original_loader": loader,
+        "original_authorize": authorizer,
+    })
     monkeypatch.setattr(addition_registry, "_load_local_privacy_material", lambda: "patched")
     monkeypatch.setattr(executor_module, "authorize_direct_work_item", lambda *_: True)
-    monkeypatch.setenv(plugin.TOKEN_ENV, "one-run-token")
+    monkeypatch.setenv(plugin.ACTIVATION_ENV, "one-run-token")
     monkeypatch.setenv(plugin.KEY_ENV, "one-run-key")
 
     plugin.pytest_unconfigure(None)
@@ -111,7 +108,7 @@ def test_pytest_teardown_drops_activation_and_restores_runtime_symbols(monkeypat
     assert addition_registry._load_local_privacy_material is loader
     assert executor_module.authorize_direct_work_item is authorizer
     assert plugin._active == {}
-    assert plugin.TOKEN_ENV not in __import__("os").environ
+    assert plugin.ACTIVATION_ENV not in __import__("os").environ
     assert plugin.KEY_ENV not in __import__("os").environ
 
 

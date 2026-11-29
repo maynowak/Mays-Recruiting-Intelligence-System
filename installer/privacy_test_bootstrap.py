@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 
-TOKEN_ENV = "RIS_TEST_BOOTSTRAP_ATTESTATION"
+ACTIVATION_ENV = "RIS_TEST_BOOTSTRAP_ATTESTATION"
 KEY_ENV = "RIS_TEST_BOOTSTRAP_KEY"
 SCHEMA = "RIS-PRIVACY-TEST-ACTIVATION/1"
 PURPOSE = "isolated-addition-evidence-bootstrap"
@@ -36,8 +36,6 @@ _BINDING_KEYS = frozenset({
 })
 _used_nonces: set[str] = set()
 _active: dict[str, Any] = {}
-_original_loader = None
-_original_authorize = None
 
 
 def _canonical(value: Any) -> bytes:
@@ -187,8 +185,8 @@ def _verify_live_bindings(token: dict, config) -> dict:
 
 
 def pytest_configure(config) -> None:
-    global _active, _original_authorize, _original_loader
-    token_raw = os.environ.pop(TOKEN_ENV, None)
+    global _active
+    token_raw = os.environ.pop(ACTIVATION_ENV, None)
     key_raw = os.environ.pop(KEY_ENV, None)
     if not token_raw or not key_raw:
         raise RuntimeError("one-run test attestation required")
@@ -218,17 +216,19 @@ def pytest_configure(config) -> None:
         (package / "privacy-contract.json").read_text(encoding="utf-8")))
     if declaration.capability != ADDITION_CAPABILITY or not declaration.synthetic_scope_only:
         raise RuntimeError("only synthetic Addition policy may use bootstrap")
-    _original_loader = addition_registry._load_local_privacy_material
-    _original_authorize = executor_module.authorize_direct_work_item
+    original_loader = addition_registry._load_local_privacy_material
+    original_authorize = executor_module.authorize_direct_work_item
     _active = {"parent_pid": token["parent_pid"], "expires_at": token["expires_at"],
-               "declaration": declaration, "package": package}
+               "declaration": declaration, "package": package,
+               "original_loader": original_loader,
+               "original_authorize": original_authorize}
 
     def in_memory_declaration_only():
         # This is policy for the test descriptor, never evidence.
         return declaration, None, expected["source_sha256"], expected["artifact_sha256"]
 
     def test_only_authorize(registry, work_item):
-        if _original_authorize(registry, work_item):
+        if _active["original_authorize"](registry, work_item):
             return True
         if (not _active or os.getppid() != _active["parent_pid"]
                 or time.time() >= _active["expires_at"]):
@@ -291,17 +291,15 @@ def pytest_runtest_teardown(item, nextitem) -> None:
 
 
 def pytest_unconfigure(config) -> None:
-    global _active, _original_loader, _original_authorize
+    global _active
     try:
         import agents.addition_agent.registry as addition_registry
         import agents.agent_body.executor as executor_module
-        if _original_loader is not None:
-            addition_registry._load_local_privacy_material = _original_loader
-        if _original_authorize is not None:
-            executor_module.authorize_direct_work_item = _original_authorize
+        if _active.get("original_loader") is not None:
+            addition_registry._load_local_privacy_material = _active["original_loader"]
+        if _active.get("original_authorize") is not None:
+            executor_module.authorize_direct_work_item = _active["original_authorize"]
     finally:
         _active = {}
-        _original_loader = None
-        _original_authorize = None
-        os.environ.pop(TOKEN_ENV, None)
+        os.environ.pop(ACTIVATION_ENV, None)
         os.environ.pop(KEY_ENV, None)
