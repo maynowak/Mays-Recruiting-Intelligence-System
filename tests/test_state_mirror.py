@@ -13,6 +13,7 @@ These tests never touch AWS and never invoke terraform.
 """
 
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -398,5 +399,5 @@ class TestCaptureInitialisesTheRequestedBackend:
             return_value=TerraformResult(command=["terraform"], returncode=1, stderr="boom")
         )
         ctx = MagicMock()
-        ctx.isolated_mirror_dir = "/tmp/does-not-matter"
+        ctx.isolated_mirror_dir = str(Path(tempfile.gettempdir()) / "does-not-matter")
         assert mirror_project_state(ctx, runner) is None

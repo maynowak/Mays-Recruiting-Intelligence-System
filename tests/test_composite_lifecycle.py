@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict
 from unittest import mock
@@ -479,7 +480,9 @@ class TestWorkspaceEnvIsolation:
         """RIS's own runner keeps the override; only the component is spared."""
         from installer.terraform_runner import TerraformRunner
 
-        r = TerraformRunner(working_dir="/tmp", workspace="proj-x")
+        r = TerraformRunner(
+            working_dir=tempfile.gettempdir(), workspace="proj-x"
+        )
         env = r._terraform_env()
         assert env["TF_WORKSPACE"] == "proj-x"
         assert env["TERRAFORM_WORKSPACE"] == "proj-x"
@@ -488,8 +491,14 @@ class TestWorkspaceEnvIsolation:
         """Two different projects must not share a workspace pin."""
         from installer.terraform_runner import TerraformRunner
 
-        a = TerraformRunner(working_dir="/tmp", workspace="mays-ris-composite-a-mays-orders")
-        b = TerraformRunner(working_dir="/tmp", workspace="mays-ris-composite-b-mays-orders")
+        a = TerraformRunner(
+            working_dir=tempfile.gettempdir(),
+            workspace="mays-ris-composite-a-mays-orders",
+        )
+        b = TerraformRunner(
+            working_dir=tempfile.gettempdir(),
+            workspace="mays-ris-composite-b-mays-orders",
+        )
         assert a._terraform_env()["TF_WORKSPACE"] != b._terraform_env()["TF_WORKSPACE"]
 
 
