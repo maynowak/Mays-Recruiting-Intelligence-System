@@ -2,6 +2,16 @@
 
 **Status: `PARTIAL`** — triage is a grouped review, not scanner clearance. No findings were dismissed, path-excluded, or suppressed.
 
+## Exact-head security checkpoint — `8ba8696` / run `46300604314`
+
+The complete consolidated report for source `8ba8696ab3db811b91d85fba64e458469b78be0b` contains **2,433 findings**: Bandit 2,087, CodeQL 338, and Trivy 8. `pip-audit` exited 0; CodeQL and Gitleaks passed; Bandit and Trivy reported findings and the mandatory gate failed. CodeQL removed the unused ATS registry import identified in the preceding report. The changed ATS tests use unittest checks rather than adding Bandit B101 assertions. This is remediation progress, not scanner clearance; no findings were suppressed or dismissed.
+
+The same security suite was included in exact-head XRepo Compatibility QA run [46300614897](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46300614897): CodeQL passed, while Bandit, Gitleaks, Trivy, and the aggregate security gate failed. Gitleaks reported detected leaks; investigate the uploaded SARIF/report before disposition. Neither workflow failure constitutes a clean security result. The complete consolidated artifact is preserved at `ris-security-qa-8ba8696ab3db811b91d85fba64e458469b78be0b/summary.json` in the workflow artifact.
+
+## ATS / Analysis disabled boundary — exact source `8ba8696`
+
+ATS and Analysis remain separate open functional-development tasks and are INACTIVE. Analysis stays `pending-approval`; both are forbidden from external result delivery. No ATS/Analysis evidence was generated; their four pre-existing evidence/report files were left untouched. Focused negative tests passed, and the nine active-package evidence sets remain normal-loader current. See the Master checkpoint for exact QA outcomes; no security or Unified QA acceptance is inferred.
+
 ## ATS outbound transport removal — local checkpoint (not scanner clearance)
 
 The unfinished ATS package is now explicitly disabled (`manifest: disabled`,
