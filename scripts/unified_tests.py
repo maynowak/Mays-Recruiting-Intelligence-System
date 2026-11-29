@@ -86,6 +86,7 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
         # subprocess wrapper separately denies non-loopback network access.
         env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
         env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
+        env["RIS_ENVIRONMENT"] = "test"
     if job.python_path:
         env["PYTHONPATH"] = job.python_path
     if job.mays_source:

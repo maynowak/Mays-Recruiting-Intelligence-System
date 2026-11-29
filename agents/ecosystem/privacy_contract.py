@@ -130,7 +130,10 @@ def _valid_typed_fields(fields: tuple[tuple[str, str], ...], allowed: tuple[str,
         return False
     if any(not isinstance(pair, tuple) or len(pair) != 2
            or not all(isinstance(item, str) and item for item in pair)
-           or pair[1] not in kinds for pair in fields):
+            or (pair[1] not in kinds
+                and not re.fullmatch(r"bounded-string:[1-9][0-9]{0,5}", pair[1])
+                and not re.fullmatch(r"bounded-integer:-?[0-9]+:-?[0-9]+", pair[1]))
+           for pair in fields):
         return False
     names = [pair[0] for pair in fields]
     return len(names) == len(set(names)) and set(names) == set(allowed)
@@ -148,6 +151,14 @@ def _value_matches(value: Any, kind: str) -> bool:
         return isinstance(value, int) and not isinstance(value, bool)
     if kind == "string":
         return isinstance(value, str)
+    bounded_string = re.fullmatch(r"bounded-string:([1-9][0-9]{0,5})", kind)
+    if bounded_string:
+        return isinstance(value, str) and len(value) <= int(bounded_string.group(1))
+    bounded_integer = re.fullmatch(r"bounded-integer:(-?[0-9]+):(-?[0-9]+)", kind)
+    if bounded_integer:
+        low, high = map(int, bounded_integer.groups())
+        return (low <= high and isinstance(value, int) and not isinstance(value, bool)
+                and low <= value <= high)
     if kind == "opaque-reference":
         return isinstance(value, str) and bool(value.strip())
     if kind == "boolean":

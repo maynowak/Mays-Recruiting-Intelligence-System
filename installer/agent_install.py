@@ -482,6 +482,7 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
             bindings, sort_keys=True, separators=(",", ":"))
     env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
     env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
+    env["RIS_ENVIRONMENT"] = "test"
     evidence_before = _evidence_snapshot(repo_root)
     completed = subprocess.run(command, cwd=repo_root, env=env,
                                capture_output=True, text=True, check=False)

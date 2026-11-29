@@ -4,7 +4,7 @@
   "technical_inputs": ["workId", "tenantId", "userId", "capability", "probe"],
   "business_inputs": ["probe"],
   "allowed_input_fields": ["probe"],
-  "input_field_types": [["probe", "string"]],
+  "input_field_types": [["probe", "bounded-string:64"]],
   "prohibited_inline_categories": ["personal-data", "cv-content", "credentials", "free-text"],
   "actor_identity": "verified-runtime-context",
   "requester_identity": "verified-synthetic-test-principal",

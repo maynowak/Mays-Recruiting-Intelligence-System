@@ -10,6 +10,7 @@ mit mehreren gleichzeitig registrierten Agents nachweisen.
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -33,6 +34,13 @@ class DummyAgentBase(AgentBase):
 
     def process_work(self, work_item: Dict[str, Any]) -> Dict[str, Any]:
         payload = work_item.get("payload", {}) or {}
+        if (not isinstance(payload, dict) or set(payload) - {"probe"}
+                or ("probe" in payload and
+                    (not isinstance(payload["probe"], str)
+                     or len(payload["probe"]) > 64))):
+            return {"success": False, "error": {
+                "message": "Dummy accepts only a synthetic probe of at most 64 characters",
+                "type": "ValidationError"}}
         logger.info("Dummy %s processing: workId=%s", self.AGENT_ID, work_item.get("workId"))
         return {
             "success": True,
@@ -98,6 +106,9 @@ def dummy_descriptor(agent_id: str, capability: str, work_type: str):
 
 def register_dummy_agents(registry, body):
     """Beide Dummies in Registry + Body-Router verankern."""
+    if os.environ.get("RIS_ENVIRONMENT", "").strip().lower() not in {"dev", "test"}:
+        logger.info("Skipping DEV/TEST-only dummy agents outside explicit DEV/TEST")
+        return registry, body
     for cls in (DummyAgentA, DummyAgentB):
         if not registry.is_registered(cls.AGENT_ID):
             registry.register(cls.AGENT_ID,

@@ -24,6 +24,7 @@ def test_dummy_a_is_bounded():
     contract = _contract("dummy-a-agent")
     assert validate_capability_input(contract, {"probe": "synthetic"})
     assert not validate_capability_input(contract, {"probe": "synthetic", "email": "x"})
+    assert not validate_capability_input(contract, {"probe": "x" * 65})
     result = DummyAgentA().process_work({
         "workId": "dummy-a-test", "payload": {"probe": "synthetic"}})
     assert validate_capability_result(contract, result)
@@ -35,9 +36,18 @@ def test_dummy_b_is_bounded():
     contract = _contract("dummy-b-agent")
     assert validate_capability_input(contract, {"probe": "synthetic"})
     assert not validate_capability_input(contract, {"message": "unbounded"})
+    assert not validate_capability_input(contract, {"probe": "x" * 65})
     result = DummyAgentB().process_work({
         "workId": "dummy-b-test", "payload": {"probe": "synthetic"}})
     assert validate_capability_result(contract, result)
+
+
+def test_reference_contract_excludes_unbounded_data_and_bounds_payload():
+    contract = _contract("reference-agent")
+    assert validate_capability_input(contract, {"message": "synthetic", "count": 10})
+    assert not validate_capability_input(contract, {"data": "unbounded"})
+    assert not validate_capability_input(contract, {"message": "x" * 257})
+    assert not validate_capability_input(contract, {"count": 1001})
 
 
 class SyntheticOrdersPort:
