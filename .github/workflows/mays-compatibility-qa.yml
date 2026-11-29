@@ -20,6 +20,15 @@ permissions:
   contents: read
 
 jobs:
+  security-qa:
+    name: Security QA (reusable)
+    uses: ./.github/workflows/security.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      security-events: write
+
   pinned-local-qa:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -42,7 +51,7 @@ jobs:
           python-version: "3.14.10"
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: "1.17.0"
           terraform_wrapper: false

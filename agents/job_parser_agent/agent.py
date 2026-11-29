@@ -23,6 +23,11 @@ JOB_PARSER_AGENT_ID = "job-parser-agent"
 JOB_PARSER_AGENT_VERSION = "1.0.0"
 JOB_PARSER_CAPABILITY = "parse.job"
 JOB_PARSER_WORK_TYPE = "agent_job_parser_agent"
+JOB_RESULT_FIELDS = frozenset({
+    "stableId", "jobTags", "requirements", "requiredSkills", "preferredSkills",
+    "experienceRequirements", "workMode", "location", "confidence",
+    "analysisStatus", "parserVersion", "provenance",
+})
 
 
 class JobParserAgent(AgentBase):
@@ -60,6 +65,14 @@ class JobParserAgent(AgentBase):
                 "Field 'payload.job' must be an object", "ValidationError")
         title = job.get("title")
         description = job.get("descriptionPlain")
+        if set(job) - {"title", "descriptionPlain"}:
+            return self._error(
+                "Field 'payload.job' contains unsupported fields",
+                "ValidationError")
+        if isinstance(title, str) and len(title) > 256:
+            return self._error(
+                "Field 'payload.job.title' exceeds the supported limit",
+                "ValidationError")
         if not isinstance(title, str) and not isinstance(description, str):
             return self._error(
                 "Field 'payload.job' needs a title or descriptionPlain",
@@ -82,7 +95,8 @@ class JobParserAgent(AgentBase):
                     work_id, result.parser_version)
         return {
             "success": True,
-            "data": result.data,
+            "data": {key: value for key, value in result.data.items()
+                     if key in JOB_RESULT_FIELDS},
             "confidence": result.confidence,
             "metrics": {
                 "workId": work_id,

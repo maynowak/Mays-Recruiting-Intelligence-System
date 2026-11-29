@@ -12,6 +12,7 @@ Negative controls are included deliberately: several tests assert that the
 right thing does NOT happen.
 """
 
+from pathlib import Path
 import os
 import sys
 import unittest
@@ -348,7 +349,7 @@ class TestDeleteProfileRemainsSeparate(unittest.TestCase):
         path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "lambda", "handler.py")
-        source = open(path, encoding="utf-8").read()
+        source = Path(path).read_text(encoding="utf-8")
         body = source[source.index("def _handle_me_profile_delete"):
                       source.index("def _handle_me_erasure")]
         self.assertNotIn("PrivacyErasure", body)
@@ -359,7 +360,7 @@ class TestDeleteProfileRemainsSeparate(unittest.TestCase):
         path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "lambda", "handler.py")
-        source = open(path, encoding="utf-8").read()
+        source = Path(path).read_text(encoding="utf-8")
         self.assertIn("def _handle_me_erasure", source)
         self.assertIn("POST /me/erasure", source)
 

@@ -1,12 +1,8 @@
-"""Tests Gate 7: ATS als erster echter Domain Agent (Gate 7).
-
-Netzfrei (ATSHttpClient.analyze wird per Monkeypatch stubbed):
-Registration, Discovery-Unterscheidung, Eligibility, Invocation,
-Result-Contract, Negative (falsch/Duplikat/Retry/Eligibility).
-"""
+"""Tests that the unfinished ATS capability stays registered but disabled."""
 
 import sys
 import os
+import json
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -63,16 +59,6 @@ ATS_ANALYSIS = {
 }
 
 
-def stub_analyze_ok(self, job, profile=None):
-    assert isinstance(job, dict) and job.get("title"), "Job-Titel erwartet"
-    return dict(ATS_ANALYSIS)
-
-
-def stub_analyze_fail(self, job, profile=None):
-    from agents.ats_agent.agent import ATSAPIError
-    raise ATSAPIError("simulierter API-Fehler")
-
-
 def ats_work(work_id="ats-1", capability="analyze.job", job=None):
     return {
         "workId": work_id,
@@ -124,11 +110,21 @@ class FakeTable:
 
 
 class TestATSRegistration(unittest.TestCase):
+    def test_privacy_contract_has_no_recipient_or_result_allowlist(self):
+        contract_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "agent-installations", "ats-agent", "privacy-contract.json")
+        with open(contract_path, encoding="utf-8") as stream:
+            contract = json.load(stream)
+        self.assertEqual([], contract["external_recipients"])
+        self.assertEqual("forbidden", contract["order_result_disposition"])
+        self.assertEqual([], contract["allowed_order_result_fields"])
+
     def test_descriptor_fields(self):
         d = get_ats_descriptor()
         self.assertEqual(d.agent_id, "ats-agent")
         self.assertEqual(d.version, "1.0.0")
-        self.assertEqual(d.status, AgentStatus.ACTIVE)
+        self.assertEqual(d.status, AgentStatus.INACTIVE)
         self.assertIn("analyze.job", d.capabilities)
         self.assertEqual(d.execution_profile.value, "LAMBDA")
         self.assertEqual(d.risk_level, "low")
@@ -137,6 +133,7 @@ class TestATSRegistration(unittest.TestCase):
         registry, body = ensure_reference_agent(AgentRegistry(), AgentBody())
         for agent_id in ("reference_agent", "orders_function", "ats-agent"):
             self.assertTrue(registry.is_registered(agent_id))
+        self.assertEqual(registry.get("ats-agent").status, AgentStatus.INACTIVE)
         routes = body.router.get_routes()
         self.assertIn("agent:ats-agent", routes)
         self.assertIn("analyze.job", routes)
@@ -147,7 +144,9 @@ class TestATSDiscoveryEligibility(unittest.TestCase):
         registry, _ = ensure_reference_agent(AgentRegistry(), AgentBody())
         discovery = AgentDiscovery(registry)
         ats_hits = discovery.find(capability="analyze.job", status=AgentStatus.ACTIVE)
-        self.assertEqual([h.agent_id for h in ats_hits], ["ats-agent"])
+        self.assertEqual(ats_hits, [])
+        disabled = discovery.find(capability="analyze.job", status=AgentStatus.INACTIVE)
+        self.assertEqual([h.agent_id for h in disabled], ["ats-agent"])
         echo_hits = discovery.find(capability="reference.echo", status=AgentStatus.ACTIVE)
         self.assertEqual([h.agent_id for h in echo_hits], ["reference_agent"])
 
@@ -170,77 +169,42 @@ class TestATSDiscoveryEligibility(unittest.TestCase):
 
 
 class TestATSInvocation(unittest.TestCase):
-    def test_success_result_fits_runtime_contract(self):
-        from agents.ats_agent.agent import ATSHttpClient
-        orig = ATSHttpClient.analyze
-        ATSHttpClient.analyze = stub_analyze_ok
-        try:
-            agent = ATSAgent()
-            out = agent.process_work(ats_work())
-        finally:
-            ATSHttpClient.analyze = orig
-        self.assertTrue(out["success"])
-        self.assertEqual(out["data"]["jobTitle"], "QA Engineer (synthetic)")
-        self.assertIn("analysis", out["data"])
-        self.assertIn("metrics", out)
-
-    def test_api_error_controlled(self):
-        from agents.ats_agent.agent import ATSHttpClient
-        orig = ATSHttpClient.analyze
-        ATSHttpClient.analyze = stub_analyze_fail
-        try:
-            agent = ATSAgent()
-            out = agent.process_work(ats_work())
-        finally:
-            ATSHttpClient.analyze = orig
+    def test_analysis_is_consistently_disabled(self):
+        out = ATSAgent().process_work(ats_work())
         self.assertFalse(out["success"])
-        self.assertEqual(out["error"]["type"], "ATSAPIError")
+        self.assertEqual(out["error"]["type"], "AgentDisabled")
+        self.assertEqual(out["error"]["code"], "ATS_DISABLED")
 
-    def test_pipeline_end_to_end_with_stubbed_api(self):
-        from agents.ats_agent.agent import ATSHttpClient
-        orig = ATSHttpClient.analyze
-        ATSHttpClient.analyze = stub_analyze_ok
-        try:
-            table = FakeTable()
-            out = process_record(record(ats_work()),
-                                 table=table, registry=AgentRegistry(), body=AgentBody())
-        finally:
-            ATSHttpClient.analyze = orig
-        self.assertEqual(out["status"], "COMPLETED")
-        self.assertEqual(out["agent_id"], "ats-agent")
-        self.assertEqual(table.items["ats-1"]["status"], "COMPLETED")
+    def test_pipeline_does_not_complete_or_deliver_disabled_analysis(self):
+        table = FakeTable()
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(record(ats_work()), table=table,
+                           registry=AgentRegistry(), body=AgentBody())
+        self.assertNotIn("ats-1", table.items)
 
     def test_non_ats_item_not_routed_to_ats(self):
-        from agents.ats_agent.agent import ATSHttpClient
-        orig = ATSHttpClient.analyze
-        ATSHttpClient.analyze = stub_analyze_ok
-        try:
-            table = FakeTable()
-            echo = {"workId": "echo-1", "type": "agent_reference_agent",
-                    "tenantId": "t", "idempotencyKey": "k-echo",
-                    "agentId": "reference_agent", "capability": "reference.echo",
-                    "payload": {"message": "hi"}}
+        from unittest.mock import patch
+
+        table = FakeTable()
+        echo = {"workId": "echo-1", "type": "agent_reference_agent",
+                "tenantId": "t", "idempotencyKey": "k-echo",
+                "agentId": "reference_agent", "capability": "reference.echo",
+                "payload": {"message": "hi"}}
+        with patch.dict(os.environ, {
+                "RIS_PRIVACY_LOCAL_SYNTHETIC": "1",
+                "RIS_PRIVACY_NETWORK_DISABLED": "1"}):
             out = process_record(record(echo), table=table,
                                  registry=AgentRegistry(), body=AgentBody())
-        finally:
-            ATSHttpClient.analyze = orig
         self.assertEqual(out["agent_id"], "reference_agent")
 
     def test_duplicate_no_second_run(self):
-        from agents.ats_agent.agent import ATSHttpClient
-        orig = ATSHttpClient.analyze
-        ATSHttpClient.analyze = stub_analyze_ok
-        try:
-            table = FakeTable()
-            reg, body = AgentRegistry(), AgentBody()
-            first = process_record(record(ats_work()), table=table, registry=reg, body=body)
-            second = process_record(record(ats_work(), "msg-2"), table=table,
-                                    registry=reg, body=body)
-        finally:
-            ATSHttpClient.analyze = orig
-        self.assertFalse(first["duplicate"])
-        self.assertTrue(second["duplicate"])
-        self.assertEqual(second["attempt_no"], 1)
+        table = FakeTable()
+        reg, body = AgentRegistry(), AgentBody()
+        for message_id in ("msg-ats-1", "msg-2"):
+            with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+                process_record(record(ats_work(), message_id),
+                               table=table, registry=reg, body=body)
+        self.assertNotIn("ats-1", table.items)
 
 
 if __name__ == "__main__":

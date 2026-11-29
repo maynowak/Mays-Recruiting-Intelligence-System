@@ -13,6 +13,7 @@ Kein AWS, keine Mutation: die Item-Form wird aus der Terraform-Datei
 gelesen und gegen den echten Read-Path-Code geprueft.
 """
 
+from pathlib import Path
 import json
 import os
 import re
@@ -500,7 +501,7 @@ class TestArchitectureRuleNoRuntimeWriter(unittest.TestCase):
                     if not name.endswith(".py"):
                         continue
                     path = os.path.join(dirpath, name)
-                    src = open(path, encoding="utf-8", errors="replace").read()
+                    src = Path(path).read_text(encoding="utf-8", errors="replace")
                     for fn_name, builds_handle, writes, reads in _functions(src):
                         if not builds_handle:
                             continue
@@ -525,7 +526,7 @@ class TestArchitectureRuleNoRuntimeWriter(unittest.TestCase):
                     if not name.endswith(".py"):
                         continue
                     path = os.path.join(dirpath, name)
-                    src = open(path, encoding="utf-8", errors="replace").read()
+                    src = Path(path).read_text(encoding="utf-8", errors="replace")
                     for fn_name, builds_handle, writes, reads in _functions(src):
                         if builds_handle:
                             rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
@@ -554,9 +555,7 @@ class TestArchitectureRuleNoRuntimeWriter(unittest.TestCase):
         whole block — a fixed character window would miss the Action list,
         which sits ABOVE the Resource in this file.
         """
-        iam = _strip_comments(open(
-            os.path.join(ROOT, "terraform", "modules", "lambda", "main.tf"),
-            encoding="utf-8").read())
+        iam = _strip_comments(Path(os.path.join(ROOT, "terraform", "modules", "lambda", "main.tf")).read_text(encoding="utf-8"))
         statements = _iam_statements(iam)
         self.assertTrue(statements, "no IAM statement parsed — test is not "
                                     "actually checking anything")

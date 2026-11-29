@@ -9,6 +9,29 @@ agent:
   capability: math.add
   workType: agent_addition_agent
   runtimeAgentVersion: "1.0.0"
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/addition_agent/agent.py
+    - agents/addition_agent/registry.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/ecosystem/registry.py
+    - agents/agent_body/executor.py
+    - agents/runtime/pipeline.py
+    - scripts/unified_test_process.py
+    - installer/agent_install.py
+    - lambda/build_zip.py
+  testPaths:
+    - tests/test_addition_agent.py
+    - agent-installations/addition-agent/tests/test_addition_privacy_contract.py
+    - tests/test_privacy_capability_boundary.py
+    - tests/test_privacy_bootstrap_boundary.py
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip
 source:
   repository: mays-ris
   path: agents/addition_agent
@@ -53,7 +76,7 @@ dependencies:
 compatibility:
   risRuntime: ">=1.0"
   transport: "1"
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 install:
   steps:
     - No separate infrastructure; reuse the ats-agent transport.

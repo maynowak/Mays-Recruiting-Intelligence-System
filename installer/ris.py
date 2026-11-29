@@ -515,7 +515,6 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "order_result_queue_url",
     "order_result_queue_arn",
     "order_result_secret_arn",
-    "ats_api_base_url",
     "agent_execution_timeout_seconds",
 })
 

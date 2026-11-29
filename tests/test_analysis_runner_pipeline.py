@@ -188,66 +188,58 @@ def build_runtime(*, allowed=True, consent=True, record=None, table=None):
 
 
 class InternalPartnerExecutionTest(unittest.TestCase):
-    def test_authorized_work_completes_and_persists(self):
+    def test_authorized_work_is_still_rejected_while_analysis_disabled(self):
         runtime, session = build_runtime()
         out = handler(work(), runtime=runtime)
-        self.assertEqual("COMPLETED", out["results"][0]["status"])
-        stored = runtime["table"].items["work-canary"]
-        self.assertEqual("COMPLETED", stored["status"])
-        self.assertEqual("Python", stored["result"]["data"]["results"]
-                         ["job.tags"]["jobTags"][0])
+        self.assertEqual("REJECTED", out["results"][0]["status"])
+        self.assertNotIn("work-canary", runtime["table"].items)
         self.assertEqual(0, session["parser"].cv_calls)
 
-    def test_idempotent_replay_does_not_reexecute(self):
+    def test_replay_stays_rejected_without_execution_or_persistence(self):
         runtime, session = build_runtime()
         first = handler(work(), runtime=runtime)
         second = handler(work(), runtime=runtime)
-        self.assertFalse(first["results"][0]["duplicate"])
-        self.assertTrue(second["results"][0]["duplicate"])
-        self.assertEqual("COMPLETED", second["results"][0]["status"])
-        self.assertEqual(1, session["parser"].job_calls)
+        self.assertEqual("REJECTED", first["results"][0]["status"])
+        self.assertEqual("REJECTED", second["results"][0]["status"])
+        self.assertEqual(0, session["parser"].job_calls)
+        self.assertNotIn("work-canary", runtime["table"].items)
 
-    def test_cv_pdf_is_processed_and_not_persisted(self):
+    def test_cv_document_is_not_resolved_while_analysis_disabled(self):
         runtime, session = build_runtime()
         out = handler(work(results=["cv.tags"], cv={"cvId": "canary-cv"}),
                       runtime=runtime)
-        self.assertEqual("COMPLETED", out["results"][0]["status"])
-        self.assertEqual(1, session["loader"].calls)
-        stored = json.dumps(runtime["table"].items["work-canary"],
-                            default=str)
-        self.assertNotIn(PDF_B64, stored)
-        self.assertNotIn("synthetic canary bytes", stored)
+        self.assertEqual("REJECTED", out["results"][0]["status"])
+        self.assertEqual(0, session["loader"].calls)
+        self.assertNotIn("work-canary", runtime["table"].items)
 
     def test_missing_entitlement_is_denied_without_execution(self):
         runtime, session = build_runtime(allowed=False)
         out = handler(work(), runtime=runtime)
-        self.assertTrue(out["results"][0]["denied"])
-        self.assertEqual("DEAD_LETTER", out["results"][0]["status"])
+        self.assertEqual("REJECTED", out["results"][0]["status"])
         self.assertEqual(0, session["parser"].cv_calls)
-        self.assertEqual("DEAD_LETTER",
-                         runtime["table"].items["work-canary"]["status"])
+        self.assertNotIn("work-canary", runtime["table"].items)
 
     def test_missing_consent_is_denied(self):
         runtime, _ = build_runtime(consent=False)
         out = handler(work(), runtime=runtime)
-        self.assertEqual("DEAD_LETTER", out["results"][0]["status"])
-        error = runtime["table"].items["work-canary"]["error"]
-        self.assertIn("consent_required", str(error))
+        self.assertEqual("REJECTED", out["results"][0]["status"])
+        self.assertNotIn("work-canary", runtime["table"].items)
 
     def test_cross_tenant_cv_is_denied(self):
         runtime, session = build_runtime(record=Record(tenant="tenant-other"))
         out = handler(work(results=["cv.tags"], cv={"cvId": "canary-cv"}),
                       runtime=runtime)
-        self.assertEqual("DEAD_LETTER", out["results"][0]["status"])
+        self.assertEqual("REJECTED", out["results"][0]["status"])
         self.assertEqual(0, session["loader"].calls)
+        self.assertNotIn("work-canary", runtime["table"].items)
 
     def test_sqs_event_shape_uses_the_same_pipeline(self):
         runtime, _ = build_runtime()
         event = {"Records": [{"messageId": "m-1",
                               "body": json.dumps(work("work-sqs"))}]}
         out = handler(event, runtime=runtime)
-        self.assertEqual("COMPLETED", out["results"][0]["status"])
-        self.assertEqual("COMPLETED", runtime["table"].items["work-sqs"]["status"])
+        self.assertEqual("REJECTED", out["results"][0]["status"])
+        self.assertNotIn("work-sqs", runtime["table"].items)
 
 
 class RemoteAndResultPathTest(unittest.TestCase):
@@ -256,7 +248,10 @@ class RemoteAndResultPathTest(unittest.TestCase):
         import io
 
         class Client:
+            calls = 0
+
             def invoke(self, **kwargs):
+                self.calls += 1
                 body = {"success": True,
                         "data": {"schemaVersion": "1.0",
                                  "results": {"job.tags": {"jobTags": ["Python"]}}}}
@@ -267,9 +262,9 @@ class RemoteAndResultPathTest(unittest.TestCase):
         runtime["analysis_agent"] = LambdaAgentHandler(
             "ris-dev2-dev-analysis", client=Client())
         out = handler(work("work-remote"), runtime=runtime)
-        self.assertEqual("COMPLETED", out["results"][0]["status"])
-        self.assertEqual(["Python"], runtime["table"].items["work-remote"]
-                         ["result"]["data"]["results"]["job.tags"]["jobTags"])
+        self.assertEqual("REJECTED", out["results"][0]["status"])
+        self.assertEqual(0, runtime["analysis_agent"]._client.calls)
+        self.assertNotIn("work-remote", runtime["table"].items)
 
     def test_order_result_uses_the_existing_transport_and_stable_id(self):
         from agents.runtime.pipeline import process_record
@@ -284,25 +279,15 @@ class RemoteAndResultPathTest(unittest.TestCase):
                                  "input": {"job": {"text": "Python"}},
                                  "idempotencyKey": "key-work-order"}})
         record = {"body": json.dumps(item)}
-        first = process_record(
-            record, table=runtime["table"], registry=runtime["registry"],
-            body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"],
-            result_sender=sent.append)
-        second = process_record(
-            record, table=runtime["table"], registry=runtime["registry"],
-            body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"],
-            result_sender=sent.append)
-        self.assertEqual("COMPLETED", first["status"])
-        self.assertEqual("SENT", first["order_result_delivery"])
-        self.assertEqual("ORDER_RESULT", sent[0]["messageType"])
-        self.assertEqual(sent[0]["messageId"], sent[1]["messageId"])
-        self.assertTrue(second["duplicate"])
-        # Stable idempotency key: Mays-Orders deduplicates the redelivery.
-        self.assertEqual(sent[0]["idempotencyKey"], sent[1]["idempotencyKey"])
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(
+                record, table=runtime["table"], registry=runtime["registry"],
+                body=runtime["body"],
+                entitlement_resolver=runtime["entitlement_resolver"],
+                analysis_agent=runtime["analysis_agent"],
+                result_sender=sent.append)
+        self.assertEqual([], sent)
+        self.assertNotIn("work-order", runtime["table"].items)
 
     def test_terminal_failure_uses_order_failed_and_stable_id(self):
         from agents.runtime.pipeline import process_record
@@ -322,24 +307,14 @@ class RemoteAndResultPathTest(unittest.TestCase):
                                  "requestedResults": ["job.tags"],
                                  "input": {"job": {"text": "Python"}},
                                  "idempotencyKey": "key-work-failed"}})
-        first = process_record(
-            {"body": json.dumps(item)}, table=runtime["table"],
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=Failing(), result_sender=sent.append)
-        second = process_record(
-            {"body": json.dumps(item)}, table=runtime["table"],
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=Failing(), result_sender=sent.append)
-        self.assertEqual("DEAD_LETTER", first["status"])
-        self.assertEqual("SENT", first["order_failure_delivery"])
-        self.assertEqual("ORDER_FAILED", sent[0]["messageType"])
-        self.assertTrue(second["duplicate"])
-        self.assertEqual(sent[0]["messageId"], sent[1]["messageId"])
-        self.assertEqual(sent[0]["idempotencyKey"], sent[1]["idempotencyKey"])
-        self.assertNotIn("synthetic canary", json.dumps(sent[0]).lower())
-        self.assertNotIn("left", sent[0].get("payload", {}))
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(
+                {"body": json.dumps(item)}, table=runtime["table"],
+                registry=runtime["registry"], body=runtime["body"],
+                entitlement_resolver=runtime["entitlement_resolver"],
+                analysis_agent=Failing(), result_sender=sent.append)
+        self.assertEqual([], sent)
+        self.assertNotIn("work-failed", runtime["table"].items)
 
     def test_transient_failure_does_not_emit_order_failed(self):
         from agents.runtime.pipeline import process_record
@@ -357,15 +332,15 @@ class RemoteAndResultPathTest(unittest.TestCase):
                                  "requestedResults": ["job.tags"],
                                  "input": {"job": {"text": "Python"}},
                                  "idempotencyKey": "key-work-transient"}})
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
             process_record(
                 {"body": json.dumps(item)}, table=runtime["table"],
                 registry=runtime["registry"], body=runtime["body"],
                 entitlement_resolver=runtime["entitlement_resolver"],
                 analysis_agent=Failing(), result_sender=sent.append)
         self.assertEqual([], sent)
-        self.assertIn(runtime["table"].items["work-transient"]["status"],
-                      ("FAILED", "DEAD_LETTER"))
+        self.assertEqual([], sent)
+        self.assertNotIn("work-transient", runtime["table"].items)
 
 
 if __name__ == "__main__":

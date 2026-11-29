@@ -5,7 +5,6 @@ contract. The body builder must project them without leaking upstream
 internals or profile input.
 """
 
-import copy
 import json
 import os
 import sys
@@ -14,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.ats_agent.agent import ATSAgent, ATSHttpClient
+from agents.ats_agent.agent import ATSAgent
 from agents.ats_agent.contract import (
     SOURCE_CONTRACT_COMMIT,
     validate_analysis_response,
@@ -137,31 +136,16 @@ class ResultBodyShapeTest(unittest.TestCase):
 
 
 class ResultBodyIntegrationTest(unittest.TestCase):
-    def test_agent_emits_versioned_body_and_metrics(self):
-        response = load("score-100-matched.json")
-        original = ATSHttpClient.analyze
-        ATSHttpClient.analyze = lambda self, job, profile=None: copy.deepcopy(response)
-        try:
-            out = ATSAgent().process_work(
-                {
-                    "workId": "ats-body-1",
-                    "type": "ats_process",
-                    "tenantId": "tenant-body",
-                    "idempotencyKey": "key-body-1",
-                    "agentId": "ats-agent",
-                    "capability": "analyze.job",
-                    "payload": {"job": {"title": "QA Engineer"}, "profile": {}},
-                }
-            )
-        finally:
-            ATSHttpClient.analyze = original
-
-        self.assertTrue(out["success"])
-        self.assertEqual(out["data"]["bodyType"], RESULT_BODY_TYPE)
-        self.assertEqual(out["data"]["bodyVersion"], RESULT_BODY_VERSION)
-        self.assertEqual(out["metrics"]["resultBodyVersion"], RESULT_BODY_VERSION)
-        self.assertEqual(out["metrics"]["contractVersion"], "1.2")
-        self.assertNotIn("candidateSkills", out["data"])
+    def test_disabled_agent_does_not_emit_an_analysis_result(self):
+        out = ATSAgent().process_work({
+            "workId": "ats-body-disabled", "type": "ats_process",
+            "tenantId": "tenant-body", "idempotencyKey": "key-body-disabled",
+            "agentId": "ats-agent", "capability": "analyze.job",
+            "payload": {"job": {"title": "synthetic"}},
+        })
+        self.assertFalse(out["success"])
+        self.assertEqual(out["error"]["code"], "ATS_DISABLED")
+        self.assertNotIn("data", out)
 
     def test_source_commit_matches_the_manifest(self):
         manifest = json.loads(

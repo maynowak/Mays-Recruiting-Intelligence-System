@@ -23,6 +23,10 @@ from agents.base import AgentBase
 
 logger = logging.getLogger(__name__)
 
+_ECHO_FIELD_LIMITS = {"message": 256, "probe": 64}
+_ECHO_FIELDS = frozenset({"message", "count", "probe"})
+_ECHO_COUNT_MAX = 1000
+
 from agents.timeutil import utcnow_naive_iso
 
 
@@ -135,6 +139,25 @@ class ReferenceAgent(AgentBase):
         Returns:
             Success result with echoed payload
         """
+        if not isinstance(payload, dict) or not set(payload).issubset(_ECHO_FIELDS):
+            return {"success": False, "error": {
+                "message": "Echo payload contains unsupported fields",
+                "type": "ValidationError"}}
+        if any(not isinstance(payload.get(field), str)
+               or len(payload[field]) > limit
+               for field, limit in _ECHO_FIELD_LIMITS.items()
+               if field in payload):
+            return {"success": False, "error": {
+                "message": "Echo string field is invalid or exceeds its limit",
+                "type": "ValidationError"}}
+        if ("count" in payload
+                and (not isinstance(payload["count"], int)
+                     or isinstance(payload["count"], bool)
+                     or not 0 <= payload["count"] <= _ECHO_COUNT_MAX)):
+            return {"success": False, "error": {
+                "message": "Echo count is outside the supported range",
+                "type": "ValidationError"}}
+
         logger.info(f"Echo capability processing for work: {work_item.get('workId')}")
         
         result = {

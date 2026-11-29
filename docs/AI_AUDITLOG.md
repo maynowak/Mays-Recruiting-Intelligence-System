@@ -14741,3 +14741,139 @@ Evidence: RIS PR #17 merged at 8b9a706; accepted synthetic Addition result 19 + 
 Privacy: Synthetic technical acceptance is not approval for real personal data. Existing privacy findings remain open. Protected local 19F2 results JSON in the other checkout was not accessed or modified.
 Files: docs/integration/RIS-MAYS-ORDERS-INTEGRATION-DOSSIER.md; docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md; README.md; docs/AI_AUDITLOG.md.
 Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-order-aws/pull/3. RIS documentation PR #18 https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/18. Neither merge is authorized.
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 1 DISCOVERY]
+Status: COMPLETE (source/documentation discovery; no remediation or live approval)
+Date: 2026-11-28
+Branch/base: feature/ris-dsgvo-compliance-01 / 073fb5f5384736b6b6d8f0d1a0b987e4e9ceb070
+Evidence pins: Mays-Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Mays-Jobsearch origin/main c298d223e38407781b4f63426be9f9228ccb4467.
+Scope: Read-only source, test, Terraform declaration, report and branch-history inventory across RIS and the specified sister-repository source pins. Required integration dossier and Privacy Release Gate 02 reconciled. No tests rerun; no sister-repository changes.
+Findings: RIS inspect/export and bounded G5/profile erasure are partial; full cross-domain DSAR, all-version S3 purge, backup/restore reconciliation and legal retention remain open. Orders internal privacy endpoints exist at the pin, but RIS-originated AgentOrders lack gsi2pk subject linkage and embedded agentOrder anonymization is incomplete. Current Jobsearch Main contains purpose-specific consent interfaces; this does not establish legal approval, complete rights fulfillment or deployed behavior.
+Safety: No runtime changes, Mays-Orders pin change, AWS/Terraform action, deployment, queue redrive, Main merge or real-data approval. Synthetic data boundary retained.
+Evidence: docs/reports/RIS-DSGVO-COMPLIANCE-01-PHASE-1-DISCOVERY.md. Phase 1 checkpoint committed/pushed before Phase 2.
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 2 DOCUMENTATION]
+Status: COMPLETE (review package; legal determinations remain open)
+Date: 2026-11-28
+Branch: feature/ris-dsgvo-compliance-01; Phase 1 checkpoint fc73408.
+Scope: Added central docs/privacy index, working ROPA/legal/TOM/DPIA register, proposed cross-repository privacy contract, and explicit human acceptance gate. Existing inventory, capability contract, notice/consent drafts, receipt/backup contracts and historical gate reports are linked rather than duplicated.
+Classification: Source-level evidence and candidate legal bases only; not a signed ROPA, DPIA, legal opinion, deployed-state assertion, or real-data approval. Status labels are bounded to cited evidence.
+Evidence: docs/privacy/README.md, DSGVO-REVIEW-REGISTER.md, XREPO-PRIVACY-CONTRACT.md, PRIVACY-ACCEPTANCE-GATE.md. Phase 2 checkpoint committed/pushed before Phase 3.
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 3 / FINAL]
+Status: DSGVO DISCOVERY COMPLETE / DOCUMENTATION READY FOR REVIEW
+Date: 2026-11-28
+Branch: feature/ris-dsgvo-compliance-01; starting baseline 073fb5f5384736b6b6d8f0d1a0b987e4e9ceb070.
+Scope: Documented repository ownership, dependencies, remediation order, existing original tests and proposed additional synthetic privacy tests; prepared a CI/CD blocking gate that explicitly cannot grant legal/live approval. Published final execution report.
+Evidence: docs/privacy/PRIVACY-REMEDIATION-PLAN.md; docs/reports/RIS-DSGVO-COMPLIANCE-01-EXECUTION-REPORT.md; docs/privacy/README.md.
+Test status: No tests rerun in this documentation-only task. No test result is claimed as newly passing.
+Final decision: Documentation ready for human privacy/legal/service-owner review only. Real personal data LIVE APPROVAL = NO; Terraform/AWS/deployment/redrive/Main merge = NOT PERFORMED; runtime remediation = STOPPED pending separate authorization. Mays-Orders pin unchanged. Synthetic-only boundary retained.
+
+[RIS-DSGVO-MASTER-ORCHESTRATION-01 — STEP 1]
+Status: COMPLETE — dependency graph, ownership split and versioned status established; DSGVO-02 active.
+Date: 2026-11-28
+Baseline: feature/ris-dsgvo-compliance-01 @ e25e900667a18f9123a89a2ea7fdc0ca96e7b553; Orders pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged.
+Scope: Documentation-only orchestration setup; independent preparation paths identified for Orders, RIS policy/retention and CI gate design; execution dependencies and stop gates documented.
+Evidence: docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md and docs/privacy/README.md.
+Safety: No runtime/infrastructure changes, sister-repository changes, AWS/Terraform/deployment/redrive/Main merge or real-data processing.
+Next: DSGVO-02 decision package and proposed XRepo subject-identity contract; stop at owner/legal contract gate.
+
+[RIS-DSGVO-MASTER-ORCHESTRATION-01 — STEP 2 / DSGVO-02]
+Status: COMPLETE AS DOCUMENTATION; CONTRACT/DECISION APPROVAL OPEN; STOP.
+Date: 2026-11-28
+Baseline: feature/ris-dsgvo-compliance-01 @ 49818ed (orchestration checkpoint); Orders source pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged.
+Scope: Prepared purpose/legal/operator decision register; draft versioned XRepo subject identity contract; repository-owned follow-up work orders DSGVO-03 through DSGVO-07; compatibility and read-only migration strategy; RED/GREEN contract and original/additional test plan. No technical work executed.
+Key boundary: Proposed keyed subjectRef and mapping flow are unapproved. Separate Jobsearch/RIS principals must not be equated by email or client values. No test execution or migration/read was performed.
+Evidence: docs/privacy/DSGVO-02-DECISIONS-AND-CONTRACT.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md v1.1.
+Safety: No runtime/schema/generated-module/pin changes; no AWS/Terraform/deployment/redrive/Main merge or real data.
+Current resume/stop point: named owners must decide D02-01…D02-10 and approve/version the identity contract before DSGVO-03 implementation. Master orchestration is prepared; STOP at Contract and Decision Gate.
+
+[RIS-DSGVO-02A — PACKAGE A: IDENTITY ARCHITECTURE]
+Status: COMPLETE — read-only technical review; recommendation for owner decision documented.
+Date: 2026-11-28
+Baseline: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212; Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Jobsearch Main c298d223e38407781b4f63426be9f9228ccb4467.
+Findings: Native identities are issuer+subject scoped; Orders owner_key is an unkeyed SHA256 ownership key and distinct from GSI2 privacy subjectId; Jobsearch uses a separate verified issuer/subject boundary. HMAC does not establish account linking. A protected persistent opaque mapping is recommended for decision, with HMAC retained as an alternative; neither is approved.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §A.
+No source/tests/AWS/Terraform changed or run. Step A checkpoint; remaining B/C/D are still in progress.
+
+[RIS-DSGVO-02A — PACKAGE B: MAYS-ORDERS PRIVACY]
+Status: COMPLETE — exact-pin source review; proposed changes/tests documented only.
+Date: 2026-11-28
+Orders pin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f; RIS baseline 77e215282a661b5c1ce7dcb66d703e1eb4432212.
+Findings: Retail/AgentOrder create and status/dispatch/result/worker/import paths do not establish gsi2pk subject linkage. GSI2 privacy functions exist but cannot discover unindexed rows. Anonymize path leaves nested agentOrder, processing.result and owner identity fields. RIS E2E test deliberately asserts absent GSI2, so contract change needs coordinated test revision.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §B; source and tests listed there.
+No source/tests/AWS/Terraform changed or run; Orders pin unchanged. Step B checkpoint; C/D remain in progress.
+
+[RIS-DSGVO-02A — PACKAGE C: RIS PRIVACY]
+Status: COMPLETE — read-only capability/coverage review; minimal extension plan documented.
+Date: 2026-11-28
+Baseline: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212.
+Findings: RIS has reusable ordered G5 and resumable operation/checkpoint foundations plus profile/document/Application/S3 executors. No demonstrated Orders or Jobsearch DSAR adapters exist in the RIS coordinator. Terminal WorkItems, logs/DLQ, backups and retained data need explicit per-domain outcomes; missing adapters must block overall completion.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §C.
+No source/tests/AWS/Terraform changed or run. Step C checkpoint; D remains in progress.
+
+[RIS-DSGVO-02A — PACKAGE D: UNIFIED PRIVACY QA]
+Status: COMPLETE — original test/CI inventory and synthetic gate proposal documented; no tests executed.
+Date: 2026-11-28
+Source pins: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212; Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Jobsearch origin/main c298d223e38407781b4f63426be9f9228ccb4467.
+Findings: Existing native suites can be reused; RIS has a pinned/isolated compatibility QA pattern; Orders CI validate buildspec documents unit-test skip; Jobsearch API tests require explicit coverage because npm/Vitest excludes api/**. Defined synthetic catalog, isolated per-repo jobs and immutable SHA evidence manifest; no new test framework proposed.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §D.
+No source/tests/AWS/Terraform changed or run. Step D checkpoint; consolidation of recommended contract and DSGVO-03…07 work orders remains.
+
+[RIS-DSGVO-02A — CONSOLIDATION / FINAL]
+Status: DSGVO TECHNICAL CONTRACT READY FOR DECISION — STOP BEFORE IMPLEMENTATION.
+Date: 2026-11-28
+Requested baseline: feature/ris-dsgvo-compliance-01 @ 77e215282a661b5c1ce7dcb66d703e1eb4432212. Orders pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged; Jobsearch reviewed Main c298d223e38407781b4f63426be9f9228ccb4467.
+Scope complete: Four independent read-only investigations A identity, B Orders writes/privacy, C RIS capabilities/adapters, D original tests/CI were consolidated. DSGVO-03…07 work orders were updated with specific source paths, tests, dependencies, acceptance and owner gates.
+Recommendation: persistent random opaque subjectRef with protected, tenant-bound mapping and explicit dual-account proof is preferred over using an HMAC-derived index as default; HMAC remains an alternative requiring key lifecycle and migration decisions. Not approved; legal/operator/security decisions remain open.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md; docs/privacy/DSGVO-02-DECISIONS-AND-CONTRACT.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md v2.0.
+Validation: No tests run; documentation diff/link QA only. No runtime/schema/generated module changes, pin upgrades, AWS/Terraform, deployment, redrive, Main merge, migration, or real personal data.
+Current stop point: named human decision on identity resolver, lawful purpose/retention, data-field policy and operational gates. Status is READY FOR DECISION, not READY FOR IMPLEMENTATION.
+
+[RIS-DSGVO-02B — PROVIDER PRIVACY INTEGRATION ALIGNMENT]
+Status: RIS PRIVACY PROVIDER INTEGRATION READY FOR REVIEW — STOP BEFORE IMPLEMENTATION.
+Date: 2026-11-28
+RIS baseline: d8a7fffb112fc39ad839aef4a87e5722b521db1f. Integrated Mays-Orders pin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f. Current provider Main reviewed read-only: 716a16590673cdb649df414c08fc0bf7814caac7.
+Findings: Mays-Orders owns inspect/export/erase and internal direct-Lambda dispatch; RIS has no demonstrated subjectRef delegation on create, internal invoke/IAM+secret configuration, or response/timeout reconciliation adapter. Provider `COMPLETED`/partial/blocked semantics and PREVIEW/EXECUTE are specified in the integration review. Historical synthetic provider acceptance is not current deployment proof.
+Orchestration: DSGVO-03 provider contract compliance; 04 RIS adapter; 05 XRepo integration tests; 06 unified QA; 07 evidence review. Reuse provider reports/original tests; no duplicate provider engine or redundant report. Provider CR-01 (trusted subject delegation) and CR-02 (agentOrder anonymization coverage) are drafts and not submitted.
+Evidence: docs/privacy/DSGVO-02B-PROVIDER-INTEGRATION-REVIEW.md; provider report/source references therein.
+Validation: documentation-only. No tests, provider changes, RIS runtime changes, pin upgrades, AWS/Terraform, deployment, live call, legal/productive approval, or real personal data. Working tree/commit/push status will be recorded at checkpoint.
+
+[RIS-DSGVO-02C — ORDER DATA BOUNDARY & LIFECYCLE ALIGNMENT]
+Status: `PARTIAL` — ORDER PRIVACY BOUNDARY NOT VERIFIED.
+Date: 2026-11-28. RIS source baseline `18f2128d6d60993b2cbe2296ac2a3f190617f289`; integrated Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged; provider Main `716a16590673cdb649df414c08fc0bf7814caac7` treated as a separate comparison only.
+Findings: AgentOrder `input.data` is an opaque domain payload stored within `orderDescription` and internal `agentOrder`, dispatched into WorkItems, and not classified against personal/CV data. RIS persists complete WorkItem results and result transport can send them to Orders. The `cvId` PDF path reads tenant/user-scoped RIS S3 and does not copy PDF bytes to WorkItems; inline structured CV input and CV-derived results remain separate and can carry personal data. Existing RIS inspect/export/erasure flows are reused; no AgentOrder is created for privacy requests. Terminal WorkItem results and provider-side linkage/retention remain gaps. Broad provider CR-01 is narrowed to conditional verified-subject linkage need; CR-02 is conditional on actual personal payload and provider ANONYMIZE policy.
+Report: `docs/privacy/DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md`; API and privacy index/master/02B documentation updated.
+Validation: source/documentation review only; no tests run, no runtime, pin, AWS/Terraform, deployment or legal changes. `ORDER PRIVACY BOUNDARY VERIFIED` is not claimed.
+
+[RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01 — V2]
+Status: `RIS ECOSYSTEM PRIVACY CONTRACT & UNIFIED QA READY FOR IMPLEMENTATION REVIEW` — STOP before implementation.
+Baseline: RIS `a1837f5169b0c40c354daef4de84d3a25caa3967`; integrated Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, unchanged. DSGVO-02C remains `PARTIAL`.
+Findings/design: no typed capability privacy contract/evidence gate exists in AgentDescriptor/Eligibility; installer manifests and original agent tests/builds provide an extension point but no privacy evidence binding; existing Unified Testsuite is process-isolated and pin-aware but has no RIS_PRIVACY profile. Orders JWT source currently has work-item/payload/environment fallbacks and requires identity verification before any provider delegation request. Proposed A-F design preserves current contracts, reuses existing resolvers/fences/privacy routes/provider capabilities, and narrows provider CRs to proven need.
+Report: `docs/privacy/RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01.md`; master orchestration updated to v2.3.
+Validation: documentation/source review; no tests run, no runtime/Provider/pin/build/CI/AWS/Terraform/deployment changes and no legal/operational approval. Implementation remains unauthorized.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01 — Checkpoint A]
+Status: PARTIAL overall; A implemented, B–F pending. Branch `feature/ris-dsgvo-compliance-01`, baseline `db2e09419931fc64e9377aed8fdd35c720023045`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged.
+Changes: versioned typed capability privacy declaration/evidence validator; additive `AgentDescriptor` fields; fail-closed Eligibility and direct AgentExecutor gate; synthetic tests in `tests/test_ecosystem_privacy_contract.py`.
+Evidence: A-specific tests 7 passed. Existing status/selection/authorization regressions demonstrate the expected block where active descriptors have no owner-approved privacy declaration/evidence; details and counts in `docs/privacy/RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md`. Do not fabricate evidence to make legacy execution fixtures green.
+Remaining: B build/install provenance and invalidation; C payload/result boundaries; D stale result/fence lifecycle; E JWT subject and provider-original verification; F ten-group RIS_PRIVACY. DSGVO-02C remains PARTIAL.
+Safety: no Provider/pin/AWS/Terraform/deployment/install/merge changes; no real personal data, retention policy, or legal/operational approval.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — A/B source checkpoint]
+Status: A remains implemented; B installer/build evidence pipeline and Addition synthetic capability integration implemented; evidence must be regenerated against the committed source checkpoint before B is marked complete. Orders pin unchanged.
+Changes: `installer/agent_install.py` now parses capability privacy contracts, fingerprints stage inputs (including referenced source/test files), invalidates stale PASSED stages, runs declared original tests, writes a hashed test report and privacy evidence bound to source digest/commit, contract digest, selected tests and artifact SHA. Addition manifest declares its numeric-only `math.add` contract; local descriptor loading verifies source/test-report/artifact bytes before publishing evidence to Eligibility. The full original Addition suite was exercised with an initial matching artifact/evidence: 29 passed; after subsequent contract/test-source edits that evidence is stale and is intentionally not counted as final.
+Validation before source checkpoint: installer tests 10 passed; A+installer tests 17 passed; Addition privacy contract tests 2 passed; manifest validation passed. Final clean-source build/evidence/original suite remains the next action.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — B evidence complete]
+Source/tool commit `d4d802ab082c3fd559aea0cb15973aaac70195ed`; installer built `terraform/lambda.zip` locally and generated Addition evidence from its declared original/privacy selector. Source SHA-256 `0e2052c60f2db7de6c4c0f4521f9b1b0107aed602baf104ee0ae68806344be73`; contract SHA-256 `342eec88ae32cf84531771fcd0d5b5485f82e9b9baff14dc635578c6059b2fe5`; test-report SHA-256 `4ed9a92355a4bc6cb488de70fa9e795377336563dc284198a18f8287d7f03e06`; artifact SHA-256 `d039a5e82b3ed4a6484714ae3c25f9386140145d5c6215696dfdabbfe5487067`. Evidence selector: 29 passed, 2 deselected, 0 skipped; full Addition original suite 29 passed; installer/A/privacy tests 19 passed. Manifest→build→evidence→registry→eligibility→AgentBody execution verified synthetically; result 42. Evidence remains local build provenance and grants no install/deploy authorization.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — C typed boundary checkpoint]
+Commit `ee6055acd1856e9fdaf09fe09c7a30a698a0da58`; Addition evidence regenerated after C code/contracts/tests. Source SHA-256 `20b488916e770dae84594c714663ee582104aae5b125505235f1c2b189924f53`; contract SHA-256 `b6ab1d98ab2659bc2fa25eea82f751ae536d7c908850d64d0c428b87cb9fbeb4`; selected report SHA-256 `5dd8caddac2f95ad14c2745bde2186f66bf9cfd22b093349c97e4f68d8b38937`; artifact SHA-256 `7f082ccf7b47195e712d968eecac81ca785f9030211da8d77b5e639aaa50478f`. Evidence selector 32 passed, 2 deselected, 0 skipped; full Addition suite 29 passed; installer/contract/boundary tests 23 passed. C rejects unexpected/mistyped input before work admission, invalid results before completion persistence, and disallowed ORDER_RESULT fields. Addition's local evidence and runtime smoke gave 42. Broader ATS execution remains blocked by absent owner-reviewed ATS policy/evidence. No install/deploy/AWS/provider/pin action.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — E/F partial]
+Added offline RIS-side signed synthetic JWT claim/priority tests and `RIS_PRIVACY`. Profile groups: 42 capability/addition, 76 privacy/application/lifecycle, and 2 synthetic JWT passed; Provider originals and JWT verifier explicitly BLOCKED because `installer/projects/mays_order_builder` is absent; overall profile BLOCKED. Existing profiles unchanged. Runner/JWT tests 10 passed. `test_ats_result_link.py`: 26 passed, 5 fail before result-link assertions due to missing ATS Eligibility policy/evidence. Synthetic JWT tests establish only RIS token selection, not Provider verification. No install/deploy/AWS/provider/pin action.
+
+`RIS_PRIVACY` also runs existing subject-fence/erasure security/repository/application erasure checks: 34 passed. D behavior was not changed because retention/stale-result policy remains unresolved.
+
+Final profile executions at `3bc59ef202ba4ced2665af561f898a827bb9f2ec`: `RIS_PRIVACY` local groups 42 + 76 + 34 + 2 passed, with both Provider groups BLOCKED; FULL, XREPO_CONTRACT and XREPO_E2E BLOCKED at missing pinned checkout `installer/projects/mays_order_builder` (expected `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`). Local bundle SHA-256 `7f082ccf7b47195e712d968eecac81ca785f9030211da8d77b5e639aaa50478f` differs from existing expected review hash `507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d`; baseline was not altered. `LIVE` remains locked/unrun.

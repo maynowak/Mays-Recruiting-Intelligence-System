@@ -10,6 +10,7 @@ mit mehreren gleichzeitig registrierten Agents nachweisen.
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -33,6 +34,13 @@ class DummyAgentBase(AgentBase):
 
     def process_work(self, work_item: Dict[str, Any]) -> Dict[str, Any]:
         payload = work_item.get("payload", {}) or {}
+        if (not isinstance(payload, dict) or set(payload) - {"probe"}
+                or ("probe" in payload and
+                    (not isinstance(payload["probe"], str)
+                     or len(payload["probe"]) > 64))):
+            return {"success": False, "error": {
+                "message": "Dummy accepts only a synthetic probe of at most 64 characters",
+                "type": "ValidationError"}}
         logger.info("Dummy %s processing: workId=%s", self.AGENT_ID, work_item.get("workId"))
         return {
             "success": True,
@@ -78,17 +86,29 @@ class DummyAgentB(DummyAgentBase):
 def dummy_descriptor(agent_id: str, capability: str, work_type: str):
     from agents.ecosystem.registry import (
         AgentDescriptor, AgentStatus, ExecutionProfile)
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    package_name = f"{agent_id}-agent"
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        package_name, capability)
     return AgentDescriptor(
         agent_id=agent_id, name=agent_id, version="0.0.1-dev",
         status=AgentStatus.ACTIVE, capabilities=[capability],
         supported_bodies=["1.0.0"], supported_runtimes=["python3.14"],
         execution_profile=ExecutionProfile.LAMBDA, risk_level="low",
         description=f"Gate-8-Dummy-Agent (DEV/TEST ONLY): {capability}",
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({capability: declaration} if declaration else {}),
+        privacy_evidence=({capability: evidence} if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 
 def register_dummy_agents(registry, body):
     """Beide Dummies in Registry + Body-Router verankern."""
+    if os.environ.get("RIS_ENVIRONMENT", "").strip().lower() not in {"dev", "test"}:
+        logger.info("Skipping DEV/TEST-only dummy agents outside explicit DEV/TEST")
+        return registry, body
     for cls in (DummyAgentA, DummyAgentB):
         if not registry.is_registered(cls.AGENT_ID):
             registry.register(cls.AGENT_ID,

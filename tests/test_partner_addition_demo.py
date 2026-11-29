@@ -5,12 +5,11 @@ the negative cases, using the fake adapters only.
 """
 
 import json
+import http.client
 import os
 import sys
 import threading
 import unittest
-import urllib.error
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(os.path.dirname(HERE), "examples", "partner-addition-demo")
@@ -138,24 +137,24 @@ class TestHttpTransport(unittest.TestCase):
         cls.server.server_close()
 
     def _get(self, path):
-        url = f"http://127.0.0.1:{self.port}{path}"
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
-                return resp.status, resp.read().decode("utf-8")
-        except urllib.error.HTTPError as exc:
-            return exc.code, exc.read().decode("utf-8")
+            connection.request("GET", path)
+            response = connection.getresponse()
+            return response.status, response.read().decode("utf-8")
+        finally:
+            connection.close()
 
     def _post(self, path, body):
-        url = f"http://127.0.0.1:{self.port}{path}"
-        data = json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(
-            url, data=data, headers={"Content-Type": "application/json"},
-            method="POST")
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
-            with urllib.request.urlopen(req, timeout=5) as resp:
-                return resp.status, resp.read().decode("utf-8")
-        except urllib.error.HTTPError as exc:
-            return exc.code, exc.read().decode("utf-8")
+            connection.request(
+                "POST", path, body=json.dumps(body),
+                headers={"Content-Type": "application/json"})
+            response = connection.getresponse()
+            return response.status, response.read().decode("utf-8")
+        finally:
+            connection.close()
 
     def test_page_contains_form_and_no_credential(self):
         status, html = self._get("/")

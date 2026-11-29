@@ -165,9 +165,7 @@ class HealthTracker:
         if reason is not None and reason not in ALLOWED_REASONS:
             # An unexpected reason code would be a caller bug. Coerce to a
             # coarse infrastructure code rather than leaking the raw value.
-            logger.warning(
-                "health event reason %r not in vocabulary; coercing",
-                reason)
+            logger.warning("health event reason not in vocabulary; coercing")
             reason = REASON_INFRASTRUCTURE
         event = HealthEvent(
             event_id=str(uuid.uuid4()),

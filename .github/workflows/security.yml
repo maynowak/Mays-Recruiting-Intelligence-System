@@ -1,0 +1,217 @@
+name: RIS Security QA
+
+on:
+  push:
+    branches: [main, feature/ris-dsgvo-compliance-01]
+  pull_request:
+    branches: [main, feature/ris-dsgvo-compliance-01]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (Actions + Python)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: actions, python
+          build-mode: none
+          queries: +security-and-quality
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          category: /language:python
+          output: ${{ runner.temp }}/codeql-results.sarif
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: security-codeql
+          path: ${{ runner.temp }}/codeql-results.sarif
+          if-no-files-found: warn
+          retention-days: 30
+
+  python-security:
+    name: Bandit and pip-audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.14.10"
+      - name: Install isolated scanners
+        run: python -m pip install --disable-pip-version-check 'bandit==1.9.4' 'pip-audit==2.9.0'
+      - name: Audit tracked Git executable modes
+        run: python scripts/git_mode_audit.py --output git-mode-audit.json
+      - name: Run Bandit and dependency audit
+        id: scan
+        shell: bash
+        run: |
+          set +e
+          bandit -r agents lambda installer jobsearch scripts examples tests agent-installations -f json -o bandit.json
+          bandit_status=$?
+          pip-audit -r requirements.txt --format json --output pip-audit.json
+          audit_status=$?
+          printf '{"bandit_exit":%s,"pip_audit_exit":%s}\n' "$bandit_status" "$audit_status" > scanner-status.json
+          if [ "$bandit_status" -ne 0 ] || [ "$audit_status" -ne 0 ]; then exit 1; fi
+      - name: Record npm applicability
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          npm_names = {'package.json', 'package-lock.json', 'npm-shrinkwrap.json',
+                       'yarn.lock', 'pnpm-lock.yaml'}
+          manifests = sorted(str(p) for p in Path('.').rglob('*')
+                             if p.is_file() and p.name in npm_names
+                             and '.git' not in p.parts and 'node_modules' not in p.parts)
+          result = {
+              'status': 'SCANNED' if manifests else 'NOT_APPLICABLE',
+              'reason': 'No npm manifest or lockfile exists in the RIS repository.' if not manifests else '',
+              'manifests': manifests,
+          }
+          Path('npm-applicability.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: security-python
+          path: |
+            bandit.json
+            pip-audit.json
+            scanner-status.json
+            npm-applicability.json
+            git-mode-audit.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  gitleaks:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
+
+  terraform-security:
+    name: Trivy Terraform misconfiguration scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: terraform
+          scanners: misconfig
+          format: json
+          output: terraform/trivy-terraform.json
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: security-terraform
+          path: terraform/trivy-terraform.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  security-report:
+    name: Consolidate scanner evidence
+    if: always()
+    needs: [codeql, python-security, gitleaks, terraform-security]
+    outputs:
+      findings: ${{ steps.report.outputs.findings }}
+      reports_complete: ${{ steps.report.outputs.reports_complete }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/security-artifacts
+          merge-multiple: true
+      - name: Create redacted machine-readable report
+        id: report
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+          CODEQL_RESULT: ${{ needs.codeql.result }}
+          PYTHON_RESULT: ${{ needs.python-security.result }}
+          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+          TERRAFORM_RESULT: ${{ needs.terraform-security.result }}
+        run: |
+          mkdir -p "${{ runner.temp }}/security-artifacts"
+          python scripts/security_qa_report.py \
+            --artifacts "${{ runner.temp }}/security-artifacts" \
+            --output "${{ runner.temp }}/security-report"
+          cat "${{ runner.temp }}/security-report/summary.json"
+          echo "findings=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["finding_count"])' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
+          echo "reports_complete=$(python -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["reports_complete"]).lower())' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ris-security-qa-${{ github.sha }}
+          path: ${{ runner.temp }}/security-report/
+          if-no-files-found: warn
+          retention-days: 30
+
+  security-gate:
+    name: Security scan gate
+    if: always()
+    needs: [codeql, python-security, gitleaks, terraform-security, security-report]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require every mandatory scanner
+        env:
+          CODEQL_RESULT: ${{ needs.codeql.result }}
+          PYTHON_RESULT: ${{ needs.python-security.result }}
+          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+          TERRAFORM_RESULT: ${{ needs.terraform-security.result }}
+          REPORT_RESULT: ${{ needs.security-report.result }}
+          REPORTS_COMPLETE: ${{ needs.security-report.outputs.reports_complete }}
+          FINDINGS: ${{ needs.security-report.outputs.findings }}
+        run: |
+          printf 'CodeQL=%s Bandit/pip-audit=%s Gitleaks=%s Trivy=%s report=%s\n' \
+            "$CODEQL_RESULT" "$PYTHON_RESULT" "$GITLEAKS_RESULT" "$TERRAFORM_RESULT" "$REPORT_RESULT"
+          test "$CODEQL_RESULT" = success
+          test "$PYTHON_RESULT" = success
+          test "$GITLEAKS_RESULT" = success
+          test "$TERRAFORM_RESULT" = success
+          test "$REPORT_RESULT" = success
+          test "$REPORTS_COMPLETE" = true
+          test "$FINDINGS" = 0

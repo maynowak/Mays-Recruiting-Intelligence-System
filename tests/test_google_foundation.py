@@ -4,6 +4,7 @@ Kein Netz/AWS: statische Guards (keine Secrets im Code, kein Auto-Linking,
 keine Token-Felder im Profil) + Profil-Boundary (Gate 12 intakt).
 """
 
+from pathlib import Path
 import importlib.util
 import json
 import os
@@ -73,7 +74,7 @@ class TestGoogleFoundationGuards(unittest.TestCase):
             for fn in files:
                 if not fn.endswith(".py") or fn == "test_google_foundation.py":
                     continue
-                text = open(os.path.join(root, fn), errors="ignore").read()
+                text = Path(os.path.join(root, fn)).read_text(errors="ignore")
                 for pat in ("AdminLinkProviderForUser", "admin_link_provider",
                             "auto_link", "autolink", "merge_provider"):
                     if re.search(pat, text, re.IGNORECASE):

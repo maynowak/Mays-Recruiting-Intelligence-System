@@ -2,20 +2,39 @@ schemaVersion: "1.0"
 package:
   name: ats-agent
   version: "1.0.0"
-  status: active
+  status: disabled
   classification: controlled-test
 agent:
   agentId: ats-agent
   capability: analyze.job
   workType: ats_process
   runtimeAgentVersion: "1.0.0"
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/ats_agent/agent.py
+    - agents/ats_agent/registry.py
+    - agents/ats_agent/result_body.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_ats_domain_agent.py
+    - tests/test_ats_result_link.py
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip
 source:
   repository: mays-ris
   path: agents/ats_agent
   sha: fd38288ddffc36ee7380cd36bc5a63f9501ac78a
   branch: feature/ris-dev2-ats-agent-pinned-core-01
   ordersRepository: maynowak/mays-order-aws
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 versions:
   workItem: "1.0"
   agentOrder: "1.0"
@@ -53,7 +72,6 @@ infrastructure:
     - existing users and non-test data
 configuration:
   env:
-    - ATS_API_BASE_URL
     - ORDER_RESULT_QUEUE_URL
     - ORDER_RESULT_SECRET_ARN
     - RIS_DISPATCH_QUEUE_URL

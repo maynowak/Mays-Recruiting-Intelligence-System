@@ -21,8 +21,6 @@ if '.' not in sys.path:
     sys.path.insert(0, '.')
 
 from agents.ecosystem.registry import AgentRegistry, AgentDescriptor, AgentStatus, ExecutionProfile
-from agents.ats_agent.agent import ATSAgent
-
 logger = logging.getLogger(__name__)
 
 
@@ -40,21 +38,31 @@ def get_ats_descriptor() -> AgentDescriptor:
     Returns:
         AgentDescriptor configured for ATS capabilities.
     """
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        "ats-agent", ATS_ANALYZE_CAPABILITY)
     return AgentDescriptor(
         agent_id='ats-agent',
         name='ATS Agent',
         version='1.0.0',
-        status=AgentStatus.ACTIVE,
+        status=AgentStatus.INACTIVE,
         capabilities=[ATS_ANALYZE_CAPABILITY],
         supported_bodies=['1.0.0'],
         supported_runtimes=['python3.14'],
         execution_profile=ExecutionProfile.LAMBDA,
         risk_level='low',
-        description='ATS job matching agent via HTTP API integration with mays-jobsearch',
+        description='Disabled ATS placeholder; analysis is not implemented',
         metadata={
-            'integration': 'http',
-            'source': 'mays-jobsearch',
-        }
+            'integration': 'disabled',
+            'execution': 'not-implemented',
+        },
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({ATS_ANALYZE_CAPABILITY: declaration}
+                              if declaration else {}),
+        privacy_evidence=({ATS_ANALYZE_CAPABILITY: evidence}
+                          if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

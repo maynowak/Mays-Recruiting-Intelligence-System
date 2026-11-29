@@ -37,7 +37,7 @@ AWS_ENV_KEYS = {
     "TEST_USER_EMAIL", "TEST_USER_PASSWORD", "MO_E2E_LIVE",
 }
 PROFILES = (
-    "RIS_NATIVE", "MAYS_MODULE", "XREPO_CONTRACT", "XREPO_E2E",
+    "RIS_NATIVE", "RIS_PRIVACY", "MAYS_MODULE", "XREPO_CONTRACT", "XREPO_E2E",
     "MODULE_BUILD", "UPGRADE_GATE", "FULL", "LIVE",
 )
 
@@ -52,6 +52,7 @@ class Job:
     python_path: str = ""
     mays_source: bool = False
     module_artifact: bool = False
+    allows_scoped_deselection: bool = False
 
 
 def load_versions() -> dict:
@@ -78,6 +79,14 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
     env.pop("MO_ORDERS_MODULE", None)
     env.pop("MO_ORDERS_MODULE_ZIP_SHA256", None)
     env.pop("MO_ORDERS_SOURCE_COMMIT", None)
+    env.pop("RIS_PRIVACY_LOCAL_SYNTHETIC", None)
+    env.pop("RIS_PRIVACY_NETWORK_DISABLED", None)
+    if job.repository == "RIS":
+        # Only process-isolated RIS QA gets synthetic execution authority; the
+        # subprocess wrapper separately denies non-loopback network access.
+        env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
+        env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
+        env["RIS_ENVIRONMENT"] = "test"
     if job.python_path:
         env["PYTHONPATH"] = job.python_path
     if job.mays_source:
@@ -94,9 +103,9 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
 
 
 def _pytest(key: str, cwd: Path, files: Sequence[str], *, mays_source=False,
-            module_artifact=False, python_path="") -> Job:
+            module_artifact=False, python_path="", allows_scoped_deselection=False) -> Job:
     return Job(key, "RIS", str(cwd), "pytest", ["-q", "-ra", *files], python_path,
-               mays_source, module_artifact)
+               mays_source, module_artifact, allows_scoped_deselection)
 
 
 def _mays_pytest(key: str, mays: Path, files: Sequence[str]) -> Job:
@@ -115,6 +124,69 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
     jobs: dict[str, list[Job]] = {
         "RIS_NATIVE": [
             _pytest("ris_native", ROOT, ["tests/"]),
+        ],
+        "RIS_PRIVACY": [
+            _pytest("privacy_capability_and_addition", ROOT, [
+                "tests/test_ecosystem_privacy_contract.py",
+                "tests/test_privacy_capability_boundary.py",
+                "tests/test_addition_agent.py",
+                "agent-installations/addition-agent/tests/test_addition_privacy_contract.py",
+            ]),
+            _pytest("privacy_application_and_lifecycle", ROOT, [
+                "tests/test_application_privacy_contract.py",
+                "tests/test_privacy_erasure_contract.py",
+                "tests/test_privacy_lifecycle_evidence.py",
+                "tests/test_privacy_receipt_contract.py",
+                "tests/test_consent_gate.py",
+            ]),
+            _pytest("runtime_lifecycle_fences", ROOT, [
+                "tests/test_subject_fence.py",
+                "tests/test_privacy_erasure_repository.py",
+                "tests/test_privacy_erasure_security.py",
+                "tests/test_application_erasure.py",
+            ]),
+            _pytest("runtime_result_fence_races", ROOT, [
+                "tests/test_worker_pipeline.py",
+                "-k", "result_persist_race_with_erasure_fence or "
+                     "completed_result_replay_is_suppressed_after_fence or "
+                     "result_persistence_uses_atomic_fence",
+            ], allows_scoped_deselection=True),
+            _pytest("reference_dummy_originals", ROOT, [
+                "tests/test_reference_agent.py",
+                "tests/test_agent_body.py",
+                "tests/test_multi_agent_ecosystem.py",
+                "tests/test_agent_status_normalization.py",
+                "tests/test_worker_entitlement_recheck.py",
+            ]),
+            _pytest("ats_originals_and_result_link", ROOT, [
+                "tests/test_ats_domain_agent.py",
+                "tests/test_ats_result_link.py",
+            ]),
+            _pytest("cv_job_parser_originals", ROOT, [
+                "tests/test_parser_agents.py",
+                "tests/test_parser_runtime_modes.py",
+                "tests/test_parser_timeouts.py",
+            ]),
+            _pytest("analysis_originals", ROOT, [
+                "tests/test_analysis_runner_pipeline.py",
+                "tests/test_analysis_order_boundary.py",
+                "tests/test_analysis_entitlements.py",
+                "tests/test_analysis_ecosystem_wiring.py",
+            ]),
+            _pytest("privacy_package_contracts", ROOT, [
+                "tests/test_privacy_package_material.py",
+                "tests/test_privacy_test_selection.py",
+                "tests/test_git_mode_audit.py",
+                "tests/test_unified_test_result.py",
+                "tests/test_analysis_agent_privacy.py",
+            ]),
+            _pytest("orders_jwt_identity_synthetic", ROOT, [
+                "tests/test_orders_jwt_identity_synthetic.py",
+            ]),
+            Job("orders_provider_original", "MAYS_ORDERS", str(mays_root),
+                "blocked", ["original provider tests require exact checkout provenance"]),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_root),
+                "blocked", ["provider JWT verification requires exact checkout provenance"]),
         ],
         "MAYS_MODULE": [
             _unittest("mays_lambda", "MAYS_ORDERS", mays / "lambda", "tests",
@@ -190,7 +262,8 @@ def verify_provenance(mays: Path, version_name: str, versions: dict) -> tuple[di
         ["git", "-C", str(mays), "rev-parse", "HEAD"],
         ["git", "-C", str(mays), "status", "--porcelain"],
     ]
-    results = [subprocess.run(cmd, capture_output=True, text=True, check=False) for cmd in commands]
+    results = [subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", check=False) for cmd in commands]
     if any(r.returncode for r in results):
         return entry, ["Mays-Orders checkout is not a readable Git repository"]
     actual = results[0].stdout.strip()
@@ -256,18 +329,47 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
             "xpassed": count("xpassed"), "subtests_passed": count("subtests? passed"),
             "duration_seconds": float(duration_match.group(1)) if duration_match else duration,
         }
+        counts["tests_run"] = sum(counts[key] for key in
+                                  ("passed", "failed", "skipped", "xfailed", "xpassed"))
     else:
         counts = {"passed": 0, "failed": 0, "skipped": 0, "subtests_passed": 0,
                   "duration_seconds": duration, "summary_parse": "unrecognized"}
     status = "PASS" if completed.returncode == 0 else "FAIL"
-    if unittest_match and int(unittest_match.group(1)) == 0:
+    if unittest_match and (int(unittest_match.group(1)) == 0 or not outcome):
         status = "BLOCKED"
+    if unittest_match and outcome and outcome.group(1) == "OK":
+        counts["tests_run"] = int(unittest_match.group(1))
     if counts.get("summary_parse") == "unrecognized":
-        status = "BLOCKED" if completed.returncode else "PASS_WITH_UNPARSED_SUMMARY"
+        status = "BLOCKED"
+    if not counts.get("tests_run"):
+        status = "BLOCKED"
+    collection_errors = len(re.findall(r"(?m)^ERROR collecting ", text))
+    allowed_deselection = bool(
+        counts.get("deselected", 0)
+        and job.allows_scoped_deselection
+        and any(arg in {"-k", "--keyword"} for arg in job.args)
+    )
+    # pytest treats non-strict XPASS as success (exit code 0). In a security
+    # gate that can hide a regression when an expected failure starts passing;
+    # require the marker to be reviewed/removed rather than silently green.
+    if counts.get("xpassed", 0):
+        status = "FAIL"
+    if counts.get("xfailed", 0) or counts.get("skipped", 0):
+        status = "BLOCKED"
+    if counts.get("deselected", 0) and not allowed_deselection:
+        status = "BLOCKED"
+    if collection_errors:
+        status = "BLOCKED"
     return {
         "group": job.key, "repository": job.repository, "status": status,
         "return_code": completed.returncode, **counts,
-        "collection_errors": len(re.findall(r"(?m)^ERROR collecting ", text)),
+        "unexpected_skipped": counts.get("skipped", 0),
+        "unexpected_xfailed": counts.get("xfailed", 0),
+        "unexpected_deselected": (counts.get("deselected", 0)
+                                   if not allowed_deselection else 0),
+        "allowed_scoped_deselected": (counts.get("deselected", 0)
+                                      if allowed_deselection else 0),
+        "collection_errors": collection_errors,
         "command": completed.args,
         "stdout_tail": (completed.stdout or "")[-5000:],
         "stderr_tail": (completed.stderr or "")[-3000:],
@@ -276,6 +378,11 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
 
 def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Path,
             module_dir: Path | None, module_sha: str, source_commit: str) -> dict:
+    if job.kind == "blocked":
+        return {"group": job.key, "repository": job.repository, "status": "BLOCKED",
+                "reason": job.args[0], "passed": 0, "failed": 0, "skipped": 0,
+                "collection_errors": 0, "subtests_passed": 0,
+                "duration_seconds": 0.0}
     if job.module_artifact and module_dir is None:
         return {"group": job.key, "repository": job.repository, "status": "BLOCKED",
                 "reason": "Generated module artifact not present; no build/mutation attempted.",
@@ -292,7 +399,8 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
             clone = subprocess.run(
                 ["git", "clone", "--no-hardlinks", "--local", "--no-checkout",
                  str(mays_source), str(snapshot_root)],
-                capture_output=True, text=True, check=False,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                check=False,
             )
             if clone.returncode:
                 return {"group": job.key, "repository": job.repository, "status": "BLOCKED",
@@ -303,7 +411,8 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
                         "details": clone.stderr[-2000:]}
             checkout = subprocess.run(
                 ["git", "-C", str(snapshot_root), "checkout", "--detach", source_commit],
-                capture_output=True, text=True, check=False,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                check=False,
             )
             if checkout.returncode:
                 return {"group": job.key, "repository": job.repository, "status": "BLOCKED",
@@ -343,7 +452,8 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
         if build_script.is_file():
             prepared = subprocess.run(
                 [python, "build_zip.py"], cwd=build_script.parent, env=env,
-                capture_output=True, text=True, check=False,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                check=False,
             )
             preparation = {
                 "action": "rebuild lambda/dist/lambda.zip in disposable exact-commit test clone",
@@ -366,7 +476,8 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     started = time.monotonic()
     try:
         completed = subprocess.run(command, cwd=job.cwd, env=env, capture_output=True,
-                                   text=True, check=False)
+                                   text=True, encoding="utf-8", errors="replace",
+                                   check=False)
     except OSError as exc:
         completed = subprocess.CompletedProcess(command, 127, "", str(exc))
     elapsed = time.monotonic() - started
@@ -412,7 +523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if profile != "LIVE":
         ris_commit = subprocess.run(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
         ).stdout.strip()
     result = {
         "schema_version": 1,
@@ -451,7 +562,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result["profile_status"] = "BLOCKED"
         result["groups"].append({"group": "live_inventory", "status": "BLOCKED",
                                  "reason": "LIVE is intentionally locked; use a separate approved live-test task."})
-    elif provenance_errors:
+    elif provenance_errors and profile != "RIS_PRIVACY":
         result["profile_status"] = "BLOCKED"
         result["groups"].append({"group": "provenance", "status": "BLOCKED",
                                  "reason": "; ".join(provenance_errors)})
@@ -487,6 +598,33 @@ def main(argv: Sequence[str] | None = None) -> int:
         if profile == "UPGRADE_GATE" and args.mays_version == "integrated":
             result["upgrade_candidate_status"] = "BLOCKED: UPGRADE_GATE requires --mays-version upgrade_candidate"
         selected = profile_jobs(profile, args.mays_source)
+        if profile == "RIS_PRIVACY":
+            if provenance_errors:
+                # Continue independent RIS-local QA, but never execute provider
+                # tests from a missing, dirty, or wrong-revision checkout.
+                selected = [job for job in selected if job.repository == "RIS"] + [
+                    Job("orders_provider_original", "MAYS_ORDERS", str(args.mays_source),
+                        "blocked", ["original provider tests require exact clean pinned checkout"]),
+                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(args.mays_source),
+                        "blocked", ["provider JWT verification requires exact clean pinned checkout"]),
+                ]
+            else:
+                lambda_src = args.mays_source / "lambda" / "src"
+                selected = [
+                    _unittest("orders_provider_original", "MAYS_ORDERS",
+                              args.mays_source / "lambda", "tests",
+                              os.pathsep.join((str(args.mays_source / "lambda"),
+                                              str(lambda_src))))
+                    if job.key == "orders_provider_original" else
+                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS",
+                        str(args.mays_source), "pytest",
+                        ["-q", "-ra", "lambda/tests/test_ownership.py",
+                         "lambda/tests/test_index.py"],
+                        os.pathsep.join((str(args.mays_source / "lambda"),
+                                        str(lambda_src))))
+                    if job.key == "orders_provider_jwt_verifier" else job
+                    for job in selected
+                ]
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
             row = run_job(job, python=python, base_env=os.environ,

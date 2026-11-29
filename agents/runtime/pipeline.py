@@ -35,6 +35,9 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from agents.base import WorkItem
 from agents.ecosystem.discovery import AgentDiscovery
 from agents.ecosystem.eligibility import EligibilityPipeline
+from agents.ecosystem.privacy_contract import (
+    validate_capability_input, validate_capability_result,
+)
 from agents.ecosystem.event_hook import Event, EventHook, ProcessingEnvelope, TriggerType
 from agents.ecosystem.health_plane import (
     Component,
@@ -85,6 +88,7 @@ PERMANENT_ERROR_CODES = frozenset({
     "INVALID_TRANSITION",
     "CONFLICT",
     "POST_UNKNOWN",
+    "PRIVACY_RESULT_REJECTED",
 })
 
 
@@ -112,23 +116,13 @@ def ensure_reference_agent(
     )
     from agents.orders.function import register_orders_function
     from agents.reference_agent.service import ReferenceAgent
+    from agents.reference_agent.registry import get_reference_descriptor
 
     registry = registry or get_registry()
     if not registry.is_registered(REFERENCE_AGENT_ID):
         registry.register(
             REFERENCE_AGENT_ID,
-            AgentDescriptor(
-                agent_id=REFERENCE_AGENT_ID,
-                name="reference_agent",
-                version="1.0.0",
-                status=AgentStatus.ACTIVE,
-                capabilities=[REFERENCE_CAPABILITY],
-                supported_bodies=[BODY_VERSION],
-                supported_runtimes=[RUNTIME_LAMBDA],
-                execution_profile=ExecutionProfile.LAMBDA,
-                risk_level="low",
-                description="Technischer Nachweis-Agent (Echo, keine Domain-Logik)",
-            ),
+            get_reference_descriptor(),
         )
     body = body or AgentBody()
     agent = ReferenceAgent()
@@ -416,7 +410,64 @@ def _final_fence_admission(table: Any, fence_table: Any,
         raise SubjectFenceUnavailable("subject fence admission failed") from exc
 
 
-def _persist_result(table: Any, work_id: str, attempt: int, result: Dict[str, Any]) -> None:
+def _persist_result(table: Any, work_id: str, attempt: int,
+                    result: Dict[str, Any], *, fence_table: Any = None,
+                    work: Optional[Dict[str, Any]] = None,
+                    require_fence: bool = False) -> None:
+    if require_fence:
+        if fence_table is None or work is None:
+            raise SubjectFenceUnavailable("subject fence is required for result persistence")
+        client = _ddb_transaction_client(fence_table)
+        table_name = getattr(fence_table, "name", None)
+        user_id = work.get("userId") or work.get("requestedBy") or ""
+        tenant_id = work.get("tenantId") or ""
+        if client is None or not table_name or not user_id or not tenant_id:
+            raise SubjectFenceUnavailable("subject fence transaction is unavailable")
+        fence_key = subject_fence_key(
+            user_id=user_id, tenant_id=tenant_id,
+            partner_application_id=work.get("partnerApplicationId", ""),
+            issuer=work.get("issuer", ""))
+        try:
+            # Persist and transition under the existing erasure fence using
+            # one DynamoDB transaction; preserve the status/attempt CAS.
+            client.transact_write_items(TransactItems=[
+                {"ConditionCheck": {
+                    "TableName": table_name,
+                    "Key": {"workId": {"S": fence_key}},
+                    "ConditionExpression": "attribute_not_exists(workId)",
+                }},
+                {"Update": {
+                    "TableName": table_name,
+                    "Key": {"workId": {"S": work_id}},
+                    "UpdateExpression": (
+                        "SET #status = :s, result_reference = :r, "
+                        "#result = :res, updatedAt = :u"),
+                    "ExpressionAttributeNames": {
+                        "#status": "status", "#result": "result"},
+                    "ExpressionAttributeValues": _ddb_client_item({
+                        ":s": "COMPLETED",
+                        ":r": f"work:{work_id}:attempt:{attempt}",
+                        ":res": _to_dynamo(result),
+                        ":u": _utcnow(),
+                        ":running": "RUNNING", ":attempt": attempt,
+                    }),
+                    "ConditionExpression": (
+                        "#status = :running AND attempt_no = :attempt"),
+                }},
+            ])
+            return
+        except Exception as exc:
+            if not _is_conditional_failed(exc):
+                raise SubjectFenceUnavailable("subject-fenced result persistence failed") from exc
+            try:
+                assert_fence_clear(
+                    fence_table, user_id=user_id, tenant_id=tenant_id,
+                    partner_application_id=work.get("partnerApplicationId", ""),
+                    issuer=work.get("issuer", ""))
+            except SubjectFenceBlocked:
+                raise
+            # No fence exists: the status/attempt CAS rejected a stale write.
+            raise
     table.update_item(
         Key={"workId": work_id},
         UpdateExpression="SET #status = :s, result_reference = :r, #result = :res, updatedAt = :u",
@@ -587,6 +638,18 @@ def process_record(
             f"rejected={len(pipeline.rejected)})"
         )
 
+    selected_descriptor = registry.get(decision.agent_id)
+    selected_declaration = (
+        selected_descriptor.privacy_declarations.get(work.get("capability"))
+        if selected_descriptor and isinstance(selected_descriptor.privacy_declarations, dict)
+        else None
+    )
+    if (selected_declaration is None
+            or not validate_capability_input(selected_declaration, work.get("payload"))):
+        # Reject before WorkItem admission/persistence. Error text deliberately
+        # contains no rejected field names or payload values.
+        raise ValueError("PRIVACY_INPUT_REJECTED")
+
     item, is_duplicate = _register_processing(
         table, work, envelope, decision.agent_id,
         fence_table=subject_fence_table, require_fence=require_subject_fence)
@@ -606,6 +669,22 @@ def process_record(
             )
             delivery = None
             failure_delivery = None
+            if require_subject_fence:
+                try:
+                    assert_fence_clear(
+                        subject_fence_table,
+                        user_id=work.get("userId") or work.get("requestedBy") or "",
+                        tenant_id=work.get("tenantId") or "",
+                        partner_application_id=work.get("partnerApplicationId", ""),
+                        issuer=work.get("issuer", ""),
+                    )
+                except SubjectFenceBlocked:
+                    return {
+                        "workId": work["workId"], "status": item.get("status"),
+                        "duplicate": True, "suppressed": True,
+                        "reason": "subject-fenced",
+                        "attempt_no": item.get("attempt_no", 1),
+                    }
             if item.get("status") == "COMPLETED":
                 # Crash window between persist and send: re-emit the same
                 # deterministic ORDER_RESULT; the Order side de-duplicates.
@@ -615,6 +694,7 @@ def process_record(
                     attempt=int(item.get("attempt_no") or 1),
                     result=item.get("result"),
                     sender=result_sender,
+                    privacy_declaration=selected_declaration,
                 )
             elif item.get("status") == "DEAD_LETTER":
                 # Crash window between terminal failure and send: re-emit the
@@ -822,16 +902,45 @@ def process_record(
                 f"(workId={work['workId']}, attempt={attempt})"
             )
     else:
+        if not validate_capability_result(selected_declaration, result):
+            safe_error = {
+                "message": "Capability result violates its privacy declaration",
+                "type": "PRIVACY_RESULT_REJECTED",
+            }
+            _persist_failure(table, work["workId"], attempt,
+                             safe_error, terminal=True)
+            failure_delivery = _forward_order_failure(
+                table=table, item=work, attempt=attempt,
+                error=safe_error, sender=result_sender)
+            return {
+                "workId": work["workId"], "status": "DEAD_LETTER",
+                "duplicate": False, "attempt_no": attempt,
+                "agent_id": decision.agent_id, "denied": True,
+                "reason": "privacy-result-rejected",
+                "result_reference": f"work:{work['workId']}:attempt:{attempt}",
+                "order_failure_delivery": failure_delivery,
+            }
         _health("record_success",
                 Component.AGENT_EXECUTION,
                 tenant_id=tenant_id,
                 work_id=work_id,
                 agent_id=decision.agent_id,
                 attempt_id=str(attempt))
-        _persist_result(table, work["workId"], attempt, result)
+        try:
+            _persist_result(
+                table, work["workId"], attempt, result,
+                fence_table=subject_fence_table, work=work,
+                require_fence=require_subject_fence)
+        except SubjectFenceBlocked:
+            current = table.get_item(Key={"workId": work["workId"]}).get("Item") or {}
+            return {
+                "workId": work["workId"], "status": current.get("status", "CANCELLED"),
+                "duplicate": False, "suppressed": True,
+                "reason": "subject-fenced", "attempt_no": attempt,
+            }
         delivery = _forward_order_result(
             table=table, item=item, attempt=attempt, result=result,
-            sender=result_sender)
+            sender=result_sender, privacy_declaration=selected_declaration)
 
     response = {
         "workId": work["workId"],
@@ -923,7 +1032,8 @@ def _record_result_delivery(table: Any, work_id: str, *, status: str,
 
 def _forward_order_result(*, table: Any, item: Dict[str, Any], attempt: int,
                           result: Any,
-                          sender: Optional[Any] = None) -> str:
+                          sender: Optional[Any] = None,
+                          privacy_declaration: Any = None) -> str:
     """Forward a completed order work item via Transport V1, fail-closed.
 
     Returns the delivery outcome: ``SENT``, ``NOT_CONFIGURED``, ``SKIPPED``
@@ -932,6 +1042,14 @@ def _forward_order_result(*, table: Any, item: Dict[str, Any], attempt: int,
     work_id = item.get("workId", "")
     if not item.get("orderId"):
         return "NOT_ORDER"
+    if (privacy_declaration is None
+            or privacy_declaration.order_result_disposition != "allowlisted"
+            or not validate_capability_result(privacy_declaration, result,
+                                              order_transport=True)):
+        logger.warning("order result not forwarded: capability privacy policy denied")
+        _record_result_delivery(table, work_id, status="REJECTED",
+                                attempt=attempt, code="privacy_boundary")
+        return "REJECTED"
     if not item.get("correlationId"):
         logger.warning("order result not forwarded: missing correlationId")
         _record_result_delivery(table, work_id, status="SKIPPED",

@@ -8,6 +8,7 @@ name: Ground Zero CI
 # applies against AWS and uses no AWS credentials.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -20,6 +21,142 @@ env:
   TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
 
 jobs:
+  addition-privacy-bootstrap:
+    name: Addition isolated privacy evidence bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # PR builds use the source branch commit, not GitHub's synthetic merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Provenance lookup must see history for the paths bound into evidence.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install isolated test dependencies
+        env:
+          AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+          AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+        run: |
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install 'pytest>=8.0.0' 'PyYAML>=6.0'
+
+      # The installer creates a fresh one-use test-process attestation, runs
+      # the full committed Addition manifest selection, independently verifies
+      # its bindings, then writes evidence in this ephemeral runner only.
+      # No evidence/artifact is uploaded and this job has no AWS credentials.
+      - name: Run isolated Addition evidence bootstrap
+        env:
+          AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+          AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+        run: >-
+          python -m installer.agent_install
+          --agent addition-agent
+          --stage privacy-evidence
+          --artifact terraform/lambda.zip
+
+  capability-synthetic-privacy-evidence:
+    name: Synthetic privacy evidence (${{ matrix.agent }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - agent: reference-agent
+            capability: reference.echo
+          - agent: dummy-a-agent
+            capability: dummy-a
+          - agent: dummy-b-agent
+            capability: dummy-b
+          - agent: cv-parser-agent
+            capability: parse.cv
+          - agent: job-parser-agent
+            capability: parse.job
+          - agent: orders-create-agent
+            capability: orders.create
+          - agent: orders-cancel-agent
+            capability: orders.cancel
+          - agent: orders-status-agent
+            capability: orders.status
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      RIS_ENVIRONMENT: test
+      RIS_PRIVACY_LOCAL_SYNTHETIC: "1"
+      RIS_PRIVACY_NETWORK_DISABLED: "1"
+
+    steps:
+      - name: Checkout exact source with provenance history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install test dependencies
+        env:
+          AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+          AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+        run: |
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install -r requirements.txt
+
+      # One isolated runner per package keeps every non-target evidence file at
+      # its exact checked-out HEAD baseline during controlled regeneration.
+      - name: Generate synthetic package-bound evidence
+        env:
+          AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+          AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+        run: |
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m installer.agent_install --root agent-installations --agent "${{ matrix.agent }}" --stage privacy-evidence --artifact terraform/lambda.zip
+
+      - name: Verify generated evidence through normal local loader
+        run: |
+          python - <<'PY'
+          import os
+          from agents.ecosystem.local_privacy import load_local_privacy_material
+          package = os.environ["PACKAGE_NAME"]
+          capability = os.environ["CAPABILITY"]
+          if not all(load_local_privacy_material(package, capability)):
+              raise SystemExit(f"normal evidence loader rejected {package}")
+          PY
+        env:
+          PACKAGE_NAME: ${{ matrix.agent }}
+          CAPABILITY: ${{ matrix.capability }}
+
+      - name: Upload synthetic evidence and bound artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-privacy-${{ matrix.agent }}
+          if-no-files-found: error
+          path: |
+            agent-installations/${{ matrix.agent }}/privacy-evidence.json
+            agent-installations/${{ matrix.agent }}/privacy-test-report.json
+            terraform/lambda.zip
+
   terraform-static:
     runs-on: ubuntu-latest
     defaults:
@@ -31,7 +168,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: ">= 1.6, < 2.0"
           terraform_wrapper: false

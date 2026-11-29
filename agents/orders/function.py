@@ -129,12 +129,34 @@ def process_orders_work(work_item: Dict[str, Any],
 def orders_descriptor():
     from agents.ecosystem.registry import (
         AgentDescriptor, AgentStatus, ExecutionProfile)
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    from agents.ecosystem.privacy_contract import PRIVACY_CONTRACT_VERSION
+    declarations = {}
+    evidence = {}
+    source_sha = None
+    artifact_sha = None
+    source_shas = {}
+    artifact_shas = {}
+    for capability in ORDERS_CAPABILITIES:
+        declaration, package_evidence, package_source_sha, package_artifact_sha = (
+            load_local_privacy_material(f"orders-{capability.split('.')[-1]}-agent",
+                                        capability))
+        if declaration and package_evidence:
+            declarations[capability] = declaration
+            evidence[capability] = package_evidence
+            source_shas[capability] = package_source_sha
+            artifact_shas[capability] = package_artifact_sha
     return AgentDescriptor(
         agent_id=ORDERS_AGENT_ID, name="orders_function", version="1.0.0",
         status=AgentStatus.ACTIVE, capabilities=list(ORDERS_CAPABILITIES),
         supported_bodies=["1.0.0"], supported_runtimes=["python3.14"],
         execution_profile=ExecutionProfile.LAMBDA, risk_level="low",
         description="Delegiert Order-Operationen an den OrdersPort (keine Fachlogik)",
+        privacy_contract_version=(PRIVACY_CONTRACT_VERSION if declarations else None),
+        privacy_declarations=declarations, privacy_evidence=evidence,
+        source_sha=source_sha, artifact_sha256=artifact_sha,
+        privacy_source_shas=source_shas,
+        privacy_artifact_shas=artifact_shas,
     )
 
 

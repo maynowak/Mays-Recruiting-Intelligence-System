@@ -40,7 +40,6 @@ if MO_SRC:
 
 import dispatch_ingress  # noqa: E402
 from agents.agent_body import AgentBody  # noqa: E402
-from agents.ats_agent.agent import ATSHttpClient  # noqa: E402
 from agents.ecosystem.registry import AgentRegistry  # noqa: E402
 from agents.runtime import pipeline as pipeline_module  # noqa: E402
 
@@ -271,78 +270,16 @@ class TestAgentOrderDispatchE2E(unittest.TestCase):
         self.sqs.sent.clear()
         return result
 
-    def test_agent_order_round_trip_and_authorized_read_back(self):
-        from result_envelope import sign
-        from result_handler import process_records
-        from order_service import OrderService
 
-        # Match the Mays original contract: orderDescription is opaque text,
-        # persisted verbatim, and exposed on the public owner projection.
-        request_body = agent_body()
-        expected_description = request_body["orderDescription"]
-        response = self._create_agent_order(request_body)
+    def test_ats_order_never_executes_or_emits_order_result(self):
+        response = self._create_agent_order()
         self.assertEqual(201, response["statusCode"], response["body"])
-        created = json.loads(response["body"])
-        self.assertEqual(expected_description, created["orderDescription"])
-        order_id = created["orderId"]
-        self.assertEqual(expected_description,
-                         self.orders.items[order_id]["orderDescription"])
-        self.assertEqual(1, len(self.dispatched))
         envelope = self.dispatched[0]
-        self.assertEqual(order_id, envelope["orderId"])
-
-        with open(os.path.join(_REPO, "tests", "fixtures", "ats_result_body",
-                               "score-50-partial.json"), encoding="utf-8") as fh:
-            ats_body = json.load(fh)
-        with patch.object(ATSHttpClient, "analyze",
-                          return_value=ats_body):
-            out = self._dispatch(envelope)
-        self.assertEqual([], out["batchItemFailures"])
-        work = self.work.items[envelope["execution"]["workId"]]
-        self.assertEqual("COMPLETED", work["status"])
-        self.assertEqual(order_id, work["orderId"])
-        self.assertEqual("corr-e2e", work["correlationId"])
-        self.assertEqual(PROFILE_ID, work["apiProfileId"])
-        self.assertEqual("SENT", work["orderResultDelivery"]["status"])
-        self.assertEqual(1, len(self.results))
-        result = self.results[0]
-        self.assertEqual("ORDER_RESULT", result["messageType"])
-
-        body = json.dumps(result, separators=(",", ":"))
-        signature = sign("test-secret", result["messageId"], body)
-        record = {"messageId": "11111111-2222-3333-4444-555555555555",
-                  "body": body,
-                  "messageAttributes": {"serviceSignature": {
-                      "stringValue": signature}}}
-        service = OrderService("orders", client=self.orders)
-        consumer = process_records([record], ["test-secret"], service=service)
-        self.assertEqual({"processed": 1, "rejected": 0},
-                         json.loads(consumer["body"]))
-
-        stored = self.orders.items[order_id]
-        self.assertEqual("PENDING", stored["status"])
-        self.assertEqual("COMPLETED", stored["processing"]["status"])
-        self.assertEqual("ATSAnalysisResultBody",
-                         stored["processing"]["result"]["bodyType"])
-        self.assertEqual("2.0", stored["processing"]["result"]["bodyVersion"])
-        self.assertEqual(50, stored["processing"]["result"]["analysis"]["score"])
-
-        read = orders_reader.handler(
-            event("GET /orders/{orderId}", order_id=order_id), None, self.orders)
-        self.assertEqual(200, read["statusCode"])
-        public = json.loads(read["body"])
-        self.assertEqual(expected_description, public["orderDescription"])
-        self.assertEqual("agent.execution", public["orderType"])
-        self.assertEqual("2.0", public["processing"]["result"]["bodyVersion"])
-        self.assertEqual(50, public["processing"]["result"]["analysis"]["score"])
-        # The internal correlation copy must never leak into public reads.
-        self.assertNotIn("agentOrder", public)
-        self.assertNotIn("agentOrder", created)
-
-        foreign = orders_reader.handler(
-            event("GET /orders/{orderId}", order_id=order_id, sub="owner-other"),
-            None, self.orders)
-        self.assertEqual(404, foreign["statusCode"])
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            self._dispatch(envelope)
+        self.assertEqual([], self.results)
+        self.assertTrue(all(row.get("status") != "COMPLETED"
+                            for row in self.work.items.values()))
 
     def test_addition_order_round_trip_and_authorized_read_back(self):
         """Exercise the existing real worker/result path with math.add only."""
@@ -429,30 +366,6 @@ class TestAgentOrderDispatchE2E(unittest.TestCase):
             None, self.orders)
         self.assertEqual(404, foreign["statusCode"])
 
-    def test_duplicate_result_does_not_write_twice(self):
-        from result_envelope import sign
-        from result_handler import process_records
-        from order_service import OrderService
-
-        order_id = json.loads(self._create_agent_order()["body"])["orderId"]
-        with open(os.path.join(_REPO, "tests", "fixtures", "ats_result_body",
-                               "score-50-partial.json"), encoding="utf-8") as fh:
-            ats_body = json.load(fh)
-        with patch.object(ATSHttpClient, "analyze", return_value=ats_body):
-            self._dispatch(self.dispatched[0])
-        result = self.results[0]
-        body = json.dumps(result, separators=(",", ":"))
-        record = {"messageId": "11111111-2222-3333-4444-555555555555",
-                  "body": body,
-                  "messageAttributes": {"serviceSignature": {
-                      "stringValue": sign("test-secret", result["messageId"], body)}}}
-        service = OrderService("orders", client=self.orders)
-        process_records([record], ["test-secret"], service=service)
-        before = dict(self.orders.items[order_id]["processing"])
-        writes = self.orders.updates
-        process_records([record], ["test-secret"], service=service)
-        self.assertEqual(before, self.orders.items[order_id]["processing"])
-        self.assertEqual(writes, self.orders.updates)
 
     def test_internal_agent_order_is_mo_compatible(self):
         """The stored row keeps the validated AgentOrder for the MO consumer."""
@@ -493,82 +406,8 @@ class TestAgentOrderDispatchE2E(unittest.TestCase):
         self.assertEqual("analyze.job", envelope["recipient"]["capability"])
         self.assertEqual(PROFILE_ID, envelope["identity"]["contextRef"])
 
-    def test_wrong_correlation_and_work_id_fail_closed(self):
-        from result_envelope import sign
-        from result_handler import process_records
-        from order_service import OrderService
 
-        order_id = json.loads(self._create_agent_order()["body"])["orderId"]
-        with open(os.path.join(_REPO, "tests", "fixtures", "ats_result_body",
-                               "score-50-partial.json"), encoding="utf-8") as fh:
-            ats_body = json.load(fh)
-        with patch.object(ATSHttpClient, "analyze", return_value=ats_body):
-            self._dispatch(self.dispatched[0])
-        result = self.results[0]
 
-        def consume(tampered):
-            body = json.dumps(tampered, separators=(",", ":"))
-            record = {"messageId": "11111111-2222-3333-4444-555555555555",
-                      "body": body,
-                      "messageAttributes": {"serviceSignature": {
-                          "stringValue": sign("test-secret",
-                                              tampered["messageId"], body)}}}
-            return process_records(
-                [record], ["test-secret"],
-                service=OrderService("orders", client=self.orders))
-
-        wrong_correlation = json.loads(json.dumps(result))
-        wrong_correlation["correlationId"] = "corr-foreign"
-        out = consume(wrong_correlation)
-        self.assertEqual({"processed": 0, "rejected": 1},
-                         json.loads(out["body"]))
-        self.assertNotIn("processing", self.orders.items[order_id])
-
-        wrong_work = json.loads(json.dumps(result))
-        wrong_work["execution"]["workId"] = "work-foreign"
-        out = consume(wrong_work)
-        self.assertEqual({"processed": 0, "rejected": 1},
-                         json.loads(out["body"]))
-        self.assertNotIn("processing", self.orders.items[order_id])
-
-        # The untampered result still applies exactly once.
-        out = consume(result)
-        self.assertEqual({"processed": 1, "rejected": 0},
-                         json.loads(out["body"]))
-        self.assertEqual("COMPLETED",
-                         self.orders.items[order_id]["processing"]["status"])
-
-    def test_invalid_signature_is_rejected_without_persistence(self):
-        from result_handler import process_records
-        from order_service import OrderService
-
-        order_id = json.loads(self._create_agent_order()["body"])["orderId"]
-        with open(os.path.join(_REPO, "tests", "fixtures", "ats_result_body",
-                               "score-50-partial.json"), encoding="utf-8") as fh:
-            ats_body = json.load(fh)
-        with patch.object(ATSHttpClient, "analyze", return_value=ats_body):
-            self._dispatch(self.dispatched[0])
-        result = self.results[0]
-        body = json.dumps(result, separators=(",", ":"))
-        record = {"messageId": "11111111-2222-3333-4444-555555555555",
-                  "body": body,
-                  "messageAttributes": {"serviceSignature": {
-                      "stringValue": "forged"}}}
-        out = process_records([record], ["test-secret"],
-                              service=OrderService("orders", client=self.orders))
-        self.assertEqual(1, json.loads(out["body"])["rejected"])
-        self.assertNotIn("processing", self.orders.items[order_id])
-
-    def test_missing_entitlement_produces_no_result(self):
-        self.entitlements.rows = []
-        self._create_agent_order()
-        with patch.object(ATSHttpClient, "analyze",
-                          side_effect=AssertionError("must not execute")):
-            if self.dispatched:
-                self._dispatch(self.dispatched[0])
-        self.assertEqual([], self.results)
-        self.assertTrue(all(
-            item.get("status") != "COMPLETED" for item in self.work.items.values()))
 
     def test_retail_order_is_never_dispatched(self):
         body = {"customer": {"name": "Retail", "email": "r@example.com"},

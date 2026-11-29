@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import json
+import os
+import secrets
 import socket
 import sys
 import unittest
@@ -55,8 +58,37 @@ def main() -> int:
 
     if args.pytest:
         import pytest
-
-        return int(pytest.main([*args.arguments, *extra]))
+        pytest_args = [*args.arguments, *extra]
+        if pytest_args and pytest_args[0] == "--":
+            pytest_args = pytest_args[1:]
+        # The test-runner process, not the installer parent, creates the
+        # ephemeral activation token/key. Only unhashed bindings cross the
+        # process boundary; the pytest plugin re-derives and verifies them.
+        raw_bindings = os.environ.pop("RIS_TEST_BOOTSTRAP_BINDINGS", None)
+        if raw_bindings is not None:
+            if ("RIS_TEST_BOOTSTRAP_ATTESTATION" in os.environ
+                    or "RIS_TEST_BOOTSTRAP_KEY" in os.environ):
+                raise RuntimeError("ambient bootstrap authority is forbidden")
+            try:
+                bindings = json.loads(raw_bindings)
+                if not isinstance(bindings, dict):
+                    raise ValueError("bindings must be an object")
+                from installer.privacy_test_bootstrap import sign_attestation
+                key = secrets.token_bytes(32)
+                token = sign_attestation(
+                    bindings, key, test_pid=os.getpid())
+                os.environ["RIS_TEST_BOOTSTRAP_ATTESTATION"] = json.dumps(
+                    token, sort_keys=True, separators=(",", ":"))
+                os.environ["RIS_TEST_BOOTSTRAP_KEY"] = key.hex()
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                raise RuntimeError("could not create isolated test activation") from exc
+        try:
+            return int(pytest.main(pytest_args))
+        finally:
+            for name in ("RIS_TEST_BOOTSTRAP_BINDINGS",
+                         "RIS_TEST_BOOTSTRAP_ATTESTATION",
+                         "RIS_TEST_BOOTSTRAP_KEY"):
+                os.environ.pop(name, None)
     if args.unittest_module:
         suite = unittest.defaultTestLoader.loadTestsFromName(args.unittest_module)
         result = unittest.TextTestRunner(verbosity=2).run(suite)

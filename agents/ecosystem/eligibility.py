@@ -8,11 +8,16 @@ current request context and requirements.
 """
 
 import logging
+import os
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass
 from enum import Enum
 
 from agents.ecosystem.registry import AgentDescriptor, AgentStatus
+from agents.ecosystem.privacy_contract import (
+    PRIVACY_CONTRACT_VERSION, capability_input_payload,
+    validate_capability_privacy, validate_capability_result,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +99,33 @@ def check_eligibility(agent_id: str,
     # Check capability support
     if capability and not descriptor.supports_capability(capability):
         reasons.append(f"Agent does not support capability: {capability}")
+
+    if capability:
+        if descriptor.privacy_contract_version != PRIVACY_CONTRACT_VERSION:
+            reasons.append("PRIVACY_CONTRACT_VERSION_UNSUPPORTED")
+        validation = validate_capability_privacy(
+            agent_id=descriptor.agent_id,
+            agent_version=descriptor.version,
+            capability=capability,
+            declaration=(descriptor.privacy_declarations.get(capability)
+                         if isinstance(descriptor.privacy_declarations, dict)
+                         else None),
+            evidence=(descriptor.privacy_evidence.get(capability)
+                      if isinstance(descriptor.privacy_evidence, dict)
+                      else None),
+            source_sha=(descriptor.privacy_source_shas.get(capability)
+                        or descriptor.source_sha),
+            artifact_sha256=(descriptor.privacy_artifact_shas.get(capability)
+                             or descriptor.artifact_sha256),
+        )
+        if not validation.valid:
+            reasons.append(validation.reason)
+        else:
+            declaration = descriptor.privacy_declarations[capability]
+            if declaration.synthetic_scope_only and not (
+                    os.environ.get("RIS_PRIVACY_LOCAL_SYNTHETIC") == "1"
+                    and os.environ.get("RIS_PRIVACY_NETWORK_DISABLED") == "1"):
+                reasons.append("LOCAL_SYNTHETIC_SCOPE_REQUIRED")
     
     # Check body compatibility
     if body_version and not descriptor.is_compatible_with_body(body_version):
@@ -103,9 +135,7 @@ def check_eligibility(agent_id: str,
     if runtime and not descriptor.is_compatible_with_runtime(runtime):
         reasons.append(f"Incompatible runtime: {runtime}")
     
-    eligible = len(reasons) == 0 or all(
-        "does not support" not in r for r in reasons
-    )
+    eligible = len(reasons) == 0
     
     if eligible:
         reasons.insert(0, "Agent is eligible")
@@ -133,6 +163,69 @@ class EligibilityChecker:
         """Check eligibility for an agent."""
         descriptor = self.registry.get(agent_id)
         return check_eligibility(agent_id, descriptor, **kwargs)
+
+
+def authorize_direct_work_item(registry, work_item: Dict[str, Any]) -> bool:
+    """Apply the same capability privacy gate to legacy direct execution.
+
+    The direct AgentBody router has no candidate descriptor of its own, so it
+    must resolve the registered descriptor and pass normal Eligibility. Missing
+    identity/capability/registry data is a denial.
+    """
+    if not isinstance(work_item, dict):
+        return False
+    agent_id = work_item.get("agentId")
+    capability = work_item.get("capability")
+    if not isinstance(capability, str) or not capability.strip():
+        return False
+    if isinstance(agent_id, str) and agent_id.strip():
+        descriptor = registry.get(agent_id)
+        if descriptor is None:
+            from agents.ecosystem.local_privacy import builtin_privacy_descriptor
+            descriptor = builtin_privacy_descriptor(agent_id)
+            if descriptor is not None:
+                registry.register(agent_id, descriptor)
+    else:
+        # Capability-only routing is supported by AgentBody. Authorization is
+        # safe only when that capability resolves to exactly one registered
+        # descriptor; ambiguity must not choose an arbitrary principal.
+        matches = registry.list_by_capability(capability)
+        if len(matches) != 1:
+            return False
+        descriptor = matches[0]
+        agent_id = descriptor.agent_id
+    check = check_eligibility(
+        agent_id, descriptor, capability=capability,
+        tenant_id=work_item.get("tenantId"),
+        user_id=work_item.get("userId"),
+    )
+    if not check.eligible:
+        return False
+    declaration = descriptor.privacy_declarations.get(capability)
+    return capability_input_payload(declaration, work_item) is not None
+
+
+def validate_direct_work_result(registry, work_item: Dict[str, Any],
+                                result: Dict[str, Any]) -> bool:
+    """Validate direct AgentBody results against the same verified declaration."""
+    # Error envelopes carry no business result. Preserve the original error
+    # classification for the existing retry/terminal lifecycle machinery.
+    if isinstance(result, dict) and result.get("success") is False:
+        return True
+    if not isinstance(work_item, dict):
+        return False
+    agent_id = work_item.get("agentId")
+    capability = work_item.get("capability")
+    descriptor = registry.get(agent_id) if isinstance(agent_id, str) else None
+    if descriptor is None and isinstance(capability, str):
+        matches = registry.list_by_capability(capability)
+        if len(matches) == 1:
+            descriptor = matches[0]
+    if descriptor is None or not capability:
+        return False
+    declaration = descriptor.privacy_declarations.get(capability)
+    return (declaration is not None
+            and validate_capability_result(declaration, result))
 
 
 @dataclass
