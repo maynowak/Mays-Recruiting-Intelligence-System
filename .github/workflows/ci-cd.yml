@@ -79,7 +79,6 @@ jobs:
       RIS_ENVIRONMENT: test
       RIS_PRIVACY_LOCAL_SYNTHETIC: "1"
       RIS_PRIVACY_NETWORK_DISABLED: "1"
-      RIS_PRIVACY_EVIDENCE_BACKUP_MANIFEST: ${{ runner.temp }}/privacy-evidence-baseline.json
 
     steps:
       - name: Checkout exact source with provenance history
@@ -130,6 +129,7 @@ jobs:
         env:
           AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
           AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+          RIS_PRIVACY_EVIDENCE_BACKUP_MANIFEST: ${{ runner.temp }}/privacy-evidence-baseline.json
         run: |
           set -euo pipefail
           for agent in reference-agent dummy-a-agent dummy-b-agent cv-parser-agent job-parser-agent orders-create-agent orders-cancel-agent orders-status-agent; do
