@@ -17,7 +17,6 @@ from agents.ecosystem.api_profiles import (  # noqa: E402
     InMemoryApiProfileStore,
     InvalidProfileTransition,
     ProfileConflict,
-    ProfileNotFound,
     UnauthorizedProfileAction,
 )
 
