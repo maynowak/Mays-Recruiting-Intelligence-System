@@ -65,6 +65,20 @@ class TestRealAdapterContract(unittest.TestCase):
             self.assertTrue(a.can_handle(cap))
         self.assertFalse(a.can_handle("nope"))
 
+    def test_rejects_unsafe_base_url_schemes_and_userinfo(self):
+        for url in ("file:///etc/passwd", "ftp://orders.example",
+                    "https:///missing-host", "https://user:secret@orders.example",
+                    "https://orders.example/?token=x"):
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, r"HTTP\(S\)"):
+                RealMaysOrdersAdapter(base_url=url)
+
+    def test_stdlib_transport_rejects_file_scheme(self):
+        import urllib.error
+        from agents.orders.real import _default_request
+
+        with self.assertRaises(urllib.error.URLError):
+            _default_request("GET", "file:///etc/passwd", {}, None, 1)
+
     def test_create_posts_and_maps_pending(self):
         t = FakeTransport()
         t.when("POST", "/orders", 201, order_payload("ord_n1", "PENDING"))
