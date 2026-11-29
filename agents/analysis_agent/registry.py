@@ -31,16 +31,14 @@ def get_analysis_descriptor() -> AgentDescriptor:
         agent_id=ANALYSIS_AGENT_ID,
         name=ANALYSIS_AGENT_ID,
         version=ANALYSIS_AGENT_VERSION,
-        status=AgentStatus.ACTIVE,
+        status=AgentStatus.INACTIVE,
         capabilities=[ANALYSIS_CAPABILITY],
         supported_bodies=[BODY_VERSION],
         supported_runtimes=["python3.14"],
         execution_profile=ExecutionProfile.LAMBDA,
         risk_level="low",
-        description=(
-            "Dünne Analyse-Orchestrierung (analysis.run): CV-, Job-, ATS-Tags "
-            "und deterministischer Vergleich über die vorhandenen Parser"
-        ),
+        description="Disabled Analysis placeholder; functional execution is not approved",
+        metadata={"execution": "disabled-pending-development"},
         privacy_contract_version=(
             "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
         privacy_declarations=({ANALYSIS_CAPABILITY: declaration}

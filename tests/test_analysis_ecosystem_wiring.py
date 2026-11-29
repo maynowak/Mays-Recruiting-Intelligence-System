@@ -25,6 +25,7 @@ REVIEW_CANDIDATE_BUNDLE_SHA256 = {
 
 from agents.runtime.pipeline import process_record  # noqa: E402
 from agents.runtime.remote_agent import LambdaAgentHandler  # noqa: E402
+from agents.ecosystem.registry import AgentStatus  # noqa: E402
 from test_analysis_runner_pipeline import (  # noqa: E402
     FakeResolver,
     FakeTable,
@@ -38,6 +39,21 @@ def source(relative):
 
 
 class StaticWiringTest(unittest.TestCase):
+    def test_analysis_descriptor_and_contract_are_disabled(self):
+        from agents.analysis_agent.registry import get_analysis_descriptor
+        import yaml
+
+        descriptor = get_analysis_descriptor()
+        self.assertEqual(AgentStatus.INACTIVE, descriptor.status)
+        contract = json.loads(source(
+            "agent-installations/analysis-agent/privacy-contract.json"))
+        self.assertEqual([], contract["external_recipients"])
+        self.assertEqual("forbidden", contract["order_result_disposition"])
+        self.assertEqual([], contract["allowed_order_result_fields"])
+        manifest = yaml.safe_load(source(
+            "agent-installations/analysis-agent/manifest.yaml"))
+        self.assertEqual("pending-approval", manifest["package"]["status"])
+
     def test_worker_uses_remote_adapter_and_ingress_enqueues(self):
         worker = source("lambda/handler.py")
         ingress = source("lambda/dispatch_ingress.py")
@@ -113,59 +129,50 @@ class SharedPipelineTest(unittest.TestCase):
 
     def test_two_agents_share_the_queue_and_registry(self):
         runtime, _ = build_runtime()
+        client = self.RemoteClient()
         runtime["analysis_agent"] = LambdaAgentHandler(
-            "ris-dev2-dev-analysis", client=self.RemoteClient())
+            "ris-dev2-dev-analysis", client=client)
         runtime["entitlement_resolver"] = self.resolver()
-        table = FakeTable()
-        addition = process_record(
-            {"body": json.dumps(self.addition_work())}, table=table,
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"])
-        analysis = process_record(
-            {"body": json.dumps(work("work-ana"))}, table=table,
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"])
-        self.assertEqual("COMPLETED", addition["status"])
-        self.assertEqual("addition_agent", addition["agent_id"])
-        self.assertEqual("COMPLETED", analysis["status"])
-        self.assertEqual("analysis-agent", analysis["agent_id"])
-        self.assertNotEqual(addition["workId"], analysis["workId"])
+        descriptor = runtime["registry"].get("analysis-agent")
+        self.assertEqual(AgentStatus.INACTIVE, descriptor.status)
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(
+                {"body": json.dumps(work("work-ana"))}, table=runtime["table"],
+                registry=runtime["registry"], body=runtime["body"],
+                entitlement_resolver=runtime["entitlement_resolver"],
+                analysis_agent=runtime["analysis_agent"])
+        self.assertEqual(0, client.calls)
+        self.assertNotIn("work-ana", runtime["table"].items)
 
     def test_entitlement_revoke_after_enqueue_blocks_execution(self):
         runtime, session = build_runtime()
         runtime["analysis_agent"] = LambdaAgentHandler(
             "ris-dev2-dev-analysis", client=self.RemoteClient())
         runtime["entitlement_resolver"] = FakeResolver([])
-        out = process_record(
-            {"body": json.dumps(work("work-revoked"))},
-            table=runtime["table"], registry=runtime["registry"],
-            body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"])
-        self.assertTrue(out["denied"])
-        self.assertEqual("DEAD_LETTER", out["status"])
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(
+                {"body": json.dumps(work("work-revoked"))},
+                table=runtime["table"], registry=runtime["registry"],
+                body=runtime["body"],
+                entitlement_resolver=runtime["entitlement_resolver"],
+                analysis_agent=runtime["analysis_agent"])
         self.assertEqual(0, session["parser"].job_calls)
+        self.assertNotIn("work-revoked", runtime["table"].items)
 
     def test_analysis_duplicate_does_not_reexecute(self):
         runtime, _ = build_runtime()
         client = self.RemoteClient()
         runtime["analysis_agent"] = LambdaAgentHandler(
             "ris-dev2-dev-analysis", client=client)
-        first = process_record(
-            {"body": json.dumps(work("work-dup"))}, table=runtime["table"],
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"])
-        second = process_record(
-            {"body": json.dumps(work("work-dup"))}, table=runtime["table"],
-            registry=runtime["registry"], body=runtime["body"],
-            entitlement_resolver=runtime["entitlement_resolver"],
-            analysis_agent=runtime["analysis_agent"])
-        self.assertFalse(first["duplicate"])
-        self.assertTrue(second["duplicate"])
-        self.assertEqual(1, client.calls)
+        for _ in range(2):
+            with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+                process_record(
+                    {"body": json.dumps(work("work-dup"))}, table=runtime["table"],
+                    registry=runtime["registry"], body=runtime["body"],
+                    entitlement_resolver=runtime["entitlement_resolver"],
+                    analysis_agent=runtime["analysis_agent"])
+        self.assertEqual(0, client.calls)
+        self.assertNotIn("work-dup", runtime["table"].items)
 
 
 class ManifestPinTest(unittest.TestCase):
@@ -267,21 +274,19 @@ class ManifestPinTest(unittest.TestCase):
         self.assertEqual("QUEUED", table.items["work-1"]["status"])
         self.assertEqual("QUEUED", table.items["work-analysis"]["status"])
 
-        for message in sqs.sent:
-            body = json.loads(message["MessageBody"])
-            result = process_record(
+        analysis_message = next(
+            message for message in sqs.sent
+            if json.loads(message["MessageBody"])["agentId"] == "analysis-agent")
+        body = json.loads(analysis_message["MessageBody"])
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(
                 {"body": json.dumps(body)}, table=table,
                 registry=runtime["registry"], body=runtime["body"],
                 entitlement_resolver=runtime["entitlement_resolver"],
                 analysis_agent=runtime["analysis_agent"])
-            self.assertEqual("COMPLETED", result["status"])
-            if body["agentId"] == "addition_agent":
-                self.assertEqual("addition_agent", result["agent_id"])
-                self.assertEqual(42, table.items[body["workId"]]["result"]
-                                 ["data"]["sum"])
-            else:
-                self.assertEqual("analysis-agent", result["agent_id"])
-                self.assertTrue(client.calls >= 1)
+        self.assertEqual(0, client.calls)
+        self.assertEqual("QUEUED", table.items["work-analysis"]["status"])
+        self.assertNotIn("result", table.items["work-analysis"])
 
 
 if __name__ == "__main__":

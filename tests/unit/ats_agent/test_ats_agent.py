@@ -4,12 +4,15 @@ import http.client
 import importlib
 import inspect
 import socket
+import unittest
 import urllib.request
 
 import pytest
 
 from agents.ats_agent import ATSAgent
 from agents.ats_agent import agent as ats_agent_module
+
+CHECK = unittest.TestCase()
 
 
 def work_item():
@@ -29,21 +32,22 @@ def test_agent_validates_existing_envelope_but_always_reports_disabled():
     agent = ATSAgent({"api_base_url": "https://must-not-be-used.invalid",
                       "timeout": 1})
     item = work_item()
-    assert agent.validate_work(item)
+    CHECK.assertTrue(agent.validate_work(item))
     result = agent.process_work(item)
-    assert result["success"] is False
-    assert result["error"]["type"] == "AgentDisabled"
-    assert result["error"]["code"] == "ATS_DISABLED"
-    assert result["metrics"]["status"] == "DISABLED"
-    assert agent.get_status(item["workId"], item["tenantId"])["status"] == "DISABLED"
+    CHECK.assertFalse(result["success"])
+    CHECK.assertEqual(result["error"]["type"], "AgentDisabled")
+    CHECK.assertEqual(result["error"]["code"], "ATS_DISABLED")
+    CHECK.assertEqual(result["metrics"]["status"], "DISABLED")
+    CHECK.assertEqual(agent.get_status(item["workId"], item["tenantId"])["status"],
+                      "DISABLED")
 
 
 def test_agent_has_no_http_client_or_transport_dependencies():
-    assert not hasattr(ats_agent_module, "ATSHttpClient")
-    assert not hasattr(ats_agent_module, "_open_http_only")
+    CHECK.assertFalse(hasattr(ats_agent_module, "ATSHttpClient"))
+    CHECK.assertFalse(hasattr(ats_agent_module, "_open_http_only"))
     source = inspect.getsource(ats_agent_module).lower()
     for forbidden in ("httpx", "requests", "urllib", "urlopen", "ats_api_base_url"):
-        assert forbidden not in source
+        CHECK.assertNotIn(forbidden, source)
 
 
 def test_processing_attempts_no_outbound_http(monkeypatch):
@@ -76,8 +80,8 @@ def test_processing_attempts_no_outbound_http(monkeypatch):
         monkeypatch.setattr(target, attr_path[-1], deny)
 
     result = ATSAgent().process_work(work_item())
-    assert result["error"]["code"] == "ATS_DISABLED"
-    assert calls == []
+    CHECK.assertEqual(result["error"]["code"], "ATS_DISABLED")
+    CHECK.assertEqual(calls, [])
 
 
 @pytest.mark.parametrize("mutate", [
@@ -88,9 +92,9 @@ def test_processing_attempts_no_outbound_http(monkeypatch):
 def test_invalid_work_envelopes_are_rejected(mutate):
     item = work_item()
     mutate(item)
-    assert ATSAgent().validate_work(item) is False
+    CHECK.assertFalse(ATSAgent().validate_work(item))
 
 
 def test_importing_ats_module_does_not_construct_transport():
-    assert not any(name in ats_agent_module.__dict__
-                   for name in ("requests", "httpx", "urllib", "socket"))
+    CHECK.assertFalse(any(name in ats_agent_module.__dict__
+                          for name in ("requests", "httpx", "urllib", "socket")))

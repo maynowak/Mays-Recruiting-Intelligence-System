@@ -21,8 +21,6 @@ if '.' not in sys.path:
     sys.path.insert(0, '.')
 
 from agents.ecosystem.registry import AgentRegistry, AgentDescriptor, AgentStatus, ExecutionProfile
-from agents.ats_agent.agent import ATSAgent
-
 logger = logging.getLogger(__name__)
 
 

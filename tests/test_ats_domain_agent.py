@@ -2,6 +2,7 @@
 
 import sys
 import os
+import json
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -109,6 +110,16 @@ class FakeTable:
 
 
 class TestATSRegistration(unittest.TestCase):
+    def test_privacy_contract_has_no_recipient_or_result_allowlist(self):
+        contract_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "agent-installations", "ats-agent", "privacy-contract.json")
+        with open(contract_path, encoding="utf-8") as stream:
+            contract = json.load(stream)
+        self.assertEqual([], contract["external_recipients"])
+        self.assertEqual("forbidden", contract["order_result_disposition"])
+        self.assertEqual([], contract["allowed_order_result_fields"])
+
     def test_descriptor_fields(self):
         d = get_ats_descriptor()
         self.assertEqual(d.agent_id, "ats-agent")
@@ -172,15 +183,19 @@ class TestATSInvocation(unittest.TestCase):
         self.assertNotIn("ats-1", table.items)
 
     def test_non_ats_item_not_routed_to_ats(self):
+        from unittest.mock import patch
+
         table = FakeTable()
         echo = {"workId": "echo-1", "type": "agent_reference_agent",
                 "tenantId": "t", "idempotencyKey": "k-echo",
                 "agentId": "reference_agent", "capability": "reference.echo",
                 "payload": {"message": "hi"}}
-        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
-            process_record(record(echo), table=table,
-                           registry=AgentRegistry(), body=AgentBody())
-        self.assertNotIn("echo-1", table.items)
+        with patch.dict(os.environ, {
+                "RIS_PRIVACY_LOCAL_SYNTHETIC": "1",
+                "RIS_PRIVACY_NETWORK_DISABLED": "1"}):
+            out = process_record(record(echo), table=table,
+                                 registry=AgentRegistry(), body=AgentBody())
+        self.assertEqual(out["agent_id"], "reference_agent")
 
     def test_duplicate_no_second_run(self):
         table = FakeTable()

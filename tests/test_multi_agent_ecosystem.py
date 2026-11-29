@@ -86,7 +86,10 @@ class TestMultiRegistration(unittest.TestCase):
         discovery = AgentDiscovery(registry)
         all_cands = discovery.find(status=AgentStatus.ACTIVE)
         ids = {c.agent_id for c in all_cands}
-        self.assertTrue({"dummy-a", "dummy-b", "ats-agent", "reference_agent"} <= ids)
+        self.assertTrue({"dummy-a", "dummy-b", "reference_agent"} <= ids)
+        self.assertNotIn("ats-agent", ids)
+        self.assertEqual(AgentStatus.INACTIVE,
+                         registry.get("ats-agent").status)
 
 
 class TestMultiRouting(unittest.TestCase):
@@ -113,7 +116,7 @@ class TestMultiRouting(unittest.TestCase):
         self.assertEqual(self._select("dummy-b"), "dummy-b")
 
     def test_c_ats(self):
-        self.assertEqual(self._select("analyze.job", agent_id="ats-agent"), "ats-agent")
+        self.assertIsNone(self._select("analyze.job", agent_id="ats-agent"))
 
     def test_d_reference(self):
         self.assertEqual(self._select("reference.echo"), "reference_agent")

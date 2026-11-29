@@ -116,30 +116,24 @@ class RuntimeBoundaryTest(unittest.TestCase):
         self.assertEqual("work_type_not_allowed", out["results"][0]["reason"])
         self.assertEqual({}, runtime["table"].items)
 
-    def test_analysis_work_does_not_emit_order_delivery(self):
+    def test_analysis_work_is_rejected_while_disabled_before_delivery(self):
         runtime, _ = build_runtime()
         with mock.patch(
                 "agents.runtime.pipeline._resolve_result_sender",
                 side_effect=AssertionError("order transport must not resolve")):
             out = handler(work("work-boundary"), runtime=runtime)
         result = out["results"][0]
-        self.assertEqual("COMPLETED", result["status"])
-        self.assertEqual("NOT_ORDER", result.get("order_result_delivery"))
-        stored = runtime["table"].items["work-boundary"]
-        self.assertNotIn("orderResultDelivery", stored)
-        self.assertEqual("", stored.get("orderId", ""))
+        self.assertEqual("REJECTED", result["status"])
+        self.assertNotIn("work-boundary", runtime["table"].items)
 
-    def test_analysis_workitem_persists_and_replays(self):
+    def test_analysis_workitem_replays_remain_rejected_while_disabled(self):
         runtime, session = build_runtime()
         first = handler(work("work-idem"), runtime=runtime)
         second = handler(work("work-idem"), runtime=runtime)
-        self.assertEqual("COMPLETED", first["results"][0]["status"])
-        self.assertTrue(second["results"][0]["duplicate"])
-        self.assertEqual(1, session["parser"].job_calls)
-        self.assertEqual("COMPLETED",
-                         runtime["table"].items["work-idem"]["status"])
-        self.assertEqual("work:work-idem:attempt:1",
-                         runtime["table"].items["work-idem"]["result_reference"])
+        self.assertEqual("REJECTED", first["results"][0]["status"])
+        self.assertEqual("REJECTED", second["results"][0]["status"])
+        self.assertEqual(0, session["parser"].job_calls)
+        self.assertNotIn("work-idem", runtime["table"].items)
 
 
 class ManifestBoundaryTest(unittest.TestCase):
