@@ -36,6 +36,8 @@ jobs:
         with:
           # PR builds use the source branch commit, not GitHub's synthetic merge commit.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Provenance lookup must see history for the paths bound into evidence.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Python 3.14.10
