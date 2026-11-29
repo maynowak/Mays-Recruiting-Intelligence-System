@@ -455,6 +455,10 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
     for key in tuple(env):
         if key.startswith("AWS_") or key in {"MO_ORDERS_SRC", "API_BASE_URL"}:
             env.pop(key, None)
+    if bootstrap:
+        # pytest imports the explicit plugin before loading repository
+        # conftest.py; expose only this RIS tree, never the Mays source.
+        env["PYTHONPATH"] = str(repo_root)
     env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
     env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
     evidence_before = _evidence_snapshot(repo_root)
