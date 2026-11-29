@@ -8,7 +8,7 @@ import installer.privacy_test_bootstrap as plugin
 
 
 KEY = b"k" * 32
-PARENT = 12345
+TEST_PID = 12345
 BINDINGS = {
     "package": "addition-agent", "manifest_path": "agent-installations/addition-agent/manifest.yaml",
     "manifest_sha256": "a" * 64, "contract_path": "agent-installations/addition-agent/privacy-contract.json",
@@ -27,38 +27,38 @@ BINDINGS = {
 
 
 def test_missing_attestation_fails_closed():
-    assert plugin.verify_attestation(None, KEY, BINDINGS, parent_pid=PARENT) == (False, "missing")
-    assert plugin.verify_attestation({}, None, BINDINGS, parent_pid=PARENT) == (False, "missing")
+    assert plugin.verify_attestation(None, KEY, BINDINGS, test_pid=TEST_PID) == (False, "missing")
+    assert plugin.verify_attestation({}, None, BINDINGS, test_pid=TEST_PID) == (False, "missing")
 
 
 def test_manipulated_and_mismatched_attestations_fail_closed():
-    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    token = plugin.sign_attestation(BINDINGS, KEY, test_pid=TEST_PID, issued_at=1000)
     altered = json.loads(json.dumps(token))
     altered["bindings"]["artifact_sha256"] = "0" * 64
-    assert plugin.verify_attestation(altered, KEY, BINDINGS, parent_pid=PARENT,
+    assert plugin.verify_attestation(altered, KEY, BINDINGS, test_pid=TEST_PID,
                                      now=1001)[1] == "manipulated"
     changed = {**BINDINGS, "artifact_sha256": "0" * 64}
-    assert plugin.verify_attestation(token, KEY, changed, parent_pid=PARENT,
+    assert plugin.verify_attestation(token, KEY, changed, test_pid=TEST_PID,
                                      now=1001)[1] == "binding-mismatch"
 
 
 def test_stale_and_wrong_process_attestations_fail_closed():
-    stale = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT,
+    stale = plugin.sign_attestation(BINDINGS, KEY, test_pid=TEST_PID,
                                     issued_at=1000 - plugin.MAX_AGE_SECONDS - 1)
-    assert plugin.verify_attestation(stale, KEY, BINDINGS, parent_pid=PARENT,
+    assert plugin.verify_attestation(stale, KEY, BINDINGS, test_pid=TEST_PID,
                                      now=1000)[1] == "stale"
-    fresh = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
-    assert plugin.verify_attestation(fresh, KEY, BINDINGS, parent_pid=PARENT + 1,
+    fresh = plugin.sign_attestation(BINDINGS, KEY, test_pid=TEST_PID, issued_at=1000)
+    assert plugin.verify_attestation(fresh, KEY, BINDINGS, test_pid=TEST_PID + 1,
                                      now=1001)[1] == "process-mismatch"
 
 
 def test_attestation_nonce_is_single_use():
-    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000,
+    token = plugin.sign_attestation(BINDINGS, KEY, test_pid=TEST_PID, issued_at=1000,
                                     nonce="a" * 32)
     seen = set()
-    assert plugin.verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+    assert plugin.verify_attestation(token, KEY, BINDINGS, test_pid=TEST_PID,
                                      now=1001, used_nonces=seen) == (True, "valid")
-    assert plugin.verify_attestation(token, KEY, BINDINGS, parent_pid=PARENT,
+    assert plugin.verify_attestation(token, KEY, BINDINGS, test_pid=TEST_PID,
                                      now=1001, used_nonces=seen) == (False, "reused")
 
 
@@ -70,7 +70,7 @@ def test_productive_eligibility_does_not_consume_environment_attestation(monkeyp
     root = Path(__file__).resolve().parents[1]
     policy = declaration_from_mapping(json.loads((root / BINDINGS["contract_path"])
                                                   .read_text(encoding="utf-8")))
-    token = plugin.sign_attestation(BINDINGS, KEY, parent_pid=PARENT, issued_at=1000)
+    token = plugin.sign_attestation(BINDINGS, KEY, test_pid=TEST_PID, issued_at=1000)
     monkeypatch.setenv("RIS_PRIVACY_LOCAL_SYNTHETIC", "1")
     monkeypatch.setenv("RIS_PRIVACY_NETWORK_DISABLED", "1")
     monkeypatch.setenv("RIS_TEST_BOOTSTRAP_ATTESTATION", json.dumps(token))

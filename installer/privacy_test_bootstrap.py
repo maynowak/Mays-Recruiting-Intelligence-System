@@ -43,14 +43,14 @@ def _canonical(value: Any) -> bytes:
                       ensure_ascii=False).encode("utf-8")
 
 
-def sign_attestation(bindings: dict[str, Any], key: bytes, *, parent_pid: int,
+def sign_attestation(bindings: dict[str, Any], key: bytes, *, test_pid: int,
                      issued_at: int | None = None, nonce: str | None = None) -> dict[str, Any]:
     """Sign a short-lived permit in the installer parent process."""
     if len(key) < 32 or set(bindings) != _BINDING_KEYS:
         raise ValueError("invalid bootstrap signing key or binding schema")
     issued = int(time.time() if issued_at is None else issued_at)
     token = {
-        "schema": SCHEMA, "purpose": PURPOSE, "parent_pid": parent_pid,
+        "schema": SCHEMA, "purpose": PURPOSE, "test_pid": test_pid,
         "issued_at": issued, "expires_at": issued + MAX_AGE_SECONDS,
         "nonce": nonce or os.urandom(16).hex(), "bindings": bindings,
     }
@@ -61,12 +61,12 @@ def sign_attestation(bindings: dict[str, Any], key: bytes, *, parent_pid: int,
 
 
 def verify_attestation(token: Any, key: bytes | None, bindings: dict[str, Any], *,
-                       parent_pid: int, now: int | None = None,
+                       test_pid: int, now: int | None = None,
                        used_nonces: set[str] | None = None) -> tuple[bool, str]:
     """Verify all trust properties and consume the nonce exactly once."""
     if not isinstance(token, dict) or key is None or len(key) < 32:
         return False, "missing"
-    fields = {"schema", "purpose", "parent_pid", "issued_at", "expires_at",
+    fields = {"schema", "purpose", "test_pid", "issued_at", "expires_at",
               "nonce", "bindings", "signature"}
     if set(token) != fields or set(bindings) != _BINDING_KEYS:
         return False, "malformed"
@@ -80,7 +80,7 @@ def verify_attestation(token: Any, key: bytes | None, bindings: dict[str, Any], 
     if not isinstance(token["signature"], str) or not hmac.compare_digest(
             token["signature"], expected_sig):
         return False, "manipulated"
-    if token["parent_pid"] != parent_pid:
+    if token["test_pid"] != test_pid:
         return False, "process-mismatch"
     issued, expires = token["issued_at"], token["expires_at"]
     if (not isinstance(issued, int) or isinstance(issued, bool)
@@ -196,7 +196,7 @@ def pytest_configure(config) -> None:
         expected = _verify_live_bindings(token, config)
     except Exception as exc:
         raise RuntimeError("test bootstrap binding verification failed") from exc
-    ok, reason = verify_attestation(token, key, expected, parent_pid=os.getppid())
+    ok, reason = verify_attestation(token, key, expected, test_pid=os.getpid())
     if not ok:
         raise RuntimeError(f"test bootstrap rejected: {reason}")
     if (os.environ.get("RIS_PRIVACY_LOCAL_SYNTHETIC") != "1"
@@ -218,7 +218,7 @@ def pytest_configure(config) -> None:
         raise RuntimeError("only synthetic Addition policy may use bootstrap")
     original_loader = addition_registry._load_local_privacy_material
     original_authorize = executor_module.authorize_direct_work_item
-    _active = {"parent_pid": token["parent_pid"], "expires_at": token["expires_at"],
+    _active = {"test_pid": token["test_pid"], "expires_at": token["expires_at"],
                "declaration": declaration, "package": package,
                "original_loader": original_loader,
                "original_authorize": original_authorize}
@@ -230,7 +230,7 @@ def pytest_configure(config) -> None:
     def test_only_authorize(registry, work_item):
         if _active["original_authorize"](registry, work_item):
             return True
-        if (not _active or os.getppid() != _active["parent_pid"]
+        if (not _active or os.getpid() != _active["test_pid"]
                 or time.time() >= _active["expires_at"]):
             return False
         # The activation is limited to the two original tests that exercise

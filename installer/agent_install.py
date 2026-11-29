@@ -384,7 +384,7 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
             raise AgentInstallError(
                 "Addition bootstrap requires the complete manifest test selection")
         from installer.privacy_test_bootstrap import (
-            ACTIVATION_TEST_IDS, sign_attestation,
+            ACTIVATION_TEST_IDS,
         )
         import zipfile
         with zipfile.ZipFile(artifact_path) as archive:
@@ -414,7 +414,6 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
             if clean.returncode != 0 or untracked.returncode != 0:
                 raise AgentInstallError(
                     "bootstrap source/manifest/test inputs must be committed exactly")
-            key = os.urandom(32)
             pytest_args = ["-p", "installer.privacy_test_bootstrap", "-q", "-ra",
                            *test_args, *test_paths]
             declaration = __import__(
@@ -443,22 +442,23 @@ def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, A
                 "bootstrap_sha256": hashlib.sha256(bootstrap_path.read_bytes()).hexdigest(),
                 "candidate_commit": candidate_commit,
             }
-            token = sign_attestation(bindings, key, parent_pid=os.getpid())
         except (OSError, subprocess.CalledProcessError, ValueError) as exc:
             raise AgentInstallError("could not establish committed bootstrap bindings") from exc
-        env["RIS_TEST_BOOTSTRAP_ATTESTATION"] = json.dumps(
-            token, sort_keys=True, separators=(",", ":"))
-        env["RIS_TEST_BOOTSTRAP_KEY"] = key.hex()
+        env["RIS_TEST_BOOTSTRAP_BINDINGS"] = json.dumps(
+            bindings, sort_keys=True, separators=(",", ":"))
         plugin_args = ["-p", "installer.privacy_test_bootstrap"]
     command = [sys.executable, "scripts/unified_test_process.py", "--pytest", "--",
                *plugin_args, "-q", "-ra", *test_args, *test_paths]
     for key in tuple(env):
-        if key.startswith("AWS_") or key in {"MO_ORDERS_SRC", "API_BASE_URL"}:
+        if (key.startswith("AWS_") or key.startswith("RIS_TEST_BOOTSTRAP_")
+                or key in {"MO_ORDERS_SRC", "API_BASE_URL"}):
             env.pop(key, None)
     if bootstrap:
         # pytest imports the explicit plugin before loading repository
         # conftest.py; expose only this RIS tree, never the Mays source.
         env["PYTHONPATH"] = str(repo_root)
+        env["RIS_TEST_BOOTSTRAP_BINDINGS"] = json.dumps(
+            bindings, sort_keys=True, separators=(",", ":"))
     env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
     env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
     evidence_before = _evidence_snapshot(repo_root)
