@@ -10,7 +10,7 @@
   "contract_version": "RIS-CAPABILITY-PRIVACY/1",
   "manifest_path": "agent-installations/addition-agent/manifest.yaml",
   "required_tests_skipped": false,
-  "source_commit": "59055989cf13f085b8161cc3320caeda98bb7f21",
+  "source_commit": "f951f62828dcd9fa2d596ac2d62a351b4562be4f",
   "source_paths": [
     "agents/addition_agent/agent.py",
     "agents/addition_agent/registry.py",
@@ -25,7 +25,7 @@
     "installer/agent_install.py",
     "lambda/build_zip.py"
   ],
-  "source_sha": "6c41c9450101ccab8bd710fb09355d9487c43d657711b9b90abf3917cf740dff",
+  "source_sha": "a6debd198fc988ceb10d91b659ceb648a669f113eb16254141281cdea103ccea",
   "test_args": [],
   "test_paths": [
     "tests/test_addition_agent.py",
@@ -34,7 +34,7 @@
     "tests/test_privacy_bootstrap_boundary.py"
   ],
   "test_report_path": "agent-installations/addition-agent/privacy-test-report.json",
-  "test_report_sha256": "18ab304501b2e4d99a7abd4e3966d5c53a364263def2882c15ba7b35e47281a6",
+  "test_report_sha256": "f2466afbced134896e1f4fa8f6ca074735e08ba2ada4ea17e713af09a5fc73b6",
   "test_selection_sha256": "77cbc3e7d1702275280c1443e29532098ef5bb5504bb3e96e5d00b5685313394",
   "tests_passed": true
 }
