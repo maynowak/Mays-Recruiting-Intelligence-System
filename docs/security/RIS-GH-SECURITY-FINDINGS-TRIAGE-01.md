@@ -66,7 +66,7 @@ No Terraform change is approved by this matrix alone. Obtain the listed data/ser
 
 ### REMEDIATION-05 disposition request
 
-The requested disposition for this review is to **retain SSE-S3** for the six S3 findings, **retain the existing AWS-managed SQS keys and CloudTrail SSE-S3**, and **accept the public CloudFront endpoint without WAF**. This is a requested risk-acceptance direction, not evidence of AWS state and not a scanner exception or dismissal. Capture the accountable data/service-owner and security/compliance acceptance for each affected resource before treating the architecture decision as formally closed. Until those recorded approvals exist, all 13 Trivy findings remain open and no Terraform change is authorized.
+The preferred RIS direction is to **retain SSE-S3 (AES-256)** for the six S3 findings, **retain the existing AWS-managed SQS keys and CloudTrail SSE-S3**, and **not add WAF by default** to the public CloudFront endpoint. For the six S3 buckets, document the existing encryption, access restrictions, tenant isolation, and privacy controls as compensating protections. This is an architecture preference, not formal risk acceptance, evidence of live AWS state, or a scanner exception/dismissal. CMK findings remain open until each resource has an individual risk assessment and formal owner approval; use customer-managed keys only if additional protection need is specifically demonstrated. Until the required approvals are recorded, all 13 Trivy findings remain open and no Terraform or AWS change is authorized.
 
 ## Rule-level classification
 
