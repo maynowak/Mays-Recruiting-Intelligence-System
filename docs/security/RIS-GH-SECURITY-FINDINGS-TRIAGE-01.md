@@ -64,6 +64,10 @@ These findings come from exact-SHA Trivy scan `46192779594`. Existing IaC contro
 
 No Terraform change is approved by this matrix alone. Obtain the listed data/service owner and security/compliance decision, key-management model and cost owner for CMK rows, and explicit CloudFront/WAF ownership approval before implementation and a reviewed plan. No provider upgrade, pin change, AWS mutation, or generated-module edit is in scope.
 
+### REMEDIATION-05 disposition request
+
+The requested disposition for this review is to **retain SSE-S3** for the six S3 findings, **retain the existing AWS-managed SQS keys and CloudTrail SSE-S3**, and **accept the public CloudFront endpoint without WAF**. This is a requested risk-acceptance direction, not evidence of AWS state and not a scanner exception or dismissal. Capture the accountable data/service-owner and security/compliance acceptance for each affected resource before treating the architecture decision as formally closed. Until those recorded approvals exist, all 13 Trivy findings remain open and no Terraform change is authorized.
+
 ## Rule-level classification
 
 | Scanner / Rule | Severity / Count | Context in this report | Common root cause / triage |
