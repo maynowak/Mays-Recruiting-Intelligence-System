@@ -105,16 +105,8 @@ def _sha(path: Path) -> str:
 
 
 def _content_sha(paths: list[Path], root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(set(paths), key=lambda item: item.as_posix()):
-        path = path.resolve()
-        if root not in path.parents or not path.is_file():
-            raise ValueError("bootstrap input missing or outside repository")
-        digest.update(path.relative_to(root).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
+    from agents.ecosystem.privacy_contract import privacy_source_digest
+    return privacy_source_digest(paths, root)
 
 
 def _verify_live_bindings(token: dict, config) -> dict:
