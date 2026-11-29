@@ -69,11 +69,31 @@ jobs:
           --artifact terraform/lambda.zip
 
   capability-synthetic-privacy-evidence:
-    name: Synthetic capability privacy evidence (Reference through Orders)
+    name: Synthetic privacy evidence (${{ matrix.agent }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - agent: reference-agent
+            capability: reference.echo
+          - agent: dummy-a-agent
+            capability: dummy-a
+          - agent: dummy-b-agent
+            capability: dummy-b
+          - agent: cv-parser-agent
+            capability: parse.cv
+          - agent: job-parser-agent
+            capability: parse.job
+          - agent: orders-create-agent
+            capability: orders.create
+          - agent: orders-cancel-agent
+            capability: orders.cancel
+          - agent: orders-status-agent
+            capability: orders.status
     env:
       AWS_EC2_METADATA_DISABLED: "true"
       RIS_ENVIRONMENT: test
@@ -102,77 +122,39 @@ jobs:
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           python -m pip install -r requirements.txt
 
-      - name: Snapshot checked-in evidence baseline
-        env:
-          BASELINE_PATH: ${{ runner.temp }}/privacy-evidence-baseline.json
-        run: |
-          python - <<'PY'
-          import hashlib, json
-          from pathlib import Path
-          files = []
-          for package in sorted(Path("agent-installations").glob("*")):
-              if not package.is_dir():
-                  continue
-              for name in ("privacy-evidence.json", "privacy-test-report.json"):
-                  path = package / name
-                  if path.is_file():
-                      files.append({"path": path.as_posix(),
-                                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-          Path(__import__("os").environ["BASELINE_PATH"]).write_text(
-              json.dumps({"files": files}, sort_keys=True) + "\n", encoding="utf-8")
-          PY
-
-      # Each manifest selection is regenerated through the ordinary installer
-      # verifier. Existing non-target evidence must match either checked-out HEAD
-      # or the immutable runner baseline; no evidence is written back to Git.
+      # One isolated runner per package keeps every non-target evidence file at
+      # its exact checked-out HEAD baseline during controlled regeneration.
       - name: Generate synthetic package-bound evidence
         env:
           AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
           AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
-          RIS_PRIVACY_EVIDENCE_BACKUP_MANIFEST: ${{ runner.temp }}/privacy-evidence-baseline.json
         run: |
-          set -euo pipefail
-          for agent in reference-agent dummy-a-agent dummy-b-agent cv-parser-agent job-parser-agent orders-create-agent orders-cancel-agent orders-status-agent; do
-            python -m installer.agent_install --root agent-installations --agent "$agent" --stage privacy-evidence --artifact terraform/lambda.zip
-          done
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m installer.agent_install --root agent-installations --agent "${{ matrix.agent }}" --stage privacy-evidence --artifact terraform/lambda.zip
 
       - name: Verify generated evidence through normal local loader
         run: |
           python - <<'PY'
+          import os
           from agents.ecosystem.local_privacy import load_local_privacy_material
-          expected = {
-              "reference-agent": "reference.echo", "dummy-a-agent": "dummy-a",
-              "dummy-b-agent": "dummy-b", "cv-parser-agent": "parse.cv",
-              "job-parser-agent": "parse.job", "orders-create-agent": "orders.create",
-              "orders-cancel-agent": "orders.cancel", "orders-status-agent": "orders.status",
-          }
-          for package, capability in expected.items():
-              if not all(load_local_privacy_material(package, capability)):
-                  raise SystemExit(f"normal evidence loader rejected {package}")
+          package = os.environ["PACKAGE_NAME"]
+          capability = os.environ["CAPABILITY"]
+          if not all(load_local_privacy_material(package, capability)):
+              raise SystemExit(f"normal evidence loader rejected {package}")
           PY
+        env:
+          PACKAGE_NAME: ${{ matrix.agent }}
+          CAPABILITY: ${{ matrix.capability }}
 
       - name: Upload synthetic evidence and bound artifact
         uses: actions/upload-artifact@v4
         with:
-          name: synthetic-capability-privacy-evidence
+          name: synthetic-privacy-${{ matrix.agent }}
           if-no-files-found: error
           path: |
-            agent-installations/reference-agent/privacy-evidence.json
-            agent-installations/reference-agent/privacy-test-report.json
-            agent-installations/dummy-a-agent/privacy-evidence.json
-            agent-installations/dummy-a-agent/privacy-test-report.json
-            agent-installations/dummy-b-agent/privacy-evidence.json
-            agent-installations/dummy-b-agent/privacy-test-report.json
-            agent-installations/cv-parser-agent/privacy-evidence.json
-            agent-installations/cv-parser-agent/privacy-test-report.json
-            agent-installations/job-parser-agent/privacy-evidence.json
-            agent-installations/job-parser-agent/privacy-test-report.json
-            agent-installations/orders-create-agent/privacy-evidence.json
-            agent-installations/orders-create-agent/privacy-test-report.json
-            agent-installations/orders-cancel-agent/privacy-evidence.json
-            agent-installations/orders-cancel-agent/privacy-test-report.json
-            agent-installations/orders-status-agent/privacy-evidence.json
-            agent-installations/orders-status-agent/privacy-test-report.json
+            agent-installations/${{ matrix.agent }}/privacy-evidence.json
+            agent-installations/${{ matrix.agent }}/privacy-test-report.json
             terraform/lambda.zip
 
   terraform-static:
