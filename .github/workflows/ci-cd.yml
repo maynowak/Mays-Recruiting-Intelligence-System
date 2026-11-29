@@ -20,6 +20,45 @@ env:
   TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
 
 jobs:
+  addition-privacy-bootstrap:
+    name: Addition isolated privacy evidence bootstrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install isolated test dependencies
+        run: |
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install 'pytest>=8.0.0' 'PyYAML>=6.0'
+
+      # The installer creates a fresh one-use test-process attestation, runs
+      # the full committed Addition manifest selection, independently verifies
+      # its bindings, then writes evidence in this ephemeral runner only.
+      # No evidence/artifact is uploaded and this job has no AWS credentials.
+      - name: Run isolated Addition evidence bootstrap
+        run: >-
+          python -m installer.agent_install
+          --agent addition-agent
+          --stage privacy-evidence
+          --artifact terraform/lambda.zip
+
   terraform-static:
     runs-on: ubuntu-latest
     defaults:
