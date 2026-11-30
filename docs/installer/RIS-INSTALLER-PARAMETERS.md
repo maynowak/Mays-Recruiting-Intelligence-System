@@ -95,3 +95,16 @@ Orders component name is derived as `mays-ris-composite-a-mays-orders` (32 chars
 - Project-name length is checked against AWS limits before any AWS call
 - Plan is dry-run by default
 - Apply requires --yes
+
+## Plan output and durable plans (contract reference)
+
+Saved plans are stored in a durable directory, not in the per-run Terraform workdir:
+
+- `<workdir-base>/<project>/<environment>/plans/` (`RisInstallContext.plans_dir`).
+- Absent `--out`: `<workspace>-plan.tfplan` in that directory.
+- Relative `--out` (plan and saved-plan `apply`): resolved against that directory.
+- Absolute `--out`: used as given.
+
+The workdir `terraform/` is recreated on every invocation and is never a plan source.
+Orders plan and manifest rules are defined in
+[`PLAN-AND-METADATA-CONTRACT-REF.md`](PLAN-AND-METADATA-CONTRACT-REF.md) (pinned to the Orders contract).
