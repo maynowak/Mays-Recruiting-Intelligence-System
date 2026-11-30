@@ -122,6 +122,8 @@ class RealMaysOrdersAdapter(OrdersPort):
         token_provider: Optional[Callable[[], str]] = None,
         timeout: float = 10.0,
         request_fn: Optional[Callable] = None,
+        owner_assertion_provider: Optional[Callable[..., str]] = None,
+        service_authenticator: Optional[Callable[..., Dict[str, str]]] = None,
     ):
         parsed_url = urlsplit(base_url)
         if (parsed_url.scheme.lower() not in {"http", "https"}
@@ -133,6 +135,8 @@ class RealMaysOrdersAdapter(OrdersPort):
         self._token_provider = token_provider
         self._timeout = timeout
         self._request = request_fn or _default_request
+        self._owner_assertion_provider = owner_assertion_provider
+        self._service_authenticator = service_authenticator
         self._port_id = "real-mays-orders-adapter"
 
     @property
@@ -143,18 +147,24 @@ class RealMaysOrdersAdapter(OrdersPort):
         return capability in SUPPORTED_CAPABILITIES
 
     # -- intern ---------------------------------------------------------
-    def _headers(self) -> Dict[str, str]:
+    def _headers(self, owner_assertion: Optional[str] = None) -> Dict[str, str]:
         headers = {"Content-Type": "application/json"}
-        if self._token_provider is not None:
+        if owner_assertion:
+            headers["X-RIS-Owner-Assertion"] = owner_assertion
+        elif self._token_provider is not None:
             headers["Authorization"] = f"Bearer {self._token_provider()}"
         return headers
 
     def _call(
-        self, operation: str, method: str, path: str, body: Optional[Dict] = None
+        self, operation: str, method: str, path: str, body: Optional[Dict] = None,
+        owner_assertion: Optional[str] = None,
     ) -> Tuple[int, Any]:
         url = f"{self._base_url}{path}"
+        headers = self._headers(owner_assertion)
+        if self._service_authenticator is not None:
+            headers = self._service_authenticator(method, url, headers, body, self._timeout)
         try:
-            return self._request(method, url, self._headers(), body, self._timeout)
+            return self._request(method, url, headers, body, self._timeout)
         except TransientOrdersError:
             raise
         except TimeoutError as exc:
@@ -371,7 +381,19 @@ class RealMaysOrdersAdapter(OrdersPort):
                 logger.warning("RealMaysOrdersAdapter.create rejected locally: %s", exc.code)
                 return self._error_result(None, exc.code.upper(), exc.message, context)
             try:
-                status, resp = self._call("create", "POST", "/orders", order)
+                assertion = None
+                path = "/orders"
+                if self._owner_assertion_provider is not None:
+                    assertion = self._owner_assertion_provider(
+                        work_item=work_item, operation="POST /delegated/orders",
+                        body=order, order_id=(work_item or {}).get("orderId"),
+                        idempotency_key=idempotency_key,
+                    )
+                    if not assertion:
+                        raise ValueError("owner assertion provider returned no assertion")
+                    path = "/delegated/orders"
+                status, resp = self._call("create", "POST", path, order,
+                                          owner_assertion=assertion)
                 if 200 <= status < 300 and isinstance(resp, dict) and resp.get("orderId"):
                     return self._map_response("create", status, resp, None, context)
                 return self._map_response("create", status, resp, None, context)

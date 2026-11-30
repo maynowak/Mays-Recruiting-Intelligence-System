@@ -3366,9 +3366,10 @@ def _enqueue_agent_work(agent_id: str, capability: str,
                         user_id: Optional[str],
                         agent_version: str = '1.0.0',
                         idempotency_key: Optional[str] = None,
-                        partner_application_id: Optional[str] = None,
-                        issuer: Optional[str] = None,
-                        api_profile_id: Optional[str] = None
+                         partner_application_id: Optional[str] = None,
+                         issuer: Optional[str] = None,
+                         api_profile_id: Optional[str] = None,
+                         owner_resolver: Optional[Any] = None
                         ) -> Dict[str, Any]:
     """Single execution contract: build the work item, persist, enqueue.
 
@@ -3399,6 +3400,9 @@ def _enqueue_agent_work(agent_id: str, capability: str,
         partner_application_id=partner_application_id,
         issuer=issuer,
     )
+    if capability == "orders.create" and owner_resolver is not None:
+        from agents.orders.owner_assertion import bind_owner_resolution
+        work_item = bind_owner_resolution(work_item, owner_resolver)
 
     table_name = os.environ.get('WORK_ITEMS_TABLE')
     if not table_name:

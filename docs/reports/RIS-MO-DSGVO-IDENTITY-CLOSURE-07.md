@@ -1,9 +1,37 @@
 # RIS–Mays DSGVO Identity Closure 07
 
-**Status:** Paket A BLOCKED pending cross-repository owner approval. Paket B
+**Status (original closure checkpoint):** Paket A BLOCKED pending cross-repository owner approval. Paket B
 TESTED in the isolated, manifest-bound synthetic evidence workflow. Paket C
 reviewed; no provider pin or version changed.
 **Baselines:** RIS `a75f719`; Mays-Orders `c0b39d4`.
+
+## Follow-on: owner approval and local implementation (2026-11-30)
+
+Both RIS and Mays technical-owner approvals were subsequently confirmed for
+local implementation and synthetic validation only. The preferred contract is
+implemented on the existing isolated feature branches. This supersedes the
+original Paket A status above for local code only; all production gates remain
+open.
+
+- Mays adds a disabled-by-default IAM route and RS256 verifier; order creation,
+  unique `jti` replay consumption, and idempotency record use one conditional
+  transaction. Existing Cognito routes remain unchanged.
+- RIS adds an exact synthetic resolver (`RIS-MO-RESOLVER/1`), admission-binding
+  validator, RS256 assertion builder, assertion header adapter, and AWS SigV4
+  service authenticator. No configured provider means `orders.create` fails
+  closed. The synthetic key is test fixture material only.
+- Assertion binds resolver version, owner, consumer, tenant, service actor,
+  operation, order/work/idempotency identifiers, canonical complete request
+  digest, timestamps, and `jti`. Exact duplicate requests return the existing
+  order only when the complete binding and request digest match.
+- Mays `deccdd8` Lambda full suite: 593 passed; bundle build succeeded. RIS
+  focused adapter/XRepo tests: 52 passed; explicit XRepo run with
+  `MO_ORDERS_SRC`: 4 passed. No AWS operation, live route test, deployment,
+  or active pin change.
+- The deployed route flag remains unset; no production resolver, caller-role
+  policy, private key, or key rotation was provisioned. Replay/idempotency rows
+  have no TTL; retention and erasure interaction are unresolved, so production
+  activation remains blocked.
 
 ## Paket A — identity binding: contract boundary
 

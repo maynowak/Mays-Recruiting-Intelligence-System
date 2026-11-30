@@ -56,25 +56,39 @@ def _token(work_item: Dict[str, Any], payload: Dict[str, Any]) -> Optional[str]:
 
 
 def _adapter_from_work_item(work_item: Dict[str, Any],
-                            adapter_factory: Optional[Callable] = None
+                            adapter_factory: Optional[Callable] = None,
+                            owner_assertion_provider: Optional[Callable] = None
                             ) -> RealMaysOrdersAdapter:
     if adapter_factory is not None:
         return adapter_factory(work_item)
     payload = _payload(work_item)
     token = _token(work_item, payload)
     base_url = os.environ.get("ORDERS_BASE_URL", DEFAULT_BASE_URL)
+    service_authenticator = None
+    if owner_assertion_provider is not None:
+        from agents.orders.sigv4 import sign_execute_api_request
+        service_authenticator = sign_execute_api_request
     return RealMaysOrdersAdapter(
         base_url=base_url,
         token_provider=(lambda: token) if token else None,
+        owner_assertion_provider=owner_assertion_provider,
+        service_authenticator=service_authenticator,
     )
 
 
 def process_orders_work(work_item: Dict[str, Any],
-                        adapter_factory: Optional[Callable] = None) -> Dict[str, Any]:
+                        adapter_factory: Optional[Callable] = None,
+                        owner_assertion_provider: Optional[Callable] = None) -> Dict[str, Any]:
     """WorkItem -> Port -> Agent-Result (reine Delegation)."""
     capability = work_item.get("capability", CAPABILITY_STATUS)
     payload = _payload(work_item)
-    adapter = _adapter_from_work_item(work_item, adapter_factory)
+    if (capability == CAPABILITY_CREATE and adapter_factory is None
+            and owner_assertion_provider is None):
+        return {"success": False, "agentId": ORDERS_AGENT_ID,
+                "error": {"message": "Verified RIS-MO-OWNER/1 resolver/signing context is not configured",
+                          "type": "IDENTITY_MAPPING_UNAVAILABLE"}}
+    adapter = _adapter_from_work_item(work_item, adapter_factory,
+                                      owner_assertion_provider)
     logger.info("OrdersFunction: workId=%s capability=%s via %s",
                 work_item.get("workId"), capability, adapter.port_id)
     try:
@@ -160,13 +174,15 @@ def orders_descriptor():
     )
 
 
-def register_orders_function(registry, body, adapter_factory=None):
+def register_orders_function(registry, body, adapter_factory=None,
+                             owner_assertion_provider=None):
     """Function in Registry + Body-Router verankern (Auswahl bleibt Ecosystem)."""
     if not registry.is_registered(ORDERS_AGENT_ID):
         registry.register(ORDERS_AGENT_ID, orders_descriptor())
 
     def handler(work_item):
-        return process_orders_work(work_item, adapter_factory)
+        return process_orders_work(work_item, adapter_factory,
+                                   owner_assertion_provider)
 
     body.register_agent(work_type=ORDERS_WORK_TYPE, handler=handler)
     for cap in ORDERS_CAPABILITIES:
