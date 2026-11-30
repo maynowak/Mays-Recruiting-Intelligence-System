@@ -154,6 +154,13 @@ def fresh_wiring():
     # The isolated worker fixture must authorize against the same injected
     # registry used for discovery/routing, not the process-global registry.
     body.executor.registry = registry
+    # Lifecycle coverage uses explicit in-process synthetic evidence. This does
+    # not create or imply a Reference-agent package artifact or approval.
+    registry.register(
+        "reference_agent",
+        privacy_test_descriptor(
+            "reference_agent", "reference.echo", "echoed", "object"),
+    )
     return registry, body
 
 
@@ -168,6 +175,9 @@ def privacy_test_descriptor(agent_id, capability, result_field, result_type):
 
     source_sha = hashlib.sha256(b"RIS worker lifecycle fixture").hexdigest()
     artifact_sha = hashlib.sha256(b"RIS worker lifecycle fixture artifact").hexdigest()
+    result_fields = (("echoed", "object"), ("workId", "string"),
+                     ("agentId", "string"), ("capability", "string"),
+                     ("processedAt", "string")) if capability == "reference.echo" else ((result_field, result_type),)
     declaration = CapabilityPrivacyDeclaration(
         capability=capability, processing_purpose="synthetic worker lifecycle test",
         technical_inputs=("message",), business_inputs=("message",),
@@ -177,9 +187,10 @@ def privacy_test_descriptor(agent_id, capability, result_field, result_type):
         actor_identity="synthetic worker test", requester_identity="synthetic user",
         tenant_identity="synthetic tenant", authorization_requirements=("test-only",),
         storage_locations=("in-memory fake table",), external_recipients=(),
-        result_categories=("synthetic marker",), allowed_result_fields=(result_field,),
+        result_categories=("synthetic marker",),
+        allowed_result_fields=tuple(field for field, _ in result_fields),
         order_result_disposition="forbidden", allowed_order_result_fields=(),
-        result_field_types=((result_field, result_type),),
+        result_field_types=result_fields,
         lifecycle_phases=("admission", "execution", "completion"),
         cleanup_mechanism="in-memory fixture teardown", synthetic_scope_only=True,
     )

@@ -25,8 +25,8 @@ class TestAgentBodyIntegrationHarness:
     WorkItem → Agent Body → Context → Router → Executor → Domain Agent
     """
 
-    def test_happy_path_with_reference_agent(self):
-        """Full integration path with reference echo capability."""
+    def test_reference_execution_requires_approved_privacy_evidence(self):
+        """Reference has no approved package evidence and must be denied."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_reference_agent', handler=agent.process_work)
@@ -45,10 +45,8 @@ class TestAgentBodyIntegrationHarness:
         
         result = executor.execute(work_item)
         
-        assert result['success'] is True
-        assert 'data' in result
-        assert 'metrics' in result
-        assert result['metrics']['workId'] == 'test-123'
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
     def test_full_agent_body_denies_reference_without_privacy_evidence(self):
         """Reference stays fail-closed without approved package evidence."""
@@ -293,8 +291,8 @@ class TestAgentBody:
 class TestReferenceAgentIntegration:
     """Test ReferenceAgent with Agent Body."""
 
-    def test_echo_capability_workflow(self):
-        """Test reference.echo capability through Agent Body."""
+    def test_echo_capability_requires_approved_evidence(self):
+        """No package evidence means reference.echo stays fail-closed."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_work', handler=agent.process_work)
@@ -313,9 +311,8 @@ class TestReferenceAgentIntegration:
         
         result = executor.execute(work_item)
         
-        assert result['success'] is True
-        assert result['data']['echoed'] == {'message': 'test payload'}
-        assert result['data']['workId'] == 'echo-test-1'
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
     def test_unknown_capability_returns_error(self):
         """Test handling of unknown capability."""

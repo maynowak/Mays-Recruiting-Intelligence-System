@@ -14917,3 +14917,11 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - Recorded the required approval contract for the absent `/v1/partner/me/erasure`, plus Jobsearch change orders for data-derived preview/confirmation/error handling, CV max-50 pagination, and full account export. Jobsearch source was not modified.
 - Existing Mays builder checked out exact active pin `db4f9e7` and failed its contract validator for missing `erasure_ledger_enabled` and `erasure_ledger_hmac_secret_arn`; generated target preserved. Unified `RIS_NATIVE` remains blocked: 3,333 passed, 17 failed, 144 skipped; generated source manifest remains `c0b39d4` and does not match pin.
 - No AWS access or mutation, live acceptance, activation, enforcement-flag change, pin/provider change, or Main merge.
+
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-04
+
+- Approved local-only reuse of existing kernel-auth `POST /me/erasure` and `PrivacyErasure`; verified JWT `sub`/`iss`, server-side owner binding, no request owner IDs. Jobsearch's dedicated Cognito issuer does not match the RIS authorizer; integration STOP, no auth change or new route.
+- Traced ledger inputs to candidate commit `7df829a`; active provider pin `db4f9e7` lacks them. Split builder validation into active 23-output transport contract and candidate 27-output ledger contract; removed candidate-only inputs from active root module wiring. Active/candidate builds and backend-free Terraform validation passed.
+- Refreshed Addition evidence with existing verifier: PASS, source commit `7b4260f`, artifact SHA `f78745f8…`. Worker lifecycle fixture tests use process-local synthetic evidence only; no Reference package evidence was created.
+- Re-ran `RIS_NATIVE` after fail-closed test corrections: BLOCKED, 3,326 passed / 26 failed / 144 skipped / 455 passing subtests. Remaining groups: ATS negative-routing, Health Plane, Multi-Agent, worker entitlement recheck, and preserved reader artifact/source drift; details are in `RIS-JOBSEARCH-DSGVO-CLOSURE-04.md`. Results JSON refreshed.
+- Jobsearch handoff prioritizes deletion preview/confirmation (STOP pending token contract), CV pagination capped at 50, and complete/partial account export. ATS/Analysis remain INACTIVE; enforcement OFF. No AWS mutation, activation, pin change, Jobsearch edit, provider implementation in RIS, or Main merge.

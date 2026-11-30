@@ -1,5 +1,15 @@
 # RIS-JOBSEARCH-DSGVO-CLOSURE-03 — Closure Checkpoint
 
+> **Superseded status — Closure-04 (2026-11-30):** The current execution
+> decision and evidence are recorded in
+> [`RIS-JOBSEARCH-DSGVO-CLOSURE-04.md`](RIS-JOBSEARCH-DSGVO-CLOSURE-04.md).
+> It supersedes the partner-route proposal below: Jobsearch is approved only
+> to locally validate the existing kernel-auth `POST /me/erasure` route. Its
+> dedicated Cognito issuer does not match that route's configured RIS issuer,
+> so the Jobsearch integration is STOPPED pending a demonstrated compatible
+> verified-token/owner-binding contract. Do not treat the earlier proposed
+> `/v1/partner/me/erasure` as approved.
+
 **RIS baseline:** `411801b8c97fd5f6b0f38dc7b3d69c609e914a25`  
 **Jobsearch baseline:** `9c5b3b8ae47220d1b3aa340492b8c850044361c5` (separate checkout; unchanged)  
 **Mays-Orders active pin:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` (unchanged)  

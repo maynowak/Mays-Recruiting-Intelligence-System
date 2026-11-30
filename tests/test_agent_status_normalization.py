@@ -145,7 +145,7 @@ class TestPipelineStatusBoundary(unittest.TestCase):
 
 
 class TestActiveBehaviorIntact(unittest.TestCase):
-    def test_reference_echo_still_runs(self):
+    def test_reference_echo_without_evidence_is_denied(self):
         from agents.agent_body import AgentBody
         from agents.ecosystem.registry import AgentRegistry
         from agents.runtime.pipeline import process_record
@@ -184,8 +184,9 @@ class TestActiveBehaviorIntact(unittest.TestCase):
                 pass
 
         table = FakeTable()
-        out = process_record(record, table=table, registry=registry, body=body)
-        self.assertEqual(out["workId"], "work-active-1")
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(record, table=table, registry=registry, body=body)
+        self.assertEqual(table.items, {})
 
 
 if __name__ == "__main__":

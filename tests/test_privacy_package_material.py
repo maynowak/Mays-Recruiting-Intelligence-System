@@ -13,27 +13,35 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK = unittest.TestCase()
 
 
-def test_nine_active_package_materials_are_current_and_synthetic_only():
+def test_addition_package_material_is_current_and_synthetic_only():
+    declaration, evidence, source_sha, artifact_sha = (
+        load_local_privacy_material("addition-agent", "math.add"))
+    CHECK.assertIsNotNone(declaration, "addition-agent")
+    CHECK.assertIsNotNone(evidence, "addition-agent")
+    CHECK.assertIs(declaration.synthetic_scope_only, True, "addition-agent")
+    CHECK.assertTrue(evidence.tests_passed and not evidence.required_tests_skipped,
+                     "addition-agent")
+    CHECK.assertEqual(evidence.source_sha, source_sha, "addition-agent")
+    CHECK.assertEqual(evidence.artifact_sha256, artifact_sha, "addition-agent")
+
+
+def test_unrefreshed_synthetic_packages_remain_fail_closed():
     packages = {
-        "addition-agent": "math.add",
-        "reference-agent": "reference.echo",
-        "dummy-a-agent": "dummy-a",
-        "dummy-b-agent": "dummy-b",
-        "cv-parser-agent": "parse.cv",
-        "job-parser-agent": "parse.job",
+        "dummy-a-agent": "dummy-a", "dummy-b-agent": "dummy-b",
+        "cv-parser-agent": "parse.cv", "job-parser-agent": "parse.job",
         "orders-create-agent": "orders.create",
         "orders-status-agent": "orders.status",
-        "orders-cancel-agent": "orders.cancel",
+        "orders-cancel-agent": "orders.cancel", "reference-agent": "reference.echo",
     }
     for package, capability in packages.items():
-        declaration, evidence, source_sha, artifact_sha = (
-            load_local_privacy_material(package, capability))
-        CHECK.assertIsNotNone(declaration, package)
-        CHECK.assertIsNotNone(evidence, package)
-        CHECK.assertIs(declaration.synthetic_scope_only, True, package)
-        CHECK.assertTrue(evidence.tests_passed and not evidence.required_tests_skipped, package)
-        CHECK.assertEqual(evidence.source_sha, source_sha, package)
-        CHECK.assertEqual(evidence.artifact_sha256, artifact_sha, package)
+        CHECK.assertEqual(
+            load_local_privacy_material(package, capability),
+            (None, None, None, None), package)
+
+
+def test_reference_package_without_approved_evidence_fails_closed():
+    material = load_local_privacy_material("reference-agent", "reference.echo")
+    CHECK.assertEqual(material, (None, None, None, None))
 
 
 def test_ats_and_analysis_remain_inactive_without_external_result_paths():

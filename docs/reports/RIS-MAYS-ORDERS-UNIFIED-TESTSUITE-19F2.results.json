@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "created_at": "2026-11-30T18:36:15.133250+00:00",
+  "created_at": "2026-11-30T19:23:07.228268+00:00",
   "profile": "RIS_NATIVE",
-  "ris_commit": "411801b8c97fd5f6b0f38dc7b3d69c609e914a25",
+  "ris_commit": "7b4260fd34b49d7c333ad717d7ed684988649232",
   "mays_orders": {
     "version_key": "integrated",
     "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
@@ -14,7 +14,7 @@
   "platform": "win32",
   "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
   "artifact_hashes": {
-    "worker_bundle_terraform/lambda.zip": "9a5b4ad4967b84086625a82eda1e1cb620886ef697f175b0274f50f52104a978",
+    "worker_bundle_terraform/lambda.zip": "f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862",
     "worker_bundle_expected": "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d",
     "worker_bundle_matches_baseline": false,
     "mays_test_version_map": "6adb2ed8697da6c63411932707e7521fb5399715e9ab6c3f3863ec81bc347a1c"
@@ -27,15 +27,15 @@
       "repository": "RIS",
       "status": "FAIL",
       "return_code": 1,
-      "passed": 3333,
-      "failed": 17,
+      "passed": 3326,
+      "failed": 26,
       "skipped": 144,
       "deselected": 0,
       "xfailed": 0,
       "xpassed": 0,
       "subtests_passed": 455,
-      "duration_seconds": 139.81,
-      "tests_run": 3494,
+      "duration_seconds": 136.7,
+      "tests_run": 3496,
       "unexpected_skipped": 144,
       "unexpected_xfailed": 0,
       "unexpected_deselected": 0,
@@ -49,19 +49,17 @@
         "-ra",
         "tests/"
       ],
-      "stdout_tail": "s brauchen Live)\nSKIPPED [1] tests\\test_partner_e2e_real.py:281: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:140: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:247: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:184: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:305: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:171: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:218: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:152: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:129: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:163: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:237: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:269: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:292: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:204: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:148: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:258: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_privacy_capability_planned.py:32: R08-C planned: partner-profile/S3-version erasure not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:28: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:24: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:20: R08-B planned: RIS inspect/export not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:16: R08-A1 internal repository exists; CRUD emission is R08-A2\nSKIPPED [1] tests\\test_privacy_capability_planned.py:12: R08-A1 internal repository exists; public privacy.receipts read model is R08-B\nSKIPPED [1] tests\\test_ris_admin_credentials.py:149: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:281: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:251: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:199: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:218: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:189: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:237: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:268: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:438: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:370: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:308: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:604: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:672: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_mo_owner_contract.py:66: run in isolated XRepo contract profile\nFAILED tests/test_agent_body.py::TestAgentBodyIntegrationHarness::test_full_agent_body_with_reference_agent\nFAILED tests/test_agent_install_orchestrator.py::OrchestratorTest::test_apply_requires_the_separate_gate\nFAILED tests/test_agent_install_orchestrator.py::OrchestratorTest::test_changed_package_invalidates_cached_passed_stage\nFAILED tests/test_agent_install_orchestrator.py::OrchestratorTest::test_real_packages_are_discoverable_and_valid\nFAILED tests/test_agent_install_orchestrator.py::OrchestratorTest::test_stages_are_idempotent_and_resumable\nFAILED tests/test_agent_status_normalization.py::TestEligibilityStatus::test_active_eligible\nFAILED tests/test_analysis_ecosystem_wiring.py::ManifestPinTest::test_plan_and_bundle_manifest\nFAILED tests/test_ats_result_body.py::ResultBodyIntegrationTest::test_source_commit_matches_the_manifest\nFAILED tests/test_composite_lifecycle.py::TestOrchestratorArgOrdering::test_global_flags_precede_command\nFAILED tests/test_composite_lifecycle.py::TestOrchestratorArgOrdering::test_extra_args_after_command\nFAILED tests/test_composite_lifecycle.py::TestOrchestratorArgOrdering::test_full_output_not_truncated\nFAILED tests/test_event_hook_pipeline.py::TestEligibilityPipeline::test_eligibility_pipeline_eligible\nFAILED tests/test_event_hook_pipeline.py::TestFullPipeline::test_full_pipeline\nFAILED tests/test_full_pipeline.py::test_full_pipeline_execution - AssertionE...\nFAILED tests/test_full_pipeline.py::test_pipeline_identity_preservation - Ass...\nFAILED tests/test_offer_entitlement_grant.py::TestSeededAnalysisAgentOffer::test_seeded_analysis_agent_can_be_offered_and_granted\nFAILED tests/test_preserved_ris_dev2_artifacts.py::test_preserved_reader_members_match_current_source_after_line_ending_normalization\n17 failed, 3333 passed, 144 skipped, 1 warning, 455 subtests passed in 139.81s (0:02:19)\n",
+      "stdout_tail": " not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:148: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:258: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_privacy_capability_planned.py:32: R08-C planned: partner-profile/S3-version erasure not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:28: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:24: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:20: R08-B planned: RIS inspect/export not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:16: R08-A1 internal repository exists; CRUD emission is R08-A2\nSKIPPED [1] tests\\test_privacy_capability_planned.py:12: R08-A1 internal repository exists; public privacy.receipts read model is R08-B\nSKIPPED [1] tests\\test_ris_admin_credentials.py:149: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:281: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:251: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:199: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:218: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:189: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:237: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:268: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:438: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:370: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:308: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:604: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:672: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_mo_owner_contract.py:66: run in isolated XRepo contract profile\nFAILED tests/test_ats_domain_agent.py::TestATSInvocation::test_non_ats_item_not_routed_to_ats\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_absent_tracker_preserves_legacy_behaviour\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_entitlement_denial_is_not_a_degradation\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_health_events_carry_work_identifiers\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_health_events_never_contain_payload\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_no_duplicate_recovery_across_successes\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_recovery_after_degradation_emits_both\nFAILED tests/test_health_plane_integration.py::TestPipelineEmitsHealthEvents::test_successful_run_emits_no_degraded\nFAILED tests/test_multi_agent_ecosystem.py::TestMultiRouting::test_a_dummy_a\nFAILED tests/test_multi_agent_ecosystem.py::TestMultiRouting::test_b_dummy_b\nFAILED tests/test_multi_agent_ecosystem.py::TestMultiRouting::test_d_reference\nFAILED tests/test_multi_agent_ecosystem.py::TestSharedQueueSimulation::test_duplicate_per_agent_no_new_run\nFAILED tests/test_multi_agent_ecosystem.py::TestSharedQueueSimulation::test_four_items_each_gets_right_agent_isolated_results\nFAILED tests/test_preserved_ris_dev2_artifacts.py::test_preserved_reader_members_match_current_source_after_line_ending_normalization\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_01_valid_runs\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_02_missing_denied_consumed\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_03_expired_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_04_not_yet_valid_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_05_wrong_user_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_06_wrong_tenant_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_07_wrong_agent_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_09_tampered_tenant_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_11_missing_user_denied_no_guess\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_12_revoked_before_retry_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_16_transient_is_not_denied\nFAILED tests/test_worker_entitlement_recheck.py::TestPipelineRecheck::test_17_duplicate_skips_recheck_keeps_idempotency\n26 failed, 3326 passed, 144 skipped, 1 warning, 455 subtests passed in 136.70s (0:02:16)\n",
       "stderr_tail": ""
     }
   ],
   "profile_status": "BLOCKED",
   "module_artifact": {
     "path": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\terraform\\modules\\mays_orders",
-    "source_commit": "c0b39d4abf0ddc91f6335620c5286bbef07513b6",
-    "zip_sha256": "849f0c796ae2cbcf27eee60d06141464b0b43d110c38bdc8914bbe1c7ff76cd7",
-    "manifest_sha256": "d17bde2e2b9270a73a4298d7a03912e89cf68ece28acd942f467f858407316a8",
-    "status": "BLOCKED",
-    "errors": [
-      "generated module source commit differs from selected Mays test version"
-    ]
+    "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "zip_sha256": "aa70eaaa1cb6e01b972dba05893573559e8aa0d945eb5691ce31e079e2521c89",
+    "manifest_sha256": "56e70da0d6fd33e61e124c42662c53e740581c829f77f98c3af2a842641a1327",
+    "status": "VERIFIED",
+    "errors": []
   }
 }
