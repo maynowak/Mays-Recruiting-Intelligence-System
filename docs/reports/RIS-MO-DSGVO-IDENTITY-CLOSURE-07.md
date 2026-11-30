@@ -31,47 +31,57 @@ valid. Mays `lambda/tests/test_identity.py` passes 31/31 on candidate `c0b39d4`,
 including delegated-resolution rejection, missing/unverified internal context,
 manipulated values, owner/actor separation, and consumer namespace separation.
 
-### Provider contract proposal — approval required before implementation
+### Preferred provider contract — final bundled approval required before implementation
 
-If the owners choose to support this flow, approve a **new versioned RIS→Mays
-Orders signed delegation assertion**, separate from both service authentication
-and user JWTs. Do not deploy or implement this proposal based on this report.
+`RIS-MO-OWNER/1` is the preferred technical architecture for owner review, not
+an implementation authorization. Resolver, assertion, replay/idempotency,
+key-management and retention decisions must be presented together in one final
+approval package. The design is a **new versioned RIS→Mays Orders delegation
+assertion**, separate from both service authentication and user JWTs.
 
-1. At request acceptance, RIS must resolve the verified source principal through
-   the owner-approved cross-pool resolver (DSGVO-02 D02-04). The result must be
-   a Mays-recognized owner identity plus target `consumerId`; raw body IDs,
-   email, matching `sub` strings, or an unlinked Jobsearch principal are not
-   mapping evidence. Store only the resolver's opaque/versioned owner reference
-   and tenant binding on WorkItem; never store the user JWT.
-2. Immediately before each Mays HTTP attempt, RIS authenticates as the registered
-   RIS service using the separately approved service credential, and attaches a
-   short-lived detached signed assertion (`RIS-MO-OWNER/1`). The assertion
-   contains `iss` (registered RIS signer), exact `aud` (Mays Orders API),
-   `ownerRef`/resolved provider owner, `consumerId`, `tenantId`, service
-   `actorId`, `orderId`, RIS `workId`, stable `idempotencyKey`, `iat`, `nbf`,
-   `exp` (maximum 120 seconds), unique `jti`, and `kid`. No user JWT or signing
-   key is included. Mays pins allowed algorithms and trusted public keys; it
-   verifies signature, issuer, audience, time bounds, exact consumer/tenant
-   scope, and that assertion order/work/idempotency bindings match the request.
-3. Define replay/retry semantics before coding: an exact duplicate operation
-   with the same order/work/idempotency tuple is an idempotent retry; the same
-   `jti` or idempotency key with a different owner, consumer, tenant, order, or
-   work is rejected. Mays persists/reconciles replay/idempotency state for at
-   least the assertion validity plus the existing operation-retention window.
-   RIS refreshes the short-lived assertion per retry; it does not put assertions
-   in SQS or WorkItem storage.
-4. New Mays contract behavior is additive/versioned and fail-closed. Until the
-   resolver, service signer, consumer mapping, key custody/rotation/revocation,
-   replay store, error semantics, and provider-owned original tests are approved
-   and implemented, Mays continues rejecting delegation and RIS worker Orders
-   creation remains blocked for end-user-owned orders.
+1. **Identity resolution:** At request acceptance, reuse existing Cognito and
+   identity infrastructure. The resolver must bind the verified source
+   principal to a Mays-recognized owner plus target `consumerId`; it must not
+   introduce a second independent user-management system. Raw body IDs, email,
+   matching `sub` strings, or an unlinked Jobsearch principal are not mapping
+   evidence. Store only the resolver's opaque/versioned owner reference and
+   tenant binding on WorkItem; never store the user JWT.
+2. **Service + assertion:** Immediately before each Mays HTTP attempt, RIS
+   authenticates as the registered RIS service using the separately approved
+   service credential and attaches a short-lived detached assertion. Use an
+   asymmetric signature with `kid`; Mays verifies against an allowlisted public
+   key set. Bind `iss`, exact `aud`, resolved `ownerRef`, `consumerId`,
+   `tenantId`, service `actorId`, HTTP operation, `orderId`, RIS `workId`, stable
+   `idempotencyKey`, `iat`, `nbf`, `exp` (maximum 120 seconds), and `jti`.
+   Additionally bind a versioned canonical request-content digest covering the
+   operation and all owner-/authorization-/business-relevant request fields.
+   Define canonicalization, excluded volatile fields, and hash algorithm in the
+   approved wire contract. No user JWT or signing key is included.
+3. **Atomic replay/idempotency:** Mays verifies signature, issuer, audience,
+   time bounds, consumer/tenant scope, operation and request digest. Replay/jti
+   consumption and the corresponding order operation must be committed
+   atomically (for example, one conditional transactional write); a separate
+   replay check followed by a non-atomic order write is insufficient. Exact
+   retries with the same operation/order/work/idempotency/request digest return
+   the prior idempotent outcome. Reuse with a changed owner, consumer, tenant,
+   operation, order, work, or request digest is rejected. RIS creates a fresh
+   short-lived assertion per attempt and stores no assertion in SQS/WorkItem.
+4. **Compatibility and operations:** Existing direct Mays Orders Cognito-JWT
+   authentication remains unchanged. The new worker path is additive, versioned,
+   and fail-closed. Approve key custody, rotation overlap, revocation and
+   compromise recovery, assertion/replay retention, error semantics, and
+   provider-owned tests together. Until approval and provider implementation,
+   Mays continues rejecting delegation and RIS worker Orders creation remains
+   blocked for end-user-owned orders.
 
-**Owner decisions requested:** (a) approve/reject the resolver and owner mapping
-model; (b) approve/reject the `RIS-MO-OWNER/1` assertion and replay semantics;
-(c) name RIS/Mays identity, service-auth, key-custody and privacy owners; (d)
-decide retention for the mapping, assertion replay records, and audit metadata.
-These choices have security, privacy, provider API, and operational impact and
-are not inferred from the existing `verified_internal_signed` placeholder.
+**Single final approval package must decide:** resolver/account-linking using
+existing Cognito identity; owner/consumer mapping; `RIS-MO-OWNER/1` claims,
+canonical request digest and signing algorithm; service authentication and
+asymmetric key custody/rotation/revocation; atomic replay/idempotency transaction
+and retry outcomes; assertion, mapping, replay and audit retention; named
+RIS/Mays/Privacy/Security owners; provider API versioning, migration and original
+test plan. Keep direct Orders JWT auth untouched. These choices are not inferred
+from the existing `verified_internal_signed` placeholder.
 
 ## Paket B — AgentBody regression
 
