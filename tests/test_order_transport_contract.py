@@ -96,6 +96,13 @@ class TestSchemaPositive:
     def test_valid_dispatch_is_accepted(self):
         assert validate_envelope(dispatch())["messageType"] == ORDER_DISPATCH
 
+    def test_dispatch_work_item_has_no_bearer_token_binding(self):
+        work = dispatch_to_work_item(dispatch(), CONTEXT, now=NOW,
+                                     work_id="work-identity-negative")
+        assert work["userId"] == "user-a"
+        assert work["issuer"] == "https://cognito.example/ris"
+        assert "auth" not in work
+
     def test_valid_result_is_accepted(self):
         assert validate_envelope(result_envelope())["messageType"] == ORDER_RESULT
 
