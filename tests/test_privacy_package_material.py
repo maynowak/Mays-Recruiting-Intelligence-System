@@ -25,7 +25,7 @@ def test_addition_package_material_is_current_and_synthetic_only():
     CHECK.assertEqual(evidence.artifact_sha256, artifact_sha, "addition-agent")
 
 
-def test_unrefreshed_synthetic_packages_remain_fail_closed():
+def test_refreshed_active_synthetic_packages_have_current_evidence():
     packages = {
         "dummy-a-agent": "dummy-a", "dummy-b-agent": "dummy-b",
         "cv-parser-agent": "parse.cv", "job-parser-agent": "parse.job",
@@ -34,14 +34,15 @@ def test_unrefreshed_synthetic_packages_remain_fail_closed():
         "orders-cancel-agent": "orders.cancel", "reference-agent": "reference.echo",
     }
     for package, capability in packages.items():
-        CHECK.assertEqual(
-            load_local_privacy_material(package, capability),
-            (None, None, None, None), package)
-
-
-def test_reference_package_without_approved_evidence_fails_closed():
-    material = load_local_privacy_material("reference-agent", "reference.echo")
-    CHECK.assertEqual(material, (None, None, None, None))
+        declaration, evidence, source_sha, artifact_sha = (
+            load_local_privacy_material(package, capability))
+        CHECK.assertIsNotNone(declaration, package)
+        CHECK.assertIsNotNone(evidence, package)
+        CHECK.assertTrue(declaration.synthetic_scope_only, package)
+        CHECK.assertTrue(evidence.tests_passed and not evidence.required_tests_skipped,
+                         package)
+        CHECK.assertEqual(evidence.source_sha, source_sha, package)
+        CHECK.assertEqual(evidence.artifact_sha256, artifact_sha, package)
 
 
 def test_ats_and_analysis_remain_inactive_without_external_result_paths():
