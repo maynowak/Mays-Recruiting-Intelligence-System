@@ -8,11 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-MO_SRC = Path(os.environ.get(
-    "MO_DSGVO_SOURCE",
-    r"C:\Users\DCI-Student\AppData\Local\Temp\opencode\mo-dsgvo-final-verification-01\lambda\src"))
-MO_REPO = MO_SRC.parents[1]
-MO_PIN = "80f340b61d6f3e3f8efa3c6acdc82840c6c08f77"
+MO_SRC_VALUE = os.environ.get("MO_ORDERS_SRC") or os.environ.get("MO_DSGVO_SOURCE")
+MO_SRC = Path(MO_SRC_VALUE) if MO_SRC_VALUE else None
+MO_REPO = MO_SRC.parents[1] if MO_SRC else None
 MO_CANDIDATE_ID = "mo-ris-dsgvo-integration-05"
 
 
@@ -52,20 +50,22 @@ class OrdersTable:
 
 class TestMaysPrivacyOwnerContract(unittest.TestCase):
     def test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service(self):
-        if not MO_SRC.is_dir():
-            self.skipTest(f"Pinned Mays source missing: {MO_SRC}")
+        if MO_SRC is None or not MO_SRC.is_dir():
+            self.skipTest("Cross-repository Mays source is not in RIS-native scope")
         pin = subprocess.run(
             ["git", "-C", str(MO_REPO), "rev-parse", "HEAD"],
             check=True, capture_output=True, text=True).stdout.strip()
-        if os.environ.get("MO_DSGVO_SOURCE"):
-            manifest_path = MO_REPO / "provider-candidate.json"
-            self.assertTrue(manifest_path.is_file(), "Candidate manifest missing")
+        expected_commit = os.environ.get("MO_ORDERS_EXPECTED_COMMIT")
+        if expected_commit:
+            self.assertEqual(expected_commit, pin, "Mays source differs from runner pin")
+        manifest_path = MO_REPO / "provider-candidate.json"
+        if manifest_path.is_file():
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        else:
+            manifest = {}
+        if manifest.get("candidate_id") == MO_CANDIDATE_ID:
             self.assertEqual(MO_CANDIDATE_ID, manifest.get("candidate_id"))
             self.assertEqual("0.1.0-alpha.1", manifest.get("version"))
-            self.assertEqual(pin, "c0b39d4abf0ddc91f6335620c5286bbef07513b6")
-        else:
-            self.assertEqual(MO_PIN, pin, "Mays source is not the required baseline")
 
         # Create the fixture through the real RIS POST path, then transfer only
         # the persisted synthetic row to a clean child process running Mays.

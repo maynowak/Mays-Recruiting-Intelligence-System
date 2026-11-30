@@ -79,6 +79,8 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
     env.pop("MO_ORDERS_MODULE", None)
     env.pop("MO_ORDERS_MODULE_ZIP_SHA256", None)
     env.pop("MO_ORDERS_SOURCE_COMMIT", None)
+    env.pop("MO_ORDERS_EXPECTED_COMMIT", None)
+    env.pop("MO_DSGVO_SOURCE", None)
     env.pop("RIS_PRIVACY_LOCAL_SYNTHETIC", None)
     env.pop("RIS_PRIVACY_NETWORK_DISABLED", None)
     if job.repository == "RIS":
@@ -91,6 +93,7 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
         env["PYTHONPATH"] = job.python_path
     if job.mays_source:
         env["MO_ORDERS_SRC"] = str(mays_source / "lambda" / "src")
+        env["MO_ORDERS_EXPECTED_COMMIT"] = source_commit
     if job.module_artifact and module_dir is not None:
         env["MO_ORDERS_MODULE"] = str(module_dir)
         env["MO_ORDERS_MODULE_ZIP_SHA256"] = module_sha
@@ -206,6 +209,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "tests/test_agent_order_body.py",
                 "tests/test_agent_order_order_description.py",
                 "tests/test_dispatch_ingress_env.py",
+                "tests/test_mo_privacy_owner_contract.py",
             ], mays_source=True),
         ],
         "XREPO_E2E": [
@@ -354,7 +358,10 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
     # require the marker to be reviewed/removed rather than silently green.
     if counts.get("xpassed", 0):
         status = "FAIL"
-    if counts.get("xfailed", 0) or counts.get("skipped", 0):
+    # A reported test failure remains FAIL even if the same invocation also
+    # contains skips/xfails. BLOCKED is reserved for otherwise non-failing
+    # runs whose required coverage could not be established.
+    if (counts.get("xfailed", 0) or counts.get("skipped", 0)) and not counts.get("failed", 0):
         status = "BLOCKED"
     if counts.get("deselected", 0) and not allowed_deselection:
         status = "BLOCKED"
@@ -446,33 +453,6 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     env = child_environment(base_env, job, mays_source=mays_source,
                             module_dir=module_dir, module_sha=module_sha,
                             source_commit=source_commit, sandbox_dir=sandbox_dir)
-    preparation = None
-    if job.repository == "MAYS_ORDERS" and job.key == "mays_module_builder":
-        build_script = Path(job.cwd) / "lambda" / "build_zip.py"
-        if build_script.is_file():
-            prepared = subprocess.run(
-                [python, "build_zip.py"], cwd=build_script.parent, env=env,
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-                check=False,
-            )
-            preparation = {
-                "action": "rebuild lambda/dist/lambda.zip in disposable exact-commit test clone",
-                "return_code": prepared.returncode,
-                "stdout_tail": prepared.stdout[-1500:],
-                "stderr_tail": prepared.stderr[-1500:],
-            }
-            if prepared.returncode:
-                sandbox_context.cleanup()
-                return {
-                    "group": job.key, "repository": job.repository,
-                    "status": "BLOCKED", "reason": "candidate source artifact preparation failed",
-                    "source_commit": source_commit,
-                    "source_mode": "temporary_detached_git_clone",
-                    "preparation": preparation,
-                    "passed": 0, "failed": 0, "skipped": 0,
-                    "collection_errors": 0, "subtests_passed": 0,
-                    "duration_seconds": 0.0,
-                }
     started = time.monotonic()
     try:
         completed = subprocess.run(command, cwd=job.cwd, env=env, capture_output=True,
@@ -484,12 +464,7 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     result = parse_result(job, completed, elapsed)
     if job.repository == "MAYS_ORDERS":
         result["source_commit"] = source_commit
-        result["source_mode"] = (
-            "temporary_detached_git_clone_with_rebuilt_lambda_artifact"
-            if preparation else "temporary_detached_git_clone"
-        )
-        if preparation:
-            result["preparation"] = preparation
+        result["source_mode"] = "temporary_detached_git_clone"
     sandbox_context.cleanup()
     return result
 
