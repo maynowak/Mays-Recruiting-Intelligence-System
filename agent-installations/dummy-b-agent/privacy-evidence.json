@@ -2,7 +2,7 @@
   "agent_id": "dummy-b",
   "agent_version": "0.0.1-dev",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "2f3a255fc066e749201aeb93b6f8ff32cfda2a9277ba80351eab8aae2e9419a8",
+  "artifact_sha256": "8cbfcf881f540d30191f1f50736b8463cbcb38c23f086cfe395dc820d3fd1842",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "dummy-b",
   "contract_path": "agent-installations/dummy-b-agent/privacy-contract.json",
@@ -10,7 +10,7 @@
   "contract_version": "RIS-CAPABILITY-PRIVACY/1",
   "manifest_path": "agent-installations/dummy-b-agent/manifest.yaml",
   "required_tests_skipped": false,
-  "source_commit": "18ed551de76b2d42ccd233c50bb5cfda5060454e",
+  "source_commit": "31958167f060f7da02dd5176fcea38f43987cc42",
   "source_paths": [
     "agents/dummy/agents.py",
     "agents/ecosystem/local_privacy.py",
@@ -27,7 +27,7 @@
     "tests/test_agent_privacy_contracts.py"
   ],
   "test_report_path": "agent-installations/dummy-b-agent/privacy-test-report.json",
-  "test_report_sha256": "fad2768a06753d8444537b3da2492facb522258916bc047c72cf0f65017be13e",
+  "test_report_sha256": "81d98e7fd5e60ecc0ad611dc999bc3b303e3a79e7b59779a7272262ecd31949d",
   "test_selection_sha256": "cda757622c712595d3c86991e40e2f7c947177caa2e002e52e90863b353913a5",
   "tests_passed": true
 }
