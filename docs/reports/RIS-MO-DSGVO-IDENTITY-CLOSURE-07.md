@@ -24,9 +24,9 @@ open.
   operation, order/work/idempotency identifiers, canonical complete request
   digest, timestamps, and `jti`. Exact duplicate requests return the existing
   order only when the complete binding and request digest match.
-- Mays `deccdd8` Lambda full suite: 593 passed; bundle build succeeded. RIS
-  focused adapter/XRepo tests: 58 passed; explicit XRepo run with
-  `MO_ORDERS_SRC`: 4 passed. No AWS operation, live route test, deployment,
+- Mays `22b94c7` Lambda full suite: 593 passed; bundle build succeeded. RIS
+  focused adapter/XRepo tests: 59 passed; explicit XRepo run with
+  `MO_ORDERS_SRC`: 5 passed. No AWS operation, live route test, deployment,
   or active pin change.
 - Rebuilt the RIS agent bundle after the Orders adapter changes and renewed
   existing Addition synthetic evidence via its approved isolated bootstrap:
