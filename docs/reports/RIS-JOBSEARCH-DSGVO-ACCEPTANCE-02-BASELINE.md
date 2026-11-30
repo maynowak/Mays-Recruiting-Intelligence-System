@@ -36,3 +36,11 @@ The passing suites prove local behavior only. They do not establish partner regi
 ## AI / privacy / data-flow assessment
 
 This checkpoint changed no product code, AI provider/model path, storage behavior, or user data. Tests used synthetic JWTs and mocked upstream RIS responses; the credential-shaped fixture is synthetic and not a secret. Follow-up Terraform wiring is designed to remain default-off and only exposes existing server-side enforcement switches.
+
+## RIS-owned enforcement-wiring correction
+
+The runtime already reads `CV_STORAGE_CONSENT_ENFORCED`, `SEARCH_PROFILE_STORAGE_CONSENT_ENFORCED`, and `CONSENT_NOTICE_STATE_ENFORCED`, but Terraform did not declare/pass these controls to the Lambda. Added end-to-end Terraform variables and Lambda environment mappings for all three. Each is explicitly default `false`; `application_consent_enforced` remains default `false`. This fixes the configuration path, **not** the current live enforcement state. No flag was activated, no plan/apply was run, and no AWS or main-branch change was made.
+
+Verification: new Terraform wiring assertions plus consent gate, CV-storage gate, search-profile gate, and notice lifecycle/catalog suites: **60 passed**; `terraform fmt -check` passed for all four changed Terraform files; `git diff --check` passed. `terraform init -backend=false` is blocked before provider validation by the absent ignored generated Mays-Orders module: root `module "mays_orders"` arguments `erasure_ledger_enabled` and `erasure_ledger_hmac_secret_arn` are not in that local module's schema. This unrelated generated-module blocker was not bypassed or repaired, consistent with the no-provider-adoption scope.
+
+The mismatch between Jobsearch's `/v1/partner/me/erasure` target and RIS's published `/me/erasure` route remains open for a contract/authorization decision; it is not safe to add an alias or retarget the BFF without approval of the intended token and partner authorization boundary.

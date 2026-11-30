@@ -14891,3 +14891,10 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - Jobsearch synthetic/mock tests: API 103/103, storage-consent/CV/ApplicationV1 client 52/52, API syntax PASS. No live RIS calls, credentials, AWS, deployment, or user data.
 - Concrete blockers: Jobsearch account-erasure BFF targets `/v1/partner/me/erasure`, absent from current published RIS routes (P0); CV list BFF allows 100 while RIS contract max is 50 (P1); no Jobsearch BFF/UI for account-wide privacy inspection/export (P1). Exact evidence/change requests in `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
 - RIS consent enforcement Terraform wiring is being corrected separately with all rollout switches default OFF; no apply or activation. No AI/data-flow change in this baseline step.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — ENFORCEMENT WIRING
+
+- Fixed a RIS IaC/runtime configuration gap: Terraform now passes `CV_STORAGE_CONSENT_ENFORCED`, `SEARCH_PROFILE_STORAGE_CONSENT_ENFORCED`, and `CONSENT_NOTICE_STATE_ENFORCED` through root and Lambda module variables. All new switches default `false`; existing ApplicationV1 consent enforcement remains default `false`. ATS/Analysis, partner activation, consent rollout and erasure flags were not enabled.
+- Verification: consent enforcement wiring + ApplicationV1/CV/search-profile/notice lifecycle suites **60 passed**; Terraform format and diff checks PASS. `terraform init -backend=false` cannot validate the configuration because the local generated Mays-Orders module is absent/stale and rejects existing erasure-ledger arguments; no workaround, provider adoption, plan, or apply.
+- Data-flow assessment: no AI code/provider, stored data, or runtime behavior changes at defaults. The variables only make existing fail-closed/consent controls configurable for a separately approved deployment. No AWS operation or Main merge.
+- Report: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.

@@ -348,6 +348,24 @@ variable "application_consent_enforced" {
   default     = false
 }
 
+variable "cv_storage_consent_enforced" {
+  description = "Enforce cv-storage consent on durable CV writes. Default false; activation requires an approved rollout."
+  type        = bool
+  default     = false
+}
+
+variable "search_profile_storage_consent_enforced" {
+  description = "Enforce search-profile-storage consent on durable profile writes. Default false; activation requires an approved rollout."
+  type        = bool
+  default     = false
+}
+
+variable "consent_notice_state_enforced" {
+  description = "Reject grants for consent notices that are not approved/active. Default false for compatibility; enable only after approved notice mapping and rollout review."
+  type        = bool
+  default     = false
+}
+
 variable "partner_surface_enabled" {
   description = "Aktiviert die Partner-/Personen-Oberflaeche (Default AUS)."
   type        = bool
