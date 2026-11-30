@@ -19,8 +19,9 @@
 > route and owner approval are historical and superseded. Mays reverted the
 > three owner-assertion commits; the route/contract is **WITHDRAWN / NOT
 > CURRENT**. The 593/59/5 figures are evidence from that temporary candidate
-> and are not current acceptance results. Current Mays feature branch HEAD is
-> `dc4d4a3`; active integrated pin remains `db4f9e7`. The exact-pin
+> and are not current acceptance results. Consolidated Mays code baseline is
+> `dc4d4a3` (later docs-only checkpoint `8af486e`); active integrated pin
+> remains `db4f9e7`. The exact-pin
 > `XREPO_CONTRACT` rerun passed 134, with 4 subtests, provenance verified;
 > generated module evidence remains BLOCKED because its manifest says
 > `c0b39d4`. Native privacy inspect/export/erase already exist at the active
