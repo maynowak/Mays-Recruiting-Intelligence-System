@@ -145,12 +145,16 @@ class TestPipelineStatusBoundary(unittest.TestCase):
 
 
 class TestActiveBehaviorIntact(unittest.TestCase):
-    def test_reference_echo_without_evidence_is_denied(self):
+    def test_reference_echo_descriptor_without_evidence_is_denied(self):
         from agents.agent_body import AgentBody
         from agents.ecosystem.registry import AgentRegistry
         from agents.runtime.pipeline import process_record
 
         registry = AgentRegistry()
+        registry.register("reference_agent", AgentDescriptor(
+            agent_id="reference_agent", name="Reference Agent", version="1.0.0",
+            status=AgentStatus.ACTIVE, capabilities=["reference.echo"],
+        ))
         body = AgentBody()
         work = {"workId": "work-active-1", "type": "agent_reference_agent",
                 "tenantId": "t", "idempotencyKey": "k-active",

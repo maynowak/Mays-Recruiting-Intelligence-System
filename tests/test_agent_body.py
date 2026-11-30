@@ -14,7 +14,17 @@ import sys
 sys.path.insert(0, '.')
 
 from agents.agent_body import AgentBody, AgentRouter, AgentContext, AgentExecutor, AgentResultHandler
+from agents.ecosystem.registry import AgentDescriptor, AgentRegistry, AgentStatus
 from agents.reference_agent.service import ReferenceAgent
+
+
+def _unapproved_reference_registry():
+    registry = AgentRegistry()
+    registry.register("reference_agent", AgentDescriptor(
+        agent_id="reference_agent", name="Reference Agent", version="1.0.0",
+        status=AgentStatus.ACTIVE, capabilities=["reference.echo"],
+    ))
+    return registry
 
 
 class TestAgentBodyIntegrationHarness:
@@ -26,12 +36,13 @@ class TestAgentBodyIntegrationHarness:
     """
 
     def test_reference_execution_requires_approved_privacy_evidence(self):
-        """Reference has no approved package evidence and must be denied."""
+        """A descriptor without a privacy declaration/evidence is denied."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_reference_agent', handler=agent.process_work)
         
-        executor = AgentExecutor(router=router)
+        executor = AgentExecutor(router=router,
+                                 registry=_unapproved_reference_registry())
         
         work_item = {
             'workId': 'test-123',
@@ -292,12 +303,13 @@ class TestReferenceAgentIntegration:
     """Test ReferenceAgent with Agent Body."""
 
     def test_echo_capability_requires_approved_evidence(self):
-        """No package evidence means reference.echo stays fail-closed."""
+        """An unapproved descriptor stays fail-closed despite package state."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_work', handler=agent.process_work)
         
-        executor = AgentExecutor(router=router)
+        executor = AgentExecutor(router=router,
+                                 registry=_unapproved_reference_registry())
         
         work_item = {
             'workId': 'echo-test-1',
