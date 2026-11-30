@@ -13,6 +13,7 @@ from agents.orders.owner_assertion import (
     bind_owner_resolution,
 )
 from agents.orders.real import RealMaysOrdersAdapter
+from agents.orders.function import process_orders_work
 
 MO_SRC = os.environ.get("MO_ORDERS_SRC")
 if MO_SRC:
@@ -122,3 +123,15 @@ def test_adapter_sends_assertion_to_additive_route_without_user_jwt():
     assert seen["headers"]["X-RIS-Owner-Assertion"] == "synthetic.assertion.signature"
     assert seen["headers"]["Authorization"].startswith("AWS4-HMAC-SHA256")
     assert "must-not-forward" not in str(seen["headers"])
+
+
+def test_worker_creation_fails_closed_without_resolver_and_signer():
+    result = process_orders_work({
+        "workId": "work-unmapped", "capability": "orders.create",
+        "payload": {"customer": {"name": "Synthetic",
+                                   "email": "synthetic@example.test"},
+                    "items": [{"sku": "synthetic", "quantity": 1,
+                               "unitPrice": 1}], "currency": "EUR"},
+    })
+    assert result["success"] is False
+    assert result["error"]["type"] == "IDENTITY_MAPPING_UNAVAILABLE"
