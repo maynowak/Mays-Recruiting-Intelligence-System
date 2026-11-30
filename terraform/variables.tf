@@ -691,6 +691,26 @@ variable "order_dispatch_queue_url" {
   default     = ""
 }
 
+variable "erasure_ledger_enabled" {
+  description = "Candidate-only ledger gate; keep false until separate approval."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_ledger_hmac_secret_arn" {
+  description = "Exact externally managed ledger HMAC secret ARN; never key material."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = (
+      var.erasure_ledger_hmac_secret_arn == "" ||
+      can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}$", var.erasure_ledger_hmac_secret_arn))
+    )
+    error_message = "erasure_ledger_hmac_secret_arn must be empty or an exact Secrets Manager ARN."
+  }
+}
+
 variable "order_result_queue_url" {
   description = "Existing Mays-Orders result queue URL exposed to the RIS agent Lambda."
   type        = string

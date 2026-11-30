@@ -2,7 +2,8 @@
 """
 Wrapper: Build Mays-Orders Terraform module for RIS integration.
 
-- Checks out mays-order-aws into installer/projects/mays_order_builder (pinned commit)
+- Default mode checks out the unchanged active provider pin.
+- Candidate mode consumes only a clean, explicitly versioned local candidate source.
 - Runs module_builder from that checkout to generate orders-service preset
 - Validates the generated module contract BEFORE any post-run patches
 - Installs generated module into terraform/modules/mays_orders
@@ -338,7 +339,11 @@ def validate_generated_contract(target_dir: Path) -> None:
 
     # 5+ öffentliche Inputs (mindestens die bekannten Pflicht-Inputs, zusätzliche erlaubt)
     # Pflicht-Inputs für den Orders-Service-Vertrag:
-    required_inputs = {"external_cognito", "log_retention_days", "monitoring_enabled", "project_name", "tags"}
+    required_inputs = {
+        "external_cognito", "log_retention_days", "monitoring_enabled",
+        "project_name", "tags", "erasure_ledger_enabled",
+        "erasure_ledger_hmac_secret_arn",
+    }
     actual_inputs = set(inputs)
     missing = required_inputs - actual_inputs
     if missing:
@@ -355,14 +360,13 @@ def validate_generated_contract(target_dir: Path) -> None:
         print(f"  Zusätzliche Inputs (erlaubt): {extra_str}")
     print(f"  Inputs OK: {sorted(actual_inputs)} (mindestens {len(required_inputs)} Pflicht-Inputs, {len(actual_inputs)} insgesamt)")
 
-    # Mindestens 23 Outputs: 20 Orders-Service + 3 RIS result-transport
-    # re-exports (additive, no resources/permissions/secrets).
-    required_outputs_count = 23
+    # 20 Orders-Service + 3 result-transport + 2 erasure-ledger references.
+    required_outputs_count = 25
     actual_outputs_count = len(outputs)
     has_sqs_queue_name = "sqs_queue_name" in outputs
     # Pflicht-Outputs für den Orders-Service-Vertrag plus die drei
     # RIS-Managed-Result-Transport-Referenzen.
-    required_outputs = {"sqs_queue_name", "api_gateway_id", "api_gateway_authorizer_id", "dynamodb_table_name", "dynamodb_table_arn", "iam_handler_role_name", "iam_handler_role_arn", "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn", "cognito_user_pool_id", "cognito_user_pool_arn", "cognito_user_pool_endpoint", "cognito_user_pool_client_id", "cognito_user_pool_group_name", "api_gateway_endpoint", "api_gateway_stage_name", "sqs_queue_url", "sqs_queue_arn", "sqs_worker_lambda_arn", "results_queue_url", "results_queue_arn", "result_hmac_secret_arn"}
+    required_outputs = {"sqs_queue_name", "api_gateway_id", "api_gateway_authorizer_id", "dynamodb_table_name", "dynamodb_table_arn", "erasure_ledger_table_name", "erasure_ledger_table_arn", "iam_handler_role_name", "iam_handler_role_arn", "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn", "cognito_user_pool_id", "cognito_user_pool_arn", "cognito_user_pool_endpoint", "cognito_user_pool_client_id", "cognito_user_pool_group_name", "api_gateway_endpoint", "api_gateway_stage_name", "sqs_queue_url", "sqs_queue_arn", "sqs_worker_lambda_arn", "results_queue_url", "results_queue_arn", "result_hmac_secret_arn"}
     missing_outputs = required_outputs - set(outputs)
     if missing_outputs:
         missing_str = ", ".join(sorted(missing_outputs))
@@ -581,6 +585,55 @@ def ensure_repo():
         # Ist kein Build-breaker, wenn git nicht verfügbar ist.
 
 
+def validate_candidate_source(source_root: Path, candidate_id: str) -> Path:
+    """Require an explicit, versioned, clean local Mays candidate checkout."""
+    source_root = source_root.resolve()
+    manifest_path = source_root / "provider-candidate.json"
+    if not source_root.is_dir() or not manifest_path.is_file():
+        raise RuntimeError(
+            "Candidate source must contain provider-candidate.json: "
+            f"{source_root}"
+        )
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Provider candidate manifest is invalid") from exc
+    if manifest.get("candidate_id") != candidate_id or not manifest.get("version"):
+        raise RuntimeError(
+            "Candidate ID/version does not match provider-candidate.json"
+        )
+    git = r"C:\Program Files\Git\bin\git.exe"
+    head = subprocess.run(
+        [git, "-C", str(source_root), "rev-parse", "HEAD"],
+        capture_output=True, text=True,
+    )
+    if head.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", head.stdout.strip()):
+        raise RuntimeError("Candidate source is not an exact Git checkout")
+    remote = subprocess.run(
+        [git, "-C", str(source_root), "remote", "get-url", "origin"],
+        capture_output=True, text=True,
+    )
+    normalized_remote = remote.stdout.strip().lower().removesuffix(".git")
+    if remote.returncode != 0 or not normalized_remote.endswith(
+        "github.com/maynowak/mays-order-aws"
+    ):
+        raise RuntimeError("Candidate origin is not maynowak/mays-order-aws")
+    status = subprocess.run(
+        [git, "-C", str(source_root), "status", "--porcelain", "--untracked-files=all"],
+        capture_output=True, text=True,
+    )
+    if status.returncode != 0 or status.stdout.strip():
+        raise RuntimeError("Candidate source must be clean and committed")
+    print(
+        "Candidate source verified: {candidate_id} v{version} @ {commit}".format(
+            candidate_id=candidate_id,
+            version=manifest["version"],
+            commit=head.stdout.strip(),
+        )
+    )
+    return source_root
+
+
 # ---- Build module ---------------------------------------------------
 
 def apply_ris_order_dispatch_env_patch(module_dir: Path) -> None:
@@ -673,7 +726,7 @@ variable "order_dispatch_queue_url" {
     lambda_main.write_text(main, encoding="utf-8")
 
 
-def build_module(project_name: str, force: bool):
+def build_module(project_name: str, force: bool, source_root: Path = None):
     """Build the orders-service module and validate the contract.
 
     Es werden keine nachträglichen Patches (sqs_queue_name, IAM-count) mehr ausgeführt.
@@ -687,6 +740,8 @@ def build_module(project_name: str, force: bool):
     4. Post-run Checks (fmt, init, validate) nur nach erfolgreichem Build
     5. Modulziel übernehmen wenn alle Checks bestehen
     """
+    source_root = Path(source_root or MAYS_ORDERS_BUILDER_DIR).resolve()
+
     # 1. Project name validieren und Komponentennamen ableiten
     expected_component = derive_component_name(project_name)
     print(f"Project name validation: '{project_name}' → expected component '{expected_component}'")
@@ -747,8 +802,8 @@ def build_module(project_name: str, force: bool):
         ]
         if force:
             cmd.append("--force")
-        print("Building module via module_builder from {MAYS_ORDERS_BUILDER_DIR}".format(MAYS_ORDERS_BUILDER_DIR=MAYS_ORDERS_BUILDER_DIR))
-        run(cmd, cwd=str(MAYS_ORDERS_BUILDER_DIR))
+        print("Building module via module_builder from {source}".format(source=source_root))
+        run(cmd, cwd=str(source_root))
 
         # Contract switch: the MO 03B module (db4f9e7+) exports the transport
         # outputs itself and accepts additional_environment. Legacy pins keep
@@ -905,6 +960,14 @@ def main():
     parser.add_argument("--force", action="store_true", help="Overwrite existing target module")
     parser.add_argument("--check", action="store_true", help="Nur vereinbarte Checks ohne Build")
     parser.add_argument("--clean", action="store_true", help="Generiertes Modul entfernen und aufräumen")
+    parser.add_argument(
+        "--candidate-source",
+        help="Local clean provider-candidate checkout; never changes the active builder pin.",
+    )
+    parser.add_argument(
+        "--candidate-id",
+        help="Must match provider-candidate.json in --candidate-source.",
+    )
     args = parser.parse_args()
 
     if args.clean:
@@ -928,8 +991,19 @@ def main():
             ok = False
         sys.exit(0 if ok else 1)
 
-    # 1. Pin prüfen und Repository sichern
-    ensure_repo()
+    # 1. Resolve either the immutable active pin or an explicitly versioned,
+    # clean local candidate. Candidate mode never checks out or edits a repo.
+    source_root = MAYS_ORDERS_BUILDER_DIR
+    if args.candidate_source:
+        if not args.candidate_id:
+            parser.error("--candidate-source requires --candidate-id")
+        source_root = validate_candidate_source(
+            Path(args.candidate_source), args.candidate_id
+        )
+    else:
+        if args.candidate_id:
+            parser.error("--candidate-id is valid only with --candidate-source")
+        ensure_repo()
 
     # 2. Project name validieren und erwarteten Komponentennamen bestimmen
     expected_component = derive_component_name(args.project_name)
@@ -979,7 +1053,7 @@ def main():
             sys.exit(1)
 
     # 4. Modul bauen (keine nachträglichen Patches)
-    build_module(args.project_name, args.force)
+    build_module(args.project_name, args.force, source_root=source_root)
 
     # 5. Wenn alle Checks bestehen, Modul übernommen
     # (Wird innerhalb von build_module erledigt.)

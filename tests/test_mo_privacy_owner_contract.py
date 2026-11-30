@@ -13,6 +13,7 @@ MO_SRC = Path(os.environ.get(
     r"C:\Users\DCI-Student\AppData\Local\Temp\opencode\mo-dsgvo-final-verification-01\lambda\src"))
 MO_REPO = MO_SRC.parents[1]
 MO_PIN = "80f340b61d6f3e3f8efa3c6acdc82840c6c08f77"
+MO_CANDIDATE_ID = "mo-ris-dsgvo-integration-05"
 
 
 class ConditionalFailure(Exception):
@@ -56,7 +57,15 @@ class TestMaysPrivacyOwnerContract(unittest.TestCase):
         pin = subprocess.run(
             ["git", "-C", str(MO_REPO), "rev-parse", "HEAD"],
             check=True, capture_output=True, text=True).stdout.strip()
-        self.assertEqual(MO_PIN, pin, "Mays source is not the required baseline")
+        if os.environ.get("MO_DSGVO_SOURCE"):
+            manifest_path = MO_REPO / "provider-candidate.json"
+            self.assertTrue(manifest_path.is_file(), "Candidate manifest missing")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(MO_CANDIDATE_ID, manifest.get("candidate_id"))
+            self.assertEqual("0.1.0-alpha.1", manifest.get("version"))
+            self.assertEqual(pin, "c0b39d4abf0ddc91f6335620c5286bbef07513b6")
+        else:
+            self.assertEqual(MO_PIN, pin, "Mays source is not the required baseline")
 
         # Create the fixture through the real RIS POST path, then transfer only
         # the persisted synthetic row to a clean child process running Mays.

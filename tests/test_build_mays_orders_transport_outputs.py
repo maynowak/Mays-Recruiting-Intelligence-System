@@ -4,6 +4,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import installer.build_mays_orders_module as builder
 
@@ -105,7 +106,9 @@ class TransportOutputInjectionTest(unittest.TestCase):
         inject = source.index("inject_transport_outputs(TEMP_MODULE_DIR)")
         validate = source.index("validate_generated_contract(TEMP_MODULE_DIR)")
         self.assertLess(inject, validate)
-        self.assertIn('required_outputs_count = 23', source)
+        self.assertIn('required_outputs_count = 25', source)
+        self.assertIn('"erasure_ledger_table_name"', source)
+        self.assertIn('"erasure_ledger_table_arn"', source)
         for name in builder.TRANSPORT_OUTPUT_NAMES:
             self.assertIn(f'"{name}"', source)
 
@@ -152,6 +155,50 @@ class PatchFreeContractDetectionTest(unittest.TestCase):
 
     def test_incomplete_module_falls_back_to_legacy(self):
         self.assertFalse(builder.is_patch_free_contract(self.root / "absent"))
+
+
+class CandidateSourceValidationTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "provider-candidate.json").write_text(
+            '{"candidate_id":"candidate-test","version":"1.0.0-alpha.1"}',
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_candidate_requires_matching_versioned_manifest(self):
+        with self.assertRaisesRegex(RuntimeError, "ID/version"):
+            builder.validate_candidate_source(self.root, "wrong-id")
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_candidate_requires_exact_clean_expected_origin(self, run):
+        from subprocess import CompletedProcess
+
+        run.side_effect = [
+            CompletedProcess([], 0, "a" * 40 + "\n", ""),
+            CompletedProcess([], 0, "https://github.com/maynowak/mays-order-aws.git\n", ""),
+            CompletedProcess([], 0, "", ""),
+        ]
+        self.assertEqual(
+            self.root.resolve(),
+            builder.validate_candidate_source(self.root, "candidate-test"),
+        )
+        self.assertEqual(3, run.call_count)
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_dirty_candidate_fails_closed(self, run):
+        from subprocess import CompletedProcess
+
+        run.side_effect = [
+            CompletedProcess([], 0, "a" * 40 + "\n", ""),
+            CompletedProcess([], 0, "https://github.com/maynowak/mays-order-aws.git", ""),
+            CompletedProcess([], 0, " M lambda/src/index.py\n", ""),
+        ]
+        with self.assertRaisesRegex(RuntimeError, "clean and committed"):
+            builder.validate_candidate_source(self.root, "candidate-test")
 
 
 if __name__ == "__main__":

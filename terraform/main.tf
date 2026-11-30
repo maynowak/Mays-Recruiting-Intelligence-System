@@ -257,6 +257,10 @@ module "mays_orders" {
   additional_environment = var.order_dispatch_queue_url == "" ? {} : {
     ORDER_DISPATCH_QUEUE_URL = var.order_dispatch_queue_url
   }
+  # The provider candidate exposes the persistent ledger contract. Default-off
+  # inputs keep existing installations unchanged unless separately approved.
+  erasure_ledger_enabled         = var.erasure_ledger_enabled
+  erasure_ledger_hmac_secret_arn = var.erasure_ledger_hmac_secret_arn
   # external_cognito = null  # MANAGED (Default) oder EXTERNAL
 }
 # Preserve the legacy Orders-handler -> RIS dispatch queue permission. It
