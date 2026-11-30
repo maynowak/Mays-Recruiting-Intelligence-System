@@ -35,7 +35,7 @@
     "tests/test_privacy_bootstrap_boundary.py"
   ],
   "test_report_path": "agent-installations/addition-agent/privacy-test-report.json",
-  "test_report_sha256": "ea7d220aa8332180231f4df7d048c4122ba850309a65e9271ae4b5e31938a8c3",
+  "test_report_sha256": "a5c56fb719dbb5bf133897b3e32ca04c97079f4420421ee9f6c7fceb08626940",
   "test_selection_sha256": "a1882bde4bf57fb43a36ae9abbf52853de9ee6c1313707f8c841ac6415940e79",
   "tests_passed": true
 }
