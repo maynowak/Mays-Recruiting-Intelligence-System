@@ -267,6 +267,7 @@ def pytest_collection_finish(session) -> None:
     # Require the exact three original manifest-selected files and no extras.
     expected = {Path(__file__).resolve().parents[1] / path for path in (
         "tests/test_addition_agent.py",
+        "tests/test_order_transport_contract.py",
         "agent-installations/addition-agent/tests/test_addition_privacy_contract.py",
         "tests/test_privacy_capability_boundary.py",
         "tests/test_privacy_bootstrap_boundary.py",
