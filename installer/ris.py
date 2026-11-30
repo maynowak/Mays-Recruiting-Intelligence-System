@@ -1181,6 +1181,18 @@ class RisInstallContext:
             data_dir=self.isolated_data_dir,
         )
 
+    @property
+    def plans_dir(self) -> Path:
+        """Durable saved-plan directory for this project/environment.
+
+        Sibling of the isolated ``terraform/`` workdir. ``_ensure_isolated_workdir``
+        only recreates ``terraform/``, so a plan saved here survives into the
+        next invocation (plan and apply run in separate processes). Relative
+        ``--out`` values of plan and apply both resolve against this directory.
+        """
+        base = Path(self._workdir_base) if self._workdir_base else isolated_workdir_base()
+        return base / self.project_name / self.environment / "plans"
+
     def _ensure_isolated_workdir(self) -> None:
         """Create per-project isolated working directory and data directory.
 
@@ -1480,7 +1492,8 @@ _SAVED_PLAN_BUNDLES = {
 
 
 def _verify_saved_plan(out_file: Optional[str], approved_sha256: Optional[str],
-                       approval_ref: Optional[str]) -> tuple[Path, str]:
+                       approval_ref: Optional[str],
+                       plans_dir: Optional[Path] = None) -> tuple[Path, str]:
     """Verify the exact approved saved plan before any AWS/Terraform call."""
     if not approval_ref or not approval_ref.strip():
         raise RuntimeError(
@@ -1493,7 +1506,9 @@ def _verify_saved_plan(out_file: Optional[str], approved_sha256: Optional[str],
         raise RuntimeError("--approved-plan-sha256 must be a 64-char hex SHA-256")
     if not out_file:
         raise RuntimeError("saved-plan apply requires --out <plan-file>")
-    path = Path(out_file).expanduser().resolve()
+    path = _plan_output_path(plans_dir, out_file, "") if plans_dir is not None \
+        else Path(out_file).expanduser()
+    path = path.resolve()
     if not path.is_file():
         raise RuntimeError(f"saved plan not found: {path}")
     current = _sha256_file(path)
@@ -1643,7 +1658,7 @@ def _cmd_apply_saved_plan(
     if ctx.dry_run:
         raise RuntimeError("refusing apply in dry-run mode (pass --yes)")
     plan_path, digest = _verify_saved_plan(
-        out_file, approved_plan_sha256, approval_ref)
+        out_file, approved_plan_sha256, approval_ref, plans_dir=ctx.plans_dir)
     print(f"Saved-plan apply: approval={approval_ref.strip()} sha256={digest}")
     if ctx.aws_context is None:
         ctx.aws_context = validate_aws_context(
@@ -1716,13 +1731,26 @@ def _print_command(result, prefix: str = "$") -> None:
           f"-> exit {result.returncode}")
 
 
+def _plan_output_path(plans_dir: Path, out_file: Optional[str], workspace: str) -> Path:
+    """Single resolution rule for plan output (used by plan and saved-plan apply).
+
+    Absent -> ``<plans_dir>/<workspace>-plan.tfplan``. Relative -> ``<plans_dir>/<value>``.
+    Absolute -> as given. Relative paths are never resolved against the wiped workdir.
+    """
+    if not out_file:
+        return plans_dir / f"{workspace}-plan.tfplan"
+    path = Path(out_file).expanduser()
+    return path if path.is_absolute() else plans_dir / path
+
+
 def _cmd_plan(
     ctx: RisInstallContext, out_file: Optional[str] = None, diagnostic_no_lock: bool = False
 ) -> List[TerraformResult]:
     if ctx.aws_context is None:
         ctx.aws_context = validate_aws_context(profile=ctx.aws_profile, region=ctx.aws_region)
     runner = ctx.make_runner()
-    plan_out = out_file or f"{ctx.workspace}-plan.tfplan"
+    ctx.plans_dir.mkdir(parents=True, exist_ok=True)
+    plan_out = str(_plan_output_path(ctx.plans_dir, out_file, ctx.workspace))
     results = [
         runner.init(backend_config=ctx.backend_config(), reconfigure=True),
         runner.plan(

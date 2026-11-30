@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""
-RIS Installer CLI
+"""RIS installer module entry point: ``python -m installer [args]``.
 
-Usage:
-    python -m installer.project_manager
-    python -m installer.project_manager mays-orders --execute validate
-    python -m installer.project_manager mays-orders plan --format json
+Delegates to ``installer.ris.main`` (the single CLI entry). MO-INSTALLER-PLAN-
+METADATA-CONSOLIDATION-01: the previous call to a non-existent
+``RISInstaller.main`` made the module exit 0 without doing anything.
 """
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from installer.orchestrator import RISInstaller
+from installer.ris import main
 
 if __name__ == "__main__":
-    sys.exit(RISInstaller().main() if hasattr(RISInstaller, 'main') else 0)
+    sys.exit(main())

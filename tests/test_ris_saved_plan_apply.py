@@ -79,6 +79,9 @@ class FakeCtx:
     project_name = "ris-dev2"
     workspace = "ris-dev2"
     environment = "dev"
+    # Durable plans directory (contract: MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01).
+    # These tests pass absolute plan paths, so it is only read, never written.
+    plans_dir = Path(tempfile.gettempdir()) / "ris-test-plans-unused"
     aws_profile = None
     aws_region = "eu-central-1"
     aws_context = SimpleNamespace(account_id="262370457690",
