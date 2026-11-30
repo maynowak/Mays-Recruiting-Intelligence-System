@@ -368,17 +368,17 @@ class TestTerraformDeclaration(unittest.TestCase):
                          list(descriptor.supported_bodies))
         self.assertEqual(declared["supported_runtimes"],
                          list(descriptor.supported_runtimes))
-        self.assertEqual(declared["status"], "ACTIVE")
+        self.assertEqual(declared["status"], "INACTIVE")
         self.assertEqual(declared["status"], descriptor.status.value)
-        self.assertTrue(is_executable_status(declared["status"]))
+        self.assertFalse(is_executable_status(declared["status"]))
 
     def test_every_seeded_agent_is_executable_and_unique(self):
-        """Each seed entry is unique; ATS is intentionally disabled."""
+        """Each seed entry is unique; ATS and Analysis are intentionally disabled."""
         entries = _declared_seeds()
         self.assertTrue(entries)
         for agent_id, declared in entries.items():
             self.assertEqual(declared["agentId"], agent_id)
-            if agent_id == "ats-agent":
+            if agent_id in {"ats-agent", "analysis-agent"}:
                 self.assertEqual(declared["status"], "INACTIVE")
                 self.assertFalse(is_executable_status(declared["status"]))
             else:
