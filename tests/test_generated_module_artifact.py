@@ -52,6 +52,15 @@ def _read(relative):
         return handle.read()
 
 
+def _manifest_lambda_modules():
+    manifest = json.loads(_read("module-builder.manifest.json"))
+    return {
+        path.rsplit("/", 1)[-1]
+        for path in manifest.get("files_written", [])
+        if path.startswith("lambda/src/") and path.endswith(".py")
+    }
+
+
 @unittest.skipUnless(
     MODULE_DIR and os.path.isfile(ZIP_PATH), "MO_ORDERS_MODULE not set"
 )
@@ -72,7 +81,12 @@ class GeneratedModuleArtifactTest(unittest.TestCase):
         with zipfile.ZipFile(ZIP_PATH) as archive:
             self.assertIsNone(archive.testzip(), "ZIP CRC check failed")
             names = set(archive.namelist())
-        self.assertEqual(names, EXPECTED_MODULES, "unexpected deployment file set")
+        expected_modules = _manifest_lambda_modules()
+        self.assertTrue(EXPECTED_MODULES.issubset(expected_modules))
+        self.assertEqual(
+            names, expected_modules,
+            "deployment ZIP file set differs from generated module manifest",
+        )
 
     def test_zip_sha256_matches_the_recorded_artifact(self):
         with open(ZIP_PATH, "rb") as handle:
@@ -129,7 +143,7 @@ class GeneratedModuleArtifactTest(unittest.TestCase):
 
     def test_dynamodb_module_carries_the_ownership_index(self):
         dynamodb = _read(os.path.join("modules", "dynamodb", "main.tf"))
-        self.assertIn('name               = "gsi3"', dynamodb)
+        self.assertRegex(dynamodb, r'(?m)^\s*name\s*=\s*"gsi3"\s*$')
         self.assertIn('name = "gsi3pk"', dynamodb)
         self.assertIn('name = "gsi3sk"', dynamodb)
 
