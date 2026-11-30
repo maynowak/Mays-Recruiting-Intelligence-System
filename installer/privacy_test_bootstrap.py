@@ -27,6 +27,7 @@ MAX_AGE_SECONDS = 300
 ACTIVATION_TEST_IDS = frozenset({
     "tests/test_addition_agent.py::TestAdditionRegistration::test_executes_through_existing_agent_body",
     "tests/test_addition_agent.py::TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
+    "tests/test_order_transport_contract.py::TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
 })
 _BINDING_KEYS = frozenset({
     "package", "manifest_path", "manifest_sha256", "contract_path",

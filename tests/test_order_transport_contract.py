@@ -7,6 +7,7 @@ existing Agent Body, and the result is correlated back to the original order.
 import json
 import os
 import sys
+from copy import deepcopy
 from datetime import datetime, timezone
 
 import pytest
@@ -343,8 +344,13 @@ class TestEndToEndThroughAgentBody:
         assert result["data"] == {"left": 17, "right": 25, "sum": 42}
 
         # and the same item also executes through the shared body
+        original_item = deepcopy(item)
         executed = body.execute(item)
         assert executed["data"]["sum"] == 42
+        repeated = body.execute(item)
+        assert repeated["success"] is True
+        assert repeated["data"] == executed["data"]
+        assert item == original_item
 
     def test_result_is_correlated_to_the_original_order(self):
         envelope, item, _result, row, _body = self._execute()

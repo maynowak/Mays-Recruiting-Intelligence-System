@@ -27,6 +27,7 @@ privacy:
     - lambda/build_zip.py
   testPaths:
     - tests/test_addition_agent.py
+    - tests/test_order_transport_contract.py
     - agent-installations/addition-agent/tests/test_addition_privacy_contract.py
     - tests/test_privacy_capability_boundary.py
     - tests/test_privacy_bootstrap_boundary.py
