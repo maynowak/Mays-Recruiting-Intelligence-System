@@ -389,12 +389,18 @@ class TestAgentOrderDispatchE2E(unittest.TestCase):
         self.assertNotIn("agentOrder", created)
 
         # MO's own projection also treats the copy as internal, and the row
-        # carries no privacy/subject index (MO privacy ops do not select it).
+        # carries the server-derived MOPrivacyOwnerV1 privacy subject index.
         self.assertNotIn("agentOrder", to_public_order(stored))
         self.assertNotIn("agentOrderFingerprint", to_public_order(stored))
-        self.assertNotIn("subjectId", stored)
-        self.assertNotIn("gsi2pk", stored)
-        self.assertNotIn("gsi2sk", stored)
+        self.assertEqual(OWNER, stored["subjectId"])
+        self.assertEqual(f"cognito:{ISSUER.removeprefix('https://').rstrip('/')}#{CLIENT}",
+                         stored["consumerId"])
+        self.assertEqual(f"SUBJECT#{OWNER}", stored["gsi2pk"])
+        self.assertEqual(f"{order_id}#{stored['createdAt']}", stored["gsi2sk"])
+        self.assertEqual(ISSUER.rstrip("/"), stored["ownerIssuer"])
+        self.assertEqual(OWNER, stored["ownerSubject"])
+        self.assertEqual(orders_reader._owner_key(ISSUER, OWNER), stored["ownerKey"])
+        self.assertEqual(stored["ownerKey"], stored["gsi3pk"])
 
         envelope = dispatch.build_dispatch_envelope(
             stored, stored["expectedWorkId"])
@@ -411,14 +417,51 @@ class TestAgentOrderDispatchE2E(unittest.TestCase):
 
     def test_retail_order_is_never_dispatched(self):
         body = {"customer": {"name": "Retail", "email": "r@example.com"},
-                "items": [{"sku": "S", "quantity": 1, "unitPrice": 10}]}
+                "items": [{"sku": "S", "quantity": 1, "unitPrice": 10}],
+                "subjectId": "spoof-subject", "consumerId": "spoof-consumer",
+                "gsi2pk": "SUBJECT#spoof-subject"}
         with patch.object(orders_reader, "_send_order_created", return_value=None):
             response = orders_reader.handler(
                 event("POST /orders", body=body), None, self.orders)
         self.assertEqual(201, response["statusCode"])
         self.assertEqual([], self.dispatched)
         order_id = json.loads(response["body"])["orderId"]
-        self.assertNotIn("agentOrder", self.orders.items[order_id])
+        row = self.orders.items[order_id]
+        self.assertNotIn("agentOrder", row)
+        self.assertEqual(OWNER, row["subjectId"])
+        self.assertEqual(f"cognito:{ISSUER.removeprefix('https://').rstrip('/')}#{CLIENT}",
+                         row["consumerId"])
+        self.assertEqual(f"SUBJECT#{OWNER}", row["gsi2pk"])
+
+    def test_agent_order_rejects_identity_spoof_fields(self):
+        response = self._create_agent_order({
+            **agent_body(), "subjectId": "spoof-subject"})
+        self.assertEqual(400, response["statusCode"])
+        self.assertEqual({}, self.orders.items)
+
+    def test_agent_order_write_derives_mo_privacy_owner_from_verified_identity(self):
+        response = self._create_agent_order()
+        self.assertEqual(201, response["statusCode"], response["body"])
+        created = json.loads(response["body"])
+        row = self.orders.items[created["orderId"]]
+        self.assertEqual(OWNER, row["subjectId"])
+        self.assertEqual(f"cognito:{ISSUER.removeprefix('https://').rstrip('/')}#{CLIENT}",
+                         row["consumerId"])
+        self.assertEqual(f"SUBJECT#{OWNER}", row["gsi2pk"])
+        self.assertEqual(f"{row['orderId']}#{row['createdAt']}", row["gsi2sk"])
+        self.assertEqual(ISSUER.rstrip("/"), row["ownerIssuer"])
+        self.assertEqual(OWNER, row["ownerSubject"])
+        self.assertEqual(orders_reader._owner_key(ISSUER, OWNER), row["ownerKey"])
+        self.assertEqual(row["ownerKey"], row["gsi3pk"])
+
+    def test_verified_client_mismatch_fails_closed_before_write(self):
+        ev = event("POST /orders", body={
+            "customer": {"name": "Retail", "email": "r@example.com"},
+            "items": [{"sku": "S", "quantity": 1, "unitPrice": 10}]})
+        ev["requestContext"]["authorizer"]["jwt"]["claims"]["client_id"] = "other-client"
+        response = orders_reader.handler(ev, None, self.orders)
+        self.assertEqual(401, response["statusCode"])
+        self.assertEqual({}, self.orders.items)
 
     def test_foreign_profile_is_rejected_before_persistence(self):
         self.profile_table.row["ownerUserId"] = "owner-other"

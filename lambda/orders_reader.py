@@ -191,6 +191,22 @@ def _normalize_issuer(value: Any) -> str:
     return str(value).strip().rstrip("/")
 
 
+def _mo_consumer_id(issuer: str, client_id: str) -> str:
+    """MO identity.py ``derive_consumer_id`` normalization/format (V1)."""
+    normalized = issuer.strip()
+    for scheme in ("https://", "http://"):
+        if normalized.startswith(scheme):
+            normalized = normalized[len(scheme):]
+            break
+    normalized = normalized.rstrip("/")
+    if (not normalized or not client_id or len(normalized) > 256
+            or len(client_id) > 256
+            or any(ord(char) < 0x20 or ord(char) == 0x7f
+                   for char in normalized + client_id)):
+        raise ValueError("verified consumer identity is incomplete")
+    return f"cognito:{normalized}#{client_id}"
+
+
 def _owner_key(issuer: Any, subject: Any) -> str:
     material = f"{_normalize_issuer(issuer)}\x00{subject}".encode("utf-8")
     return hashlib.sha256(material).hexdigest()
@@ -234,10 +250,33 @@ def _identity(event: Dict[str, Any]):
         audience_ok = str(audience) == client_config
     if not audience_ok:
         return None, _err(401, "UNAUTHORIZED", "Client mismatch")
+    # MOPrivacyOwnerV1: identity for the MO privacy subject index is composed
+    # only from API Gateway's verified JWT claims. In particular, never accept
+    # this value from OrderV1, the embedded AgentOrder, or profile metadata.
+    verified_client_id = claims.get("client_id")
+    if not isinstance(verified_client_id, str) or not verified_client_id.strip():
+        audience = claims.get("aud")
+        if isinstance(audience, str) and audience.strip():
+            verified_client_id = audience
+        elif (isinstance(audience, (list, tuple)) and len(audience) == 1
+              and isinstance(audience[0], str) and audience[0].strip()):
+            verified_client_id = audience[0]
+        else:
+            return None, _err(401, "UNAUTHORIZED",
+                              "Missing verified client identity")
+    verified_client_id = verified_client_id.strip()
+    if verified_client_id != client_config:
+        return None, _err(401, "UNAUTHORIZED", "Client mismatch")
+    try:
+        consumer_id = _mo_consumer_id(issuer, verified_client_id)
+    except ValueError:
+        return None, _err(401, "UNAUTHORIZED",
+                          "Invalid verified consumer identity")
     return {
         "issuer": _normalize_issuer(issuer),
         "subject": subject,
-        "clientId": client_config,
+        "clientId": verified_client_id,
+        "consumerId": consumer_id,
         "ownerKey": _owner_key(issuer, subject),
     }, None
 
@@ -651,6 +690,10 @@ def _create_agent_order(table: Any, raw: Dict[str, Any],
         "version": 1,
         "gsi1pk": GSI1_PK,
         "gsi1sk": now,
+        "subjectId": identity["subject"],
+        "consumerId": identity["consumerId"],
+        "gsi2pk": f"SUBJECT#{identity['subject']}",
+        "gsi2sk": f"{order_id}#{now}",
         "ownerIssuer": identity["issuer"],
         "ownerSubject": identity["subject"],
         "ownerKey": identity["ownerKey"],
@@ -812,6 +855,10 @@ def _create_order(table: Any, data: Dict[str, Any],
         "version": 1,
         "gsi1pk": GSI1_PK,
         "gsi1sk": now,
+        "subjectId": identity["subject"],
+        "consumerId": identity["consumerId"],
+        "gsi2pk": f"SUBJECT#{identity['subject']}",
+        "gsi2sk": f"{order_id}#{now}",
         "ownerIssuer": identity["issuer"],
         "ownerSubject": identity["subject"],
         "ownerKey": identity["ownerKey"],

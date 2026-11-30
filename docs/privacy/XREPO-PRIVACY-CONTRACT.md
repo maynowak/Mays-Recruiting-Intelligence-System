@@ -7,7 +7,7 @@
 - Each service derives identity from its authenticated server-side context; never trust browser-supplied subject, tenant, owner or timestamps.
 - Use a documented opaque cross-service correlation key; do not send raw email/CV data as a key.
 - Every persisted personal-data-bearing object, including RIS-originated AgentOrders, must be discoverable by the authorized subject-rights workflow or an explicitly documented exception.
-- Current blocker: RIS dispatch writes do not include Orders `gsi2pk`; Orders privacy queries cannot be assumed to locate all such orders. No change to Orders pin is authorized by this contract.
+- Historical blocker: RIS AgentOrder rows lacked Orders `gsi2pk`. Package A now adds `MOPrivacyOwnerV1` to the two authenticated direct RIS `POST /orders` writes only; other write paths and historical rows are not covered. See [`MO-PRIVACY-OWNER-V1.md`](MO-PRIVACY-OWNER-V1.md). The integrated Orders pin remains unchanged.
 
 ## Inspect/export
 
@@ -32,3 +32,12 @@
 ## Proposed interface outcomes
 
 `inspect(subject)`, `export(subject, requestId)`, and `erase(subject, requestId, scope)` return `operationId`, per-domain status, evidence level, blockers, and retention caveats. This is a design proposal, not a claim that a shared public API exists. Existing RIS and Orders internal API contracts remain authoritative within their boundaries.
+
+## Package A implementation evidence (2026-11-30)
+
+Synthetic local contract `tests/test_mo_privacy_owner_contract.py` creates a row
+through the RIS handler and exercises the separate exact Mays comparison source
+`80f340b61d6f3e3f8efa3c6acdc82840c6c08f77` actual `OrderService` inspect,
+export, erase PREVIEW and EXECUTE ERASE. It passes subject and consumer
+isolation. This is not live-state, provider-pin, legacy-migration, legal, or
+full DSAR completion evidence. The contract's existing broader gaps remain.
