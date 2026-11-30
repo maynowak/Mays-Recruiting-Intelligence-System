@@ -367,7 +367,31 @@ def _stage_fingerprint(package: Path, repo_root: Path) -> str:
             # Invalid/missing references remain part of the current package
             # fingerprint and will be rejected by the stage validator.
             pass
-    return _content_digest(files, repo_root)
+    # Temporary package fixtures may live outside the RIS checkout. Keep their
+    # fingerprint deterministic without weakening privacy-evidence provenance:
+    # evidence generation/verification continues to use _content_digest, which
+    # rejects every source path outside the repository root.
+    repo_root = repo_root.resolve()
+    package_root = package.resolve()
+    keyed_files: dict[str, Path] = {}
+    for path in files:
+        resolved = path.resolve()
+        if not resolved.is_file():
+            raise AgentInstallError("package fingerprint input is missing")
+        if resolved == repo_root or repo_root in resolved.parents:
+            label = "repo/" + resolved.relative_to(repo_root).as_posix()
+        elif resolved != package_root and package_root in resolved.parents:
+            label = "package/" + resolved.relative_to(package_root).as_posix()
+        else:
+            raise AgentInstallError("package fingerprint input is outside its roots")
+        keyed_files[label] = resolved
+    digest = hashlib.sha256(b"RIS-AGENT-PACKAGE-FINGERPRINT/1\0")
+    for label, path in sorted(keyed_files.items()):
+        digest.update(label.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def generate_privacy_evidence(package: Path, artifact_path: Path) -> Dict[str, Any]:

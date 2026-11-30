@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import atexit
 from pathlib import Path
 from typing import Any, Dict
 from unittest import mock
@@ -33,6 +34,14 @@ from installer.ris import (
     parse_orders_outputs,
 )
 from installer.orchestrator import RISInstaller
+
+
+_PROJECT_FIXTURE = tempfile.TemporaryDirectory(prefix="ris-installer-contract-")
+atexit.register(_PROJECT_FIXTURE.cleanup)
+_PROJECT_ROOT = Path(_PROJECT_FIXTURE.name)
+(_PROJECT_ROOT / "installer").mkdir()
+(_PROJECT_ROOT / "installer" / "mays_orders_aws").write_text(
+    "# mocked project installer entry point\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -187,13 +196,12 @@ class _FakeProc:
 def _make_info():
     from installer.orchestrator import ProjectInfo, GitInfo
 
-    repo_root = Path(__file__).resolve().parent.parent
     return ProjectInfo(
         name="Mays-Orders-AWS",
         git_url="git@github.com:maynowak/mays-order-aws.git",
-        local_path=repo_root / "installer" / "projects" / "mays_orders",
+        local_path=_PROJECT_ROOT,
         git_info=GitInfo(
-            root=str(repo_root),
+            root=str(_PROJECT_ROOT),
             remote="git@github.com:maynowak/mays-order-aws.git",
             branch="main",
             commit="5cf50a0",

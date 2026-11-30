@@ -50,8 +50,8 @@ class TestAgentBodyIntegrationHarness:
         assert 'metrics' in result
         assert result['metrics']['workId'] == 'test-123'
 
-    def test_full_agent_body_with_reference_agent(self):
-        """Test complete AgentBody with ReferenceAgent."""
+    def test_full_agent_body_denies_reference_without_privacy_evidence(self):
+        """Reference stays fail-closed without approved package evidence."""
         body = AgentBody()
         agent = ReferenceAgent()
         body.register_agent(work_type='agent_reference_agent', handler=agent.process_work)
@@ -68,9 +68,8 @@ class TestAgentBodyIntegrationHarness:
         
         result = body.execute(work_item)
         
-        assert result['success'] is True
-        assert result['data']['workId'] == 'test-456'
-        assert result['data']['echoed'] == {'data': 'integration test'}
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
     def test_context_extraction_preserves_all_fields(self):
         """Context extracts all required fields from work item."""

@@ -28,6 +28,7 @@ from agents.ecosystem.event_hook import (
 from agents.ecosystem.discovery import AgentDiscovery, DiscoveryResult
 from agents.ecosystem.eligibility import EligibilityChecker, EligibilityPipeline, EligibilityPipelineResult
 from agents.ecosystem.registry import AgentRegistry, AgentDescriptor, AgentStatus
+from privacy_test_fixtures import bind_synthetic_test_capability
 
 
 class TestDiscoveryFromEnvelope:
@@ -147,6 +148,7 @@ class TestEligibilityPipeline:
             capabilities=['test.echo'],
             status=AgentStatus.ACTIVE
         )
+        bind_synthetic_test_capability(descriptor, "test.echo")
         registry.register('eligible_agent', descriptor)
         
         pipeline = EligibilityPipeline(registry)
@@ -253,13 +255,14 @@ class TestFullPipeline:
         import uuid
         
         registry = AgentRegistry()
-        registry.register('echo_agent', AgentDescriptor(
+        descriptor = bind_synthetic_test_capability(AgentDescriptor(
             agent_id='echo_agent',
             name='echo_agent',
             version='1.0.0',
             capabilities=['test.echo'],
             status=AgentStatus.ACTIVE
-        ))
+        ), "test.echo")
+        registry.register('echo_agent', descriptor)
         
         hook = EventHook()
         event = Event(

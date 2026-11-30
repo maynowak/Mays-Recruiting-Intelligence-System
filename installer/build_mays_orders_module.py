@@ -315,7 +315,9 @@ def _split_into_module_blocks(main_tf: str) -> list:
     return blocks
 
 
-def validate_generated_contract(target_dir: Path) -> None:
+def validate_generated_contract(
+    target_dir: Path, *, include_erasure_ledger: bool = False,
+) -> None:
     """Prüfe den generierten Modul-Vertrag und breche bei Abweichung ab.
 
     Erwartete Vorkenntnisse (orders-service):
@@ -341,9 +343,12 @@ def validate_generated_contract(target_dir: Path) -> None:
     # Pflicht-Inputs für den Orders-Service-Vertrag:
     required_inputs = {
         "external_cognito", "log_retention_days", "monitoring_enabled",
-        "project_name", "tags", "erasure_ledger_enabled",
-        "erasure_ledger_hmac_secret_arn",
+        "project_name", "tags",
     }
+    if include_erasure_ledger:
+        required_inputs.update({
+            "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
+        })
     actual_inputs = set(inputs)
     missing = required_inputs - actual_inputs
     if missing:
@@ -360,13 +365,19 @@ def validate_generated_contract(target_dir: Path) -> None:
         print(f"  Zusätzliche Inputs (erlaubt): {extra_str}")
     print(f"  Inputs OK: {sorted(actual_inputs)} (mindestens {len(required_inputs)} Pflicht-Inputs, {len(actual_inputs)} insgesamt)")
 
-    # 20 Orders-Service + 3 result-transport + 2 erasure-ledger references.
-    required_outputs_count = 25
+    # Provider contract: 20 Orders-Service + 3 RIS transport references.
+    # The separately versioned DSGVO candidate adds two ledger references.
+    required_outputs_count = 23
     actual_outputs_count = len(outputs)
     has_sqs_queue_name = "sqs_queue_name" in outputs
     # Pflicht-Outputs für den Orders-Service-Vertrag plus die drei
     # RIS-Managed-Result-Transport-Referenzen.
-    required_outputs = {"sqs_queue_name", "api_gateway_id", "api_gateway_authorizer_id", "dynamodb_table_name", "dynamodb_table_arn", "erasure_ledger_table_name", "erasure_ledger_table_arn", "iam_handler_role_name", "iam_handler_role_arn", "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn", "cognito_user_pool_id", "cognito_user_pool_arn", "cognito_user_pool_endpoint", "cognito_user_pool_client_id", "cognito_user_pool_group_name", "api_gateway_endpoint", "api_gateway_stage_name", "sqs_queue_url", "sqs_queue_arn", "sqs_worker_lambda_arn", "results_queue_url", "results_queue_arn", "result_hmac_secret_arn"}
+    required_outputs = {"sqs_queue_name", "api_gateway_id", "api_gateway_authorizer_id", "dynamodb_table_name", "dynamodb_table_arn", "iam_handler_role_name", "iam_handler_role_arn", "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn", "cognito_user_pool_id", "cognito_user_pool_arn", "cognito_user_pool_endpoint", "cognito_user_pool_client_id", "cognito_user_pool_group_name", "api_gateway_endpoint", "api_gateway_stage_name", "sqs_queue_url", "sqs_queue_arn", "sqs_worker_lambda_arn", "results_queue_url", "results_queue_arn", "result_hmac_secret_arn"}
+    if include_erasure_ledger:
+        required_outputs.update({
+            "erasure_ledger_table_name", "erasure_ledger_table_arn",
+        })
+        required_outputs_count += 2
     missing_outputs = required_outputs - set(outputs)
     if missing_outputs:
         missing_str = ", ".join(sorted(missing_outputs))
@@ -820,8 +831,15 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
             # resource, IAM permission or secret value is created here.
             inject_transport_outputs(TEMP_MODULE_DIR)
 
+        # Candidate ledger schema is a separate, explicit provider contract.
+        # The immutable active provider pin is validated against the base
+        # Orders/transport contract only; candidate mode must satisfy both.
+        candidate_ledger_contract = (source_root / "provider-candidate.json").is_file()
         # 3. Vertragsprüfung (CONTENT-BASED, keine nachträglichen Patches)
-        validate_generated_contract(TEMP_MODULE_DIR)
+        validate_generated_contract(
+            TEMP_MODULE_DIR,
+            include_erasure_ledger=candidate_ledger_contract,
+        )
 
         # ARN-/ID-Consumer-Vertrag gegen das RIS-Root prüfen
         check_arn_id_contract(RIS_ROOT / "terraform")
@@ -984,7 +1002,18 @@ def main():
         else:
             print("OK: Modulverordnung vorhanden")
         try:
-            validate_generated_contract(TARGET_MODULE_DIR)
+            vars_path = TARGET_MODULE_DIR / "variables.tf"
+            has_ledger_inputs = (
+                vars_path.is_file()
+                and 'variable "erasure_ledger_enabled"' in
+                vars_path.read_text(encoding="utf-8")
+                and 'variable "erasure_ledger_hmac_secret_arn"' in
+                vars_path.read_text(encoding="utf-8")
+            )
+            validate_generated_contract(
+                TARGET_MODULE_DIR,
+                include_erasure_ledger=has_ledger_inputs,
+            )
             print("OK: Generierter Modul-Vertrag entspricht Vertrag")
         except Exception as e:
             print(f"FAIL: Generierter Modul-Vertrag nicht valide: {e}")

@@ -201,7 +201,7 @@ class ManifestPinTest(unittest.TestCase):
             evidence["artifact_sha256"], worker_digest, worker_relative
         )
         self.assertEqual(
-            "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d",
+            "518c407af70fb833dd92e57a3ecb9cd91052e9ea915acf10240bcdb36ffceefa",
             REVIEW_CANDIDATE_BUNDLE_SHA256["worker"],
         )
         self.assertNotEqual(REVIEW_CANDIDATE_BUNDLE_SHA256["worker"], worker_digest)

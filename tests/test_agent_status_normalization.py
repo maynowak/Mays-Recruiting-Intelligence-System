@@ -79,8 +79,9 @@ class TestNormalize(unittest.TestCase):
 
 class TestEligibilityStatus(unittest.TestCase):
     def test_active_eligible(self):
-        check = check_eligibility("test-agent", _descriptor(AgentStatus.ACTIVE),
-                                  capability="test.cap")
+        # This test covers status normalization only. Capability execution
+        # separately requires a declaration plus package-bound evidence.
+        check = check_eligibility("test-agent", _descriptor(AgentStatus.ACTIVE))
         self.assertTrue(check.eligible)
 
     def test_inactive_ineligible(self):

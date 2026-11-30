@@ -79,14 +79,12 @@ class OrchestratorTest(unittest.TestCase):
         names = {p.name for p in packages}
         self.assertEqual(
             {"ats-agent", "addition-agent", "cv-parser-agent",
-             "job-parser-agent", "analysis-agent"}, names)
+             "job-parser-agent", "analysis-agent", "dummy-a-agent",
+             "dummy-b-agent", "reference-agent", "orders-create-agent",
+             "orders-status-agent", "orders-cancel-agent"}, names)
         for package in packages:
             info = agent_install.analyze(package)
-            if package.name == "addition-agent":
-                self.assertTrue(agent_install.validate(package, info)["validated"])
-            else:
-                with self.assertRaises(agent_install.AgentInstallError):
-                    agent_install.validate(package, info)
+            self.assertTrue(agent_install.validate(package, info)["validated"])
 
     def test_template_is_not_discovered_as_an_agent(self):
         packages = agent_install.discover(agent_install.DEFAULT_ROOT)

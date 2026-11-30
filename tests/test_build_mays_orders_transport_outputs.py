@@ -101,12 +101,14 @@ class TransportOutputInjectionTest(unittest.TestCase):
         for name in builder.TRANSPORT_OUTPUT_NAMES:
             self.assertIn(f'output "{name}"', block)
 
-    def test_active_build_calls_injection_before_validation(self):
+    def test_active_provider_contract_excludes_candidate_ledger_requirements(self):
         source = Path(builder.__file__).read_text(encoding="utf-8")
         inject = source.index("inject_transport_outputs(TEMP_MODULE_DIR)")
-        validate = source.index("validate_generated_contract(TEMP_MODULE_DIR)")
+        validate = source.index("validate_generated_contract(\n            TEMP_MODULE_DIR,")
         self.assertLess(inject, validate)
-        self.assertIn('required_outputs_count = 25', source)
+        self.assertIn('required_outputs_count = 23', source)
+        self.assertIn('if include_erasure_ledger:', source)
+        self.assertIn('candidate_ledger_contract = (source_root / "provider-candidate.json").is_file()', source)
         self.assertIn('"erasure_ledger_table_name"', source)
         self.assertIn('"erasure_ledger_table_arn"', source)
         for name in builder.TRANSPORT_OUTPUT_NAMES:
