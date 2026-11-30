@@ -14741,3 +14741,11 @@ Evidence: RIS PR #17 merged at 8b9a706; accepted synthetic Addition result 19 + 
 Privacy: Synthetic technical acceptance is not approval for real personal data. Existing privacy findings remain open. Protected local 19F2 results JSON in the other checkout was not accessed or modified.
 Files: docs/integration/RIS-MAYS-ORDERS-INTEGRATION-DOSSIER.md; docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md; README.md; docs/AI_AUDITLOG.md.
 Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-order-aws/pull/3. RIS documentation PR #18 https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/18. Neither merge is authorized.
+
+## 2026-11-30 — RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 (RIS side)
+
+- **Branch:** `feature/ris-installer-plan-metadata-consolidation-01` from `origin/main` `f4e08ed` (worktree; local `main` divergent and untouched). Execution log: `docs/reports/RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-01-EXECUTION_LOG.md`.
+- **Change:** `python -m installer` runs `installer.ris.main`; durable `RisInstallContext.plans_dir`; one plan-output rule (`_plan_output_path`) for plan and saved-plan apply; `_verify_saved_plan` uses it.
+- **Contract reference:** Orders `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` pinned at `27506ee` (`docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md`).
+- **Tests:** new 8 tests pass; changed existing expectations documented (test double `plans_dir`; relative `--out` now resolves to `plans_dir`). Full RIS suite: identical 6 pre-existing failures before and after; 3294 passed vs 3286 baseline.
+- **Not done:** no AWS, no plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`.
