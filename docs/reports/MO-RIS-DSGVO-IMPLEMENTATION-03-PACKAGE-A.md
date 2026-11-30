@@ -3,7 +3,8 @@
 **Status:** IMPLEMENTED / TESTED locally; Package A only. Overall privacy
 closure is not claimed. **Date:** 2026-11-30. **Branch:**
 `feature/ris-mo-dsgvo-owner-subject-03`, starting HEAD
-`ed17bf6b712ff58c8722eb92f11fa79bb839c764` (final commit recorded in handoff).
+`ed17bf6b712ff58c8722eb92f11fa79bb839c764`; implementation commit
+`0b19ff4` (report checkpoint commit follows).
 
 ## Scope and result
 
@@ -63,8 +64,10 @@ and historic-row migration were not evaluated.
 ## Required handoff
 
 - Branch: `feature/ris-mo-dsgvo-owner-subject-03`; base `ed17bf6`.
-- Final HEAD and push ref: record in the final handoff/commit below.
-- Git status: expected clean after commit; only this follow-on branch is pushed.
+- HEAD: implementation commit `0b19ff4`; report checkpoint commit follows on
+  this branch. Push target is only
+  `refs/heads/feature/ris-mo-dsgvo-owner-subject-03`.
+- Git status: working tree clean after report checkpoint; no unrelated files.
 - Changed files: `lambda/orders_reader.py`,
   `tests/test_agent_order_dispatch_e2e.py`,
   `tests/test_mo_privacy_owner_contract.py`,
