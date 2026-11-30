@@ -33,7 +33,9 @@ After the preservation correction, run exactly once with the existing Unified ru
 python scripts/unified_tests.py RIS_NATIVE
 ```
 
-No `LIVE`, AWS, provider, or installer workflow is part of this test step. Record its complete result and artifact hashes below after execution; do not aggregate counts with earlier runs.
+Final corrected-source run at RIS `70eb15cb649cee7026d91fed37561aea5354b1ae` completed with existing Mays provenance **VERIFIED**: **3,350 passed / 1 failed / 144 skipped / 455 passing subtests**, zero collection errors; result `BLOCKED`. The sole failure was `tests/test_credential_verification.py::TestGenerationDigest::test_secret_opaque_random`. That test searches a crypto-random base64url secret for very short strings (`u1`, `t1`), which can occur by chance; its isolated rerun passed (1/1). No further full `RIS_NATIVE` run was made. The preceding diagnostic run (before isolating three stale Reference-evidence assertions) was 3,348 passed / 3 failed / 144 skipped; those three assertions were corrected and their focused tests passed 3/3.
+
+Artifact SHA-256 was `f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862`; the recorded expected baseline remains `507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d` (mismatch retained, not rewritten). The runner's machine-readable result is `docs/reports/RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json`. No `LIVE`, AWS, provider, or installer workflow was part of this test step; counts are not combined with earlier runs.
 
 ## 4. Privacy evidence and controlled live-acceptance approval packet
 
@@ -45,4 +47,4 @@ If the auth/owner decision is not approved, live acceptance is limited to non-de
 
 ## Guardrails retained
 
-Nine active evidence packages preserved; ATS/Analysis INACTIVE; provider pin `db4f9e7` unchanged. No AWS mutation, activation, auth/route change, Jobsearch source change, provider adoption, installer development, or Main merge.
+Nine active evidence packages preserved; ATS/Analysis INACTIVE; provider pin `db4f9e7` unchanged. No AWS mutation, activation, auth/route change, Jobsearch source change, provider adoption, installer development, or Main merge. Full local QA remains BLOCKED by the single probabilistic credential-test assertion; the erasure auth/owner gate remains STOP pending explicit approval.
