@@ -2,7 +2,7 @@
   "agent_id": "reference_agent",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "9a5b4ad4967b84086625a82eda1e1cb620886ef697f175b0274f50f52104a978",
+  "artifact_sha256": "f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "reference.echo",
   "contract_path": "agent-installations/reference-agent/privacy-contract.json",
@@ -28,7 +28,7 @@
     "tests/test_reference_agent.py"
   ],
   "test_report_path": "agent-installations/reference-agent/privacy-test-report.json",
-  "test_report_sha256": "d515a774083e45c722afff16fad81106f3a8d8731e7e66c7b05920af13520710",
+  "test_report_sha256": "653d521db4bf3d360c2dd03ce2c5572624da86a58eedffc3a5daaf8bcd75a996",
   "test_selection_sha256": "a6083f4927eb30ad49f43118d14447020374370adc5f8f1884d24680f0d07b57",
   "tests_passed": true
 }
