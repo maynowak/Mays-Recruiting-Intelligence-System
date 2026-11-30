@@ -25,9 +25,14 @@ open.
   digest, timestamps, and `jti`. Exact duplicate requests return the existing
   order only when the complete binding and request digest match.
 - Mays `deccdd8` Lambda full suite: 593 passed; bundle build succeeded. RIS
-  focused adapter/XRepo tests: 52 passed; explicit XRepo run with
+  focused adapter/XRepo tests: 58 passed; explicit XRepo run with
   `MO_ORDERS_SRC`: 4 passed. No AWS operation, live route test, deployment,
   or active pin change.
+- Rebuilt the RIS agent bundle after the Orders adapter changes and renewed
+  existing Addition synthetic evidence via its approved isolated bootstrap:
+  **102 passed**, zero failed/skipped/deselected; bundle SHA
+  `8cbfcf881f540d30191f1f50736b8463cbcb38c23f086cfe395dc820d3fd1842`.
+  This reuses the existing DSGVO contract/tests and does not activate the route.
 - The deployed route flag remains unset; no production resolver, caller-role
   policy, private key, or key rotation was provisioned. Replay/idempotency rows
   have no TTL; retention and erasure interaction are unresolved, so production
