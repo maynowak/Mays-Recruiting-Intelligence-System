@@ -1,8 +1,9 @@
 # RIS-MO-DSGVO-ADOPTION-09A — candidate adoption verification
 
 **Priority:** P0  
-**Status:** IN PROGRESS — exact candidate version registered; artifact build and
-candidate Unified gates pending.  
+**Status:** BLOCKED — candidate identity and generated artifact verified; the
+existing full Unified `UPGRADE_GATE` has non-PASS groups. Adoption is not
+accepted.
 **RIS branch:** `feature/ris-mo-dsgvo-integration-05`  
 **Candidate:** `mo-ris-dsgvo-integration-05` / `0.1.0-alpha.1`  
 **Exact source:** `ae24b696da17cff0d0896577c9f1857853bcec8b` on
@@ -26,17 +27,35 @@ conditional 09B subject linkage.
    `upgrade_candidate` to the exact clean candidate HEAD and the provider's
    declared candidate ID/version. `integrated` and the runtime builder pin
    remain `db4f9e7`.
+2. **Candidate build:** Existing Builder candidate mode generated the
+   `orders-service` module in an isolated RIS worktree. Manifest source is
+   `ae24b696da17cff0d0896577c9f1857853bcec8b`; generated Lambda ZIP SHA-256 is
+   `f478d046cfadc11b98512f718e04662fd5a6f86f96c5d0d31e2df2b68a6f1906`.
+   Terraform `fmt`, backend-free `init`, and `validate` passed. The generated
+   artifact contract tests pass **9/9** against this manifest/ZIP. The existing
+   RIS artifact assertion was adjusted to derive the ZIP module set from the
+   generated manifest and accept Terraform's normalized spacing; no testsuite
+   or provider functionality was added.
+3. **Unified candidate gate:** Current evidence is preserved at
+   [`RIS-MO-DSGVO-ADOPTION-09A-UPGRADE-7941833.json`](RIS-MO-DSGVO-ADOPTION-09A-UPGRADE-7941833.json).
+   Candidate provenance is `VERIFIED`. Results: Mays Lambda **587 PASS**;
+   Mays Module Builder **54 PASS / 33 FAIL / 47 ERROR**; installer **80 PASS /
+   1 SKIP** (runner status `BLOCKED`); seed tools **28 PASS**; Cognito backup
+   **2 PASS**; XRepo contract **134 PASS + 4 subtests PASS**; XRepo E2E **39
+   PASS**; RIS Builder contract **60 PASS**; generated artifact **9 PASS**.
+   RIS Native runner status is `BLOCKED`; its output reports **3,281 PASS, 64
+   FAIL, 143 SKIP, and 455 passing subtests**. Unified aggregate status is
+   **BLOCKED**. No failure is waived or represented as candidate acceptance.
 
 ## Pending
 
-- Build candidate module using the existing RIS builder's explicit
-  `--candidate-source` / `--candidate-id` mode into an isolated worktree.
-- Confirm generated manifest source SHA and Lambda artifact hash match.
-- Run existing Unified `UPGRADE_GATE` and focused existing profiles against
-  the exact candidate source and generated artifact; record every PASS,
-  BLOCKED, or FAIL without suppressing known failures.
-- Update the DSGVO master, reconcile historical/current test evidence, and
-  complete commit/push checkpoints.
+- Disposition/fix the existing Builder and RIS-Native failures in their owning
+  contracts before requesting a fresh upgrade gate; classify platform limits
+  separately from functional failures.
+- Do not accept adoption until a fresh candidate-bound Unified gate is
+  non-BLOCKED and every required group has an approved disposition.
+- The DSGVO master now records this blocked checkpoint. Historical evidence is
+  not substituted for the current candidate-bound JSON report.
 
 No provider implementation or test suite has been added. No active pin change,
 ledger activation, AWS mutation, deployment, or main merge has occurred.
