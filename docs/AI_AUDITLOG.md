@@ -14898,3 +14898,9 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - Verification: consent enforcement wiring + ApplicationV1/CV/search-profile/notice lifecycle suites **60 passed**; Terraform format and diff checks PASS. `terraform init -backend=false` cannot validate the configuration because the local generated Mays-Orders module is absent/stale and rejects existing erasure-ledger arguments; no workaround, provider adoption, plan, or apply.
 - Data-flow assessment: no AI code/provider, stored data, or runtime behavior changes at defaults. The variables only make existing fail-closed/consent controls configurable for a separately approved deployment. No AWS operation or Main merge.
 - Report: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — CONTRACT SNAPSHOT
+
+- Reviewed the current clean Jobsearch source at `9c5b3b8ae47220d1b3aa340492b8c850044361c5`; refreshed the existing ATS API-only snapshot manifest to that SHA and the three current file hashes. Contract markers are present; check now reports `UP_TO_DATE`, 3 files checked.
+- This updates only the RIS API contract snapshot, not `installer/mays-jobsearch-clone.pinned.json` or the Jobsearch checkout. No source code, AI behavior, AWS, or deployment changed.
+- Evidence and distinction between the contract manifest SHA and installer source pin: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
