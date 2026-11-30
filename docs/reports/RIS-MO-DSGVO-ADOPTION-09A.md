@@ -57,5 +57,18 @@ conditional 09B subject linkage.
 - The DSGVO master now records this blocked checkpoint. Historical evidence is
   not substituted for the current candidate-bound JSON report.
 
+## Remediation checkpoint — 2026-11-30
+
+RIS-owned invocation/evidence corrections are committed; focused affected
+groups pass (80 passed, 1 scope skip). The existing `MAYS_MODULE` recheck
+verifies exact candidate provenance; Mays Lambda (587), seed tools (28), and
+Cognito backup (2) pass. Builder remains FAIL (Unified: 68 passed, 19 failed,
+47 errors); installer remains BLOCKED (80 passed, required Terraform validation
+skipped after guarded backend-free init failed). See
+[`RIS-MO-DSGVO-ADOPTION-09A-REMEDIATION-01.md`](RIS-MO-DSGVO-ADOPTION-09A-REMEDIATION-01.md)
+for root-cause classification and seven Mays-owned change requests. The full
+`UPGRADE_GATE` has **not** been rerun. The original 9/9 generated Orders-module
+artifact evidence remains preserved and is not overall acceptance.
+
 No provider implementation or test suite has been added. No active pin change,
 ledger activation, AWS mutation, deployment, or main merge has occurred.
