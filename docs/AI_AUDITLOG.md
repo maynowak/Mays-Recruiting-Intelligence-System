@@ -14904,3 +14904,9 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - Reviewed the current clean Jobsearch source at `9c5b3b8ae47220d1b3aa340492b8c850044361c5`; refreshed the existing ATS API-only snapshot manifest to that SHA and the three current file hashes. Contract markers are present; check now reports `UP_TO_DATE`, 3 files checked.
 - This updates only the RIS API contract snapshot, not `installer/mays-jobsearch-clone.pinned.json` or the Jobsearch checkout. No source code, AI behavior, AWS, or deployment changed.
 - Evidence and distinction between the contract manifest SHA and installer source pin: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — JOBSEARCH LOCAL REGRESSION GATES
+
+- On the same clean Jobsearch SHA `9c5b3b8ae47220d1b3aa340492b8c850044361c5`: full frontend suite **2191 passed / 11 skipped** (203 files passed, 4 skipped); `npm run build` and TypeScript PASS. Focused explicit API suite **103 passed**, consent/CV/ApplicationV1 client suite **52 passed**, API syntax PASS.
+- Tests use synthetic JWTs/mock RIS only; no live request, account, credentials, AWS, deployment or user data. The standard frontend suite excludes `api/**`; explicit API test execution is separately recorded.
+- Concrete Jobsearch-side change requests and remaining route authorization decision remain in `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`. No Jobsearch source change or Main merge.

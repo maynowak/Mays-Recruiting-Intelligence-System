@@ -21,6 +21,7 @@ returned exit 1 with status `DRIFT`: manifest pin `8456910a9ae64f51ec4a33ea1e9e8
 - `node --check` over all `api/**/*.mjs`: **passed**.
 - Local test setup needed the locked Windows Rolldown optional native binding; it was installed only in ignored `node_modules` (no package or lockfile edits).
 - No real RIS request, user data, credentials, AWS, Vercel, or deployment was used.
+- After refreshing the snapshot, the full Jobsearch frontend suite on the same clean SHA completed **2191 passed / 11 skipped** (203 files passed, 4 skipped); `npm run build` / TypeScript passed. Four API-focused suites remain separate because the normal Vitest config excludes `api/**`; the explicit API tests above passed.
 
 ## Confirmed integration defects / change requests
 
