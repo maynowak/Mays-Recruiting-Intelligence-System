@@ -259,11 +259,19 @@ def _assert_existing_evidence_is_preserved(
             raise AgentInstallError("invalid evidence backup manifest") from exc
     for relative, digest in snapshot.items():
         baseline = subprocess.run(
-            _git_command("show", f"HEAD:{relative}"), cwd=repo_root,
-            capture_output=True, check=False)
-        head_digest = (hashlib.sha256(baseline.stdout).hexdigest()
-                       if baseline.returncode == 0 else None)
-        if digest not in {head_digest, backup_hashes.get(relative)}:
+            _git_command("rev-parse", f"HEAD:{relative}"), cwd=repo_root,
+            capture_output=True, text=True, check=False)
+        working = subprocess.run(
+            _git_command("hash-object", f"--path={relative}", relative),
+            cwd=repo_root, capture_output=True, text=True, check=False)
+        baseline_object = baseline.stdout.strip() if baseline.returncode == 0 else None
+        working_object = working.stdout.strip() if working.returncode == 0 else None
+        # Compare through Git's clean filters so core.autocrlf checkouts do not
+        # look like replaced evidence. The in-process before/after snapshot
+        # above remains a raw-byte comparison; external backup manifests retain
+        # their existing raw SHA-256 binding.
+        if (working_object != baseline_object
+                and digest != backup_hashes.get(relative)):
             raise AgentInstallError(
                 f"existing evidence lacks a verified HEAD/backup baseline: {relative}")
 
