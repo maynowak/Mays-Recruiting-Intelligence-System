@@ -6,7 +6,7 @@ implemented in this RIS task.
 **RIS source:** `feature/ris-mo-dsgvo-integration-05` @ `7e0ec39`.  
 **Mays consolidated code baseline:** `dc4d4a3` on
 `feature/mo-dsgvo-integration-05-candidate`; later documentation-only
-reconciliation commit `8af486e` (candidate is not an active provider pin).  
+reconciliation commit `8af486e` (candidate is not an active provider pin).
 **Active RIS Mays-Orders pin:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
 
 ## 1. Evidence hierarchy and version separation
