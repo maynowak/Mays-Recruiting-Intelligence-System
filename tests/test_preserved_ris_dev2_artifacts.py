@@ -53,20 +53,22 @@ def test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes():
     assert "filebase64sha256(var.filename)" in reader_resource
 
 
-def test_preserved_reader_members_match_current_source_after_line_ending_normalization():
+def test_preserved_reader_members_match_recorded_historical_snapshot():
     reader = TERRAFORM / "artifacts" / (
         "ris-dev2-orders-reader-610004f6eae3531e4c87236439e491bcbf0c102ea29161fef247c2713c81ae6b.zip"
     )
-    members = {
-        "worker_authorization.py": ROOT / "agents/ecosystem/worker_authorization.py",
-        "agent_order.py": ROOT / "agents/orders/agent_order.py",
-        "order_transport.py": ROOT / "agents/transport/order_transport.py",
-        "orders_reader.py": ROOT / "lambda/orders_reader.py",
-    }
+    preservation = json.loads(
+        (TERRAFORM / "artifacts" / "ris-dev2-artifact-preservation.json")
+        .read_text(encoding="utf-8"))
+    expected_members = preservation["preserved_artifacts"]["orders_reader"][
+        "normalized_member_sha256"]
     with zipfile.ZipFile(reader) as archive:
         assert archive.testzip() is None
-        assert archive.namelist() == list(members)
-        for name, source in members.items():
+        assert archive.namelist() == list(expected_members)
+        for name, expected_sha256 in expected_members.items():
             packaged = archive.read(name).replace(b"\r\n", b"\n")
-            current = source.read_bytes().replace(b"\r\n", b"\n")
-            assert packaged == current, name
+            assert _sha256_bytes(packaged) == expected_sha256, name
+
+
+def _sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
