@@ -1,7 +1,8 @@
 # DSGVO Master Orchestration Status
 
-**Version:** 5.5
+**Version:** 5.6
 **Updated:** 2026-11-30
+**RIS-JOBSEARCH-DSGVO-CLOSURE-03:** local privacy checkpoint recorded in [`RIS-JOBSEARCH-DSGVO-CLOSURE-03.md`](../reports/RIS-JOBSEARCH-DSGVO-CLOSURE-03.md). Consent current-state/history export and honest partial status for separately downloadable CV bytes are implemented; focused suites pass (149 tests; privacy/erasure subset 53). Partner erasure route/auth contract awaits explicit approval; Jobsearch preview/export/pagination changes are handed off; exact-pin Mays builder remains blocked by missing provider inputs; `RIS_NATIVE` remains BLOCKED (3,333 passed / 17 failed / 144 skipped, with stale generated-module provenance). No Jobsearch edits, AWS mutation, activation, pin/provider change, or Main merge.
 **Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ `8ba8696ab3db811b91d85fba64e458469b78be0b`; draft PR #19 is open/unmerged.
 **Latest completed consolidated security report:** source `8ba8696ab3db811b91d85fba64e458469b78be0b`; run `46300604314`; 2,433 findings (Bandit 2,087; CodeQL 338; Trivy 8), reports complete, Gate FAIL. pip-audit exit 0; CodeQL/Gitleaks passed; Bandit/Trivy remain finding-bearing. No finding is dismissed.
 **Hosted bootstrap:** Historical exact-head Ground Zero run `46266124912` verified the Addition bootstrap. After the synthetic package changes rebuilt `terraform/lambda.zip`, Addition evidence was renewed locally (43 tests, 0 skips/deselections; source-input commit `16baf2c…`; artifact SHA `2f3a255f…`). All eight isolated package jobs, Addition bootstrap and Terraform static validation passed at run `46272959675` (exact source `23989d9…`). After the documentation-only refresh, exact-head Ground Zero run `46273082011` is in progress.

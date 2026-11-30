@@ -14910,3 +14910,10 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - On the same clean Jobsearch SHA `9c5b3b8ae47220d1b3aa340492b8c850044361c5`: full frontend suite **2191 passed / 11 skipped** (203 files passed, 4 skipped); `npm run build` and TypeScript PASS. Focused explicit API suite **103 passed**, consent/CV/ApplicationV1 client suite **52 passed**, API syntax PASS.
 - Tests use synthetic JWTs/mock RIS only; no live request, account, credentials, AWS, deployment or user data. The standard frontend suite excludes `api/**`; explicit API test execution is separately recorded.
 - Concrete Jobsearch-side change requests and remaining route authorization decision remain in `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`. No Jobsearch source change or Main merge.
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-03
+
+- Added current per-purpose consent state to the existing partner privacy inspection/export and full paginated consent history to export. Consent storage errors are explicitly unavailable/partial. Aggregate export status is partial when ready CV file content is not embedded.
+- Added tests for consent history pagination, consent-store unavailability, CV-file partial export, and foreign tenant rejection before erasure. Focused privacy/erasure suite: 53 passed; expanded partner-binding, consent, CV-storage, ApplicationV1 and privacy selection: 149 passed.
+- Recorded the required approval contract for the absent `/v1/partner/me/erasure`, plus Jobsearch change orders for data-derived preview/confirmation/error handling, CV max-50 pagination, and full account export. Jobsearch source was not modified.
+- Existing Mays builder checked out exact active pin `db4f9e7` and failed its contract validator for missing `erasure_ledger_enabled` and `erasure_ledger_hmac_secret_arn`; generated target preserved. Unified `RIS_NATIVE` remains blocked: 3,333 passed, 17 failed, 144 skipped; generated source manifest remains `c0b39d4` and does not match pin.
+- No AWS access or mutation, live acceptance, activation, enforcement-flag change, pin/provider change, or Main merge.

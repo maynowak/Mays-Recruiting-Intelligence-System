@@ -4322,6 +4322,51 @@ def _privacy_receipt_page(event, ctx, limit):
     }
 
 
+def _privacy_consent_data(ctx, *, include_history):
+    """Read current consent states and, for export, their append-only events.
+
+    Consent storage is a required account-data source. Any repository failure
+    propagates so callers mark the category unavailable instead of reporting
+    an empty consent history.
+    """
+    from jobsearch.consent_contract import CONSENT_PURPOSES, ConsentContext
+    from jobsearch.consent_repository import ConsentRepository
+
+    consent_context = ConsentContext(
+        user_id=ctx['userId'], tenant_id=ctx['tenantId'],
+        partner_application_id=ctx['partnerApplicationId'],
+        issuer=ctx['issuer'])
+    repository = ConsentRepository()
+    items = []
+    has_stored_data = False
+    for purpose in sorted(CONSENT_PURPOSES):
+        current = repository.get(consent_context, purpose)
+        events = []
+        if include_history:
+            cursor = None
+            seen = set()
+            while True:
+                page, next_cursor = repository.history(
+                    consent_context, purpose, limit=100, cursor=cursor)
+                events.extend(page)
+                if next_cursor is None:
+                    break
+                cursor_key = json.dumps(next_cursor, sort_keys=True, default=str)
+                if cursor_key in seen:
+                    raise _PrivacyInspectionUnavailable(
+                        'Consent history cursor did not advance')
+                seen.add(cursor_key)
+                cursor = next_cursor
+        if current.get('status') != 'NOT_GRANTED' or events:
+            has_stored_data = True
+        items.append({
+            'purpose': purpose,
+            'current': current,
+            **({'history': events} if include_history else {}),
+        })
+    return items, has_stored_data
+
+
 def _handle_privacy_inspect(event, context):
     """Read-only, self-scoped inventory of RIS user data.
 
@@ -4354,6 +4399,23 @@ def _handle_privacy_inspect(event, context):
             name='user_profile', purpose='account/profile management',
             storage_status='unavailable',
             retention_ref='RIS-JOBSEARCH-RETENTION-POLICY-V1#user-profile',
+            status='UNAVAILABLE', code='unavailable')
+
+    try:
+        consent_items, has_consent_data = _privacy_consent_data(
+            ctx, include_history=False)
+        categories['consents'] = _privacy_category(
+            name='Consent', purpose='consent and notice lifecycle',
+            storage_status='stored' if has_consent_data else 'no_data',
+            retention_ref='RIS-CONSENT-RETENTION-DECISION#REVIEW_REQUIRED',
+            page={'items': consent_items, 'nextCursor': None})
+    except Exception:
+        logger.error('privacy inspection consent domain unavailable')
+        unavailable = True
+        categories['consents'] = _privacy_category(
+            name='Consent', purpose='consent and notice lifecycle',
+            storage_status='unavailable',
+            retention_ref='RIS-CONSENT-RETENTION-DECISION#REVIEW_REQUIRED',
             status='UNAVAILABLE', code='unavailable')
 
     repo = _manual_profile_repo()
@@ -4558,6 +4620,23 @@ def _handle_privacy_export(event, context):
             retention_ref='RIS-JOBSEARCH-RETENTION-POLICY-V1#user-profile',
             status='UNAVAILABLE', code='unavailable')
 
+    try:
+        consent_items, has_consent_data = _privacy_consent_data(
+            ctx, include_history=True)
+        categories['consents'] = _privacy_export_category(
+            name='Consent', purpose='consent and notice lifecycle',
+            storage_status='stored' if has_consent_data else 'no_data',
+            retention_ref='RIS-CONSENT-RETENTION-DECISION#REVIEW_REQUIRED',
+            items=consent_items)
+    except Exception:
+        logger.error('privacy export consent domain unavailable')
+        partial = True
+        categories['consents'] = _privacy_export_category(
+            name='Consent', purpose='consent and notice lifecycle',
+            storage_status='unavailable',
+            retention_ref='RIS-CONSENT-RETENTION-DECISION#REVIEW_REQUIRED',
+            status='UNAVAILABLE', code='unavailable')
+
     repo = _manual_profile_repo()
     profile_pages = (
         ('cvDocuments', 'CVDocument', _serialize_cv, 'cvDocuments',
@@ -4640,15 +4719,18 @@ def _handle_privacy_export(event, context):
             retention_ref='RIS-PRIVACY-RECEIPT-RETENTION-DECISION#REVIEW_REQUIRED',
             status='UNAVAILABLE', code='unavailable')
 
+    file_export = _privacy_file_export(cv_items)
+    account_export_partial = partial or bool(file_export['items'])
+
     payload = {
         'schemaVersion': 1,
         'exportType': 'RIS_USER_PRIVACY_EXPORT',
-        'status': 'PARTIAL' if partial else 'COMPLETE',
+        'status': 'PARTIAL' if account_export_partial else 'COMPLETE',
         'metadataExport': {
             'status': 'PARTIAL' if partial else 'COMPLETE',
             'categories': categories,
         },
-        'fileExport': _privacy_file_export(cv_items),
+        'fileExport': file_export,
         'userId': ctx['userId'],
         'generatedAt': datetime.now(timezone.utc).isoformat(),
     }
