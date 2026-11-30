@@ -24,6 +24,7 @@ from agents.ecosystem.worker_authorization import (  # noqa: E402
     is_entitlement_valid,
 )
 from agents.runtime.pipeline import process_record  # noqa: E402
+from privacy_test_fixtures import synthetic_reference_descriptor  # noqa: E402
 
 
 def _ts(days):
@@ -104,6 +105,10 @@ def _work(work_id="w-1", user="u1", tenant="t1", agent="reference_agent",
 def _run(work, resolver, table=None, registry=None):
     table = table if table is not None else FakeTable()
     registry = registry if registry is not None else AgentRegistry()
+    if registry.get('reference_agent') is None:
+        # Keep the authorization tests independent from non-approved package
+        # evidence while still exercising the real registry/eligibility path.
+        registry.register('reference_agent', synthetic_reference_descriptor())
     record = {"messageId": "msg-1", "body": json.dumps(work)}
     out = process_record(record, table=table, registry=registry,
                          body=AgentBody(),

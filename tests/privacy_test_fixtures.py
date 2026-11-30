@@ -13,14 +13,22 @@ from agents.ecosystem.privacy_contract import (
 )
 
 
-def bind_synthetic_test_capability(descriptor, capability: str):
+def bind_synthetic_test_capability(
+    descriptor, capability: str, *,
+    input_field_types=(('value', 'string'),),
+    result_field_types=(('value', 'string'),),
+):
+    input_field_types = tuple(input_field_types)
+    result_field_types = tuple(result_field_types)
+    input_fields = tuple(name for name, _ in input_field_types)
+    result_fields = tuple(name for name, _ in result_field_types)
     declaration = CapabilityPrivacyDeclaration(
         capability=capability,
         processing_purpose="isolated synthetic unit test",
-        technical_inputs=("value",),
+        technical_inputs=input_fields,
         business_inputs=(),
-        allowed_input_fields=("value",),
-        input_field_types=(("value", "string"),),
+        allowed_input_fields=input_fields,
+        input_field_types=input_field_types,
         prohibited_inline_categories=("personal-data",),
         actor_identity="test-fixture",
         requester_identity="test-fixture",
@@ -29,10 +37,10 @@ def bind_synthetic_test_capability(descriptor, capability: str):
         storage_locations=("none",),
         external_recipients=(),
         result_categories=("value",),
-        allowed_result_fields=("value",),
+        allowed_result_fields=result_fields,
         order_result_disposition="forbidden",
         allowed_order_result_fields=(),
-        result_field_types=(("value", "string"),),
+        result_field_types=result_field_types,
         lifecycle_phases=("execution",),
         cleanup_mechanism="no-storage",
     )
@@ -60,3 +68,44 @@ def bind_synthetic_test_capability(descriptor, capability: str):
     descriptor.source_sha = source_sha
     descriptor.artifact_sha256 = artifact_sha
     return descriptor
+
+
+def synthetic_agent_descriptor(
+    agent_id: str, capability: str, *, version: str = '1.0.0',
+    input_field_types=(('value', 'string'),),
+    result_field_types=(('value', 'string'),),
+):
+    """Build a process-local descriptor; never package/activation evidence."""
+    from agents.ecosystem.registry import AgentDescriptor, AgentStatus
+
+    descriptor = AgentDescriptor(
+        agent_id=agent_id, name=agent_id, version=version,
+        status=AgentStatus.ACTIVE, capabilities=[capability],
+    )
+    return bind_synthetic_test_capability(
+        descriptor, capability,
+        input_field_types=input_field_types,
+        result_field_types=result_field_types,
+    )
+
+
+def synthetic_reference_descriptor():
+    return synthetic_agent_descriptor(
+        'reference_agent', 'reference.echo',
+        input_field_types=(('message', 'bounded-string:256'),),
+        result_field_types=(
+            ('echoed', 'object'), ('workId', 'string'), ('agentId', 'string'),
+            ('capability', 'string'), ('processedAt', 'string'),
+        ),
+    )
+
+
+def synthetic_dummy_descriptor(agent_id: str):
+    return synthetic_agent_descriptor(
+        agent_id, agent_id, version='0.0.1-dev',
+        input_field_types=(('probe', 'bounded-string:64'),),
+        result_field_types=(
+            ('processed_by', 'string'), ('capability', 'string'),
+            ('input', 'object'), ('workId', 'string'), ('processedAt', 'string'),
+        ),
+    )

@@ -20,13 +20,18 @@ from agents.ecosystem.event_hook import create_processing_envelope_from_event
 from agents.ecosystem.registry import AgentRegistry, AgentStatus
 from agents.ecosystem.routing import AgentRouter as EcosystemRouter
 from agents.runtime.pipeline import ensure_reference_agent, process_record
+from privacy_test_fixtures import (
+    synthetic_dummy_descriptor, synthetic_reference_descriptor,
+)
 
 
 def work(work_id, capability, agent_id=None, work_type="agent_work"):
+    payload = ({"message": "synthetic"} if capability == "reference.echo"
+               else {"probe": work_id})
     return {
         "workId": work_id, "type": work_type, "tenantId": "tenant-gate8",
         "idempotencyKey": f"key-{work_id}", "agentId": agent_id,
-        "capability": capability, "payload": {"probe": work_id},
+        "capability": capability, "payload": payload,
     }
 
 
@@ -66,8 +71,15 @@ class FakeTable:
             item.pop("error", None)
 
 
-def wired():
-    return ensure_reference_agent(AgentRegistry(), AgentBody())
+def wired(registry=None, body=None):
+    registry, body = ensure_reference_agent(
+        registry or AgentRegistry(), body or AgentBody())
+    # Process-local fixtures exercise selection/lifecycle without generating
+    # package evidence or authorizing Reference/Dummy installations.
+    registry.register('reference_agent', synthetic_reference_descriptor())
+    registry.register('dummy-a', synthetic_dummy_descriptor('dummy-a'))
+    registry.register('dummy-b', synthetic_dummy_descriptor('dummy-b'))
+    return registry, body
 
 
 class TestMultiRegistration(unittest.TestCase):
@@ -133,7 +145,7 @@ class TestMultiRouting(unittest.TestCase):
 class TestSharedQueueSimulation(unittest.TestCase):
     def test_four_items_each_gets_right_agent_isolated_results(self):
         table = FakeTable()
-        registry, body = AgentRegistry(), AgentBody()
+        registry, body = wired()
         cases = [("w-a", "dummy-a", None, "dummy-a"),
                  ("w-b", "dummy-b", None, "dummy-b"),
                  ("w-r", "reference.echo", "reference_agent", "reference_agent")]
@@ -153,7 +165,7 @@ class TestSharedQueueSimulation(unittest.TestCase):
 
     def test_duplicate_per_agent_no_new_run(self):
         table = FakeTable()
-        registry, body = AgentRegistry(), AgentBody()
+        registry, body = wired()
         first = process_record(record(work("w-dup", "dummy-a")),
                                table=table, registry=registry, body=body)
         second = process_record(record(work("w-dup", "dummy-a")),

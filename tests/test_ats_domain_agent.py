@@ -16,6 +16,7 @@ from agents.ecosystem.event_hook import EventHook
 from agents.ecosystem.registry import AgentRegistry, AgentStatus
 from agents.ecosystem.routing import AgentRouter as EcosystemRouter
 from agents.runtime.pipeline import ensure_reference_agent, process_record
+from privacy_test_fixtures import synthetic_reference_descriptor
 
 
 ATS_ANALYSIS = {
@@ -186,6 +187,8 @@ class TestATSInvocation(unittest.TestCase):
         from unittest.mock import patch
 
         table = FakeTable()
+        registry = AgentRegistry()
+        registry.register('reference_agent', synthetic_reference_descriptor())
         echo = {"workId": "echo-1", "type": "agent_reference_agent",
                 "tenantId": "t", "idempotencyKey": "k-echo",
                 "agentId": "reference_agent", "capability": "reference.echo",
@@ -194,7 +197,7 @@ class TestATSInvocation(unittest.TestCase):
                 "RIS_PRIVACY_LOCAL_SYNTHETIC": "1",
                 "RIS_PRIVACY_NETWORK_DISABLED": "1"}):
             out = process_record(record(echo), table=table,
-                                 registry=AgentRegistry(), body=AgentBody())
+                                 registry=registry, body=AgentBody())
         self.assertEqual(out["agent_id"], "reference_agent")
 
     def test_duplicate_no_second_run(self):
