@@ -33,7 +33,8 @@ class TestInvocationContract:
             capability="test.action",
             payload={"key": "val"},
             tenant_id="tenant-1",
-            parent_work_id="parent-123"
+            parent_work_id="parent-123",
+            work_id="source-work-123",
         )
         
         work_item = contract.to_work_item()
@@ -42,6 +43,7 @@ class TestInvocationContract:
         assert work_item["capability"] == "test.action"
         assert work_item["tenantId"] == "tenant-1"
         assert work_item["parentWorkId"] == "parent-123"
+        assert work_item["workId"] == "source-work-123"
         assert work_item["type"] == "invocation_test-agent"
     
     def test_contract_validation(self):

@@ -280,12 +280,17 @@ class ExecutionEngine:
 
         from agents.agent_body.invocation import InvocationContract
 
+        invocation_input = processing_envelope.input
+        capability_payload = invocation_input.get("payload")
+        if not isinstance(capability_payload, dict):
+            capability_payload = invocation_input
         contract = InvocationContract(
             target_agent_id=decision.agent_id,
             capability=capability,
-            payload=processing_envelope.input,
+            payload=capability_payload,
             parent_work_id=processing_envelope.processing_id,
             tenant_id=processing_envelope.tenant_id,
+            work_id=invocation_input.get("workId"),
             mode=InvocationContract.SYNC
         )
         # Gate 5: Identitaet erhalten — AgentInvoker reicht die workId aus dem

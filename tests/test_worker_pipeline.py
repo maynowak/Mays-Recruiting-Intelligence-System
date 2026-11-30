@@ -149,7 +149,54 @@ class TransactionalFenceTable(FakeTable):
 
 
 def fresh_wiring():
-    return AgentRegistry(), AgentBody()
+    registry = AgentRegistry()
+    body = AgentBody()
+    # The isolated worker fixture must authorize against the same injected
+    # registry used for discovery/routing, not the process-global registry.
+    body.executor.registry = registry
+    return registry, body
+
+
+def privacy_test_descriptor(agent_id, capability, result_field, result_type):
+    """Verified synthetic declaration for the worker lifecycle test handlers."""
+    import hashlib
+    from agents.ecosystem.privacy_contract import (
+        PRIVACY_CONTRACT_VERSION, CapabilityPrivacyDeclaration,
+        PrivacyEvidence, declaration_digest,
+    )
+    from agents.ecosystem.registry import AgentDescriptor, AgentStatus
+
+    source_sha = hashlib.sha256(b"RIS worker lifecycle fixture").hexdigest()
+    artifact_sha = hashlib.sha256(b"RIS worker lifecycle fixture artifact").hexdigest()
+    declaration = CapabilityPrivacyDeclaration(
+        capability=capability, processing_purpose="synthetic worker lifecycle test",
+        technical_inputs=("message",), business_inputs=("message",),
+        allowed_input_fields=("message",),
+        input_field_types=(("message", "bounded-string:256"),),
+        prohibited_inline_categories=("personal-data", "free-text"),
+        actor_identity="synthetic worker test", requester_identity="synthetic user",
+        tenant_identity="synthetic tenant", authorization_requirements=("test-only",),
+        storage_locations=("in-memory fake table",), external_recipients=(),
+        result_categories=("synthetic marker",), allowed_result_fields=(result_field,),
+        order_result_disposition="forbidden", allowed_order_result_fields=(),
+        result_field_types=((result_field, result_type),),
+        lifecycle_phases=("admission", "execution", "completion"),
+        cleanup_mechanism="in-memory fixture teardown", synthetic_scope_only=True,
+    )
+    evidence = PrivacyEvidence(
+        agent_id=agent_id, agent_version="1.0.0", capability=capability,
+        contract_version=PRIVACY_CONTRACT_VERSION,
+        contract_sha256=declaration_digest(declaration), source_sha=source_sha,
+        test_report_sha256=hashlib.sha256(b"passing fixture test report").hexdigest(),
+        artifact_sha256=artifact_sha, tests_passed=True,
+    )
+    return AgentDescriptor(
+        agent_id=agent_id, name=agent_id, version="1.0.0", status=AgentStatus.ACTIVE,
+        capabilities=[capability], privacy_contract_version=PRIVACY_CONTRACT_VERSION,
+        privacy_declarations={capability: declaration},
+        privacy_evidence={capability: evidence}, source_sha=source_sha,
+        artifact_sha256=artifact_sha,
+    )
 
 
 def fenced_test_wiring(handler):
@@ -218,12 +265,8 @@ class TestWorkerPipeline(unittest.TestCase):
             calls.append(work["workId"])
             return {"success": True, "data": {"executed": True}}
 
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-        registry.register("worker-test-agent", AgentDescriptor(
-            agent_id="worker-test-agent", name="worker-test-agent",
-            version="1.0.0", status=AgentStatus.ACTIVE,
-            capabilities=["worker.test"],
-        ))
+        registry.register("worker-test-agent", privacy_test_descriptor(
+            "worker-test-agent", "worker.test", "executed", "boolean"))
         body.register_agent(capability="worker.test", handler=execute)
         body.register_agent(agent_id="worker-test-agent", handler=execute)
         item = work_item("work-prequeued", capability="worker.test",
@@ -266,12 +309,8 @@ class TestWorkerPipeline(unittest.TestCase):
         item = work_item("work-initial-race", "worker.test", "worker-test-agent")
         item.update({"status": "QUEUED", "attempt_no": 0})
         table.items[item["workId"]] = dict(item)
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-        registry.register("worker-test-agent", AgentDescriptor(
-            agent_id="worker-test-agent", name="worker-test-agent",
-            version="1.0.0", status=AgentStatus.ACTIVE,
-            capabilities=["worker.test"],
-        ))
+        registry.register("worker-test-agent", privacy_test_descriptor(
+            "worker-test-agent", "worker.test", "executed", "boolean"))
         body.register_agent(capability="worker.test",
                             handler=lambda work: calls.append(work["workId"]))
         body.register_agent(agent_id="worker-test-agent",
@@ -292,12 +331,8 @@ class TestWorkerPipeline(unittest.TestCase):
         item = work_item("work-running", "worker.test", "worker-test-agent")
         item.update({"status": "RUNNING", "attempt_no": 1})
         table.items[item["workId"]] = dict(item)
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-        registry.register("worker-test-agent", AgentDescriptor(
-            agent_id="worker-test-agent", name="worker-test-agent",
-            version="1.0.0", status=AgentStatus.ACTIVE,
-            capabilities=["worker.test"],
-        ))
+        registry.register("worker-test-agent", privacy_test_descriptor(
+            "worker-test-agent", "worker.test", "executed", "boolean"))
         body.register_agent(capability="worker.test",
                             handler=lambda work: calls.append(work["workId"]))
         body.register_agent(agent_id="worker-test-agent",
@@ -332,12 +367,8 @@ class TestWorkerPipeline(unittest.TestCase):
         item.update({"status": "FAILED", "attempt_no": 1,
                      "error": {"type": "Transient", "message": "retry"}})
         table.items[item["workId"]] = dict(item)
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-        registry.register("worker-test-agent", AgentDescriptor(
-            agent_id="worker-test-agent", name="worker-test-agent",
-            version="1.0.0", status=AgentStatus.ACTIVE,
-            capabilities=["worker.test"],
-        ))
+        registry.register("worker-test-agent", privacy_test_descriptor(
+            "worker-test-agent", "worker.test", "executed", "boolean"))
         body.register_agent(capability="worker.test",
                             handler=lambda work: calls.append(work["workId"]))
         body.register_agent(agent_id="worker-test-agent",
@@ -535,10 +566,8 @@ class TestWorkerPipeline(unittest.TestCase):
         table = FakeTable()
         registry, body = fresh_wiring()
         calls = []
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-        registry.register("permanent", AgentDescriptor(
-            agent_id="permanent", name="permanent", version="1.0.0",
-            status=AgentStatus.ACTIVE, capabilities=["permanent.cap"]))
+        registry.register("permanent", privacy_test_descriptor(
+            "permanent", "permanent.cap", "message", "string"))
 
         def permanent(work):
             calls.append(work["workId"])
@@ -589,18 +618,14 @@ class TestWorkerPipeline(unittest.TestCase):
         self.assertTrue(item["result_reference"].startswith("work:work-1:attempt:1"))
         self.assertTrue(out["result"]["success"])
         echoed = out["result"]["data"]["echoed"]
-        self.assertEqual(echoed["workId"], "work-1")
-        self.assertEqual(echoed["payload"], {"message": "hello"})
+        self.assertEqual(echoed, {"message": "hello"})
 
     def test_selection_by_capability_not_hardcoded(self):
         """Zweiter Agent mit anderer Capability -> Auswahl folgt Capability."""
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
         table = FakeTable()
         registry, body = fresh_wiring()
-        registry.register("other_agent", AgentDescriptor(
-            agent_id="other_agent", name="other", version="1.0.0",
-            status=AgentStatus.ACTIVE, capabilities=["other.cap"],
-        ))
+        registry.register("other_agent", privacy_test_descriptor(
+            "other_agent", "other.cap", "via", "string"))
         calls = []
 
         def other_handler(work):
@@ -635,12 +660,8 @@ class TestWorkerPipeline(unittest.TestCase):
         registry, body = fresh_wiring()
         attempts = []
 
-        from agents.ecosystem.registry import AgentDescriptor, AgentStatus
-
-        registry.register("flaky", AgentDescriptor(
-            agent_id="flaky", name="flaky", version="1.0.0",
-            status=AgentStatus.ACTIVE, capabilities=["flaky.cap"],
-        ))
+        registry.register("flaky", privacy_test_descriptor(
+            "flaky", "flaky.cap", "recovered", "boolean"))
 
         def flaky(work):
             attempts.append(work["workId"])
@@ -728,6 +749,7 @@ class TestOrderResultForwarding(unittest.TestCase):
         from agents.addition_agent import register_addition_agent
 
         registry, body = AgentRegistry(), AgentBody()
+        body.executor.registry = registry
         register_addition_agent(registry, body)
         return registry, body
 

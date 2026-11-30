@@ -50,6 +50,7 @@ class InvocationContract:
                  payload: Optional[Dict[str, Any]] = None,
                  parent_work_id: Optional[str] = None,
                  tenant_id: Optional[str] = None,
+                 work_id: Optional[str] = None,
                  mode: str = SYNC):
         """
         Create an invocation request.
@@ -67,6 +68,7 @@ class InvocationContract:
         self.payload = payload or {}
         self.parent_work_id = parent_work_id
         self.tenant_id = tenant_id
+        self.work_id = work_id
         self.mode = mode
         
         self._validate()
@@ -89,7 +91,7 @@ class InvocationContract:
         import uuid
         
         return {
-            'workId': work_id or str(uuid.uuid4()),
+            'workId': work_id or self.work_id or str(uuid.uuid4()),
             'type': f'invocation_{self.target_agent_id or "unknown"}',
             'tenantId': self.tenant_id or 'default',
             'requestedBy': 'agent-invocation',
@@ -132,9 +134,9 @@ class AgentInvoker:
             Result dictionary from the invoked agent
         """
         work_item = contract.to_work_item(
-            # Gate 5: Identitaet erhalten — Body sieht dieselbe workId wie das
-            # registrierte WorkItem (payload traegt das Original-WorkItem).
-            work_id=(contract.payload or {}).get('workId'),
+            # Keep transport identity separate from the capability payload;
+            # privacy validation applies to business data only.
+            work_id=contract.work_id,
         )
         
         logger.info(

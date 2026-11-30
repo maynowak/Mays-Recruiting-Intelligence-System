@@ -174,12 +174,9 @@ class TestPipelineRecheck(unittest.TestCase):
         self.assertEqual(out.get("reason"), "tenant-mismatch")
 
     def test_07_wrong_agent_denied(self):
-        registry = AgentRegistry()
-        registry.register("other-agent", AgentDescriptor(
-            agent_id="other-agent", name="o", version="1",
-            status=AgentStatus.ACTIVE, capabilities=["other.cap"]))
-        out, _ = _run(_work(agent="other-agent", capability="other.cap"),
-                       DictResolver([_row()]), registry=registry)
+        # A valid registered agent with an entitlement for another agent must
+        # be denied by the execution-time entitlement check.
+        out, _ = _run(_work(), DictResolver([_row(agent="other-agent")]))
         self.assertTrue(out.get("denied"))
         self.assertEqual(out.get("reason"), "no-entitlement")
 
