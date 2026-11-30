@@ -32,10 +32,15 @@ personal-data use.
   behavior is local fake state.
 - Broader `tests/test_agent_order_dispatch_e2e.py` run with the cross-repo test:
   **7 passed, 2 failed**. The two pre-existing
-  integration tests fail before their own assertions because this exact Mays
-  source layout has no `result_envelope` or `dispatch` top-level modules.
-  The AgentOrder persistence assertions execute before its `dispatch` import
-  failure; they verify correct server-derived fields and unchanged owner/GSI3.
+  integration tests failed before their own assertions because the comparison
+  checkout used for that run (`80f340b...`) has no `result_envelope` or
+  `dispatch` top-level modules. This was not the integrated RIS provider pin.
+  At final acceptance, the two affected tests were rerun against the exact pinned
+  provider source `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; both passed (2/2),
+  and imports resolved to that checkout's `lambda/src/result_envelope.py` and
+  `lambda/src/dispatch.py`. No replacement module or import workaround was
+  added. This resolves the import mismatch only; it does not establish live
+  provider integration or Package B ledger persistence.
 - Existing `tests/test_orders_reader.py::test_legacy_unbound_order_returns_404`
   covers fail-closed legacy-unbound access; included in the 41-pass run.
 - Terraform tests: **NOT RUN** (no Terraform changes). Full suite: **NOT RUN**.

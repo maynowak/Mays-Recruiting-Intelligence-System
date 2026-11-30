@@ -41,3 +41,17 @@ through the RIS handler and exercises the separate exact Mays comparison source
 export, erase PREVIEW and EXECUTE ERASE. It passes subject and consumer
 isolation. This is not live-state, provider-pin, legacy-migration, legal, or
 full DSAR completion evidence. The contract's existing broader gaps remain.
+
+Final Acceptance 04 resolved a separate test-source attribution issue: two
+AgentOrder E2E tests that had failed importing `result_envelope` and `dispatch`
+were rerun against the actual integrated provider pin
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; both passed (2/2). Those modules
+are absent from comparison source `80f340b`, which had been used in the earlier
+7-pass/2-fail run. This is exact-pin local import/E2E evidence, not live provider
+acceptance and does not exercise Package B's persistent ledger.
+
+Joint Packages A/B/C remain conditionally compatible only. Package A's
+cross-repository test uses synthetic fake persistence; Package B's ledger is
+not in the integrated provider pin or current installer-built module; Package C
+is a non-authorizing deadline calculator. See the single decision/migration/
+live-readiness matrix in the Mays Final Acceptance 04 report.

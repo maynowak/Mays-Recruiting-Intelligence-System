@@ -1,6 +1,6 @@
 # DSGVO Master Orchestration Status
 
-**Version:** 5.0
+**Version:** 5.1
 **Updated:** 2026-11-30
 **Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ `8ba8696ab3db811b91d85fba64e458469b78be0b`; draft PR #19 is open/unmerged.
 **Latest completed consolidated security report:** source `8ba8696ab3db811b91d85fba64e458469b78be0b`; run `46300604314`; 2,433 findings (Bandit 2,087; CodeQL 338; Trivy 8), reports complete, Gate FAIL. pip-audit exit 0; CodeQL/Gitleaks passed; Bandit/Trivy remain finding-bearing. No finding is dismissed.
@@ -8,7 +8,7 @@
 **Evidence portability:** Filewise comparison proved the previous difference was CRLF checkout conversion across 17 unique bound files; normalized local bytes reproduce hosted `dd4ea60f…`. Shared versioned digest normalizes only CRLF→LF; unsafe/missing inputs fail closed.
 **Security source change:** two unused imports removed from `mocks/jobsearch_server.py`; `py_compile` passed. Import smoke was blocked by missing local `requests` dependency.
 **Orders pin constraint:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` — immutable for this orchestration.
-**MO-RIS-DSGVO-IMPLEMENTATION-03 Package A:** implemented; synthetic cross-repository source contract passed against separate Mays comparison source `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`. Adds subject/consumer GSI2 linkage only to RIS's two authenticated direct POST writes. Overall remains PARTIAL; no legacy migration, provider pin change, AWS/deployment, legal approval, or complete DSAR claim.
+**MO-RIS-DSGVO-IMPLEMENTATION-03 Package A:** implemented on isolated branch `feature/ris-mo-dsgvo-owner-subject-03` @ `dec6fdb519f9c6798b855c7b74c8ff00bbc81572`; 41 focused tests and synthetic cross-repository contract passed against comparison source `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`. Final Acceptance 04 reran the two formerly failing AgentOrder imports/tests against the actual immutable provider pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`: 2/2 PASS (`dispatch.py`, `result_envelope.py` both exist at pin). Overall remains PARTIAL; no legacy migration, provider pin change, AWS/deployment, legal approval, or complete DSAR claim.
 **Current review base:** RIS `d8a7fffb112fc39ad839aef4a87e5722b521db1f`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; provider Main reviewed `716a16590673cdb649df414c08fc0bf7814caac7`.
 **Overall:** `PARTIAL —` all nine active capability evidence packages are current under the normal loader. ATS and Analysis remain explicitly INACTIVE; Analysis manifest remains pending-approval, both contracts forbid external recipients and result delivery, and focused negative tests pass. No ATS/Analysis evidence was created; four pre-existing files remain untracked and preserved. Focused privacy/deactivation suites: 80 passed. Local RIS_PRIVACY on 8ba8696 is BLOCKED by six Reference/Dummy/eligibility regression failures; ATS, Analysis, parser, Orders and lifecycle groups pass. XRepo workflow run 46300614897 executed exact integrated Mays profiles: MAYS_MODULE and MODULE_BUILD pass; RIS_NATIVE is BLOCKED (81 passed; integration dependency unavailable); XREPO_CONTRACT fails (130 passed, 3 failed); XREPO_E2E fails (21 passed, 15 failed); FULL is blocked. Security run 46300604314 is complete but gate FAIL (2,433 findings; Bandit 2,087, CodeQL 338, Trivy 8; pip-audit exit 0; CodeQL/Gitleaks pass). No compliance, release, or live-state conclusion is implied.`
 
@@ -140,6 +140,27 @@ Interpretation (v2.3): A–E are ecosystem-centered workstreams; F depends on st
 | 4.4 | Consolidated four capability-policy approval packages with concrete technical recommendations and only missing owner/legal/operational decisions; no contracts/evidence regenerated pending approval. Parallel security hygiene: removed the exact-scan CodeQL unused `re` import from `installer/agent_lifecycle.py`; focused suite 25 passed; exact run `46270084107` confirms CodeQL 347→346 and zero remaining unused-import alert at that path. Overall inventory 2,487 (Bandit 2,133; CodeQL 346; Trivy 8), complete reports, gate FAIL. Addition bootstrap remains verified; 20 prior non-Addition evidence/report files are preserved. Overall PARTIAL. | [`RIS-DSGVO-AGENT-PRIVACY-IMPLEMENTATION-04-APPROVAL.md`](RIS-DSGVO-AGENT-PRIVACY-IMPLEMENTATION-04-APPROVAL.md); security run `46270084107`; `tests/test_agent_lifecycle.py`. |
 | 4.9 | ATS and Analysis remain explicitly INACTIVE; Analysis contract forbids external recipients and result delivery, manifest remains pending-approval. No ATS/Analysis evidence generated; four pre-existing files preserved. Nine active package evidence sets pass the normal loader; focused negative/regression tests pass 80/80. Local RIS_PRIVACY remains BLOCKED by six unrelated Reference/Dummy/eligibility regressions. Exact-head hosted XRepo run `46300614897`: MAYS_MODULE/MODULE_BUILD PASS; RIS_NATIVE BLOCKED (81 passed; bundle baseline mismatch); XREPO_CONTRACT 130/3 FAIL; XREPO_E2E 21/15 FAIL; FULL BLOCKED. Exact-head Security run `46300604314`: complete 2,433-row report (Bandit 2,087; CodeQL 338; Trivy 8), pip-audit exit 0, CodeQL/Gitleaks pass, Bandit/Trivy and gate fail. Status remains PARTIAL; no compliance or complete Unified QA claim. | Commit `8ba8696`; local report `ris-dsgvo-active-scope-qa-07-8ba.json`; hosted run `46300614897`; security run `46300604314`; four preserved untracked ATS/Analysis evidence/report files. |
 | 5.0 | Package A implements versioned `MOPrivacyOwnerV1` on both authenticated RIS direct order writes. Verified-subject/consumer derivation and GSI2 linkage pass a local cross-repository contract against Mays comparison source `80f340b`; integrated provider pin `db4f9e7` unchanged. Existing legacy-unbound 404 behavior retained; no backfill, deployment, legal closure or full-suite claim. | [`MO-PRIVACY-OWNER-V1.md`](MO-PRIVACY-OWNER-V1.md); [`../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md); cross-repository synthetic test. |
+| 5.1 | Final Acceptance 04 reviewed Packages A/B/C against exact baselines. The two import-failing E2E cases pass against actual pin `db4f9e7`; prior failure used comparison `80f340b`. A/B/C are conditionally contract-compatible only; Package A fake ledger does not test B persistence, B is absent from the integrated pin/installer source, C does not activate retention. Legacy migration/restore and live acceptance are prepared but not executed. | Mays feature branch report `docs/reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md` (`feature/mo-dsgvo-final-verification-01`); [`../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md). |
+
+### Final Acceptance 04 — package dependencies and stop state
+
+- Package A's isolated branch is exactly three commits ahead of its common base
+  `ed17bf6b712ff58c8722eb92f11fa79bb839c764`, which is the current
+  `feature/ris-dsgvo-compliance-01` HEAD. Its changes are additive to that base,
+  but no merge/cherry-pick is performed here. Review the nine-file diff and
+  preserve the existing `MOPrivacyOwnerV1` contract/tests/report.
+- Before claiming DSAR closure: confirm the actual Orders API JWT subject is the
+  data subject (or obtain a provider-owned service-to-subject binding); add a
+  RIS adapter using existing privacy orchestration with action scope, partial/
+  timeout semantics and no blind retry; resolve Legal/data-owner decisions;
+  migrate only verified legacy mappings under separate approval; integrate
+  Package B into a separately approved provider version and installer contract;
+  then run exact-SHA synthetic XRepo and restore-reconciliation acceptance.
+- Package C is a local policy calculator only. Retention duration/start-event
+  decisions remain open. The compact decision matrix, dry-run migration and
+  live-stack acceptance prerequisites are in the linked Final Acceptance 04
+  report. No main merge, live action, AWS mutation, ledger activation or provider
+  pin change is authorized.
 
 ## Binding technical architecture targets — do not reopen
 

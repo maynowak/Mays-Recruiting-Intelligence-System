@@ -20,11 +20,12 @@
 | Processors/transfers | OPEN | [`DSGVO-REVIEW-REGISTER.md`](DSGVO-REVIEW-REGISTER.md) |
 | DPIA pre-screen | OPEN | [`DSGVO-REVIEW-REGISTER.md`](DSGVO-REVIEW-REGISTER.md) |
 | Cross-repository contract | PARTIAL | [`XREPO-PRIVACY-CONTRACT.md`](XREPO-PRIVACY-CONTRACT.md) |
-| MOPrivacyOwnerV1 — RIS direct Order subject linkage | IMPLEMENTED; focused synthetic cross-repository test passed; legacy backfill/deployment/legal gates open | [`MO-PRIVACY-OWNER-V1.md`](MO-PRIVACY-OWNER-V1.md); [`../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md) |
+| MOPrivacyOwnerV1 — RIS direct Order subject linkage | IMPLEMENTED; focused synthetic cross-repository test passed; two AgentOrder import cases also pass against exact provider pin; legacy backfill/deployment/legal gates open | [`MO-PRIVACY-OWNER-V1.md`](MO-PRIVACY-OWNER-V1.md); [`../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md); [`../privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md`](DSGVO-MASTER-ORCHESTRATION-STATUS.md) |
 | Release acceptance | NO-GO for real data | [`PRIVACY-ACCEPTANCE-GATE.md`](PRIVACY-ACCEPTANCE-GATE.md), [`../reports/RIS-DEV2-PRIVACY-RELEASE-GATE-02.md`](../reports/RIS-DEV2-PRIVACY-RELEASE-GATE-02.md), [`../reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-ABSCHLUSS.md`](../reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-ABSCHLUSS.md) |
 | Remediation sequence and tests | PLANNED | [`PRIVACY-REMEDIATION-PLAN.md`](PRIVACY-REMEDIATION-PLAN.md) |
 | Final execution report | COMPLETE (documentation scope only) | [`../reports/RIS-DSGVO-COMPLIANCE-01-EXECUTION-REPORT.md`](../reports/RIS-DSGVO-COMPLIANCE-01-EXECUTION-REPORT.md) |
 | DSGVO master orchestration status | RIS PRIVACY PROVIDER INTEGRATION READY FOR REVIEW — STOP before implementation | [`DSGVO-MASTER-ORCHESTRATION-STATUS.md`](DSGVO-MASTER-ORCHESTRATION-STATUS.md) |
+| Final Acceptance 04 | CONDITIONAL PACKAGE COMPATIBILITY; legacy/restore/live work only prepared; no execution authorization | Mays branch report `docs/reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md` (`feature/mo-dsgvo-final-verification-01`) |
 | DSGVO-02 decisions and XRepo subject identity draft | COMPLETE AS PROPOSAL; approval OPEN | [`DSGVO-02-DECISIONS-AND-CONTRACT.md`](DSGVO-02-DECISIONS-AND-CONTRACT.md) |
 | DSGVO-02A technical contract resolution | COMPLETE AS PROPOSAL; no approval or implementation | [`DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md`](DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md) |
 | DSGVO-02B Mays-Orders provider integration alignment | READY FOR REVIEW; RIS documentation only; provider CR drafts unsubmitted | [`DSGVO-02B-PROVIDER-INTEGRATION-REVIEW.md`](DSGVO-02B-PROVIDER-INTEGRATION-REVIEW.md) |
@@ -37,6 +38,7 @@
 - RIS baseline: `073fb5f5384736b6b6d8f0d1a0b987e4e9ceb070`.
 - Integrated Mays-Orders source: `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` (unchanged).
 - Separate Mays comparison source for MOPrivacyOwnerV1 local contract: `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77` (not the integrated pin; not changed).
+- Final Acceptance 04 import/E2E check used exact integrated provider source `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; two previously failing cases passed after setting `MO_ORDERS_SRC` to that source.
 - Mays-Jobsearch source reviewed: `origin/main` `c298d223e38407781b4f63426be9f9228ccb4467`.
 - No deployed-state proof is implied by source/config/test evidence. Each repository owner must independently confirm current releases and operational controls.
 
