@@ -1,5 +1,14 @@
 # RIS-DSGVO-02B — Mays-Orders Provider Integration Review
 
+> **Reconciled current status (2026-11-30):** This report's reviewed provider
+> baselines and drafts below are historical. The active pin is
+> `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, not current Main or the
+> consolidated Mays candidate `dc4d4a3`. The temporary `RIS-MO-OWNER/1`
+> route/contract was reverted and is **WITHDRAWN / NOT CURRENT**. See section
+> 7 and `../reports/RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md` for the
+> source-bound capability reconciliation and separate provider change-request
+> handoff. No real-data or production approval is implied.
+
 **Status:** `RIS PRIVACY PROVIDER INTEGRATION READY FOR REVIEW` — STOP before implementation.
 **RIS baseline:** `d8a7fffb112fc39ad839aef4a87e5722b521db1f`.
 **Integrated Orders pin:** `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
@@ -76,3 +85,47 @@ The subsequent Order Data Boundary review supersedes broad assumptions in this d
 Narrow **CR-MO-PRIVACY-RIS-SUBJECT-DELEGATION-01** to a conditional provider contract need: first establish which verified JWT principal the RIS Orders API uses and whether Orders subject linkage is required for the applicable DSAR. The integrated pin has no demonstrated GSI2 linkage for this AgentOrder route; current provider Main is a separate source and must not be substituted for the pin. Do not implement generalized delegation absent this demonstrated need.
 
 Keep **CR-MO-PRIVACY-ANONYMIZE-COVERAGE-02** conditional and provider-owned: current Main leaves embedded AgentOrder/identity fields, which matters if payloads contain personal data and ANONYMIZE is the selected provider action. First minimize the payload and verify exact-pin behavior; then define/test provider residual fields. Existing RIS inspect/export/erasure endpoints remain the entry points; no privacy AgentOrder. See [`DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md`](DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md). Final boundary status: `PARTIAL`.
+
+## 7. Evidence Reconciliation 09 — current pin and candidate correction
+
+- The provider owns working `privacy/inspect`, `privacy/export`, and
+  `privacy/erase` operations at active pin `db4f9e7`; they are internal direct
+  Lambda actions, not public HTTP routes. Existing native tests are
+  `lambda/tests/test_order_service.py` (`TestPrivacyInspect`,
+  `TestPrivacyExport`, `TestPrivacyErase`), `test_index.py`, and
+  `test_ownership.py`. The existing pinned Unified run records 240 Mays Lambda
+  tests passing. The exact-pin XREPO rerun passed 134 tests and 4 subtests.
+- `db4f9e7` lacks the later persistent erasure ledger and complete removal of
+  nested AgentOrder/processing/result data on anonymization. These are actual
+  provider-version gaps for any scope that requires those properties.
+- Consolidated candidate `dc4d4a3` already implements the opt-in HMAC
+  pseudonymized transactional ledger and expanded anonymization removal;
+  Mays' post-revert Lambda suite passed 587 tests. It is not the active pin,
+  the ledger is disabled by default, and no retention period is approved.
+- Generated module evidence in the RIS workspace is source `c0b39d4`, so it is
+  correctly BLOCKED against selected pin `db4f9e7`. Do not describe this
+  artifact as generated from the active pin.
+- Temporary owner-assertion findings and the `RIS-MO-OWNER/1` draft contract
+  in prior sections are historical only; the Mays route and verifier were
+  reverted. The temporary RIS/Mays 59-test / 5-XRepo result is NOT CURRENT.
+
+### Separate provider handoff
+
+**CR-MO-DSGVO-09A — candidate extension adoption review:** Mays-Orders owners
+to assess/release the already implemented `dc4d4a3` ledger and complete
+anonymization against `db4f9e7`, preserving default-off behavior and making no
+TTL/retention claim absent policy approval. This requests owner review and
+version disposition, not duplicate implementation.
+
+**CR-MO-DSGVO-09B — conditional subject linkage:** only if scope changes to
+real personal-data processing, define a provider-supported, versioned trusted
+subject-binding and internal privacy-operation contract. Keep public routes
+Cognito-JWT authenticated; do not trust body identity or use an IAM-only
+public route. Until accepted at a separately selected pin, end-user DSAR
+coverage for that scope remains blocked. The current synthetic RIS-owned
+Orders Reader proof does not require this new public provider route.
+
+These are documentation handoffs to the independent Mays-Orders stream; owner
+acceptance and release are pending. RIS adapter, IAM/secret wiring, and durable
+operation orchestration remain RIS-owned work. Full evidence and limits:
+[`../reports/RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md`](../reports/RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md).

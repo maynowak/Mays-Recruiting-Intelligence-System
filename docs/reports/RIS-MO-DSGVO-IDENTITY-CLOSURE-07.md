@@ -1,17 +1,30 @@
 # RIS–Mays DSGVO Identity Closure 07
 
+> **CURRENT STATUS CORRECTION (2026-11-30; see Evidence Reconciliation 09):**
+> The follow-on owner-assertion implementation described below was withdrawn.
+> Mays commits `9adb2fe`, `5a55a05`, and `83e6c00` reverted the temporary
+> `RIS-MO-OWNER/1` route and its evidence refreshes; the contract is **NOT
+> CURRENT** and is not an accepted provider contract. The approval and test
+> statements in the historical follow-on section record that temporary
+> checkpoint only. The active Mays pin remains `db4f9e7`; the consolidated
+> candidate is `dc4d4a3`. The synthetic-only integration boundary remains
+> applicable; no real-person-data approval is implied. Provider-side future
+> needs are separately handed off in Evidence Reconciliation 09.
+
 **Status (original closure checkpoint):** Paket A BLOCKED pending cross-repository owner approval. Paket B
 TESTED in the isolated, manifest-bound synthetic evidence workflow. Paket C
 reviewed; no provider pin or version changed.
 **Baselines:** RIS `a75f719`; Mays-Orders `c0b39d4`.
 
-## Follow-on: owner approval and local implementation (2026-11-30)
+## Historical follow-on: temporary owner approval and implementation (2026-11-30; WITHDRAWN)
 
-Both RIS and Mays technical-owner approvals were subsequently confirmed for
-local implementation and synthetic validation only. The preferred contract is
-implemented on the existing isolated feature branches. This supersedes the
-original Paket A status above for local code only; all production gates remain
-open.
+At that temporary checkpoint, both RIS and Mays technical-owner approvals
+were reported for local implementation and synthetic validation only. The
+preferred contract was implemented on isolated feature branches, then the
+Mays owner-assertion commits were reverted. These statements are historical;
+they do not establish current approval or implementation. The original Paket A
+BLOCKED status is current for provider subject linkage; all production gates
+remain open.
 
 - Mays adds a disabled-by-default IAM route and RS256 verifier; order creation,
   unique `jti` replay consumption, and idempotency record use one conditional
@@ -64,10 +77,11 @@ valid. Mays `lambda/tests/test_identity.py` passes 31/31 on candidate `c0b39d4`,
 including delegated-resolution rejection, missing/unverified internal context,
 manipulated values, owner/actor separation, and consumer namespace separation.
 
-### Preferred provider contract — final bundled approval required before implementation
+### Withdrawn historical provider-contract proposal — not current / not approved
 
-`RIS-MO-OWNER/1` is the preferred technical architecture for owner review, not
-an implementation authorization. Resolver, assertion, replay/idempotency,
+`RIS-MO-OWNER/1` was a proposed technical architecture for owner review, not
+an implementation authorization, and was subsequently withdrawn. Resolver,
+assertion, replay/idempotency,
 key-management and retention decisions must be presented together in one final
 approval package. The design is a **new versioned RIS→Mays Orders delegation
 assertion**, separate from both service authentication and user JWTs.

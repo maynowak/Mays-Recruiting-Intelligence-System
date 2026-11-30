@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-11-30T13:36:06.831884+00:00",
+  "profile": "XREPO_CONTRACT",
+  "ris_commit": "7e0ec396e10bc9f43755dd92450e389bb78099ac",
+  "mays_orders": {
+    "version_key": "integrated",
+    "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "release": "builder-integrated-source",
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mo-db4f9e7-baseline",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "8cbfcf881f540d30191f1f50736b8463cbcb38c23f086cfe395dc820d3fd1842",
+    "worker_bundle_expected": "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d",
+    "worker_bundle_matches_baseline": false,
+    "mays_test_version_map": "404b83b738d504de8b672a83ec7e7d9885561003288b401741d9a6cc11168c48"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "xrepo_contract",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 134,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 4,
+      "duration_seconds": 1.07,
+      "tests_run": 134,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-19f-venv314\\Scripts\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_mo_contract_compat.py",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_order_transport_contract.py",
+        "tests/test_agent_order_body.py",
+        "tests/test_agent_order_order_description.py",
+        "tests/test_dispatch_ingress_env.py"
+      ],
+      "stdout_tail": ".................................................................... [ 50%]\n..................................................................       [100%]\n134 passed, 4 subtests passed in 1.07s\n",
+      "stderr_tail": ""
+    }
+  ],
+  "profile_status": "PASS",
+  "module_artifact": {
+    "path": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\terraform\\modules\\mays_orders",
+    "source_commit": "c0b39d4abf0ddc91f6335620c5286bbef07513b6",
+    "zip_sha256": "849f0c796ae2cbcf27eee60d06141464b0b43d110c38bdc8914bbe1c7ff76cd7",
+    "manifest_sha256": "d17bde2e2b9270a73a4298d7a03912e89cf68ece28acd942f467f858407316a8",
+    "status": "BLOCKED",
+    "errors": [
+      "generated module source commit differs from selected Mays test version"
+    ]
+  }
+}

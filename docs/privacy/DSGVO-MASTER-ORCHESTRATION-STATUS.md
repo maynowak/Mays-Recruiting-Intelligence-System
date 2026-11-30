@@ -1,6 +1,6 @@
 # DSGVO Master Orchestration Status
 
-**Version:** 5.2
+**Version:** 5.3
 **Updated:** 2026-11-30
 **Implementation baseline:** `feature/ris-dsgvo-compliance-01` @ `8ba8696ab3db811b91d85fba64e458469b78be0b`; draft PR #19 is open/unmerged.
 **Latest completed consolidated security report:** source `8ba8696ab3db811b91d85fba64e458469b78be0b`; run `46300604314`; 2,433 findings (Bandit 2,087; CodeQL 338; Trivy 8), reports complete, Gate FAIL. pip-audit exit 0; CodeQL/Gitleaks passed; Bandit/Trivy remain finding-bearing. No finding is dismissed.
@@ -12,7 +12,21 @@
 **Current review base:** RIS `d8a7fffb112fc39ad839aef4a87e5722b521db1f`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; provider Main reviewed `716a16590673cdb649df414c08fc0bf7814caac7`.
 **Overall:** `PARTIAL —` all nine active capability evidence packages are current under the normal loader. ATS and Analysis remain explicitly INACTIVE; Analysis manifest remains pending-approval, both contracts forbid external recipients and result delivery, and focused negative tests pass. No ATS/Analysis evidence was created; four pre-existing files remain untracked and preserved. Focused privacy/deactivation suites: 80 passed. Local RIS_PRIVACY on 8ba8696 is BLOCKED by six Reference/Dummy/eligibility regression failures; ATS, Analysis, parser, Orders and lifecycle groups pass. XRepo workflow run 46300614897 executed exact integrated Mays profiles: MAYS_MODULE and MODULE_BUILD pass; RIS_NATIVE is BLOCKED (81 passed; integration dependency unavailable); XREPO_CONTRACT fails (130 passed, 3 failed); XREPO_E2E fails (21 passed, 15 failed); FULL is blocked. Security run 46300604314 is complete but gate FAIL (2,433 findings; Bandit 2,087, CodeQL 338, Trivy 8; pip-audit exit 0; CodeQL/Gitleaks pass). No compliance, release, or live-state conclusion is implied.
 
-**Closure 07 update (RIS `b9c861d`; Mays candidate `22b94c7`):** Both technical owners later approved local/synthetic implementation. `RIS-MO-OWNER/1` is now implemented in isolated candidates: Mays uses a disabled-by-default IAM route and atomic order/`jti`/idempotency transaction; RIS uses a versioned synthetic resolver, request-bound assertion builder, and separate SigV4 service auth. Mays direct Cognito routes remain unchanged. Package A is locally TESTED, but production mapping, role policy, key custody/rotation/revocation, retention/erasure policy and activation are BLOCKED. No user JWT is stored/forwarded. Mays Lambda suite passed 593 tests and built; focused RIS/XRepo suite passed 59 tests, with 5/5 cross-repo tests under isolated `MO_ORDERS_SRC`. Existing Addition synthetic evidence was renewed at 102 passed against rebuilt agent bundle SHA `8cbfcf88…`. No AWS mutation, provider pin, deployment or main merge. Package B's observed `KeyError: data` was a fail-closed privacy-evidence denial caused by stale/missing artifact binding, not a proven repeat-execution mutation. Its existing regression now checks two runs and WorkItem immutability through the isolated Addition bootstrap; manifest-bound evidence passed 102/102 at the previous source/artifact digest. Package C confirms `c0b39d4` is 39 commits past RC4 tag `v0.6.0-rc.1`; candidate `0.1.0-alpha.1` is not accepted by the deployment-version `major.minor.patch` validator. Overall remains PARTIAL.
+**Historical Closure 07 checkpoint (RIS `b9c861d`; Mays candidate `22b94c7`, superseded):** At that time the reports recorded local/synthetic owner approval and a temporary `RIS-MO-OWNER/1` implementation; this is withdrawn, not current. Mays used a disabled-by-default IAM route and atomic order/`jti`/idempotency transaction; RIS used a synthetic resolver, assertion builder and SigV4 service auth. The associated Mays 593-test and RIS/XRepo 59-test / 5-cross-repo results belong only to that temporary candidate. Remaining Package B/C details in the historical checkpoint and the original Addition synthetic evidence are not changed by this correction. No AWS mutation, provider pin change, deployment or main merge was made. See Evidence Reconciliation 09 below for current pin-based evidence and boundaries.
+
+> **Correction — Evidence Reconciliation 09 (2026-11-30):** The first three
+> sentences above describing an implemented/current `RIS-MO-OWNER/1` provider
+> route and owner approval are historical and superseded. Mays reverted the
+> three owner-assertion commits; the route/contract is **WITHDRAWN / NOT
+> CURRENT**. The 593/59/5 figures are evidence from that temporary candidate
+> and are not current acceptance results. Current Mays feature branch HEAD is
+> `dc4d4a3`; active integrated pin remains `db4f9e7`. The exact-pin
+> `XREPO_CONTRACT` rerun passed 134, with 4 subtests, provenance verified;
+> generated module evidence remains BLOCKED because its manifest says
+> `c0b39d4`. Native privacy inspect/export/erase already exist at the active
+> pin, but ledger and expanded anonymization exist only in the consolidated
+> candidate (default-off; no approved retention). See
+> [`../reports/RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md`](../reports/RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md).
 
 ## Capability Migration 05 — approved synthetic implementation
 
