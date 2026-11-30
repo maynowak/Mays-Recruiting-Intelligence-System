@@ -31,7 +31,7 @@ personal-data use.
   ambient AWS configuration/credential variables omitted; all storage/ledger
   behavior is local fake state.
 - Broader `tests/test_agent_order_dispatch_e2e.py` run with the cross-repo test:
-  **6 passed, 2 failed**. The two pre-existing
+  **7 passed, 2 failed**. The two pre-existing
   integration tests fail before their own assertions because this exact Mays
   source layout has no `result_envelope` or `dispatch` top-level modules.
   The AgentOrder persistence assertions execute before its `dispatch` import
