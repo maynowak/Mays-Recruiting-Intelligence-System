@@ -161,6 +161,55 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
             action.get("Put", {}).get("TableName") == "synthetic-receipts"
             for action in client.calls[0]))
 
+    def test_preview_inventories_supported_categories_and_marks_rest_unsupported(self):
+        from types import SimpleNamespace
+
+        class ProfileRepo:
+            calls = []
+
+            def __init__(self, **_kwargs):
+                self.pages = 0
+
+            def list_by_user(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                self.pages += 1
+                if self.pages == 1:
+                    return ([object()], {"resourceId": "cursor"})
+                return ([object()], None)
+
+        class AppRepo:
+            def __init__(self, **_kwargs):
+                pass
+
+            def list_by_user(self, *args, **kwargs):
+                return ([{"applicationId": "synthetic"}], None)
+
+        class Ddb:
+            def Table(self, _name):
+                return SimpleNamespace(get_item=lambda **_kwargs: {"Item": {"userId": "user-1"}})
+
+        with patch.dict(os.environ, {
+                "PARTNER_PROFILE_TABLE": "synthetic-partner-profiles",
+                "USER_PROFILE_TABLE": "synthetic-user-profiles",
+                "APPLICATIONS_TABLE": "synthetic-applications"}), patch(
+                    "jobsearch.partner_profile_repository.PartnerProfileRepository",
+                    ProfileRepo), patch(
+                    "jobsearch.application_repository.ApplicationRepository",
+                    AppRepo), patch("handler._get_dynamodb", return_value=Ddb()):
+            inventory = handler._build_erasure_preview_inventory({
+                "userId": "user-1", "tenantId": "tenant-1",
+                "partnerApplicationId": "partner-1",
+                "issuer": "https://issuer.example",
+            })
+
+        self.assertFalse(inventory["complete"])
+        self.assertEqual(2, inventory["categories"]["atsSearchProfiles"]["count"])
+        self.assertEqual(1, inventory["categories"]["applications"]["count"])
+        self.assertTrue(inventory["categories"]["userProfile"]["supported"])
+        self.assertEqual("UNSUPPORTED", inventory["categories"]["s3Versions"]["status"])
+        self.assertIn("credentials", inventory["unsupportedCategories"])
+        self.assertIn("privacyReceipts", inventory["unsupportedCategories"])
+
     def test_export_is_machine_readable_and_minimal(self):
         # Reuse the existing route-level contract test: it checks JSON-shaped
         # output, all profile pages, explicit file incompleteness, and excludes
@@ -170,8 +219,21 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
     def test_erasure_preview_does_not_mutate(self):
         event = _event()
         event["queryStringParameters"] = {"mode": "preview"}
-        with patch("handler._get_dynamodb",
-                   side_effect=AssertionError("preview must not access stores")):
+        inventory = {
+            "complete": False,
+            "categories": {
+                "cvDocuments": {"status": "INVENTORIED", "supported": True,
+                                 "count": 2},
+                "s3Versions": {"status": "UNSUPPORTED", "supported": False,
+                               "count": None},
+            },
+            "unsupportedCategories": ["s3Versions"],
+        }
+        with patch("handler._build_erasure_preview_inventory",
+                   return_value=inventory), patch(
+                       "agents.ecosystem.partner_registry.resolve_partner_application",
+                       return_value={"status": "ACTIVE", "applicationId": "partner-1",
+                                     "tenantId": "tenant-1"}):
             response = handler.handler(event, None)
         self.assertEqual(200, response["statusCode"])
         body = json.loads(response["body"])
@@ -181,6 +243,8 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
         self.assertEqual("user-1", body["userId"])
         self.assertTrue(all(step["affected"] is None for step in body["steps"]))
         self.assertIn("PREVIEW_IS_NOT_A_COMPLETE_DATA_INVENTORY", body["warnings"])
+        self.assertEqual(2, body["inventory"]["categories"]["cvDocuments"]["count"])
+        self.assertEqual(["s3Versions"], body["inventory"]["unsupportedCategories"])
 
     def test_erasure_execute_is_idempotent_and_resumable(self):
         from agents.ecosystem.privacy_erasure_contract import (

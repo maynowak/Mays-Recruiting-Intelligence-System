@@ -1444,6 +1444,102 @@ def _handle_me_profile_delete(event: Dict[str, Any], context: Any) -> Dict[str, 
         }
 
 
+def _build_erasure_preview_inventory(user_context: Dict[str, Any]) -> Dict[str, Any]:
+    """Read-only inventory for categories with complete scoped repository APIs.
+
+    Unsupported categories are explicit rather than inferred empty. Counts
+    never include resource identifiers or profile contents.
+    """
+    from jobsearch.partner_profile_repository import PartnerProfileRepository
+
+    user_id = user_context["userId"]
+    tenant_id = user_context.get("tenantId")
+    partner_app_id = user_context.get("partnerApplicationId")
+    issuer = user_context.get("issuer")
+    if not all((tenant_id, partner_app_id, issuer)):
+        raise ValueError("verified tenant/partner/issuer context is required")
+
+    categories: Dict[str, Dict[str, Any]] = {}
+    unsupported = [
+        "credentials", "apiProfiles", "workItems", "s3Versions",
+        "systemRecords", "privacyReceipts",
+    ]
+    inventory_complete = True
+
+    profile_table = os.environ.get("PARTNER_PROFILE_TABLE")
+    if profile_table:
+        repo = PartnerProfileRepository(
+            table_name=profile_table, dynamodb=_get_dynamodb())
+        for category, resource_type in (
+                ("atsSearchProfiles", "ATSSearchProfile"),
+                ("cvSearchProfiles", "CVSearchProfile"),
+                ("manualSearchProfiles", "ManualSearchProfile"),
+                ("cvDocuments", "CVDocument")):
+            count = 0
+            cursor = None
+            while True:
+                page, cursor = repo.list_by_user(
+                    user_id, tenant_id, resource_type=resource_type,
+                    partner_app_id=partner_app_id, issuer=issuer,
+                    limit=50, cursor=cursor)
+                count += len(page)
+                if not cursor:
+                    break
+            categories[category] = {
+                "status": "INVENTORIED", "supported": True,
+                "count": count,
+            }
+    else:
+        unsupported.extend(("atsSearchProfiles", "cvSearchProfiles",
+                            "manualSearchProfiles", "cvDocuments"))
+        inventory_complete = False
+
+    user_table_name = os.environ.get("USER_PROFILE_TABLE")
+    if user_table_name:
+        response = _get_dynamodb().Table(user_table_name).get_item(
+            Key={"userId": user_id}, ConsistentRead=True)
+        categories["userProfile"] = {
+            "status": "INVENTORIED", "supported": True,
+            "count": 1 if response.get("Item") else 0,
+        }
+    else:
+        unsupported.append("userProfile")
+        inventory_complete = False
+
+    applications_table = os.environ.get("APPLICATIONS_TABLE")
+    if applications_table and tenant_id:
+        from jobsearch.application_repository import ApplicationRepository
+        app_repo = ApplicationRepository(
+            table_name=applications_table, dynamodb=_get_dynamodb())
+        count = 0
+        cursor = None
+        while True:
+            page, cursor = app_repo.list_by_user(
+                tenant_id, user_id, limit=50, cursor=cursor)
+            count += len(page)
+            if not cursor:
+                break
+        categories["applications"] = {
+            "status": "INVENTORIED", "supported": True,
+            "count": count,
+        }
+    else:
+        unsupported.append("applications")
+        inventory_complete = False
+
+    # Categories with no complete, identity-scoped read-only inventory are
+    # never represented as zero. They make the overall plan incomplete.
+    for category in unsupported:
+        categories.setdefault(category, {
+            "status": "UNSUPPORTED", "supported": False, "count": None,
+        })
+    return {
+        "complete": inventory_complete and not unsupported,
+        "categories": categories,
+        "unsupportedCategories": sorted(set(unsupported)),
+    }
+
+
 def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """Handle POST /me/erasure - privacy erasure lifecycle (G5).
 
@@ -1475,16 +1571,29 @@ def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     params = event.get('queryStringParameters') or {}
     if params.get('mode') == 'preview':
-        # This plan is deliberately inventory-incomplete and performs no store
-        # access.  It must never be treated as confirmation to execute.
+        # Inventory performs read-only, scoped queries only. Unsupported
+        # categories stay explicit and force inventoryComplete=false.
         try:
             from agents.ecosystem.privacy_erasure import PrivacyErasure
+            from agents.ecosystem.partner_registry import resolve_partner_application
+            registry = resolve_partner_application(user_context.get('clientId'))
+            if (not registry or registry.get('status') != 'ACTIVE'
+                    or registry.get('applicationId')
+                    != user_context.get('partnerApplicationId')
+                    or registry.get('tenantId') != user_context.get('tenantId')):
+                return {
+                    'statusCode': 403,
+                    'body': json.dumps({
+                        'error': 'Erasure authorization context invalid'})
+                }
+            inventory = _build_erasure_preview_inventory(user_context)
             preview = PrivacyErasure.preview(
-                user_context['userId'], user_context.get('tenantId'))
+                user_context['userId'], user_context.get('tenantId'),
+                inventory=inventory)
         except Exception:
             return {
-                'statusCode': 400,
-                'body': json.dumps({'error': 'Invalid erasure preview request'})
+                'statusCode': 503,
+                'body': json.dumps({'error': 'Erasure inventory unavailable'})
             }
         return {'statusCode': 200, 'body': json.dumps(preview)}
     if params.get('mode') is not None:

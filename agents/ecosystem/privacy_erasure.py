@@ -175,22 +175,28 @@ class PrivacyErasure:
 
     # ------------------------------------------------------------------
     @staticmethod
-    def preview(user_id: str, tenant_id: Optional[str] = None) -> Dict[str, Any]:
-        """Return a non-mutating plan for the authenticated subject.
+    def preview(user_id: str, tenant_id: Optional[str] = None,
+                inventory: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Return a non-mutating plan and caller-provided inventory evidence.
 
-        Preview intentionally performs no store/S3 calls: it cannot claim an
-        inventory or affected-row count.  The caller must display the explicit
-        ``inventoryComplete: false`` marker and obtain a fresh authorization
-        before execute; preview output is not an execution token.
+        The route performs only read operations to build ``inventory``. The
+        result remains incomplete whenever any category is unsupported or an
+        inventory read fails; preview is never an execution token.
         """
         if not user_id:
             raise ValueError("user_id is required")
+        inventory = inventory or {
+            "complete": False,
+            "categories": {},
+            "unsupportedCategories": ["inventory-not-provided"],
+        }
         return {
             "preview": True,
             "mutated": False,
-            "inventoryComplete": False,
+            "inventoryComplete": bool(inventory.get("complete")),
             "userId": user_id,
             "tenantId": tenant_id,
+            "inventory": inventory,
             "steps": [
                 {"step": name, "status": "PLANNED", "affected": None}
                 for name in (
