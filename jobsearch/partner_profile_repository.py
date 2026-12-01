@@ -323,11 +323,44 @@ def _retry_delay(attempt: int) -> float:
 
 
 class PartnerProfileRepository:
-    def __init__(self, table_name: Optional[str] = None, dynamodb=None):
+    def __init__(self, table_name: Optional[str] = None, dynamodb=None,
+                 privacy_receipt_journal: Any = None):
         self.table_name = table_name or os.environ.get("PARTNER_PROFILE_TABLE")
         self._dynamodb = dynamodb
         self._table = None
         self._client = None
+        self._privacy_receipt_journal = privacy_receipt_journal
+
+    def _crud_receipt(self, *, event_type: str, resource_type: str,
+                      resource_id: str, version: int, user_id: str,
+                      tenant_id: str, partner_app_id: Optional[str],
+                      issuer: Optional[str]):
+        """Prepare an atomic receipt Put, or return None while disabled."""
+        if os.environ.get("PRIVACY_RECEIPT_JOURNAL_ENABLED", "false").strip().lower() != "true":
+            return None
+        from agents.ecosystem.privacy_receipt import (
+            PrivacyContextV1, profile_crud_receipt,
+        )
+        if self._privacy_receipt_journal is None:
+            from agents.ecosystem.privacy_receipt_journal import PrivacyReceiptJournal
+            self._privacy_receipt_journal = PrivacyReceiptJournal()
+        context = PrivacyContextV1(
+            user_id=user_id, tenant_id=tenant_id,
+            partner_application_id=partner_app_id, issuer=issuer)
+        receipt = profile_crud_receipt(
+            context=context, event_type=event_type,
+            resource_type=resource_type, resource_id=resource_id,
+            version=version, recorded_at=self._now())
+        action, stored = self._privacy_receipt_journal.transaction_put(
+            receipt, context)
+        return (action, self._privacy_receipt_journal, receipt, context, stored)
+
+    @staticmethod
+    def _verify_crud_receipt(receipt_data) -> None:
+        if receipt_data is None:
+            return
+        _action, journal, receipt, context, _stored = receipt_data
+        journal.verify_replay(receipt, context)
 
     @property
     def table(self):
@@ -875,6 +908,14 @@ class PartnerProfileRepository:
                 "ConditionExpression": "attribute_not_exists(resourceId)",
             }
         })
+        receipt_data = self._crud_receipt(
+            event_type="PROFILE_CREATED", resource_type=rt, resource_id=rid,
+            version=1, user_id=user_id, tenant_id=tenant_id,
+            partner_app_id=partner_app_id, issuer=issuer)
+        receipt_index: Optional[int] = None
+        if receipt_data is not None:
+            receipt_index = len(transact_items)
+            transact_items.append(receipt_data[0])
 
         def on_business(failed: Dict[int, str]):
             if idem_index is not None and idem_index in failed:
@@ -888,7 +929,21 @@ class PartnerProfileRepository:
                 if not target:
                     raise PartnerProfileConflictError(
                         "Idempotency record is incomplete")
+                if receipt_index is not None:
+                    try:
+                        self._verify_crud_receipt(receipt_data)
+                    except Exception as exc:
+                        raise PartnerProfileIndeterminateError(
+                            "Idempotent profile write lacks its atomic privacy receipt") from exc
                 return target
+            if receipt_index is not None and receipt_index in failed:
+                try:
+                    self._verify_crud_receipt(receipt_data)
+                except Exception as exc:
+                    raise PartnerProfileIndeterminateError(
+                        "Privacy receipt conflicts with profile create") from exc
+                raise PartnerProfileConflictError(
+                    "Profile create receipt already exists")
             if capacity_index is not None and capacity_index in failed:
                 raise PartnerProfileConflictError("Capacity exceeded")
             if any(idx in failed for idx in parent_indices):
@@ -1093,6 +1148,10 @@ class PartnerProfileRepository:
                             partner_app_id=partner_app_id, issuer=issuer, version=cur_ver + 1)
         item["resourceId"] = rid
         item["createdAt"] = raw.get("createdAt") or item["createdAt"]
+        receipt_data = self._crud_receipt(
+            event_type="PROFILE_UPDATED", resource_type=raw.get("resourceType"),
+            resource_id=rid, version=cur_ver + 1, user_id=user_id,
+            tenant_id=tenant_id, partner_app_id=partner_app_id, issuer=issuer)
         if self._freeze_enabled():
             freeze_indices: List[int] = []
             transact_items = [{
@@ -1109,6 +1168,10 @@ class PartnerProfileRepository:
                     },
                 }
             }]
+            receipt_index: Optional[int] = None
+            if receipt_data is not None:
+                receipt_index = len(transact_items)
+                transact_items.append(receipt_data[0])
             for check in self._freeze_checks(
                     user_id=user_id, tenant_id=tenant_id,
                     partner_app_id=partner_app_id, issuer=issuer, raw=raw):
@@ -1118,7 +1181,37 @@ class PartnerProfileRepository:
             def on_business(failed: Dict[int, str]):
                 if any(idx in failed for idx in freeze_indices):
                     raise PartnerProfileConflictError("Erasure write freeze is active")
+                if receipt_index is not None and receipt_index in failed:
+                    raise PartnerProfileConflictError(
+                        "Profile update receipt already exists")
                 raise PartnerProfileConflictError("Concurrent update conflict")
+
+            self._transact(transact_items, on_business=on_business)
+            return True
+        if receipt_data is not None:
+            resource_index = 0
+            receipt_index = 1
+            transact_items = [{"Put": {
+                "TableName": self.table_name,
+                "Item": self._serialize(item),
+                "ConditionExpression": (
+                    "version = :v AND userId = :u AND tenantId = :t "
+                    "AND partnerApplicationId = :p AND issuer = :i"),
+                "ExpressionAttributeValues": {
+                    ":v": {"N": str(cur_ver)}, ":u": {"S": user_id},
+                    ":t": {"S": tenant_id}, ":p": {"S": partner_app_id},
+                    ":i": {"S": issuer},
+                },
+            }}, receipt_data[0]]
+
+            def on_business(failed: Dict[int, str]):
+                if receipt_index in failed:
+                    raise PartnerProfileConflictError(
+                        "Profile update receipt already exists")
+                if resource_index in failed:
+                    raise PartnerProfileConflictError("Concurrent update conflict")
+                raise PartnerProfileIndeterminateError(
+                    "Unmapped profile update transaction condition")
 
             self._transact(transact_items, on_business=on_business)
             return True
@@ -1149,6 +1242,10 @@ class PartnerProfileRepository:
         if expected_version is not None and expected_version != cur_ver:
             raise PartnerProfileConflictError("Version conflict on delete")
         rt = raw.get("resourceType")
+        receipt_data = self._crud_receipt(
+            event_type="PROFILE_DELETED", resource_type=rt,
+            resource_id=resource_id, version=cur_ver, user_id=user_id,
+            tenant_id=tenant_id, partner_app_id=partner_app_id, issuer=issuer)
         if child_type is None:
             # Defence in depth for direct repository callers: a CV or a
             # CVSearchProfile is a parent even if the caller omitted the type.
@@ -1188,7 +1285,8 @@ class PartnerProfileRepository:
                 return self.finalize_parent_delete(
                     reservation, user_id=user_id, tenant_id=tenant_id,
                     partner_app_id=partner_app_id, issuer=issuer,
-                    expected_version=expected_version)
+                    expected_version=expected_version,
+                    receipt_data=receipt_data)
 
         transact_items: List[Dict[str, Any]] = [{
             "Delete": {
@@ -1202,6 +1300,10 @@ class PartnerProfileRepository:
                 },
             }
         }]
+        receipt_index: Optional[int] = None
+        if receipt_data is not None:
+            receipt_index = len(transact_items)
+            transact_items.append(receipt_data[0])
         freeze_indices: List[int] = []
         for check in self._freeze_checks(
                 user_id=user_id, tenant_id=tenant_id,
@@ -1260,6 +1362,9 @@ class PartnerProfileRepository:
             ))
 
         def on_business(failed: Dict[int, str]):
+            if receipt_index is not None and receipt_index in failed:
+                raise PartnerProfileConflictError(
+                    "Profile delete receipt already exists")
             if 0 in failed:
                 return False
             if any(idx in failed for idx in freeze_indices):
@@ -1452,7 +1557,8 @@ class PartnerProfileRepository:
                                user_id: str, tenant_id: str,
                                partner_app_id: Optional[str] = None,
                                issuer: Optional[str] = None,
-                               expected_version: Optional[int] = None
+                               expected_version: Optional[int] = None,
+                               receipt_data: Any = None
                                ) -> bool:
         """Phase C: delete the resource + counter + guard atomically."""
         resource_id = reservation["resource_id"]
@@ -1465,6 +1571,12 @@ class PartnerProfileRepository:
         if expected_version is not None and expected_version != cur_ver:
             raise PartnerProfileConflictError("Version conflict on delete")
         rt = raw.get("resourceType")
+        if receipt_data is None:
+            receipt_data = self._crud_receipt(
+                event_type="PROFILE_DELETED", resource_type=rt,
+                resource_id=resource_id, version=cur_ver, user_id=user_id,
+                tenant_id=tenant_id, partner_app_id=partner_app_id,
+                issuer=issuer)
 
         # Fail closed if a counter that was present at reservation time has
         # disappeared, changed type, or is inconsistent. Legacy reservations
@@ -1529,6 +1641,11 @@ class PartnerProfileRepository:
             }
         })
 
+        receipt_index: Optional[int] = None
+        if receipt_data is not None:
+            receipt_index = len(items)
+            items.append(receipt_data[0])
+
         if (reservation.get("child_type")
                 and not reservation.get("legacy_scan_verified")):
             child_counter = self._counter_key(reservation["child_type"], resource_id)
@@ -1547,6 +1664,9 @@ class PartnerProfileRepository:
             items.append(check)
 
         def on_business(failed: Dict[int, str]):
+            if receipt_index is not None and receipt_index in failed:
+                raise PartnerProfileConflictError(
+                    "Parent delete receipt already exists")
             if any(idx in failed for idx in freeze_indices):
                 raise PartnerProfileConflictError("Erasure write freeze is active")
             raise PartnerProfileIntegrityError("Delete finalization refused")

@@ -8,6 +8,7 @@ documented atomic R08-A2 integration/policy decision.
 import copy
 import json
 import sys
+import os
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -23,6 +24,7 @@ from agents.ecosystem.privacy_receipt_journal import (  # noqa: E402
 )
 from jobsearch.partner_profile_repository import PartnerProfileRepository  # noqa: E402
 from tests.test_partner_manual_profiles_api import FakeDynamo  # noqa: E402
+from tests.test_partner_profile_integration_harness import _cv  # noqa: E402
 from tests.test_partner_privacy_inspection import (  # noqa: E402
     test_export_exhausts_all_profile_pages_and_separates_file_status,
 )
@@ -68,8 +70,6 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
                 self.assertEqual([], rows)
                 self.assertIsNone(cursor)
 
-    @unittest.skip(
-        "R08-A2 CRUD receipt emission is not wired; repository append-only semantics are tested separately")
     def test_receipt_journal_is_append_only(self):
         table = FakeReceiptTable()
         cursor_dynamo = FakeDynamo()
@@ -87,6 +87,79 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
         self.assertEqual(before, table.items[first.receipt_id])
         self.assertFalse(hasattr(journal, "update_receipt"))
         self.assertFalse(hasattr(journal, "delete_receipt"))
+
+    def test_profile_create_and_receipt_share_one_transaction(self):
+        from jobsearch.partner_profile_repository import PartnerProfileRepository
+
+        class CaptureClient:
+            calls = []
+
+            def transact_write_items(self, *, TransactItems):
+                self.calls.append(TransactItems)
+
+        dynamo = FakeDynamo()
+        client = CaptureClient()
+        repo = PartnerProfileRepository(table_name="synthetic-profiles")
+        repo._table = dynamo
+        repo._client = client
+        journal = PrivacyReceiptJournal(
+            table_name="synthetic-receipts", table=FakeReceiptTable(),
+            enabled=True, clock=lambda: NOW)
+        repo._privacy_receipt_journal = journal
+
+        with patch.dict(os.environ, {"PRIVACY_RECEIPT_JOURNAL_ENABLED": "true"}):
+            created = repo.create(
+                _cv("receipt-cv"), user_id=CTX.user_id,
+                tenant_id=CTX.tenant_id,
+                partner_app_id=CTX.partner_application_id, issuer=CTX.issuer)
+
+        self.assertEqual("receipt-cv", created)
+        actions = client.calls[0]
+        profile_put = next(action["Put"] for action in actions
+                           if action.get("Put", {}).get("TableName")
+                           == "synthetic-profiles")
+        receipt_put = next(action["Put"] for action in actions
+                           if action.get("Put", {}).get("TableName")
+                           == "synthetic-receipts")
+        self.assertEqual("attribute_not_exists(receiptId)",
+                         receipt_put["ConditionExpression"])
+        self.assertEqual("attribute_not_exists(resourceId)",
+                         profile_put["ConditionExpression"])
+        self.assertEqual(1, sum(
+            action.get("Put", {}).get("TableName") == "synthetic-profiles"
+            for action in actions))
+        receipt_payload = receipt_put["Item"]["payload"]["M"]
+        self.assertEqual("PROFILE_CREATED", receipt_payload["eventType"]["S"])
+        self.assertNotIn("resourceId", receipt_payload)
+        self.assertNotIn("cvText", receipt_payload)
+
+    def test_profile_receipt_production_gate_stays_disabled(self):
+        from jobsearch.partner_profile_repository import PartnerProfileRepository
+        from tests.test_partner_profile_integration_harness import _cv
+
+        class CaptureClient:
+            calls = []
+
+            def transact_write_items(self, *, TransactItems):
+                self.calls.append(TransactItems)
+
+        dynamo = FakeDynamo()
+        client = CaptureClient()
+        repo = PartnerProfileRepository(table_name="synthetic-profiles")
+        repo._table = dynamo
+        repo._client = client
+        repo._privacy_receipt_journal = PrivacyReceiptJournal(
+            table_name="synthetic-receipts", table=FakeReceiptTable(),
+            enabled=True, clock=lambda: NOW)
+        with patch.dict(os.environ, {"PRIVACY_RECEIPT_JOURNAL_ENABLED": "false"}):
+            repo.create(_cv("gate-cv"), user_id=CTX.user_id,
+                        tenant_id=CTX.tenant_id,
+                        partner_app_id=CTX.partner_application_id,
+                        issuer=CTX.issuer)
+        self.assertEqual(1, len(client.calls))
+        self.assertFalse(any(
+            action.get("Put", {}).get("TableName") == "synthetic-receipts"
+            for action in client.calls[0]))
 
     def test_export_is_machine_readable_and_minimal(self):
         # Reuse the existing route-level contract test: it checks JSON-shaped

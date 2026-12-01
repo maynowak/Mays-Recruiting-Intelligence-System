@@ -154,27 +154,8 @@ class PrivacyReceiptJournal:
         if not receipt_matches_context(receipt, context):
             raise PrivacyReceiptJournalError("Receipt context mismatch")
 
-        now = self._clock()
-        stored = replace(receipt, recorded_at=now.isoformat())
-        stored.validate(now=now)
+        stored, item = self._stored_item(receipt, context)
         content_hash = receipt_content_hash(stored)
-        scope = scope_key(context)
-        item = {
-            "receiptId": stored.receipt_id,
-            "scopeKey": scope,
-            "scopeSort": f"{stored.recorded_at}#{stored.receipt_id}",
-            "subjectRef": stored.subject_ref,
-            "tenantRef": stored.tenant_ref,
-            "partnerApplicationRef": stored.partner_application_ref,
-            "issuerRef": stored.issuer_ref,
-            "eventType": stored.event_type,
-            "recordedAt": stored.recorded_at,
-            "schemaVersion": stored.schema_version,
-            "contentHash": content_hash,
-            "payload": stored.to_dict(),
-            "createdAt": now.isoformat(),
-            "updatedAt": now.isoformat(),
-        }
         try:
             self.table.put_item(
                 Item=item,
@@ -197,6 +178,62 @@ class PrivacyReceiptJournal:
                 raise PrivacyReceiptConflict(
                     "Receipt id reused with a different payload") from exc
             return existing
+
+    def transaction_put(self, receipt: PrivacyReceiptV1,
+                        context: PrivacyContextV1) -> Tuple[Dict[str, Any], PrivacyReceiptV1]:
+        """Return a DynamoDB ``TransactWriteItems`` Put and its stored receipt.
+
+        CRUD callers must add this action to the same transaction as the
+        resource mutation. The feature remains fail-closed unless the journal
+        flag is explicitly enabled; this method does not write by itself.
+        """
+        self._ensure_enabled()
+        if not isinstance(receipt, PrivacyReceiptV1):
+            raise PrivacyReceiptError(
+                "INVALID_RECEIPT", "receipt must be PrivacyReceiptV1")
+        if not receipt_matches_context(receipt, context):
+            raise PrivacyReceiptJournalError("Receipt context mismatch")
+        stored, item = self._stored_item(receipt, context)
+        from jobsearch.partner_profile_repository import serializer
+        return ({"Put": {
+            "TableName": self.table_name,
+            "Item": {key: serializer(value) for key, value in item.items()
+                     if value is not None},
+            "ConditionExpression": "attribute_not_exists(receiptId)",
+        }}, stored)
+
+    def verify_replay(self, receipt: PrivacyReceiptV1,
+                      context: PrivacyContextV1) -> PrivacyReceiptV1:
+        """Read an existing receipt and require an identical semantic replay."""
+        existing = self.get_receipt(receipt.receipt_id, context)
+        if receipt_content_hash(existing) != receipt_content_hash(receipt):
+            raise PrivacyReceiptConflict(
+                "Receipt id reused with a different payload")
+        return existing
+
+    def _stored_item(self, receipt: PrivacyReceiptV1,
+                     context: PrivacyContextV1
+                     ) -> Tuple[PrivacyReceiptV1, Dict[str, Any]]:
+        now = self._clock()
+        stored = replace(receipt, recorded_at=now.isoformat())
+        stored.validate(now=now)
+        item = {
+            "receiptId": stored.receipt_id,
+            "scopeKey": scope_key(context),
+            "scopeSort": f"{stored.recorded_at}#{stored.receipt_id}",
+            "subjectRef": stored.subject_ref,
+            "tenantRef": stored.tenant_ref,
+            "partnerApplicationRef": stored.partner_application_ref,
+            "issuerRef": stored.issuer_ref,
+            "eventType": stored.event_type,
+            "recordedAt": stored.recorded_at,
+            "schemaVersion": stored.schema_version,
+            "contentHash": receipt_content_hash(stored),
+            "payload": stored.to_dict(),
+            "createdAt": now.isoformat(),
+            "updatedAt": now.isoformat(),
+        }
+        return stored, item
 
     def get_receipt(self, receipt_id: str,
                     context: PrivacyContextV1) -> PrivacyReceiptV1:
