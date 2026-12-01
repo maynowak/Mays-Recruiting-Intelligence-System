@@ -1,3 +1,12 @@
+[RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01]
+Current status: LOCAL SYNTHETIC PASS / PRODUCTION BLOCKED. Baseline d43b5d6; code checkpoint fc0dea4; branch feature/ris-mo-dsgvo-integration-05.
+Route changes: /me/erasure preview inventories supported, identity-scoped profile/CV metadata, UserProfile, and ApplicationV1 categories; incomplete reads are UNKNOWN, unsupported categories are enumerated, and inventoryComplete remains false. execute/resume/inspect modes accept only idempotencyKey or operationId and derive subject identity from verified RIS JWT plus active partner/tenant binding.
+Durability/integration: local synthetic public-route flow Preview → Execute → simulated process interruption after C1A checkpoint → reconstructed operation repository/service → Resume through existing C1A/C1B → final Inspect. S3 fake proves versions and delete markers are removed before CV metadata. Overall status stays PARTIAL while other categories remain pending. Foreign inspect, body identity override, idempotent replay, parallel same-subject execute (active freeze excludes second operation), and explicit incomplete deletion are tested.
+CRUD receipts: atomic create/update/delete puts and receipt-condition rollback behavior tested for each. Existing receipt feature gate remains false; no legal/retention decision inferred.
+Verification: focused selection 256 passed, 326 subtests passed, 0 failures, 0 skips; includes the existing 228 privacy/profile cases and additional public lifecycle/CRUD/API regressions. git diff --check passes.
+Production boundary: _build_public_erasure_lifecycle fails closed because current fenced S3 adapter is local/test-only. Operation/freeze/S3/quiescence/upload/receipt flags are not enabled. No AWS/DEV2 mutation, Jobsearch federation, RIS-DEV change, provider pin change, or credential action. Existing DynamoDB Local evidence is unchanged. Mays provider request and Gitleaks owner decisions remain separate.
+Report: docs/reports/RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01.md; DSGVO Master updated.
+
 [RIS-DSGVO-DEV2-PREACCEPTANCE-03]
 Current status: PARTIAL / BLOCKED — public erasure wiring and owner decisions remain open; Mays provider owner request and prioritized Gitleaks review prepared. No live DEV2 approval or run.
 Date: 2026-12-01. Starting baseline: 9ff9ea43738467c4aba4b2bb5b8357b821c9ac76. Tested code commits: 8705665 (preview), 644791a (C1A/C1B synthetic tests), 771e329 (atomic CRUD receipt emission). Branch: feature/ris-mo-dsgvo-integration-05.
