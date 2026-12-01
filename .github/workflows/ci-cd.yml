@@ -86,7 +86,8 @@ jobs:
       - name: Install dependencies
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet --disable-pip-version-check -r requirements.txt
+          python3 -m pip install --quiet --disable-pip-version-check \
+            pytest pytest-subtests boto3
 
       - name: Installer plan and metadata tests
         run: |
