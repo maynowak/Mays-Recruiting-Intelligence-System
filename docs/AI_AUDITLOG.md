@@ -14749,3 +14749,13 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
 - **Contract reference:** Orders `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` pinned at `27506ee` (`docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md`).
 - **Tests:** new 8 tests pass; changed existing expectations documented (test double `plans_dir`; relative `--out` now resolves to `plans_dir`). Full RIS suite: identical 6 pre-existing failures before and after; 3294 passed vs 3286 baseline.
 - **Not done:** no AWS, no plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`.
+
+## 2026-12-01 — RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-02 (contract alignment)
+
+- **Branch:** `feature/ris-installer-plan-metadata-consolidation-01` (PR #21, draft) · base `origin/main` `f4e08ed`. Local `main` remains divergent (12 local / 280 remote) and untouched.
+- **Alignment:** reference pin moved `27506ee` -> `57c0fab83c7dcb4539acbe9cd8a9e30e28114cfd` (Orders contract after the controlled 01A-01E integration). No Orders pin changed, no new manifest engine, no RIS behaviour change.
+- **Documented RIS differences:** no plan manifest, no single execution boundary (`init`-then-boundary), no drift-evidence binding, destroy cannot be described as contract-conformant.
+- **Tests:** 4 installer suites 94 passed; full suite 3294 passed / 6 failed / 137 skipped — failure set identical to `origin/main` (3286/6/137); the six are pre-existing (missing built `terraform/lambda.zip`, 3 orchestrator argument-ordering, lambda packaging exclusions, profile provenance).
+- **CI:** new job `installer-plan-tests` in the existing `ci-cd.yml` (no new workflow). Head `fb0ad63` run [46575293451](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46575293451) SUCCESS, 2/2 checks. First attempt `15a98b1` failed on the dependency step; fixed by installing `pytest pytest-subtests boto3`.
+- **Not green:** the full RIS suite is not green and is not claimed as such; the gate covers only the four installer suites.
+- **Not done:** no AWS operation, no Terraform plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`, no tag change.

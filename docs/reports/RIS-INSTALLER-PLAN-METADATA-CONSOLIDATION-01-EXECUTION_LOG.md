@@ -65,3 +65,14 @@ Test changes that are deliberate:
 ## Resume point
 
 CI on the exact pushed head via draft PR; decide gaps 1–4.
+
+## Follow-up 2026-12-01 — contract pin update and CI gate (FINAL-CONSOLIDATION-02, RIS side)
+
+- **Pin:** `docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md` now pins `maynowak/mays-order-aws`
+  `57c0fab83c7dcb4539acbe9cd8a9e30e28114cfd` (contract after the 01A-01E integration).
+- **Documented differences (unchanged behaviour):** no plan manifest, no single execution boundary,
+  no drift-evidence binding, destroy not contract-conformant.
+- **Tests at this head:** 4 installer suites 94 passed; full suite 3294 passed / 6 failed / 137 skipped
+  (identical failure set to `origin/main`: 3286 / 6 / 137).
+- **CI:** job `installer-plan-tests` added to `Ground Zero CI` (existing workflow). Head `fb0ad63`,
+  run 46575293451 SUCCESS (2/2 checks). The full suite is intentionally not part of the gate.
