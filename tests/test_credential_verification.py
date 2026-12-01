@@ -8,6 +8,7 @@ import os
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest.mock import call, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -20,6 +21,7 @@ from agents.ecosystem.credentials import (  # noqa: E402
     InMemoryProfileStore,
     UnauthorizedManagementAttempt,
     VerifyOutcome,
+    SECRET_RANDOM_BYTES,
     digest_secret,
     disable_credential,
     enable_credential,
@@ -98,8 +100,21 @@ class Harness(unittest.TestCase):
 
 class TestGenerationDigest(Harness):
     def test_secret_opaque_random(self):
-        a, b = generate_secret(), generate_secret()
+        # Fixed, distinct CSPRNG outputs keep the opacity assertions stable:
+        # short identifiers such as "u1" or "t1" may occur by chance in a
+        # genuinely random base64url secret. The production implementation
+        # still calls secrets.token_bytes; this test controls only its return.
+        with patch(
+            "agents.ecosystem.credentials.secrets.token_bytes",
+            side_effect=(bytes(32), bytes([0xff]) * 32),
+        ) as token_bytes:
+            a, b = generate_secret(), generate_secret()
+
+        self.assertEqual(token_bytes.call_args_list, [
+            call(SECRET_RANDOM_BYTES), call(SECRET_RANDOM_BYTES),
+        ])
         self.assertTrue(valid_secret_format(a))
+        self.assertTrue(valid_secret_format(b))
         self.assertNotEqual(a, b)
         self.assertTrue(a.startswith("ris_"))
         for leak in ("u1", "prof-1", "t1"):
