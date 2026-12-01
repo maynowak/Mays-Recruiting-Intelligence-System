@@ -1464,31 +1464,41 @@ def _build_erasure_preview_inventory(user_context: Dict[str, Any]) -> Dict[str, 
         "credentials", "apiProfiles", "workItems", "s3Versions",
         "systemRecords", "privacyReceipts",
     ]
+    incomplete = set()
     inventory_complete = True
 
     profile_table = os.environ.get("PARTNER_PROFILE_TABLE")
     if profile_table:
-        repo = PartnerProfileRepository(
-            table_name=profile_table, dynamodb=_get_dynamodb())
-        for category, resource_type in (
-                ("atsSearchProfiles", "ATSSearchProfile"),
-                ("cvSearchProfiles", "CVSearchProfile"),
-                ("manualSearchProfiles", "ManualSearchProfile"),
-                ("cvDocuments", "CVDocument")):
-            count = 0
-            cursor = None
-            while True:
-                page, cursor = repo.list_by_user(
-                    user_id, tenant_id, resource_type=resource_type,
-                    partner_app_id=partner_app_id, issuer=issuer,
-                    limit=50, cursor=cursor)
-                count += len(page)
-                if not cursor:
-                    break
-            categories[category] = {
-                "status": "INVENTORIED", "supported": True,
-                "count": count,
-            }
+        profile_categories = (
+            ("atsSearchProfiles", "ATSSearchProfile"),
+            ("cvSearchProfiles", "CVSearchProfile"),
+            ("manualSearchProfiles", "ManualSearchProfile"),
+            ("cvDocuments", "CVDocument"))
+        try:
+            repo = PartnerProfileRepository(
+                table_name=profile_table, dynamodb=_get_dynamodb())
+            for category, resource_type in profile_categories:
+                count = 0
+                cursor = None
+                while True:
+                    page, cursor = repo.list_by_user(
+                        user_id, tenant_id, resource_type=resource_type,
+                        partner_app_id=partner_app_id, issuer=issuer,
+                        limit=50, cursor=cursor)
+                    count += len(page)
+                    if not cursor:
+                        break
+                categories[category] = {
+                    "status": "INVENTORIED", "supported": True,
+                    "count": count,
+                }
+        except Exception:
+            inventory_complete = False
+            for category, _resource_type in profile_categories:
+                categories[category] = {
+                    "status": "UNKNOWN", "supported": True, "count": None,
+                }
+                incomplete.add(category)
     else:
         unsupported.extend(("atsSearchProfiles", "cvSearchProfiles",
                             "manualSearchProfiles", "cvDocuments"))
@@ -1496,33 +1506,47 @@ def _build_erasure_preview_inventory(user_context: Dict[str, Any]) -> Dict[str, 
 
     user_table_name = os.environ.get("USER_PROFILE_TABLE")
     if user_table_name:
-        response = _get_dynamodb().Table(user_table_name).get_item(
-            Key={"userId": user_id}, ConsistentRead=True)
-        categories["userProfile"] = {
-            "status": "INVENTORIED", "supported": True,
-            "count": 1 if response.get("Item") else 0,
-        }
+        try:
+            response = _get_dynamodb().Table(user_table_name).get_item(
+                Key={"userId": user_id}, ConsistentRead=True)
+            categories["userProfile"] = {
+                "status": "INVENTORIED", "supported": True,
+                "count": 1 if response.get("Item") else 0,
+            }
+        except Exception:
+            categories["userProfile"] = {
+                "status": "UNKNOWN", "supported": True, "count": None,
+            }
+            incomplete.add("userProfile")
+            inventory_complete = False
     else:
         unsupported.append("userProfile")
         inventory_complete = False
 
     applications_table = os.environ.get("APPLICATIONS_TABLE")
     if applications_table and tenant_id:
-        from jobsearch.application_repository import ApplicationRepository
-        app_repo = ApplicationRepository(
-            table_name=applications_table, dynamodb=_get_dynamodb())
-        count = 0
-        cursor = None
-        while True:
-            page, cursor = app_repo.list_by_user(
-                tenant_id, user_id, limit=50, cursor=cursor)
-            count += len(page)
-            if not cursor:
-                break
-        categories["applications"] = {
-            "status": "INVENTORIED", "supported": True,
-            "count": count,
-        }
+        try:
+            from jobsearch.application_repository import ApplicationRepository
+            app_repo = ApplicationRepository(
+                table_name=applications_table, dynamodb=_get_dynamodb())
+            count = 0
+            cursor = None
+            while True:
+                page, cursor = app_repo.list_by_user(
+                    tenant_id, user_id, limit=50, cursor=cursor)
+                count += len(page)
+                if not cursor:
+                    break
+            categories["applications"] = {
+                "status": "INVENTORIED", "supported": True,
+                "count": count,
+            }
+        except Exception:
+            categories["applications"] = {
+                "status": "UNKNOWN", "supported": True, "count": None,
+            }
+            incomplete.add("applications")
+            inventory_complete = False
     else:
         unsupported.append("applications")
         inventory_complete = False
@@ -1537,7 +1561,19 @@ def _build_erasure_preview_inventory(user_context: Dict[str, Any]) -> Dict[str, 
         "complete": inventory_complete and not unsupported,
         "categories": categories,
         "unsupportedCategories": sorted(set(unsupported)),
+        "incompleteCategories": sorted(incomplete),
     }
+
+
+def _build_public_erasure_lifecycle():
+    """Return the configured durable C1A/C1B route service, if available.
+
+    The repository currently ships only the explicitly local/test S3 adapter.
+    Do not silently use it with ambient AWS credentials; production execution
+    therefore remains unavailable until an approved fenced production adapter
+    is supplied. Synthetic route tests inject the same C1A/C1B composition.
+    """
+    return None
 
 
 def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
@@ -1570,6 +1606,61 @@ def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     params = event.get('queryStringParameters') or {}
+    mode = params.get('mode')
+    if mode in ('execute', 'resume', 'inspect'):
+        try:
+            from agents.ecosystem.partner_registry import resolve_partner_application
+            registry = resolve_partner_application(user_context.get('clientId'))
+            if (not registry or registry.get('status') != 'ACTIVE'
+                    or registry.get('applicationId')
+                    != user_context.get('partnerApplicationId')
+                    or registry.get('tenantId') != user_context.get('tenantId')):
+                return {'statusCode': 403, 'body': json.dumps({
+                    'error': 'Erasure authorization context invalid'})}
+            body = json.loads(event.get('body') or '{}')
+            if not isinstance(body, dict):
+                raise ValueError('body must be an object')
+            allowed = {'idempotencyKey'} if mode == 'execute' else {'operationId'}
+            if set(body) != allowed or any(
+                    key in body for key in ('userId', 'tenantId', 'issuer', 'partnerApplicationId')):
+                raise ValueError('body fields do not match the erasure mode')
+            if mode == 'execute' and not isinstance(body.get('idempotencyKey'), str):
+                raise ValueError('idempotencyKey is required')
+            if mode != 'execute' and not isinstance(body.get('operationId'), str):
+                raise ValueError('operationId is required')
+            lifecycle = _build_public_erasure_lifecycle()
+            if lifecycle is None:
+                return {'statusCode': 503, 'body': json.dumps({
+                    'error': 'Durable public erasure is unavailable'})}
+            if mode == 'execute':
+                operation = lifecycle.execute(
+                    idempotency_key=body['idempotencyKey'],
+                    user_context=user_context)
+            elif mode == 'resume':
+                operation = lifecycle.resume(
+                    operation_id=body['operationId'], user_context=user_context)
+            else:
+                operation = lifecycle.inspect(
+                    operation_id=body['operationId'], user_context=user_context)
+            status = (207 if mode in ('execute', 'resume')
+                      and operation.status in ('PARTIAL', 'FAILED') else 200)
+            return {'statusCode': status,
+                    'body': json.dumps(operation.to_dict())}
+        except (ValueError, TypeError):
+            return {'statusCode': 400, 'body': json.dumps({
+                'error': 'Invalid erasure lifecycle request'})}
+        except Exception as exc:
+            from agents.ecosystem.privacy_erasure_repository import (
+                ErasureOperationNotFound,
+            )
+            if isinstance(exc, ErasureOperationNotFound):
+                return {'statusCode': 404, 'body': json.dumps({
+                    'error': 'Erasure operation not found'})}
+            logger.warning("public erasure lifecycle unavailable: %s",
+                           type(exc).__name__)
+            return {'statusCode': 503, 'body': json.dumps({
+                'error': 'Durable public erasure is unavailable'})}
+
     if params.get('mode') == 'preview':
         # Inventory performs read-only, scoped queries only. Unsupported
         # categories stay explicit and force inventoryComplete=false.

@@ -303,10 +303,31 @@ paths:
         - in: query
           name: mode
           required: false
-          description: Set to preview for a non-mutating, inventory-incomplete plan.
+          description: Select preview, execute, resume, or inspect. Execute/resume use the durable C1A/C1B operation contract and fail closed when the lifecycle adapter is not configured.
           schema:
             type: string
-            enum: [preview]
+            enum: [preview, execute, resume, inspect]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [idempotencyKey]
+                  additionalProperties: false
+                  properties:
+                    idempotencyKey: { type: string, minLength: 8, maxLength: 128 }
+                - type: object
+                  required: [operationId]
+                  additionalProperties: false
+                  properties:
+                    operationId: { type: string, minLength: 8, maxLength: 128 }
+            examples:
+              execute:
+                value: { idempotencyKey: "synthetic-request-0001" }
+              resume:
+                value: { operationId: "erasure-0123456789abcdef" }
       description: |
         **Distinct from `DELETE /me/profile`**, which deletes one
         application-profile row and nothing else. This is the only
@@ -337,22 +358,31 @@ paths:
         `POST` rather than `DELETE`: this is an ordered, retryable lifecycle,
         not an idempotent single-resource delete.
 
-        `?mode=preview` returns only the planned lifecycle steps, performs no
-        store or S3 access, and explicitly reports `inventoryComplete=false`.
-        It is not a complete data inventory or an execution authorization.
+        `?mode=preview` performs only read operations for the supported,
+        identity-scoped inventory categories. Every unsupported category is
+        explicitly marked; `inventoryComplete` remains false while any
+        category is unsupported or unknown. Preview is not an execution token.
+
+        `?mode=execute` accepts only an `idempotencyKey`; `?mode=resume` and
+        `?mode=inspect` accept only an `operationId`. Subject identity is
+        always taken from the verified RIS JWT, never the request body. These
+        modes reuse the durable C1A/C1B operation, checkpoint, freeze and
+        fencing components. They return unavailable unless a lifecycle
+        adapter is configured; the repository's S3 adapter is local/test only.
       x-infrastructure-governance: terraform-managed
       x-deletion-scope: ordered-lifecycle-credentials-first
       x-is-account-erasure: true
       x-terminal-work-retained: true
       responses:
         "200":
-          description: Preview plan, or every lifecycle step succeeded.
+          description: Preview inventory or durable erasure operation status.
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: "#/components/schemas/ErasureResult"
                   - $ref: "#/components/schemas/ErasurePreview"
+                  - $ref: "#/components/schemas/ErasureOperationPublic"
         "207":
           description: |
             Partial execution. At least one step failed, so erasure is NOT
@@ -361,8 +391,21 @@ paths:
             `revoke-credentials` failed, a live credential may still exist.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ErasureResult" }
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ErasureResult"
+                  - $ref: "#/components/schemas/ErasureOperationPublic"
         "401": { $ref: "#/components/responses/UnauthorizedString" }
+        "403":
+          description: Authenticated caller is not bound to the active partner/tenant.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorString" }
+        "404":
+          description: Operation is not visible in the authenticated identity scope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorString" }
         "500": { $ref: "#/components/responses/ServerErrorString" }
         "503":
           description: A backing store was not configured or unreachable.
@@ -3207,6 +3250,27 @@ components:
         inventoryComplete: { type: boolean, enum: [false] }
         userId: { type: string }
         tenantId: { type: string, nullable: true }
+        inventory:
+          type: object
+          required: [complete, categories, unsupportedCategories,
+                     incompleteCategories]
+          properties:
+            complete: { type: boolean }
+            categories:
+              type: object
+              additionalProperties:
+                type: object
+                required: [status, supported, count]
+                properties:
+                  status: { type: string, enum: [INVENTORIED, UNSUPPORTED, UNKNOWN] }
+                  supported: { type: boolean }
+                  count: { type: integer, nullable: true, minimum: 0 }
+            unsupportedCategories:
+              type: array
+              items: { type: string }
+            incompleteCategories:
+              type: array
+              items: { type: string }
         steps:
           type: array
           items:
@@ -3219,6 +3283,26 @@ components:
         warnings:
           type: array
           items: { type: string }
+
+    ErasureOperationPublic:
+      type: object
+      description: Identity-bound operation; returned only to its authenticated owner.
+      required: [resourceType, operationId, scope, status, version, progress, retryCount]
+      properties:
+        resourceType: { type: string, enum: [ErasureOperation] }
+        schemaVersion: { type: integer, enum: [1] }
+        operationId: { type: string }
+        idempotencyKey: { type: string }
+        userId: { type: string }
+        tenantId: { type: string }
+        partnerApplicationId: { type: string }
+        issuer: { type: string }
+        scope: { type: string, enum: [USER, CV] }
+        status: { type: string, enum: [PENDING, RUNNING, PARTIAL, FAILED, COMPLETED] }
+        version: { type: integer, minimum: 1 }
+        retryCount: { type: integer, minimum: 0 }
+        progress: { type: object, additionalProperties: true }
+        lastErrorCode: { type: string }
 
     Order:
       type: object

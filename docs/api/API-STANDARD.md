@@ -71,7 +71,18 @@ weder entfernt noch durch Cognito ersetzt.
 | `GET /me/documents/{docId}` | JWT | 200 (Presigned GET) | 400, 404, 500 |
 | `DELETE /me/documents/{docId}` | JWT | 200 | 400, 404, 500 |
 | `GET /agents` | JWT | 200 | — |
-| `POST /me/erasure` | JWT | 200, 207 (partial) | 401, 500, 503 |
+| `POST /me/erasure` | JWT | 200, 207 (partial) | 400, 401, 403, 404, 500, 503 |
+
+`POST /me/erasure?mode=preview` performs read-only inventory for explicitly
+supported identity-scoped categories and marks every unsupported category;
+read failures have status `UNKNOWN` rather than a false zero, and
+`inventoryComplete` remains false while any category is unsupported/unknown.
+`mode=execute`
+accepts only an `idempotencyKey`; `mode=resume` and `mode=inspect` accept only
+an `operationId`. These operations use the verified RIS JWT identity and the
+existing durable C1A/C1B lifecycle. They fail closed when a public lifecycle
+adapter is unavailable. The current versioned S3 adapter remains local/test
+only; this documentation does not authorize production activation.
 | `GET /v1/introspection` | JWT | 200 | 401, 404, 503 |
 | `GET /v1/offers` | JWT | 200 | 401, 503 |
 | `POST /v1/offers` | JWT | 201 | 400, 401, 403, 409, 503 |
