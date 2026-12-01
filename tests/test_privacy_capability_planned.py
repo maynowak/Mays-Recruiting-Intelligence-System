@@ -10,7 +10,7 @@ import json
 import sys
 import os
 import unittest
-from dataclasses import replace
+from dataclasses import replace as dataclass_replace
 from pathlib import Path
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -293,7 +293,8 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
         partial = restarted_store.get(pending.operation_id, scope)
         resumed_operation = restarted_store.resume(
             pending.operation_id, context=scope, now=NOW.isoformat())
-        resumed_context = replace(context, operation_version=resumed_operation.version)
+        resumed_context = dataclass_replace(
+            context, operation_version=resumed_operation.version)
         resumed = ProfileOnlyErasureExecutor(
             profile_repository=profiles, operation_repository=restarted_store,
             delete_user_profile=lambda *args, **kwargs: None,
