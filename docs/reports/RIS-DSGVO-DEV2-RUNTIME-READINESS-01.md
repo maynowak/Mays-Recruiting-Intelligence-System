@@ -1,5 +1,20 @@
 # RIS-DSGVO-DEV2-RUNTIME-READINESS-01
 
+## Subsequent read-only live preflight (2026-12-01)
+
+The requested baseline follow-up is documented in
+[`RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`](RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md).
+It supersedes the earlier *no live AWS call* statement for work performed
+after this offline checkpoint: current read-only verification found DEV2 state
+serial 79/288 resources, active runtime tables and the existing synthetic
+canary binding. The AWS runtime flags remain false and no write/activation was
+performed. **Live acceptance is NO-GO:** the existing `analysis-agent` catalog
+row and Analysis Lambda are ACTIVE, with `ANALYSIS_SYNTHETIC_MODE=true` and an
+expired configured expiry, contrary to the required inactive boundary. The
+current AWS deployment package hash cannot be mapped to a Git commit from the
+available deployment evidence. See the follow-up report for the exact minimal
+runtime gap and the bundled, ungranted approval template.
+
 **Baseline:** `b49c69f48675fd906e1da14a976a2ae2badaf71a`  
 **Scope:** offline AWS API-contract verification and DEV2 live-acceptance plan  
 **Status:** **OFFLINE PASS / LIVE ACCEPTANCE NOT AUTHORIZED**
