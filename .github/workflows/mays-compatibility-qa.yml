@@ -32,10 +32,17 @@ jobs:
   pinned-local-qa:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    services:
+      dynamodb-local:
+        image: amazon/dynamodb-local:2.5.4
+        ports:
+          - 8000:8000
     env:
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_CONFIG_FILE: /tmp/ris-qa-empty-aws-config
       AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-qa-empty-aws-credentials
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
       TF_IN_AUTOMATION: "true"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
@@ -69,6 +76,62 @@ jobs:
             'boto3>=1.34.0' \
             'PyYAML>=6.0'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
+
+      - name: Run all 39 DynamoDB Local integration tests
+        env:
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+          RIS_TEST_TABLE_PREFIX: ris-r07g0-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          python - <<'PY'
+          import time
+          import boto3
+
+          client = boto3.client(
+              "dynamodb", endpoint_url="http://127.0.0.1:8000",
+              region_name="us-west-2", aws_access_key_id="RISR07G0LOCALTEST0",
+              aws_secret_access_key="r07g0localtestsecret000000000000")
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  client.list_tables(Limit=1)
+                  break
+              except Exception:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          print("DynamoDB Local is reachable at loopback; no AWS endpoint used.")
+          PY
+          set +e
+          python -m pytest tests/integration/test_partner_profile_dynamodb_local.py \
+            -q -ra --junitxml="$RUNNER_TEMP/qa/results/dynamodb-local-junit.xml" \
+            2>&1 | tee "$RUNNER_TEMP/qa/results/dynamodb-local-console.txt"
+          pytest_status=${PIPESTATUS[0]}
+          set -e
+          python - "$RUNNER_TEMP/qa/results/dynamodb-local-junit.xml" \
+            "$RUNNER_TEMP/qa/results/dynamodb-local-summary.json" <<'PY'
+          import json, sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = ET.parse(sys.argv[1]).getroot()
+          suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+          totals = {name: sum(int(suite.attrib.get(name, 0)) for suite in suites)
+                    for name in ("tests", "failures", "errors", "skipped")}
+          totals["passed"] = totals["tests"] - totals["failures"] - totals["errors"] - totals["skipped"]
+          totals["status"] = "PASS" if (
+              totals["tests"] == 39 and totals["passed"] == 39
+              and totals["failures"] == 0 and totals["errors"] == 0
+              and totals["skipped"] == 0) else "FAIL"
+          totals["endpoint"] = "http://127.0.0.1:8000"
+          totals["table_prefix"] = "ris-r07g0-ci-${{ github.run_id }}-${{ github.run_attempt }}"
+          Path(sys.argv[2]).write_text(json.dumps(totals, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(totals, indent=2))
+          if totals["status"] != "PASS":
+              raise SystemExit(1)
+          PY
+          exit "$pytest_status"
 
       - name: Fetch exact integrated Mays source read-only
         env:
