@@ -1,3 +1,16 @@
+[RIS-DSGVO-DEV2-PREACCEPTANCE-01]
+Current status: BLOCKED — technical pre-acceptance incomplete; no RIS-DEV handoff or live authorization.
+Audit date: 2026-12-01
+Branch / baseline: feature/ris-mo-dsgvo-integration-05 @ fe0ba39d5f7310cf8ae1f19a8bc3dcd86a8fd067; OAC assertion correction and report updates are this checkpoint's changes.
+Scope: G01 alternative local/hosted evidence, G02 DEV2 evidence freshness/privacy coverage, G03 RIS-DEV handoff gates. Existing runner, workflow, installer/upgrade process, FINAL-07 inventory, nine active packages and provider pin reused.
+Results: RIS_PRIVACY Unified Runner PASS (12 groups, no skips); focused privacy/consent/export/erasure run 121 passed / 45 skipped. The 45 skips are 39 required DynamoDB Local integration tests and six unresolved planned capability cases. DynamoDB Local could not start because Docker, Java and WSL are unavailable. OAC test corrected to inspect Terraform modules/health_public; targeted 1/1 and full test_health_security.py 10/10 pass.
+Hosted evidence: existing Ubuntu workflow run 46599048389 on fe0ba39; POSIX checks executed; MAYS_MODULE, MODULE_BUILD and XREPO_E2E passed. RIS_NATIVE BLOCKED (3,360 passed / 135 skipped / 455 passing subtests), XREPO_CONTRACT failed (134 passed / 1 failed), FULL failed. Reproducible worker bundle check mismatched expected baseline. Security mandatory scanner gate failed; report evidence lists 2,506 findings and 17 Gitleaks detections. This run predates OAC correction.
+XRepo root cause: at exact provider pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f, inspect_subject queries by subject GSI key and counts two same-subject rows with distinct consumerIds, while contract requires only the authenticated consumer's row (affectedRecords == 1). Provider owner-scope resolution and exact-pin rerun required; no test/pin weakening.
+G02: historical reports do not establish current deployed state. No fresh AWS read or live check was performed. Synthetic partner authorization, DEV2 evidence and Jobsearch owner binding remain unapproved/unverified; erasure STOP.
+G03: no release candidate/handoff. Named identity, data/privacy and operator approvals, complete canonical owner mapping, local/CI integration evidence, passing hosted gates and fresh artifact/deployment verification are prerequisites.
+Evidence: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-01.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md; hosted artifacts under %TEMP%\opencode\RIS-DSGVO-DEV2-PREACCEPTANCE-01-evidence; local RIS_PRIVACY JSON under %TEMP%\opencode\RIS-DSGVO-DEV2-PREACCEPTANCE-01-RIS_PRIVACY.json.
+Safety: nine active evidence packages retained; ATS/Analysis INACTIVE; pin db4f9e7 unchanged. No AWS mutation, activation, DEV2 change, credential/auth configuration change, Main merge, or live test.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC

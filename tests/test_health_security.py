@@ -25,6 +25,7 @@ from agents.ecosystem.health_plane import FORBIDDEN_KEYS, ALLOWED_REASONS
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TF_HEALTH_PLANE = os.path.join(ROOT, "terraform", "modules", "health_plane", "main.tf")
+TF_HEALTH_PUBLIC = os.path.join(ROOT, "terraform", "modules", "health_public", "main.tf")
 TF_API = os.path.join(ROOT, "terraform", "modules", "api", "main.tf")
 
 
@@ -56,17 +57,19 @@ def test_private_s3_block_public_access():
 
 def test_public_presentation_via_cloudfront_oac():
     """H5b: Public health presentation should be CloudFront -> private S3 with OAC.
-    Current implementation check: Terraform must contain CloudFront distribution
-    referencing the health state bucket with origin access control."""
-    # Look for cloudfront resources in health_plane module or root
-    health_tf = read_tf(TF_HEALTH_PLANE)
-    # If not present, we flag it – this is a security finding in the test outcome.
-    has_cloudfront = "aws_cloudfront_distribution" in health_tf or "cloudfront" in health_tf.lower()
-    # For now we assert presence; if missing the test will fail and be reported.
-    # To keep CI green while documenting the gap, we assert False and capture.
-    if not has_cloudfront:
-        pytest.skip("CloudFront OAC for public health presentation not implemented – security finding")
-    assert has_cloudfront
+    The public presentation is a separate Terraform module from the private
+    health-state plane, so inspect the module that owns the public bucket and
+    distribution rather than skipping when the private module has no CDN."""
+    health_tf = read_tf(TF_HEALTH_PUBLIC)
+    root_tf = read_tf(os.path.join(ROOT, "terraform", "main.tf"))
+
+    assert 'module "health_public"' in root_tf
+    assert 'resource "aws_cloudfront_distribution" "health_public"' in health_tf
+    assert 'resource "aws_cloudfront_origin_access_control" "health_public"' in health_tf
+    assert "origin_access_control_id = aws_cloudfront_origin_access_control.health_public.id" in health_tf
+    assert '"AWS:SourceArn" = aws_cloudfront_distribution.health_public.arn' in health_tf
+    assert 'Service = "cloudfront.amazonaws.com"' in health_tf
+    assert 'resource "aws_s3_bucket_public_access_block" "public_presentation"' in health_tf
 
 
 # ----------------------------------------------------------------------
