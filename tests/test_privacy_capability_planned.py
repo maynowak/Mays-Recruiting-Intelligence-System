@@ -6,10 +6,12 @@ remain skipped because those integrations are not implemented.
 """
 
 import copy
+import json
 import sys
 import unittest
 from pathlib import Path
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -25,6 +27,9 @@ from tests.test_partner_privacy_inspection import (  # noqa: E402
 )
 from tests.test_privacy_receipt_journal import (  # noqa: E402
     CTX, FakeReceiptTable, make_receipt,
+)
+from tests.test_public_application_erasure import (  # noqa: E402
+    _event, handler,
 )
 
 NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
@@ -88,9 +93,20 @@ class TestPlannedPrivacyCapability(unittest.TestCase):
         # storage URLs/presigned data.
         test_export_exhausts_all_profile_pages_and_separates_file_status()
 
-    @unittest.skip("Preview-only erasure is not implemented; /me/erasure executes the lifecycle")
     def test_erasure_preview_does_not_mutate(self):
-        raise AssertionError("planned")
+        event = _event()
+        event["queryStringParameters"] = {"mode": "preview"}
+        with patch("handler._get_dynamodb",
+                   side_effect=AssertionError("preview must not access stores")):
+            response = handler.handler(event, None)
+        self.assertEqual(200, response["statusCode"])
+        body = json.loads(response["body"])
+        self.assertTrue(body["preview"])
+        self.assertFalse(body["mutated"])
+        self.assertFalse(body["inventoryComplete"])
+        self.assertEqual("user-1", body["userId"])
+        self.assertTrue(all(step["affected"] is None for step in body["steps"]))
+        self.assertIn("PREVIEW_IS_NOT_A_COMPLETE_DATA_INVENTORY", body["warnings"])
 
     @unittest.skip("Durable idempotency/checkpoint resume is not wired into the public erasure lifecycle")
     def test_erasure_execute_is_idempotent_and_resumable(self):

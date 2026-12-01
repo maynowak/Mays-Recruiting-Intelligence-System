@@ -298,7 +298,15 @@ paths:
     post:
       tags: [Privacy]
       operationId: eraseMyData
-      summary: Run the privacy erasure lifecycle for the authenticated caller
+      summary: Preview or run privacy erasure for the authenticated caller
+      parameters:
+        - in: query
+          name: mode
+          required: false
+          description: Set to preview for a non-mutating, inventory-incomplete plan.
+          schema:
+            type: string
+            enum: [preview]
       description: |
         **Distinct from `DELETE /me/profile`**, which deletes one
         application-profile row and nothing else. This is the only
@@ -328,16 +336,23 @@ paths:
 
         `POST` rather than `DELETE`: this is an ordered, retryable lifecycle,
         not an idempotent single-resource delete.
+
+        `?mode=preview` returns only the planned lifecycle steps, performs no
+        store or S3 access, and explicitly reports `inventoryComplete=false`.
+        It is not a complete data inventory or an execution authorization.
       x-infrastructure-governance: terraform-managed
       x-deletion-scope: ordered-lifecycle-credentials-first
       x-is-account-erasure: true
       x-terminal-work-retained: true
       responses:
         "200":
-          description: Every lifecycle step succeeded.
+          description: Preview plan, or every lifecycle step succeeded.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ErasureResult" }
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ErasureResult"
+                  - $ref: "#/components/schemas/ErasurePreview"
         "207":
           description: |
             Partial execution. At least one step failed, so erasure is NOT
@@ -3146,7 +3161,9 @@ components:
             - revoke-credentials
             - revoke-api-profiles
             - cancel-non-terminal-work
+            - erase-applications
             - delete-documents
+            - delete-applications
             - delete-user-profile
         ok: { type: boolean }
         affected: { type: integer }
@@ -3162,7 +3179,8 @@ components:
         only when every step succeeded, so a partial run can never be
         mistaken for a finished erasure.
       required: [userId, complete, credentialsRevoked, profilesRevoked,
-                 workCancelled, documentsDeleted, profileDeleted, steps]
+                 workCancelled, applicationsDeleted, documentsDeleted,
+                 profileDeleted, steps]
       properties:
         userId: { type: string }
         tenantId: { type: string, nullable: true }
@@ -3172,11 +3190,35 @@ components:
         workCancelled:
           type: integer
           description: Non-terminal work moved to CANCELLED. Terminal work is retained.
+        applicationsDeleted: { type: integer }
         documentsDeleted: { type: integer }
         profileDeleted: { type: boolean }
         steps:
           type: array
           items: { $ref: "#/components/schemas/ErasureStepResult" }
+
+    ErasurePreview:
+      type: object
+      description: Non-mutating plan; no backing-store inventory was performed.
+      required: [preview, mutated, inventoryComplete, userId, steps, warnings]
+      properties:
+        preview: { type: boolean, enum: [true] }
+        mutated: { type: boolean, enum: [false] }
+        inventoryComplete: { type: boolean, enum: [false] }
+        userId: { type: string }
+        tenantId: { type: string, nullable: true }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [step, status, affected]
+            properties:
+              step: { type: string }
+              status: { type: string, enum: [PLANNED] }
+              affected: { type: integer, nullable: true }
+        warnings:
+          type: array
+          items: { type: string }
 
     Order:
       type: object

@@ -1473,6 +1473,26 @@ def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             'body': json.dumps({'error': 'Unauthenticated'})
         }
 
+    params = event.get('queryStringParameters') or {}
+    if params.get('mode') == 'preview':
+        # This plan is deliberately inventory-incomplete and performs no store
+        # access.  It must never be treated as confirmation to execute.
+        try:
+            from agents.ecosystem.privacy_erasure import PrivacyErasure
+            preview = PrivacyErasure.preview(
+                user_context['userId'], user_context.get('tenantId'))
+        except Exception:
+            return {
+                'statusCode': 400,
+                'body': json.dumps({'error': 'Invalid erasure preview request'})
+            }
+        return {'statusCode': 200, 'body': json.dumps(preview)}
+    if params.get('mode') is not None:
+        return {
+            'statusCode': 400,
+            'body': json.dumps({'error': 'Unsupported erasure mode'})
+        }
+
     try:
         from agents.ecosystem.privacy_erasure import (
             PrivacyErasure, ErasureExecutionUnavailable)

@@ -174,6 +174,35 @@ class PrivacyErasure:
         self.application_context = application_context
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def preview(user_id: str, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+        """Return a non-mutating plan for the authenticated subject.
+
+        Preview intentionally performs no store/S3 calls: it cannot claim an
+        inventory or affected-row count.  The caller must display the explicit
+        ``inventoryComplete: false`` marker and obtain a fresh authorization
+        before execute; preview output is not an execution token.
+        """
+        if not user_id:
+            raise ValueError("user_id is required")
+        return {
+            "preview": True,
+            "mutated": False,
+            "inventoryComplete": False,
+            "userId": user_id,
+            "tenantId": tenant_id,
+            "steps": [
+                {"step": name, "status": "PLANNED", "affected": None}
+                for name in (
+                    "revoke-credentials", "revoke-api-profiles",
+                    "cancel-non-terminal-work", "erase-applications",
+                    "delete-documents", "delete-applications",
+                    "delete-user-profile",
+                )
+            ],
+            "warnings": ["PREVIEW_IS_NOT_A_COMPLETE_DATA_INVENTORY"],
+        }
+
     def erase(self, user_id: str,
               tenant_id: Optional[str] = None) -> ErasureResult:
         """Run the full lifecycle. Never raises for a step failure.
