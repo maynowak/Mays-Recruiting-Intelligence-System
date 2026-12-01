@@ -1,34 +1,99 @@
-"""R08-G0 planned capability tests.
+"""R08-G0 acceptance cases reconciled against implemented privacy contracts.
 
-These are deliberately skipped: R08-G0 implements only the receipt/context
-contract. The tests document the acceptance requirements for R08-A/B/C so
-they cannot be mistaken for implemented behavior.
+Receipt journal isolation/append-only semantics and the metadata export are
+implemented and exercised here. The three end-to-end erasure requirements
+remain skipped because their public lifecycle is not implemented.
 """
 
+import copy
+import sys
 import unittest
+from pathlib import Path
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from agents.ecosystem.privacy_receipt import PrivacyContextV1  # noqa: E402
+from agents.ecosystem.privacy_receipt_journal import (  # noqa: E402
+    PrivacyReceiptJournal, PrivacyReceiptNotFound,
+)
+from jobsearch.partner_profile_repository import PartnerProfileRepository  # noqa: E402
+from tests.test_partner_manual_profiles_api import FakeDynamo  # noqa: E402
+from tests.test_partner_privacy_inspection import (  # noqa: E402
+    test_export_exhausts_all_profile_pages_and_separates_file_status,
+)
+from tests.test_privacy_receipt_journal import (  # noqa: E402
+    CTX, FakeReceiptTable, make_receipt,
+)
+
+NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
 
 class TestPlannedPrivacyCapability(unittest.TestCase):
-    @unittest.skip("R08-A1 internal repository exists; public privacy.receipts read model is R08-B")
     def test_receipts_are_identity_isolated(self):
-        raise AssertionError("planned")
+        table = FakeReceiptTable()
+        cursor_dynamo = FakeDynamo()
+        cursor_repo = PartnerProfileRepository(table_name="partner-profiles")
+        cursor_repo._table = cursor_dynamo
+        cursor_repo._client = cursor_dynamo
+        journal = PrivacyReceiptJournal(
+            table_name="privacy-receipts-test", table=table, enabled=True,
+            cursor_repo=cursor_repo, clock=lambda: NOW)
+        receipt = journal.append_receipt(make_receipt(), CTX)
 
-    @unittest.skip("R08-A1 internal repository exists; CRUD emission is R08-A2")
+        for field, value in (
+                ("user_id", "synthetic-other-user"),
+                ("tenant_id", "synthetic-other-tenant"),
+                ("partner_application_id", "synthetic-other-partner"),
+                ("issuer", "https://other.example/issuer")):
+            values = {
+                "user_id": CTX.user_id,
+                "tenant_id": CTX.tenant_id,
+                "partner_application_id": CTX.partner_application_id,
+                "issuer": CTX.issuer,
+            }
+            values[field] = value
+            other = PrivacyContextV1(**values)
+            with self.subTest(field=field):
+                with self.assertRaises(PrivacyReceiptNotFound):
+                    journal.get_receipt(receipt.receipt_id, other)
+                rows, cursor = journal.list_receipts(other)
+                self.assertEqual([], rows)
+                self.assertIsNone(cursor)
+
     def test_receipt_journal_is_append_only(self):
-        raise AssertionError("planned")
+        table = FakeReceiptTable()
+        cursor_dynamo = FakeDynamo()
+        cursor_repo = PartnerProfileRepository(table_name="partner-profiles")
+        cursor_repo._table = cursor_dynamo
+        cursor_repo._client = cursor_dynamo
+        journal = PrivacyReceiptJournal(
+            table_name="privacy-receipts-test", table=table, enabled=True,
+            cursor_repo=cursor_repo, clock=lambda: NOW)
+        first = journal.append_receipt(make_receipt(), CTX)
+        before = copy.deepcopy(table.items[first.receipt_id])
+        replay = journal.append_receipt(make_receipt(), CTX)
 
-    @unittest.skip("R08-B planned: RIS inspect/export not implemented")
+        self.assertEqual(first, replay)
+        self.assertEqual(before, table.items[first.receipt_id])
+        self.assertFalse(hasattr(journal, "update_receipt"))
+        self.assertFalse(hasattr(journal, "delete_receipt"))
+
     def test_export_is_machine_readable_and_minimal(self):
-        raise AssertionError("planned")
+        # Reuse the existing route-level contract test: it checks JSON-shaped
+        # output, all profile pages, explicit file incompleteness, and excludes
+        # storage URLs/presigned data.
+        test_export_exhausts_all_profile_pages_and_separates_file_status()
 
-    @unittest.skip("R08-C planned: erasure lifecycle not implemented")
+    @unittest.skip("Preview-only erasure is not implemented; /me/erasure executes the lifecycle")
     def test_erasure_preview_does_not_mutate(self):
         raise AssertionError("planned")
 
-    @unittest.skip("R08-C planned: erasure lifecycle not implemented")
+    @unittest.skip("Durable idempotency/checkpoint resume is not wired into the public erasure lifecycle")
     def test_erasure_execute_is_idempotent_and_resumable(self):
         raise AssertionError("planned")
 
-    @unittest.skip("R08-C planned: partner-profile/S3-version erasure not implemented")
+    @unittest.skip("Erasure does not cover partner profiles or all S3 object versions")
     def test_erasure_completeness_across_partner_profiles_and_versions(self):
         raise AssertionError("planned")
