@@ -1,0 +1,38 @@
+# Gitleaks Credential-Owner Decision Sheet — 17 Findings
+
+**Status:** Pending owner decisions; this sheet contains finding locations only, never matched values.  
+**Source:** retained Security QA artifact from run `46604216263`; 17 `generic-api-key` matches.  
+**Use:** each accountable owner records a disposition out-of-band or in the decision column. Do not paste candidate values, tokens, or secret-bearing screenshots here.
+
+## Required decision for every row
+
+Choose exactly one: **SYNTHETIC/NON-AUTH** (identify fixture and confirm it is rejected as a credential), **EXPIRED/REVOKED** (record owner-confirmed expiry/revocation evidence reference), or **VALID/ROTATE** (perform owner-controlled revocation/rotation and record completion evidence reference). If ownership or artifact provenance is unknown, record **UNRESOLVED** and the next responsible owner. Do not suppress findings before the decisions and a fresh required scan.
+
+| # | Finding location (path:line) | Initial owner | Decision / evidence reference |
+|---:|---|---|---|
+| 1 | `docs/reports/RIS-B3-MACHINE-CREDENTIAL-ENTRYPOINT-IMPLEMENTATION-08-EXECUTION_LOG.md:112` | Machine-credential/security owner | Pending |
+| 2 | `docs/reports/RIS-P17-CREDENTIAL-LIFECYCLE-E2E-06.md:58` | Credential lifecycle/security owner | Pending |
+| 3 | `docs/reports/RIS-R08-DEV2-PARTNER-COLLISION-23.md:89` | R08 privacy + credential owner | Pending |
+| 4 | `docs/reports/evidence/RIS-MO-RC-01-2026/07-roundtrip-pipeline.txt:7819` | Mays-Orders evidence owner | Pending |
+| 5 | `docs/reports/RIS-DEV2-LIVE-CANARY-PREFLIGHT-20A.md:174` | DEV2 operator / canary owner | Pending |
+| 6 | `docs/reports/evidence/20A/canary-contract.json:10` | DEV2 canary contract owner | Pending |
+| 7 | `docs/reports/RIS-ATS-RESULT-TRANSPORT-GATE-01.md:38` | ATS transport / security owner | Pending |
+| 8 | `docs/reports/RIS-R08-DEV2-PARTNER-COLLISION-23.md:73` | R08 privacy + credential owner | Pending |
+| 9 | `docs/reports/RIS-R08-DEV2-PARTNER-COLLISION-23.md:113` | R08 privacy + credential owner | Pending |
+| 10 | `docs/reports/RIS-R08-DEV2-PARTNER-COLLISION-23.md:117` | R08 privacy + credential owner | Pending |
+| 11 | `docs/reports/RIS-DEV2-TEST-IDENTITY-02-APPLY-READINESS-EXECUTION_LOG.md:9` | DEV2 test identity owner | Pending |
+| 12 | `docs/reports/RIS-JOBSEARCH-API-KEY-CONSOLIDATION.md:12` | Jobsearch API credential owner | Pending |
+| 13 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:194` | Jobsearch API-profile owner | Pending |
+| 14 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:211` | Jobsearch API-profile owner | Pending |
+| 15 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:224` | Jobsearch API-profile owner | Pending |
+| 16 | `docs/reports/RIS-P22-USER-AGENT-CAPABILITY-AND-PRODUCT-ADMIN-01-EXECUTION_LOG.md:72` | Product-admin/security owner | Pending |
+| 17 | `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md:23` | Security scan/evidence provenance owner | Pending; stale-location/source-revision mapping required |
+
+## Closure gate
+
+- [ ] Each of the 17 rows has a named accountable owner and one disposition above.
+- [ ] Any valid credential is revoked/rotated by its owner; evidence reference contains no secret value.
+- [ ] The stale SARIF location (#17) is mapped to the exact scanned source revision.
+- [ ] Required security workflow is rerun against the reviewed source; no allowlist or suppression substitutes for owner disposition.
+
+This is a handoff worksheet, not evidence that any credential is active, revoked, harmless, or accepted. No decision has been made by the author.
