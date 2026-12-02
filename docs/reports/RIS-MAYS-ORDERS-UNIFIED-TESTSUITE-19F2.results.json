@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "created_at": "2026-11-30T20:47:20.318308+00:00",
-  "profile": "RIS_NATIVE",
-  "ris_commit": "70eb15cb649cee7026d91fed37561aea5354b1ae",
+  "created_at": "2026-12-02T15:31:08.205648+00:00",
+  "profile": "XREPO_CONTRACT",
+  "ris_commit": "0db896bcdbf5d7b4f9cb78202d62cecd12def165",
   "mays_orders": {
     "version_key": "integrated",
     "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
@@ -14,8 +14,8 @@
   "platform": "win32",
   "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
   "artifact_hashes": {
-    "worker_bundle_terraform/lambda.zip": "f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862",
-    "worker_bundle_expected": "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d",
+    "worker_bundle_terraform/lambda.zip": "e47da9d3ada021b93a18770ec6035293ce9e1e07fb2b682b5737e302529568f1",
+    "worker_bundle_expected": "f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862",
     "worker_bundle_matches_baseline": false,
     "mays_test_version_map": "6adb2ed8697da6c63411932707e7521fb5399715e9ab6c3f3863ec81bc347a1c"
   },
@@ -23,20 +23,20 @@
   "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
   "groups": [
     {
-      "group": "ris_native",
+      "group": "xrepo_contract",
       "repository": "RIS",
       "status": "FAIL",
       "return_code": 1,
-      "passed": 3350,
+      "passed": 134,
       "failed": 1,
-      "skipped": 144,
+      "skipped": 0,
       "deselected": 0,
       "xfailed": 0,
       "xpassed": 0,
-      "subtests_passed": 455,
-      "duration_seconds": 135.06,
-      "tests_run": 3495,
-      "unexpected_skipped": 144,
+      "subtests_passed": 4,
+      "duration_seconds": 1.15,
+      "tests_run": 135,
+      "unexpected_skipped": 0,
       "unexpected_xfailed": 0,
       "unexpected_deselected": 0,
       "allowed_scoped_deselected": 0,
@@ -47,9 +47,15 @@
         "--pytest",
         "-q",
         "-ra",
-        "tests/"
+        "tests/test_mo_contract_compat.py",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_order_transport_contract.py",
+        "tests/test_agent_order_body.py",
+        "tests/test_agent_order_order_description.py",
+        "tests/test_dispatch_ingress_env.py",
+        "tests/test_mo_privacy_owner_contract.py"
       ],
-      "stdout_tail": "als\nSKIPPED [1] tests\\test_lambda_packaging.py:188: keine mayaws-Credentials\nSKIPPED [1] tests\\test_mo_contract_compat.py:65: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:131: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:109: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:60: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:56: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:50: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:46: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:83: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:42: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:132: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:180: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:156: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:127: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:87: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:118: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:167: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:138: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:112: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:145: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_privacy_owner_contract.py:52: Cross-repository Mays source is not in RIS-native scope\nSKIPPED [6] ..\\ris-19f-venv314\\Lib\\site-packages\\_pytest\\unittest.py:521: keine AWS-Credentials (Contract-Tests brauchen Live)\nSKIPPED [1] tests\\test_partner_e2e_real.py:281: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:140: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:247: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:184: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:305: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:171: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:218: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:152: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:129: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:163: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:237: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:269: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:292: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:204: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:148: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:258: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_privacy_capability_planned.py:32: R08-C planned: partner-profile/S3-version erasure not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:28: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:24: R08-C planned: erasure lifecycle not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:20: R08-B planned: RIS inspect/export not implemented\nSKIPPED [1] tests\\test_privacy_capability_planned.py:16: R08-A1 internal repository exists; CRUD emission is R08-A2\nSKIPPED [1] tests\\test_privacy_capability_planned.py:12: R08-A1 internal repository exists; public privacy.receipts read model is R08-B\nSKIPPED [1] tests\\test_ris_admin_credentials.py:149: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:281: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:251: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:199: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:218: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:189: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:237: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:268: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:438: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:370: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:308: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:604: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:672: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_mo_owner_contract.py:66: run in isolated XRepo contract profile\nFAILED tests/test_credential_verification.py::TestGenerationDigest::test_secret_opaque_random\n1 failed, 3350 passed, 144 skipped, 1 warning, 455 subtests passed in 135.06s (0:02:15)\n",
+      "stdout_tail": "         \"ORDERS_COGNITO_ISSUER\": issuer,\n                \"ORDERS_COGNITO_CLIENT_ID\": client,\n                \"ORDERS_SQS_QUEUE_URL\": \"local-only\",\n            }):\n                import orders_reader\n                with patch.object(orders_reader, \"_send_order_created\", return_value=None):\n                    response = orders_reader.handler(event, None, table)\n            self.assertEqual(201, response[\"statusCode\"], response[\"body\"])\n            ris_row = next(iter(table.items.values()))\n            self.assertEqual(sub, ris_row[\"subjectId\"])\n            self.assertEqual(f\"cognito:issuer.example.test/tenant#{client}\",\n                             ris_row[\"consumerId\"])\n            self.assertEqual(f\"SUBJECT#{sub}\", ris_row[\"gsi2pk\"])\n            self.assertEqual(f\"{ris_row['orderId']}#{ris_row['createdAt']}\",\n                             ris_row[\"gsi2sk\"])\n    \n            script = r'''\\\n    import json, sys\n    from order_service import OrderService\n    \n    fixture = json.loads(sys.stdin.read())\n    class Table:\n        def __init__(self, rows): self.rows = {r[\"orderId\"]: dict(r) for r in rows}\n        def query(self, **kw):\n            pk = kw[\"ExpressionAttributeValues\"][\":pk\"]\n            return {\"Items\": [{\"orderId\": r[\"orderId\"]} for r in self.rows.values()\n                              if r.get(\"gsi2pk\") == pk]}\n        def get_item(self, Key, **kw):\n            r = next((r for r in self.rows.values() if r[\"pk\"] == Key[\"pk\"]), None)\n            return {\"Item\": dict(r)} if r else {}\n        def delete_item(self, Key, **kw):\n            r = next(r for r in self.rows.values() if r[\"pk\"] == Key[\"pk\"])\n            del self.rows[r[\"orderId\"]]\n            return {}\n    \n    # The additional row shares a subject index but belongs to another consumer.\n    foreign_consumer = dict(fixture, orderId=\"ord_foreignconsumer00000000\",\n        pk=\"ord_ord_foreignconsumer00000000\", consumerId=\"cognito:other#client\",\n        gsi2sk=\"ord_foreignconsumer00000000#\" + fixture[\"createdAt\"])\n    table = Table([fixture, foreign_consumer])\n    service = OrderService(\"local-only\", client=table)\n    class Ledger:\n        def record_mutation(self, item, subject_id, consumer_id, policy):\n            assert policy == \"ERASE\" and item[\"subjectId\"] == subject_id\n            assert item[\"consumerId\"] == consumer_id\n            table.rows.pop(item[\"orderId\"])\n    service._erasure_ledger = Ledger()\n    context = {\"project\": \"mays-orders\", \"authorized\": True,\n        \"privacy_inspect\": True, \"privacy_export\": True, \"privacy_erase\": True,\n        \"consumerId\": fixture[\"consumerId\"], \"internal_token\": \"test-secret\"}\n    subject = fixture[\"subjectId\"]\n    inspection = service.inspect_subject(subject, context=context)\n    assert inspection[\"status\"] == \"COMPLETED\" and inspection[\"affectedRecords\"] == 1\n    exported = service.export_subject(subject, context=context)\n    assert exported[\"status\"] == \"COMPLETED\" and exported[\"recordCount\"] == 1\n    assert exported[\"orders\"][0][\"orderId\"] == fixture[\"orderId\"]\n    preview = service.erase_subject(subject, context=context,\n        options={\"mode\": \"PREVIEW\", \"policy\": \"ERASE\"})\n    assert preview[\"status\"] == \"PREVIEW\" and preview[\"plannedDeletes\"] == 1\n    executed = service.erase_subject(subject, context=context,\n        options={\"mode\": \"EXECUTE\", \"policy\": \"ERASE\"})\n    assert executed[\"status\"] == \"COMPLETED\" and executed[\"deletedRecords\"] == 1\n    assert fixture[\"orderId\"] not in table.rows\n    assert \"ord_foreignconsumer00000000\" in table.rows\n    foreign = service.inspect_subject(\"some-other-subject\", context=context)\n    assert foreign[\"status\"] == \"COMPLETED\" and foreign[\"affectedRecords\"] == 0\n    print(\"MOPrivacyOwnerV1 local contract PASS\")\n    '''\n            isolated_env = {\n                \"PATH\": os.environ.get(\"PATH\", \"\"),\n                \"PYTHONPATH\": str(MO_SRC),\n                \"ORDERS_PROJECT_NAME\": \"mays-orders\",\n                \"PRIVACY_INTERNAL_SECRET\": \"test-secret\",\n                \"AWS_EC2_METADATA_DISABLED\": \"true\",\n            }\n            result = subprocess.run(\n                [sys.executable, \"-c\", script], input=json.dumps(ris_row),\n                capture_output=True, text=True, env=isolated_env, timeout=30)\n>           self.assertEqual(0, result.returncode, result.stdout + result.stderr)\nE           AssertionError: 0 != 1 : Traceback (most recent call last):\nE             File \"<string>\", line 37, in <module>\nE               assert inspection[\"status\"] == \"COMPLETED\" and inspection[\"affectedRecords\"] == 1\nE                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE           AssertionError\n\ntests\\test_mo_privacy_owner_contract.py:165: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_mo_privacy_owner_contract.py::TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service\n1 failed, 134 passed, 4 subtests passed in 1.15s\n",
       "stderr_tail": ""
     }
   ],

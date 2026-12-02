@@ -15206,3 +15206,41 @@ report.
   suite in supported Python 3.14 with project requirements. No AWS operation,
   activation, `ris-dev`, provider-pin change, or Main merge; ATS WorkItem and
   unbound DLQ ownership gates remain untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D-QA — regression remediation — 2026-12-02
+
+QA branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `0db896b`.
+Implementation A–D reused. Detailed evidence is appended to the 06A report.
+
+- Installed dependencies from the existing `requirements.txt`; no dependency
+  file change. `moto` and `requests` are available in Python 3.15, and the
+  isolated supported Python 3.14 environment already contains both. The
+  initial collection failures for those modules are resolved.
+- Ran the existing evidence-generation/verification routine with `--force` for
+  all nine active package evidence sets (Addition, dummy-a/b, CV/job parser,
+  Orders create/cancel/status, reference). All stages passed. Evidence,
+  report SHA bindings and PASS integrity were rechecked for all nine against
+  the final worker bundle hash. Sequential runs used the installer's backup-
+  manifest protection; no test requirement was disabled.
+- The prior Python 3.15 run had 60 failures. Classification: 57 were
+  runtime/environment-specific and disappeared under Python 3.14; two were
+  stale package evidence and passed after the verified refresh; one is the
+  pre-existing repository-import assertion from ancestor commit `771e329`.
+  No direct C/D regression surfaced. The exact failures are detailed in the
+  06A QA section.
+- Process-isolated Python 3.14 native result: **3,390 passed, 1 failed, 137
+  skipped, 459 subtests**, no collection errors. Remaining failure is
+  `test_partner_profile_contract_reconciliation...test_repository_module_has_no_agent_or_model_import`; the file was changed
+  in pre-existing `771e329` and not by this A–D continuation.
+- Pinned Mays Python 3.14 `XREPO_CONTRACT`: **134 passed, 1 failed, 4 subtests**;
+  provenance verified. Remaining `test_mo_privacy_owner_contract...` expects
+  one completed record from pinned Mays `OrderService.inspect_subject`; that
+  pinned source was not modified and is outside A–D.
+- Focused C/D + package-material selection: **121 passed**. Deterministic
+  bundle build repeated twice with identical final SHA-256 values: worker
+  `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`, analysis
+  `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`, reader
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+- STOP-ready is not claimed while those two out-of-scope/pre-existing failures
+  remain. Flags remain false. No AWS operation, activation, Mays source change,
+  provider-pin change, `ris-dev`, or Main merge.

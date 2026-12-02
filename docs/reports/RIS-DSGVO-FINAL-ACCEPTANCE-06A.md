@@ -468,3 +468,58 @@ Continuation base: branch `feature/ris-mo-dsgvo-integration-05`, HEAD
 - No AWS mutation, activation, provider-pin change, `ris-dev` action, or Main
   merge. `e2e-ats-3af7ce08bd99` and the unbound DLQ remain untouched. Commit/push
   for D remains pending the final code review and checks.
+
+## 06D-QA regression remediation and evidence — 2026-12-02
+
+QA branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `0db896b` (A–D
+implementation retained; no reimplementation).
+
+- Installed the already-declared `requirements.txt` dependencies using
+  `python -m pip install -r requirements.txt`; `moto 5.2.6` and `requests`
+  installed in the current Python 3.15 user environment. The project Python
+  3.14 isolated QA environment also has pytest, moto and requests; native and
+  XRepo profiles below were run with that Python 3.14 interpreter and the
+  process-isolated unified runner. No dependency-definition change was needed.
+- Refreshed and independently verified `privacy-evidence.json` plus
+  `privacy-test-report.json` through `installer.agent_install --stage
+  privacy-evidence --force` for all nine packages: Addition, dummy-a, dummy-b,
+  CV parser, job parser, Orders create/cancel/status and reference. Every stage
+  passed; all nine evidence artifacts bind to the reproducible worker bundle
+  hash below, every report hash matches its evidence record, and all report
+  integrity statuses are PASS. The runner's backup-manifest safeguard was used
+  for sequential package refresh; no evidence or test expectation was bypassed.
+- Reclassification of the earlier **60 failures** (Python 3.15 run with the two
+  dependency-blocked modules excluded): 57 disappeared in supported Python
+  3.14 with no product change and are runtime/environment-specific (consent,
+  worker/profile, agent/order/manifest groups); 2 were stale package-bound
+  evidence failures and passed after the verified regeneration; 1 is the
+  pre-existing repository-import assertion below. No failure in that set
+  identifies a C/D regression. The initial unfiltered collection errors for
+  `test_durable_deletion_ledger.py` and `test_http_e2e_integration.py` were
+  resolved by installing the declared `moto` and `requests` dependencies.
+- Full process-isolated Python 3.14 `RIS_NATIVE`: **3,390 passed, 1 failed,
+  137 skipped, 459 subtests passed**, no collection errors. Remaining failure:
+  `tests/test_partner_profile_contract_reconciliation.py::TestNoModelOrAgentCoupling::test_repository_module_has_no_agent_or_model_import` sees the lazy
+  receipt imports added by pre-existing commit `771e329` (ancestor of the A/B
+  base). `jobsearch/partner_profile_repository.py` is unchanged by A–D. This is
+  a stale/overbroad static contract assertion outside this task, not a C/D
+  regression; no expectation was weakened.
+- Pinned, process-isolated Python 3.14 `XREPO_CONTRACT`: **134 passed, 1 failed,
+  4 subtests passed**, Mays provenance verified at `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Remaining failure:
+  `tests/test_mo_privacy_owner_contract.py::TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service`; the
+  pinned Mays `OrderService.inspect_subject` result does not meet the test's
+  expected `COMPLETED`/one-record contract. This is outside the RIS A–D diff;
+  the Mays checkout was not modified.
+- Python 3.14 focused plan-input + package material + upload/ticket/cutover/
+  quiescence/C1A/C1B/public lifecycle/partner CV selection: **121 passed**.
+  No C/D product regression was found in the focused selection.
+- Deterministic `--bundle all` was run twice; each pair matched. Final SHA-256:
+  worker `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`,
+  analysis `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`,
+  reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  All nine package evidence/report bindings were rechecked against this final
+  worker hash.
+- **STOP-ready remains unclaimed** because the native and XRepo profiles each
+  retain the exact pre-existing/out-of-scope failure documented above. Erasure
+  flags remain false. No AWS mutation, activation, provider-pin change, Mays
+  source change, or Main merge.
