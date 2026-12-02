@@ -1,12 +1,15 @@
 """R08-C0F-2C durable upload-ticket ledger tests."""
 
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 
 from agents.ecosystem.privacy_upload_ticket import (
     STATUS_COMPLETED, STATUS_ISSUED, UploadTicketConflict,
-    UploadTicketLedgerRepository, UploadTicketLedgerV1)
+    UploadTicketLedgerRepository, UploadTicketLedgerV1,
+    UploadTicketUnavailable)
+from agents.ecosystem.privacy_erasure_contract import FREEZE_ACTIVE
 
 
 NOW = datetime.now(timezone.utc).isoformat()
@@ -65,6 +68,32 @@ class Client:
         return {"Item": self.items.get(Key["resourceId"]["S"])}
 
 
+class OwnerScanClient(Client):
+    def __init__(self, rows):
+        super().__init__()
+        self.rows = list(rows)
+        self.scan_calls = []
+
+    def scan(self, **kwargs):
+        self.scan_calls.append(kwargs)
+        start = kwargs.get("ExclusiveStartKey", {}).get("resourceId", {}).get("S")
+        index = 0
+        if start:
+            index = next(i for i, row in enumerate(self.rows)
+                         if row["resourceId"]["S"] == start) + 1
+        limit = kwargs["Limit"]
+        page = self.rows[index:index + limit]
+        next_index = index + len(page)
+        result = {
+            "Items": page,
+            "ScannedCount": len(page),
+        }
+        if next_index < len(self.rows):
+            result["LastEvaluatedKey"] = {
+                "resourceId": {"S": self.rows[next_index - 1]["resourceId"]["S"]}}
+        return result
+
+
 def repo(client, enabled=True):
     return UploadTicketLedgerRepository(
         client=client, table_name="ticket-ledger",
@@ -117,3 +146,67 @@ def test_completion_is_versioned_and_rechecks_guards():
     assert len(client.calls[-1]) == 3
     with pytest.raises(UploadTicketConflict):
         ledger.transition(current, status=STATUS_COMPLETED, expected_version=1)
+
+
+def test_owner_ticket_scan_is_strong_complete_and_scope_isolated():
+    owner = ticket(ticket_id="ticket-owner-1")
+    other_user = ticket(ticket_id="ticket-other-user", user_id="user-2")
+    other_tenant = ticket(ticket_id="ticket-other-tenant", tenant_id="tenant-2")
+    marker = {"resourceId": "upload-ticket-dedupe#private-marker",
+              "resourceType": "UploadTicketIdempotencyV1"}
+    rows = [repo(Client())._serialize(value.to_item()) for value in (
+        other_user, owner, other_tenant)]
+    rows.append(repo(Client())._serialize(marker))
+    client = OwnerScanClient(rows)
+    repository = repo(client)
+    context = {"userId": "user-1", "tenantId": "tenant-1",
+               "partnerApplicationId": "partner-1", "issuer": "https://issuer.example"}
+    operation = SimpleNamespace(operation_id="erase-1")
+
+    class Freezes:
+        def __init__(self):
+            self.reads = 0
+
+        def get(self, received_operation, received_context):
+            assert received_operation is operation
+            assert received_context == context
+            self.reads += 1
+            return SimpleNamespace(state=FREEZE_ACTIVE, operation_id="erase-1")
+
+    freezes = Freezes()
+    result = repository.list_by_owner(
+        context, operation=operation, freezes=freezes, page_size=2)
+    assert [value.ticket_id for value in result] == ["ticket-owner-1"]
+    assert freezes.reads == len(client.scan_calls)
+    assert all(call["ConsistentRead"] is True for call in client.scan_calls)
+    for call in client.scan_calls:
+        values = call["ExpressionAttributeValues"]
+        assert values[":u"] == {"S": "user-1"}
+        assert values[":t"] == {"S": "tenant-1"}
+        assert values[":p"] == {"S": "partner-1"}
+        assert values[":i"] == {"S": "https://issuer.example"}
+
+
+def test_owner_ticket_scan_requires_active_freeze_and_fails_on_bound():
+    client = OwnerScanClient([])
+    repository = repo(client)
+    context = {"userId": "user-1", "tenantId": "tenant-1",
+               "partnerApplicationId": "partner-1", "issuer": "https://issuer.example"}
+    operation = SimpleNamespace(operation_id="erase-1")
+
+    class Freezes:
+        def __init__(self, state):
+            self.state = state
+
+        def get(self, *_args):
+            return SimpleNamespace(state=self.state, operation_id="erase-1")
+
+    with pytest.raises(UploadTicketConflict):
+        repository.list_by_owner(context, operation=operation,
+                                 freezes=Freezes("RELEASED"))
+    client.rows = [repo(Client())._serialize(ticket(ticket_id=f"ticket-{n}").to_item())
+                   for n in range(3)]
+    with pytest.raises(UploadTicketUnavailable, match="bound"):
+        repository.list_by_owner(context, operation=operation,
+                                 freezes=Freezes(FREEZE_ACTIVE),
+                                 page_size=1, max_scanned=1)

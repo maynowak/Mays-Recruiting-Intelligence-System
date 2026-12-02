@@ -15115,3 +15115,27 @@ were reused. Full disposition: `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
   and unbound DLQ remain separate ownership gates; no queue receive/retry/
   redrive/correction/cleanup. No AWS mutation, activation, Terraform,
   `ris-dev`, destroy, provider-pin change, or Main merge.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — A/B checkpoint — 2026-12-02
+
+Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `4a35d6a`.
+Status: A/B completed and locally tested; C/D remain in progress. Continuation
+is in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Added `UploadTicketLedgerRepository.list_by_owner`: requires the operation's
+  matching ACTIVE freeze, strongly scans/paginates the existing table, applies
+  exact user+tenant+partner+issuer filters, rechecks returned row ownership,
+  skips idempotency markers, sorts by ticket ID, and fails closed at a work
+  bound. Strongly consistent base scan is used rather than an eventually
+  consistent GSI. Added `dynamodb:Scan` to the existing table-only Lambda IAM
+  statement; no cross-table or wildcard grant.
+- Added consistent `UploadCutoverRepository.get()` and strict configured
+  `UPLOAD_CUTOVER_ID` validation; persisted evidence decodes after constructing
+  a new repository instance. `save()` rejects a configured-ID mismatch.
+- Verification: `tests/test_r08_c0f_2c_upload_ticket.py` — 6 passed;
+  `tests/test_r08_c0f_2d_cutover.py` — 5 passed;
+  `terraform fmt -check -recursive` passed. No AWS call/mutation.
+- This checkpoint does not yet claim presigned upload quiescence, multipart
+  cancellation, production lease/fencing, builder wiring, or live readiness.
+  Keep flags disabled; ownership gates e2e-ats-3af7ce08bd99 and the unbound DLQ
+  remain untouched.

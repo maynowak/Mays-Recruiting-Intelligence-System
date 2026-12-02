@@ -367,3 +367,26 @@ The `e2e-ats-3af7ce08bd99` WorkItem and unbound DLQ message remain a separate
 ownership gate; no retry, receive, redrive, correction or cleanup. No AWS
 mutation, activation, Terraform plan/apply/destroy, provider pin change,
 `ris-dev` action, or Main merge occurred. STOP.
+
+## 06D targeted contract extension — A/B checkpoint — 2026-12-02
+
+Start: branch `feature/ris-mo-dsgvo-integration-05`, HEAD `4a35d6a`.
+
+- **Ticket owner enumeration:** added `UploadTicketLedgerRepository.list_by_owner`.
+  It requires the operation's matching ACTIVE durable freeze, performs a
+  strongly consistent, paginated base-table scan with exact user/tenant/partner/
+  issuer filters, validates each returned owner in application code, ignores
+  non-ticket idempotency markers, sorts by ticket ID, and fails closed at the
+  configured work bound. Registration is already transactionally excluded by
+  the same USER/CV freeze checks. Added only `dynamodb:Scan` on the existing
+  upload-ledger table. This deliberately avoids an eventually consistent GSI
+  being treated as complete owner evidence.
+- **Cutover recovery:** added `UploadCutoverRepository.get()` using
+  `ConsistentRead=True`, validates the configured immutable `UPLOAD_CUTOVER_ID`,
+  decodes evidence after repository/process reconstruction, and rejects missing,
+  mismatched, malformed, or invalid stored records. Save also rejects a
+  different configured identity.
+- Verification: upload-ticket file **6 passed**; cutover file **5 passed**;
+  `terraform fmt -check -recursive` passed. No AWS call. A/B are local
+  repository contract changes only; multipart lifecycle, production builder,
+  and live use are not yet claimed.

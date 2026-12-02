@@ -412,12 +412,13 @@ resource "aws_iam_role_policy" "lambda_upload_ticket_ledger" {
     Version = "2012-10-17"
     Statement = [
       {
-        # Registration/replay reads and registration/transition transactions
-        # use the ledger table. Freeze ConditionChecks target the separately
-        # authorized partner-profile guard table.
+        # Ticket reads, bounded strongly consistent owner scans, registration,
+        # and transitions use this ledger. Freeze ConditionChecks target the
+        # separately authorized partner-profile guard table.
         Effect = "Allow"
         Action = [
           "dynamodb:GetItem",
+          "dynamodb:Scan",
           "dynamodb:TransactWriteItems"
         ]
         Resource = [var.upload_ticket_ledger_table_arn]

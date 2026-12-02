@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from agents.ecosystem.privacy_erasure_contract import (
-    FREEZE_RELEASED, freeze_resource_id)
+    FREEZE_ACTIVE, FREEZE_RELEASED, freeze_resource_id)
 
 
 TICKET_RESOURCE_TYPE = "UploadTicketLedgerV1"
@@ -221,7 +221,11 @@ class UploadTicketLedgerRepository:
         item = response.get("Item") or {}
         if item.get("resourceType", {}).get("S") != TICKET_RESOURCE_TYPE:
             raise UploadTicketConflict("upload ticket not found")
-        data = {key: self._value(value) for key, value in item.items()}
+        return self._parse_ticket(item)
+
+    @classmethod
+    def _parse_ticket(cls, item: Mapping[str, Any]) -> UploadTicketLedgerV1:
+        data = {key: cls._value(value) for key, value in item.items()}
         return UploadTicketLedgerV1(
             ticket_id=data["ticketId"], cv_id=data["cvId"],
             document_id=data["documentId"], user_id=data["userId"],
@@ -230,6 +234,82 @@ class UploadTicketLedgerRepository:
             issuer=data["issuer"], issued_at=data["issuedAt"],
             expires_at=data["expiresAt"], status=data["status"],
             version=data["version"])
+
+    def list_by_owner(self, context: Mapping[str, str], *,
+                      operation: Any, freezes: Any,
+                      page_size: int = 100,
+                      max_scanned: int = 10000) -> List[UploadTicketLedgerV1]:
+        """Strongly enumerate one owner's tickets while the matching freeze is active.
+
+        A base-table Scan is intentional: a GSI query is eventually consistent
+        and cannot prove that no just-registered ticket was omitted. The caller
+        must pass the exact durable operation/freeze repositories; the method
+        verifies that freeze before each page. Ticket ownership fields are
+        immutable, and new registrations are transactionally rejected while
+        the freeze is active, making the paginated strong scan complete for
+        this owner. The total-work cap fails closed on oversized ledgers.
+        """
+        self._ensure()
+        required = ("userId", "tenantId", "partnerApplicationId", "issuer")
+        if any(not isinstance(context.get(name), str) or not context[name]
+               for name in required):
+            raise UploadTicketConflict("complete owner scope is required")
+        if (not operation or not freezes or not callable(getattr(freezes, "get", None))
+                or not isinstance(page_size, int) or isinstance(page_size, bool)
+                or page_size < 1 or not isinstance(max_scanned, int)
+                or isinstance(max_scanned, bool) or max_scanned < 1):
+            raise UploadTicketConflict("frozen owner scan is not configured")
+
+        found: Dict[str, UploadTicketLedgerV1] = {}
+        cursor = None
+        scanned = 0
+        try:
+            while True:
+                freeze = freezes.get(operation, context)
+                if (freeze.state != FREEZE_ACTIVE
+                        or freeze.operation_id != operation.operation_id):
+                    raise UploadTicketConflict("matching active freeze is required")
+                kwargs: Dict[str, Any] = {
+                    "TableName": self.table_name,
+                    "ConsistentRead": True,
+                    "Limit": min(page_size, max_scanned - scanned),
+                    "FilterExpression": (
+                        "#rt = :rt AND userId = :u AND tenantId = :t "
+                        "AND partnerApplicationId = :p AND issuer = :i"),
+                    "ExpressionAttributeNames": {"#rt": "resourceType"},
+                    "ExpressionAttributeValues": {
+                        ":rt": {"S": TICKET_RESOURCE_TYPE},
+                        ":u": {"S": context["userId"]},
+                        ":t": {"S": context["tenantId"]},
+                        ":p": {"S": context["partnerApplicationId"]},
+                        ":i": {"S": context["issuer"]},
+                    },
+                }
+                if cursor:
+                    kwargs["ExclusiveStartKey"] = cursor
+                response = self.client.scan(**kwargs)
+                scanned += int(response.get("ScannedCount", 0))
+                for item in response.get("Items", []) or []:
+                    if item.get("resourceType", {}).get("S") != TICKET_RESOURCE_TYPE:
+                        continue
+                    ticket = self._parse_ticket(item)
+                    if any(getattr(ticket, field) != context[key] for key, field in (
+                            ("userId", "user_id"), ("tenantId", "tenant_id"),
+                            ("partnerApplicationId", "partner_application_id"),
+                            ("issuer", "issuer"))):
+                        # Do not trust a provider/fake that returns rows outside
+                        # the server-computed owner filter.
+                        continue
+                    found[ticket.ticket_id] = ticket
+                cursor = response.get("LastEvaluatedKey")
+                if not cursor:
+                    return [found[key] for key in sorted(found)]
+                if scanned >= max_scanned:
+                    raise UploadTicketUnavailable("owner ticket scan exceeded its bound")
+        except (UploadTicketConflict, UploadTicketUnavailable):
+            raise
+        except Exception as exc:
+            raise UploadTicketUnavailable("owner ticket scan failed") from exc
 
     def transition(self, ticket: UploadTicketLedgerV1, *, status: str,
                    expected_version: int) -> UploadTicketLedgerV1:
