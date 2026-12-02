@@ -329,6 +329,47 @@ variable "upload_cutover_table_arn" {
   type        = string
 }
 
+variable "upload_cutover_id" {
+  description = "Immutable operator-approved upload cutover evidence ID."
+  type        = string
+  default     = ""
+}
+
+variable "erasure_operation_repository_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_write_freeze_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_s3_phase_repository_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_s3_execution_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_s3_quiescence_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_upload_ticket_ledger_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "erasure_upload_cutover_enabled" {
+  type    = bool
+  default = false
+}
+
 variable "deletion_ledger_table_name" {
   description = "DynamoDB table name for durable R08 deletion evidence; runtime remains disabled by default."
   type        = string

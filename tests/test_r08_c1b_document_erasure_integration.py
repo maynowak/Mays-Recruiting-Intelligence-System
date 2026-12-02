@@ -175,6 +175,34 @@ def test_quiescence_block_is_partial_and_prevents_s3_call():
     assert adapter.calls == 0
 
 
+def test_final_quiescence_provider_is_rechecked_after_s3_inventory():
+    refs = [S3VersionRef("tenant/t1/users/u1/documents/doc-1", "v1")]
+    integration, store, profiles, adapter, context = make_integration(refs)
+    coordinator = S3QuiescenceCoordinator(
+        lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True)
+    integration.quiescence = coordinator
+    ready = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True, tickets=[],
+        active_actions=0, inventory_complete=True, inventory_empty=True)
+    late = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True, tickets=[],
+        active_actions=1, inventory_complete=True, inventory_empty=True)
+    calls = []
+
+    def final_proof():
+        calls.append("called")
+        return late
+
+    lease = coordinator.begin(ctx=context, attempt_id="s3-attempt", assessment=ready)
+    result = integration.run(
+        store.operation, context, assessment=ready, lease=lease,
+        final_assessment=final_proof)
+    assert calls == ["called"]
+    assert result.progress["cvDocuments"].status == PROGRESS_PARTIAL
+    assert "cv1" in profiles.items
+    assert adapter.calls > 0
+
+
 def test_explicit_local_scope_can_complete_only_after_metadata_release():
     refs = [S3VersionRef("tenant/t1/users/u1/documents/doc-1", "v1")]
     integration, store, profiles, adapter, context = make_local_integration(refs)

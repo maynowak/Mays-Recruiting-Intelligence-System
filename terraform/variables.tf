@@ -748,3 +748,58 @@ variable "agent_execution_timeout_seconds" {
     error_message = "agent_execution_timeout_seconds must be at least 30"
   }
 }
+variable "upload_cutover_id" {
+  description = "Immutable operator-approved upload cutover evidence ID; blank keeps the runtime unavailable."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.upload_cutover_id == "" || can(regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$", var.upload_cutover_id))
+    error_message = "upload_cutover_id must be blank or a valid immutable cutover identifier."
+  }
+}
+
+variable "erasure_operation_repository_enabled" {
+  description = "Explicit opt-in for durable public erasure operations; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_write_freeze_enabled" {
+  description = "Explicit opt-in for owner write freezes; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_phase_repository_enabled" {
+  description = "Explicit opt-in for durable S3 erasure phase writes; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_execution_enabled" {
+  description = "Explicit opt-in for versioned S3 erasure execution; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_quiescence_enabled" {
+  description = "Explicit opt-in for durable upload quiescence; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_upload_ticket_ledger_enabled" {
+  description = "Explicit opt-in for durable controlled CV upload tickets; keep false until cutover approval."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_upload_cutover_enabled" {
+  description = "Explicit opt-in for persisted legacy upload cutover evidence; requires upload_cutover_id."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.erasure_upload_cutover_enabled || var.upload_cutover_id != ""
+    error_message = "upload_cutover_id must be configured when erasure_upload_cutover_enabled is true."
+  }
+}

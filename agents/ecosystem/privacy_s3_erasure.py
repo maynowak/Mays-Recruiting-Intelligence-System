@@ -125,6 +125,88 @@ class InMemoryS3QuiescenceLeaseStore:
             del self._leases[lease.operation_id]
 
 
+class DynamoDBS3QuiescenceLeaseStore:
+    """Persistent exclusive quiescence lease with Lambda-runtime takeover bound.
+
+    A lease outlives the maximum Lambda invocation (900 seconds) plus margin;
+    a crashed worker can be resumed after that bounded runtime horizon. The
+    caller must still re-read all ticket and MPU evidence after acquiring it.
+    """
+
+    def __init__(self, *, client: Any, table_name: str,
+                 enabled: Optional[bool] = None, clock: Any = None,
+                 lease_seconds: int = 960):
+        self.client = client
+        self.table_name = table_name
+        self.enabled = (os.environ.get(
+            "ERASURE_S3_QUIESCENCE_ENABLED", "false").lower() == "true"
+                        if enabled is None else bool(enabled))
+        self.clock = clock or (lambda: datetime.now(timezone.utc).timestamp())
+        if isinstance(lease_seconds, bool) or lease_seconds <= 900:
+            raise ValueError("quiescence lease must exceed Lambda's 900s maximum")
+        self.lease_seconds = lease_seconds
+
+    @staticmethod
+    def _key(operation_id: str) -> str:
+        return "s3-quiescence#" + operation_id
+
+    def _ensure(self):
+        if (not self.enabled or not self.table_name or not self.client
+                or not all(hasattr(self.client, name) for name in (
+                    "put_item", "get_item", "delete_item"))):
+            raise S3ErasureUnavailable("persistent quiescence lease unavailable")
+
+    def acquire(self, operation_id: str, attempt_id: str) -> S3QuiescenceLease:
+        self._ensure()
+        now = int(self.clock())
+        lease = S3QuiescenceLease(
+            operation_id, attempt_id, "lease-" + uuid.uuid4().hex)
+        try:
+            self.client.put_item(
+                TableName=self.table_name,
+                Item={
+                    "resourceId": {"S": self._key(operation_id)},
+                    "resourceType": {"S": "S3QuiescenceLeaseV1"},
+                    "operationId": {"S": operation_id},
+                    "attemptId": {"S": attempt_id},
+                    "leaseId": {"S": lease.lease_id},
+                    "leaseUntil": {"N": str(now + self.lease_seconds)},
+                },
+                ConditionExpression=(
+                    "attribute_not_exists(resourceId) OR leaseUntil < :now"),
+                ExpressionAttributeValues={":now": {"N": str(now)}})
+        except Exception as exc:
+            if "ConditionalCheckFailed" in str(exc) or "conditional" in str(exc).lower():
+                raise S3ErasureConflict("another S3 worker owns the durable lease") from exc
+            raise S3ErasureUnavailable("durable quiescence lease acquisition failed") from exc
+        return lease
+
+    def is_current(self, lease: S3QuiescenceLease) -> bool:
+        self._ensure()
+        try:
+            item = (self.client.get_item(
+                TableName=self.table_name,
+                Key={"resourceId": {"S": self._key(lease.operation_id)}},
+                ConsistentRead=True).get("Item") or {})
+            return (item.get("leaseId", {}).get("S") == lease.lease_id
+                    and int(item.get("leaseUntil", {}).get("N", "0")) > int(self.clock()))
+        except Exception as exc:
+            raise S3ErasureUnavailable("durable quiescence lease read failed") from exc
+
+    def release(self, lease: S3QuiescenceLease) -> None:
+        self._ensure()
+        try:
+            self.client.delete_item(
+                TableName=self.table_name,
+                Key={"resourceId": {"S": self._key(lease.operation_id)}},
+                ConditionExpression="leaseId = :lease",
+                ExpressionAttributeValues={":lease": {"S": lease.lease_id}})
+        except Exception as exc:
+            if "ConditionalCheckFailed" in str(exc) or "conditional" in str(exc).lower():
+                raise S3ErasureConflict("stale durable quiescence lease") from exc
+            raise S3ErasureUnavailable("durable quiescence lease release failed") from exc
+
+
 class S3QuiescenceCoordinator:
     """Local-verifiable quiescence gate; disabled unless explicitly enabled."""
 
@@ -157,6 +239,12 @@ class S3QuiescenceCoordinator:
             reasons.append("UPLOAD_TICKET_CUTOVER_UNPROVEN")
         now = self.clock()
         for ticket in tickets:
+            if ticket.status is not None and not ticket.upload_id_known:
+                # Ticket rows from the direct-PUT protocol (including rows
+                # marked COMPLETED) contain no revocable S3 UploadId. They
+                # need separate authoritative legacy cutover proof; expiry is
+                # not a terminal transfer event.
+                reasons.append("LEGACY_UPLOAD_GRANT_UNREVOKED")
             if ticket.status == "COMPLETING":
                 reasons.append("UPLOAD_COMPLETION_IN_FLIGHT")
             elif ticket.status == "ISSUED" and not ticket.terminal_reconciled:
@@ -166,6 +254,8 @@ class S3QuiescenceCoordinator:
                 reasons.append("UPLOAD_SESSION_UNKNOWN")
             if ticket.status in ("ISSUED", "COMPLETING") \
                     and not ticket.terminal_reconciled:
+                continue
+            if ticket.status is not None and not ticket.upload_id_known:
                 continue
             if ticket.upload_id_known and ticket.terminal_reconciled:
                 # S3 has confirmed this MPU was completed or aborted. Its
@@ -571,6 +661,25 @@ class FencedS3VersionedAdapter(FencedS3Adapter):
             VersionId=object_ref.version_id)
 
 
+class ProductionFencedS3VersionedAdapter(FencedS3VersionedAdapter):
+    """Production S3 client adapter requiring a durable per-action fence.
+
+    Unlike the local adapter, construction requires an explicit fence verifier
+    and uses the real injected SDK client. The callback must perform consistent
+    reads of operation, freeze and phase/attempt state and raise on any
+    mismatch; every list/delete call is preceded by it.
+    """
+
+    local_only = False
+
+    def __init__(self, *, client: Any, bucket: str, prefix: str,
+                 verify_durable_fence: Any):
+        if not callable(verify_durable_fence):
+            raise ValueError("durable fence verifier is required")
+        super().__init__(client=client, bucket=bucket, prefix=prefix,
+                         before_action=verify_durable_fence)
+
+
 class FencedS3ErasureOrchestrator:
     """Inventory/delete/re-inventory orchestration without an S3 client."""
 
@@ -661,9 +770,11 @@ __all__ = [
     "PHASE_COMPLETED", "S3VersionRef", "S3ErasurePhaseV1",
     "UploadTicketEvidence", "S3QuiescenceAssessment",
     "S3QuiescenceLease", "InMemoryS3QuiescenceLeaseStore",
+    "DynamoDBS3QuiescenceLeaseStore",
     "S3QuiescenceCoordinator", "S3QuiescenceBlocked",
     "S3ErasurePhaseRepository", "FencedS3Adapter",
     "FencedS3VersionedAdapter",
+    "ProductionFencedS3VersionedAdapter",
     "FencedS3ErasureOrchestrator", "S3ErasureError", "S3ErasureUnavailable",
     "S3ErasureConflict", "S3ErasureUnknownResult",
 ]

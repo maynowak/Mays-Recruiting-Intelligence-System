@@ -418,3 +418,53 @@ Continuation start: `feature/ris-mo-dsgvo-integration-05`, expected HEAD
   suites **78 passed**; `terraform fmt -check -recursive` passed. No AWS call.
   C runtime path is not yet enabled in Terraform; C is a local contract
   checkpoint only pending reconciliation wiring and production composition.
+
+## 06D production composition and quiescence — D checkpoint — 2026-12-02
+
+Continuation base: branch `feature/ris-mo-dsgvo-integration-05`, HEAD
+`a85dd42` (C pushed); A/B were reused.
+
+- Added `DynamoDBS3QuiescenceLeaseStore` over the existing S3 phase table.
+  Lease acquisition is conditional, consistent reads validate ownership, and
+  a lease may only be taken over after 960 seconds, exceeding Lambda's 900s
+  maximum invocation time. Reconciliation itself is serialized by this durable
+  lease; interrupted attempts can resume after the bounded process horizon.
+- Added a production S3 version adapter requiring a durable fence callback.
+  The public builder now composes existing operation/freeze/profile/ticket/
+  cutover/phase repositories, the persistent quiescence lease, multipart
+  reconciliation, and the scoped S3 version/delete orchestrator. Before each
+  S3 list/delete call the callback consistently reloads operation, freeze and
+  phase state and rejects a stale attempt. The adapter prefix is refreshed to
+  the exact verified tenant/user document namespace.
+- Quiescence now scans every owner MPU page and repeatedly aborts/re-lists
+  sessions, including an orphan created before ticket-ID persistence. It
+  persists terminal ticket reconciliation under the exact active freeze and
+  re-runs ticket/MPU evidence after S3's final inventory. `COMPLETING`, unknown
+  sessions, unproven cutover, and direct-PUT-era grants remain blocking. A
+  terminal controlled MPU proof, not URL expiry, permits continuation.
+- Added Terraform `upload_cutover_id` input validation/wiring (blank by default)
+  and scoped lease/ListMultipartUpload permissions. Global erasure/upload flags
+  are explicit opt-in variables with `false` defaults; cutover opt-in requires
+  a non-empty ID. No apply or AWS call was performed.
+- Focused upload/ticket/cutover/S3/C1A/C1B/public-lifecycle/partner-CV selection:
+  **118 passed**. Terraform `init -backend=false` succeeded; `terraform validate`
+  and recursive fmt succeeded with pre-existing deprecation warnings. Full
+  deterministic bundle rebuild repeated twice with identical hashes:
+  agent `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`,
+  analysis `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`,
+  reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+- **Overall regression is not green and STOP is not authorized by this evidence.**
+  `python -m pytest tests/ -q` could not collect: local Python 3.15 lacks `moto`
+  (`mock_aws` is `None`) and `requests`. Excluding those two modules resulted in
+  3,235 passed, 60 failed, 176 skipped, 459 subtests passed on the latest run.
+  Failures include unrelated agent/consent/worker/profile tests and
+  package-bound evidence. The package-bound refresh stopped at `dummy-a-agent`
+  because its existing evidence lacks a verified HEAD/backup baseline; the
+  preceding `addition-agent` local evidence changes were restored and excluded.
+  Full regression must be rerun under supported Python 3.14 with project
+  requirements installed. Python 3.14
+  is present but pytest is not installed there. Therefore no claim of full
+  local verification, no live approval request, and keep flags disabled.
+- No AWS mutation, activation, provider-pin change, `ris-dev` action, or Main
+  merge. `e2e-ats-3af7ce08bd99` and the unbound DLQ remain untouched. Commit/push
+  for D remains pending the final code review and checks.

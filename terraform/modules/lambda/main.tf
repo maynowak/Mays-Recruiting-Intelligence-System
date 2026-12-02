@@ -396,7 +396,9 @@ resource "aws_iam_role_policy" "lambda_s3_erasure_phases" {
         Effect = "Allow"
         Action = [
           "dynamodb:GetItem",
-          "dynamodb:TransactWriteItems"
+          "dynamodb:TransactWriteItems",
+          "dynamodb:PutItem",
+          "dynamodb:DeleteItem"
         ]
         Resource = [var.s3_erasure_phases_table_arn]
       }
@@ -485,8 +487,18 @@ resource "aws_iam_role_policy" "lambda_documents" {
       },
       {
         Effect   = "Allow"
-        Action   = ["s3:ListBucket", "s3:ListBucketVersions", "s3:ListBucketMultipartUploads"]
+        Action   = ["s3:ListBucket", "s3:ListBucketVersions"]
         Resource = [var.documents_bucket_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketMultipartUploads"]
+        Resource = [var.documents_bucket_arn]
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["tenant/*/users/*/documents/*"]
+          }
+        }
       }
     ]
   })
@@ -694,19 +706,20 @@ resource "aws_lambda_function" "agent" {
       # PRIVACY_RECEIPT_JOURNAL_ENABLED = "false"
       PRIVACY_RECEIPT_JOURNAL_ENABLED      = "false"
       ERASURE_OPERATION_TABLE              = var.erasure_operations_table_name
-      ERASURE_OPERATION_REPOSITORY_ENABLED = "false"
+      ERASURE_OPERATION_REPOSITORY_ENABLED = tostring(var.erasure_operation_repository_enabled)
       ERASURE_S3_PHASE_TABLE               = var.s3_erasure_phases_table_name
-      ERASURE_S3_PHASE_REPOSITORY_ENABLED  = "false"
-      ERASURE_S3_EXECUTION_ENABLED         = "false"
-      ERASURE_S3_QUIESCENCE_ENABLED        = "false"
-      ERASURE_WRITE_FREEZE_ENABLED         = "false"
+      ERASURE_S3_PHASE_REPOSITORY_ENABLED  = tostring(var.erasure_s3_phase_repository_enabled)
+      ERASURE_S3_EXECUTION_ENABLED         = tostring(var.erasure_s3_execution_enabled)
+      ERASURE_S3_QUIESCENCE_ENABLED        = tostring(var.erasure_s3_quiescence_enabled)
+      ERASURE_WRITE_FREEZE_ENABLED         = tostring(var.erasure_write_freeze_enabled)
       # Application deletion stays disconnected until the data-protection
       # decision (RG-09) explicitly enables it.
       ERASURE_APPLICATIONS_ENABLED         = "false"
-      ERASURE_UPLOAD_TICKET_LEDGER_ENABLED = "false"
-      ERASURE_UPLOAD_CUTOVER_ENABLED       = "false"
+      ERASURE_UPLOAD_TICKET_LEDGER_ENABLED = tostring(var.erasure_upload_ticket_ledger_enabled)
+      ERASURE_UPLOAD_CUTOVER_ENABLED       = tostring(var.erasure_upload_cutover_enabled)
       UPLOAD_TICKET_LEDGER_TABLE           = var.upload_ticket_ledger_table_name
       UPLOAD_CUTOVER_TABLE                 = var.upload_cutover_table_name
+      UPLOAD_CUTOVER_ID                    = var.upload_cutover_id
       DELETION_LEDGER_ENABLED              = "false"
       # New partner/personal routes stay closed until the data-protection
       # decision is signed off; deploying infrastructure is not approval.

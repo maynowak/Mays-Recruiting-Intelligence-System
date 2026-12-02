@@ -165,6 +165,34 @@ def test_multipart_upload_id_is_private_and_attached_only_while_unfrozen():
         ledger.attach_upload_id(bound, upload_id="other", expected_version=bound.version)
 
 
+def test_reconciliation_terminal_state_is_bound_to_matching_active_freeze():
+    client = Client()
+    ledger = repo(client)
+    current = ledger.attach_upload_id(
+        ledger.register(ticket()), upload_id="private-mpu",
+        expected_version=1)
+    operation = SimpleNamespace(
+        operation_id="erase-1", user_id="user-1", tenant_id="tenant-1",
+        partner_application_id="partner-1", issuer="https://issuer.example",
+        scope="USER", cv_id=None)
+    freeze = SimpleNamespace(state=FREEZE_ACTIVE, operation_id="erase-1", version=3)
+    revoked = ledger.mark_reconciled(
+        current, operation=operation, freeze=freeze, status="REVOKED")
+    assert revoked.status == "REVOKED"
+    assert revoked.version == current.version + 1
+    actions = client.calls[-1]
+    assert len(actions) == 2
+    guard = next(action["ConditionCheck"] for action in actions
+                 if "ConditionCheck" in action)
+    assert guard["ConditionExpression"].find("operationId = :op") >= 0
+    assert guard["ExpressionAttributeValues"][":fv"] == {"N": "3"}
+    with pytest.raises(UploadTicketConflict):
+        ledger.mark_reconciled(
+            current, operation=operation,
+            freeze=SimpleNamespace(state="RELEASED", operation_id="erase-1", version=3),
+            status="REVOKED")
+
+
 def test_owner_ticket_scan_is_strong_complete_and_scope_isolated():
     owner = ticket(ticket_id="ticket-owner-1")
     other_user = ticket(ticket_id="ticket-other-user", user_id="user-2")

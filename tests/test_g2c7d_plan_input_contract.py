@@ -63,8 +63,9 @@ def test_external_identity_fails_closed_without_account_or_m2m_reference():
     assert any("M2M" in error for error in errors)
 
 
-def test_lambda_privacy_execution_flags_are_literal_false():
+def test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default():
     main = text("terraform/modules/lambda/main.tf")
+    root_variables = text("terraform/variables.tf")
     for flag in (
         "ERASURE_OPERATION_REPOSITORY_ENABLED",
         "ERASURE_S3_PHASE_REPOSITORY_ENABLED",
@@ -75,7 +76,19 @@ def test_lambda_privacy_execution_flags_are_literal_false():
         "ERASURE_UPLOAD_CUTOVER_ENABLED",
     ):
         assert f'{flag} ' in main
-        assert '"false"' in main[main.index(flag) : main.index(flag) + 100]
+        assert "tostring(var." in main[main.index(flag) : main.index(flag) + 150]
+    for variable in (
+        "erasure_operation_repository_enabled",
+        "erasure_s3_phase_repository_enabled",
+        "erasure_s3_execution_enabled",
+        "erasure_s3_quiescence_enabled",
+        "erasure_write_freeze_enabled",
+        "erasure_upload_ticket_ledger_enabled",
+        "erasure_upload_cutover_enabled",
+    ):
+        start = root_variables.index(f'variable "{variable}"')
+        assert "default     = false" in root_variables[start:start + 260]
+    assert 'var.upload_cutover_id != ""' in root_variables
 
 
 def test_foreign_state_contract_is_rejected_by_local_preflight():

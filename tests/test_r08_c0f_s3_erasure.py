@@ -8,9 +8,10 @@ from agents.ecosystem.privacy_erasure_contract import (
     ErasureExecutionContextV1)
 from agents.ecosystem.privacy_s3_erasure import (
     FencedS3Adapter, FencedS3ErasureOrchestrator, FencedS3VersionedAdapter,
-    S3ErasureConflict,
+    ProductionFencedS3VersionedAdapter, S3ErasureConflict,
     S3ErasurePhaseRepository, S3ErasureUnavailable, S3ErasureUnknownResult,
-    S3VersionRef, InMemoryS3QuiescenceLeaseStore, S3QuiescenceBlocked,
+    S3VersionRef, DynamoDBS3QuiescenceLeaseStore,
+    InMemoryS3QuiescenceLeaseStore, S3QuiescenceBlocked,
     S3QuiescenceCoordinator, S3QuiescenceAssessment, UploadTicketEvidence)
 
 
@@ -204,6 +205,22 @@ def test_local_adapter_stale_worker_is_rejected_before_s3_call():
     assert fake.list_calls == []
 
 
+def test_production_adapter_requires_and_runs_durable_fence_before_each_call():
+    fake = VersionedFakeS3()
+    verified = []
+    adapter = ProductionFencedS3VersionedAdapter(
+        client=fake, bucket="documents",
+        prefix="tenant/t1/users/u1/documents",
+        verify_durable_fence=lambda attempt, action: verified.append((attempt, action)))
+    assert adapter.supports_fencing is True
+    assert adapter.local_only is False
+    adapter.inventory(attempt_id="attempt-prod")
+    assert verified == [("attempt-prod", "inventory")]
+    with pytest.raises(ValueError, match="durable fence"):
+        ProductionFencedS3VersionedAdapter(
+            client=fake, bucket="documents", prefix="tenant", verify_durable_fence=None)
+
+
 def _ready_assessment(coordinator, tickets=()):
     return coordinator.assess(
         freeze_active=True, new_tickets_blocked=True, tickets=tickets,
@@ -247,6 +264,16 @@ def test_expiry_alone_does_not_prove_ticket_quiescence():
     assert not assessment.ready
     assert "UPLOAD_TICKET_NOT_RECONCILED" in assessment.reasons
     assert "UPLOAD_SESSION_UNKNOWN" in assessment.reasons
+    completed_legacy = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True,
+        tickets=[UploadTicketEvidence(
+            "legacy-completed", "2099-01-01T00:00:00+00:00",
+            status="COMPLETED", upload_id_known=False,
+            terminal_reconciled=False)],
+        active_actions=0, inventory_complete=True, inventory_empty=True,
+        cutover_proven=True)
+    assert not completed_legacy.ready
+    assert "LEGACY_UPLOAD_GRANT_UNREVOKED" in completed_legacy.reasons
 
 
 def test_reconciled_terminal_ticket_can_pass_expiry_gate():
@@ -311,6 +338,44 @@ def test_quiescence_lease_is_exclusive_and_stale_workers_fail_closed():
         first.operation_id, "other-attempt", "other-lease")
     with pytest.raises(Exception):
         coordinator.assert_current(first)
+
+
+class LeaseClient:
+    def __init__(self):
+        self.item = None
+
+    def put_item(self, **kwargs):
+        if self.item and int(self.item["leaseUntil"]["N"]) >= int(
+                kwargs["ExpressionAttributeValues"][":now"]["N"]):
+            raise Exception("ConditionalCheckFailedException")
+        self.item = kwargs["Item"]
+
+    def get_item(self, **kwargs):
+        return {"Item": self.item}
+
+    def delete_item(self, **kwargs):
+        if self.item["leaseId"] != kwargs["ExpressionAttributeValues"][":lease"]:
+            raise Exception("ConditionalCheckFailedException")
+        self.item = None
+
+
+def test_persistent_quiescence_lease_survives_restart_and_expires_after_lambda_bound():
+    now = [1000]
+    client = LeaseClient()
+    first_store = DynamoDBS3QuiescenceLeaseStore(
+        client=client, table_name="phases", enabled=True,
+        clock=lambda: now[0])
+    lease = first_store.acquire("op-1", "attempt-1")
+    restarted_store = DynamoDBS3QuiescenceLeaseStore(
+        client=client, table_name="phases", enabled=True,
+        clock=lambda: now[0])
+    assert restarted_store.is_current(lease)
+    with pytest.raises(S3ErasureConflict):
+        restarted_store.acquire("op-1", "attempt-2")
+    now[0] += 961
+    assert not restarted_store.is_current(lease)
+    replacement = restarted_store.acquire("op-1", "attempt-2")
+    assert restarted_store.is_current(replacement)
 
 
 def test_final_completion_requires_quiescent_reinventory():

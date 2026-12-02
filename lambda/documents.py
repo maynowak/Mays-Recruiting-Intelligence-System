@@ -242,6 +242,56 @@ def reconcile_controlled_upload(s3: Any = None, *, tenant_id: str,
     raise RuntimeError("multipart upload remains active after bounded abort")
 
 
+def reconcile_owner_multipart_uploads(s3: Any = None, *, tenant_id: str,
+                                     user_id: str,
+                                     max_rounds: int = 3) -> bool:
+    """Abort and repeatedly re-list every MPU under one owner's document prefix.
+
+    This catches a crash between S3 CreateMultipartUpload and durable ticket-ID
+    attachment. A final empty ListMultipartUploads page, not URL expiry, is the
+    terminal evidence. Any list/abort uncertainty or a surviving upload blocks.
+    """
+    _require_tenant(tenant_id, True)
+    if not user_id or isinstance(max_rounds, bool) or max_rounds < 1:
+        raise ValueError("owner and positive retry bound are required")
+    client = s3 if s3 is not None else _s3_client()
+    bucket = _bucket()
+    prefix = f"tenant/{tenant_id}/users/{user_id}/documents/"
+
+    def list_all():
+        uploads = []
+        key_marker = None
+        upload_marker = None
+        while True:
+            params = {"Bucket": bucket, "Prefix": prefix}
+            if key_marker:
+                params["KeyMarker"] = key_marker
+            if upload_marker:
+                params["UploadIdMarker"] = upload_marker
+            page = client.list_multipart_uploads(**params)
+            for entry in page.get("Uploads", []) or []:
+                key = entry.get("Key")
+                upload_id = entry.get("UploadId")
+                if not key or not key.startswith(prefix) or not upload_id:
+                    raise RuntimeError("invalid owner multipart inventory row")
+                uploads.append((key, upload_id))
+            if not page.get("IsTruncated"):
+                return uploads
+            key_marker = page.get("NextKeyMarker")
+            upload_marker = page.get("NextUploadIdMarker")
+            if not key_marker or not upload_marker:
+                raise RuntimeError("truncated multipart inventory has no cursor")
+
+    for _ in range(max_rounds):
+        uploads = list_all()
+        if not uploads:
+            return True
+        for key, upload_id in uploads:
+            client.abort_multipart_upload(
+                Bucket=bucket, Key=key, UploadId=upload_id)
+    return not list_all()
+
+
 def head_document(s3: Any = None, tenant_id: str = "", user_id: str = "",
                   doc_id: str = "", require_tenant: bool = False) -> Optional[Dict[str, Any]]:
     """Return S3 object metadata if the object exists, else None (404).
@@ -384,7 +434,7 @@ def delete_all_for_user(s3: Any = None, user_id: str = "") -> int:
 
 __all__ = ["presign_upload", "begin_controlled_upload",
            "complete_controlled_upload", "abort_controlled_upload",
-           "reconcile_controlled_upload",
+           "reconcile_controlled_upload", "reconcile_owner_multipart_uploads",
            "presign_download", "head_document",
            "delete_document", "delete_document_report",
            "delete_all_for_user", "build_key", "new_doc_id",

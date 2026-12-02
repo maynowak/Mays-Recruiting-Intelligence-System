@@ -1,6 +1,7 @@
 """Synthetic public-route exercise of persistent C1A/C1B lifecycle wiring."""
 
 import json
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,46 @@ from tests.test_r08_c1a_profile_only_erasure import Profiles, item  # noqa: E402
 from tests.test_r08_c1b_document_erasure_integration import (  # noqa: E402
     PhaseFake, S3Fake,
 )
+
+
+def test_production_builder_stays_disabled_without_all_explicit_gates():
+    flags = (
+        'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
+        'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
+        'ERASURE_S3_QUIESCENCE_ENABLED',
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+    with patch.dict(os.environ, {name: 'false' for name in flags}, clear=False), \
+            patch.object(handler, '_get_dynamodb', side_effect=AssertionError(
+                'disabled composition must not construct clients')):
+        assert handler._build_public_erasure_lifecycle() is None
+
+
+def test_production_builder_composes_existing_components_without_live_calls():
+    flags = (
+        'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
+        'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
+        'ERASURE_S3_QUIESCENCE_ENABLED',
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+    names = (
+        'ERASURE_OPERATION_TABLE', 'PARTNER_PROFILE_TABLE',
+        'ERASURE_S3_PHASE_TABLE', 'UPLOAD_TICKET_LEDGER_TABLE',
+        'UPLOAD_CUTOVER_TABLE', 'UPLOAD_CUTOVER_ID', 'DOCUMENTS_BUCKET',
+        'USER_PROFILE_TABLE')
+    environment = {name: 'true' for name in flags}
+    environment.update({name: f'local-{name.lower()}' for name in names})
+    environment['UPLOAD_CUTOVER_ID'] = 'approved-cutover-06d'
+    dynamodb = type('DynamoDBFake', (), {
+        'meta': type('Meta', (), {'client': object()})(),
+        'Table': staticmethod(lambda _name: object()),
+    })()
+    with patch.dict(os.environ, environment, clear=False), \
+            patch.object(handler, '_get_dynamodb', return_value=dynamodb), \
+            patch('boto3.client', return_value=object()):
+        lifecycle = handler._build_public_erasure_lifecycle()
+    assert isinstance(lifecycle, PublicErasureLifecycle)
+    assert isinstance(lifecycle.document_integration, DocumentErasureIntegration)
+    assert lifecycle.document_integration.adapter.supports_fencing is True
+    assert lifecycle.document_integration.adapter.local_only is False
 
 
 class InterruptAfterC1A:

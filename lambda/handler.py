@@ -1566,14 +1566,232 @@ def _build_erasure_preview_inventory(user_context: Dict[str, Any]) -> Dict[str, 
 
 
 def _build_public_erasure_lifecycle():
-    """Return the configured durable C1A/C1B route service, if available.
+    """Compose the existing durable erasure components when every gate is on.
 
-    The repository currently ships only the explicitly local/test S3 adapter.
-    Do not silently use it with ambient AWS credentials; production execution
-    therefore remains unavailable until an approved fenced production adapter
-    is supplied. Synthetic route tests inject the same C1A/C1B composition.
+    Construction is side-effect-free (no S3/DynamoDB request). All flags remain
+    Terraform-default-off; every data action requires the corresponding runtime
+    gate and the public handler's verified owner context.
     """
-    return None
+    required_flags = (
+        'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
+        'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
+        'ERASURE_S3_QUIESCENCE_ENABLED',
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+    if any(os.environ.get(name, 'false').strip().lower() != 'true'
+           for name in required_flags):
+        return None
+    required_env = (
+        'ERASURE_OPERATION_TABLE', 'PARTNER_PROFILE_TABLE',
+        'ERASURE_S3_PHASE_TABLE', 'UPLOAD_TICKET_LEDGER_TABLE',
+        'UPLOAD_CUTOVER_TABLE', 'UPLOAD_CUTOVER_ID', 'DOCUMENTS_BUCKET')
+    if any(not os.environ.get(name) for name in required_env):
+        return None
+
+    try:
+        import boto3
+        from agents.ecosystem.privacy_document_erasure import DocumentErasureIntegration
+        from agents.ecosystem.privacy_erasure_contract import (
+            FREEZE_ACTIVE, STATUS_RUNNING, ErasureExecutionContextV1,
+            freeze_resource_id)
+        from agents.ecosystem.privacy_erasure_repository import (
+            ErasureOperationRepository, WriteFreezeRepository)
+        from agents.ecosystem.privacy_profile_erasure import ProfileOnlyErasureExecutor
+        from agents.ecosystem.privacy_public_lifecycle import PublicErasureLifecycle
+        from agents.ecosystem.privacy_s3_erasure import (
+            DynamoDBS3QuiescenceLeaseStore, FencedS3ErasureOrchestrator,
+            ProductionFencedS3VersionedAdapter, S3ErasurePhaseRepository,
+            S3QuiescenceCoordinator)
+        from agents.ecosystem.privacy_upload_cutover import (
+            UploadCutoverRepository, CUTOVER_PROVEN)
+        from agents.ecosystem.privacy_upload_ticket import (
+            STATUS_COMPLETED, STATUS_ISSUED, STATUS_REVOKED,
+            UploadTicketLedgerRepository)
+        from jobsearch.partner_profile_repository import PartnerProfileRepository
+        from jobsearch.application_repository import ApplicationRepository
+
+        dynamodb = _get_dynamodb()
+        client = getattr(getattr(dynamodb, 'meta', None), 'client', None)
+        if client is None:
+            return None
+        profile_table_name = os.environ['PARTNER_PROFILE_TABLE']
+        operation_table_name = os.environ['ERASURE_OPERATION_TABLE']
+        phase_table_name = os.environ['ERASURE_S3_PHASE_TABLE']
+        operation_repo = ErasureOperationRepository(
+            table=dynamodb.Table(operation_table_name),
+            table_name=operation_table_name, enabled=True)
+        freezes = WriteFreezeRepository(
+            table=dynamodb.Table(profile_table_name),
+            table_name=profile_table_name, enabled=True)
+        profiles = PartnerProfileRepository(
+            table_name=profile_table_name, dynamodb=dynamodb)
+        applications = (ApplicationRepository(
+            table_name=os.environ['APPLICATIONS_TABLE'], dynamodb=dynamodb)
+            if os.environ.get('APPLICATIONS_TABLE') else None)
+
+        def delete_user_profile(user_id, tenant_id, *, context):
+            key = freeze_resource_id(
+                user_id=context.user_id, tenant_id=context.tenant_id,
+                partner_application_id=context.partner_application_id,
+                issuer=context.issuer, scope='USER')
+            client.transact_write_items(TransactItems=[
+                {'ConditionCheck': {
+                    'TableName': profile_table_name,
+                    'Key': {'resourceId': {'S': key}},
+                    'ConditionExpression': (
+                        'resourceType = :rt AND #s = :active AND operationId = :op '
+                        'AND version = :fv AND userId = :u AND tenantId = :t '
+                        'AND partnerApplicationId = :p AND issuer = :i'),
+                    'ExpressionAttributeNames': {'#s': 'state'},
+                    'ExpressionAttributeValues': {
+                        ':rt': {'S': 'ErasureWriteFreeze'},
+                        ':active': {'S': FREEZE_ACTIVE},
+                        ':op': {'S': context.operation_id},
+                        ':fv': {'N': str(context.freeze_version)},
+                        ':u': {'S': user_id}, ':t': {'S': tenant_id},
+                        ':p': {'S': context.partner_application_id},
+                        ':i': {'S': context.issuer},
+                    }}},
+                {'Delete': {
+                    'TableName': os.environ['USER_PROFILE_TABLE'],
+                    'Key': {'userId': {'S': user_id}},
+                    'ConditionExpression': 'tenantId = :tenant',
+                    'ExpressionAttributeValues': {':tenant': {'S': tenant_id}},
+                }},
+            ])
+
+        profile_executor = ProfileOnlyErasureExecutor(
+            profile_repository=profiles, operation_repository=operation_repo,
+            delete_user_profile=delete_user_profile,
+            application_repository=applications)
+        phases = S3ErasurePhaseRepository(
+            client=client, phase_table_name=phase_table_name,
+            guard_table_name=profile_table_name,
+            operation_table_name=operation_table_name, enabled=True)
+        cutover = UploadCutoverRepository(
+            table=dynamodb.Table(os.environ['UPLOAD_CUTOVER_TABLE']),
+            table_name=os.environ['UPLOAD_CUTOVER_TABLE'], enabled=True,
+            cutover_id=os.environ['UPLOAD_CUTOVER_ID'])
+        tickets = UploadTicketLedgerRepository(
+            client=client, table_name=os.environ['UPLOAD_TICKET_LEDGER_TABLE'],
+            guard_table_name=profile_table_name, enabled=True)
+        leases = DynamoDBS3QuiescenceLeaseStore(
+            client=client, table_name=phase_table_name, enabled=True)
+        quiescence = S3QuiescenceCoordinator(lease_store=leases, enabled=True)
+        active = {}
+        bucket = os.environ['DOCUMENTS_BUCKET']
+        s3_client = boto3.client('s3', region_name=os.environ.get('AWS_REGION'))
+
+        def verify_durable_fence(attempt_id, action):
+            operation = active.get('operation')
+            owner = active.get('owner')
+            if operation is None or owner is None:
+                raise RuntimeError('active erasure scope unavailable')
+            current = operation_repo.get(operation.operation_id, owner)
+            freeze = freezes.get(current, owner)
+            if current.status != STATUS_RUNNING or freeze.state != FREEZE_ACTIVE:
+                raise RuntimeError('operation or freeze is no longer active')
+            phase_context = ErasureExecutionContextV1(
+                operation_id=current.operation_id, user_id=current.user_id,
+                tenant_id=current.tenant_id,
+                partner_application_id=current.partner_application_id,
+                issuer=current.issuer, scope=current.scope,
+                operation_version=current.version, freeze_version=freeze.version,
+                cv_id=current.cv_id)
+            phase = phases.get(phase_context)
+            if (phase is None or phase.attempt_id != attempt_id
+                    or phase.phase != 'ACTION_STARTED' or phase.last_action != action):
+                raise RuntimeError('S3 action attempt was fenced')
+            # Inventory is owner-scoped, not bucket-wide. The callback runs
+            # before each SDK action, so this also refreshes the prefix after a
+            # cold-start builder has been reused for the current subject.
+            adapter.prefix = (f"tenant/{current.tenant_id}/users/"
+                              f"{current.user_id}/documents/")
+
+        adapter = ProductionFencedS3VersionedAdapter(
+            client=s3_client, bucket=bucket, prefix='tenant',
+            verify_durable_fence=verify_durable_fence)
+        s3 = FencedS3ErasureOrchestrator(phases=phases, adapter=adapter,
+                                         enabled=True)
+        integration = DocumentErasureIntegration(
+            profile_executor=profile_executor, profile_repository=profiles,
+            operation_repository=operation_repo, s3_orchestrator=s3,
+            phases=phases, adapter=adapter, quiescence=quiescence)
+
+        def quiescence_inputs(operation, freeze):
+            owner = {
+                'userId': operation.user_id, 'tenantId': operation.tenant_id,
+                'partnerApplicationId': operation.partner_application_id,
+                'issuer': operation.issuer,
+            }
+            active['operation'] = operation
+            active['owner'] = owner
+
+            def assess_uploads():
+                rows = tickets.list_by_owner(owner, operation=operation,
+                                             freezes=freezes)
+                evidence = []
+                unresolved = False
+                for ticket in rows:
+                    if ticket.status == STATUS_ISSUED:
+                        if not ticket.upload_id:
+                            unresolved = True  # legacy/raw PUT or incomplete registration
+                        else:
+                            from documents import reconcile_controlled_upload
+                            terminal = reconcile_controlled_upload(
+                                tenant_id=ticket.tenant_id, user_id=ticket.user_id,
+                                doc_id=ticket.document_id, upload_id=ticket.upload_id)
+                            ticket = tickets.mark_reconciled(
+                                ticket, operation=operation, freeze=freeze,
+                                status=(STATUS_COMPLETED if terminal == 'COMPLETED'
+                                        else STATUS_REVOKED))
+                    elif ticket.status == 'COMPLETING':
+                        # A completion request may still be in flight. Do not
+                        # race it with abort or final inventory; client retry or
+                        # operator recovery must resolve this durable boundary.
+                        unresolved = True
+                    evidence.append(ticket.quiescence_evidence())
+                if not unresolved:
+                    try:
+                        from documents import reconcile_owner_multipart_uploads
+                        if not reconcile_owner_multipart_uploads(
+                                tenant_id=operation.tenant_id,
+                                user_id=operation.user_id):
+                            unresolved = True
+                    except Exception:
+                        unresolved = True
+                state = cutover.get().evaluate()
+                proven = state.status == CUTOVER_PROVEN
+                assessment = quiescence.assess(
+                    freeze_active=(freeze.state == FREEZE_ACTIVE),
+                    new_tickets_blocked=True, tickets=evidence,
+                    active_actions=None if unresolved else 0,
+                    inventory_complete=True, inventory_empty=True,
+                    unregistered_tickets_unknown=False,
+                    cutover_proven=proven)
+                return assessment
+
+            attempt_id = f'{operation.operation_id}-v{operation.version}'
+            # Serialize reconciliation itself, not only the later S3 phase.
+            # The lease is durable and longer than the platform's Lambda hard
+            # timeout; after an interrupted process, takeover is bounded.
+            lease = leases.acquire(operation.operation_id, attempt_id)
+            try:
+                assessment = assess_uploads()
+                if not assessment.ready:
+                    leases.release(lease)
+                    lease = None
+            except Exception:
+                leases.release(lease)
+                raise
+            return assessment, lease, assess_uploads
+
+        return PublicErasureLifecycle(
+            operations=operation_repo, freezes=freezes,
+            document_integration=integration,
+            quiescence_inputs=quiescence_inputs)
+    except Exception as exc:
+        logger.warning('public erasure composition unavailable: %s', type(exc).__name__)
+        return None
 
 
 def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
@@ -6042,7 +6260,9 @@ def _cv_upload_ticket(event, ctx, cv_id):
         'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'false').strip().lower() == 'true'
     freeze_enabled = os.environ.get(
         'ERASURE_WRITE_FREEZE_ENABLED', 'false').strip().lower() == 'true'
-    if freeze_enabled and not ledger_enabled:
+    cutover_enabled = os.environ.get(
+        'ERASURE_UPLOAD_CUTOVER_ENABLED', 'false').strip().lower() == 'true'
+    if (freeze_enabled or cutover_enabled) and not ledger_enabled:
         return _cv_error(503, 'Upload ticket ledger unavailable')
     if ledger_enabled:
         try:

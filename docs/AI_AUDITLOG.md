@@ -15165,3 +15165,44 @@ Continuation start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` /
 - This checkpoint does not claim end-to-end reconciliation, production builder
   wiring, or STOP-ready status. `e2e-ats-3af7ce08bd99` and the unbound DLQ remain
   untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — D checkpoint — 2026-12-02
+
+Continuation base: branch `feature/ris-mo-dsgvo-integration-05`, HEAD
+`a85dd42` (C pushed); A/B were reused. Final detail is in the 06A consolidated
+report.
+
+- Added persistent conditional DynamoDB quiescence lease on the existing S3
+  phase table, 960s takeover horizon (> Lambda 900s hard timeout), and tests for
+  restart, exclusivity, stale owner and takeover. Durable lease is acquired
+  before upload reconciliation to serialize competing erasure workers.
+- Added production S3 version adapter requiring the operation/freeze/phase
+  verifier before every S3 inventory/delete. `_build_public_erasure_lifecycle`
+  now builds existing operation, freeze, profile, ticket, cutover, S3 phase,
+  adapter, orchestrator and quiescence components only when every required
+  runtime flag is explicitly true and every required table/ID is configured.
+  Terraform opt-in flags default false. A no-network composition test verifies both
+  fail-closed defaults and wired components.
+- Added full owner-prefix multipart inventory and bounded repeated
+  abort/re-list for ticketed and orphan MPUs; durable ticket terminal state is
+  written only against the matching active freeze. Evidence is reloaded after
+  S3's final inventory. Legacy direct PUTs, unresolved/completing tickets,
+  unknown results and missing cutover evidence block; URL expiry alone never
+  grants quiescence.
+- Added validated blank-by-default Terraform `upload_cutover_id`, scoped
+  `ListBucketMultipartUploads`, and lease Put/Delete permissions. Verification:
+  focused integration **118 passed**; local Terraform init-backend-false,
+  validate, fmt passed. Bundles rebuilt twice identically (agent
+  `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`, analysis
+  `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`, reader
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`).
+- Full suite cannot pass in the available environment: Python 3.15 lacks `moto`
+  and `requests` (collection errors); excluding those modules on the latest
+  rerun yields 3,235 passed / 60 failed / 176 skipped / 459 subtests. Failures
+  include unrelated agent/consent/worker/profile tests and package-bound
+  evidence, whose local refresh stopped at `dummy-a-agent` because its existing
+  evidence has no verified HEAD/backup baseline. Python 3.14 is installed but
+  lacks pytest. Consequently STOP-ready status is **not claimed**; rerun full
+  suite in supported Python 3.14 with project requirements. No AWS operation,
+  activation, `ris-dev`, provider-pin change, or Main merge; ATS WorkItem and
+  unbound DLQ ownership gates remain untouched.
