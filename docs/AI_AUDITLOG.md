@@ -15073,3 +15073,45 @@ scope are recorded in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
   no receive, retry, redrive, correction, or cleanup. No AWS operation,
   activation, Terraform plan/apply/destroy, `ris-dev` change, or Main merge.
   No new architecture or Mays-Orders pin change.
+
+## RIS-DSGVO-PRODUCTION-WIRING-06C — 2026-12-02
+
+Status: **BLOCKED — production lifecycle wiring not implemented; do not
+request live approval**. Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05`
+/ `6e5c74d`; required `AGENTS.md`, this auditlog, DSGVO master and 06B report
+were reused. Full disposition: `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Exact technical prerequisites established from the current contracts/schema:
+  `upload_ticket_ledger` has only the `resourceId` partition key and no
+  owner-scoped query/index; `UploadTicketLedgerRepository` has no owner-list
+  method. Direct presigned S3 PUT tickets are recorded before signing and only
+  become COMPLETED after separate upload-completion; no durable in-flight PUT
+  registration, abort/wait protocol, or bounded completion proof prevents a
+  PUT that started before URL expiry from landing after final inventory.
+  `WriteFreezeRepository` blocks new ticket registration but cannot observe or
+  stop that already-authorized transfer. `UploadCutoverRepository` currently
+  has `save` but no consistent read/get and runtime cutover ID. The
+  `active_actions` value required by `S3QuiescenceAssessment` has no live
+  provider. A DynamoDB erasure-worker lease alone cannot prove these upload
+  conditions. No table index, upload protocol, or parallel architecture was
+  added to guess around these missing contracts.
+- Refreshed stale package-bound build/test evidence using the existing
+  `installer.agent_install --stage privacy-evidence --force` routine for
+  `addition-agent`, `dummy-a-agent`, `dummy-b-agent`, `cv-parser-agent`,
+  `job-parser-agent`, all three Orders packages and `reference-agent`. Each
+  routine passed; `tests/test_privacy_package_material.py`: 3 passed. Focused
+  erasure/S3/C1A/C1B/cutover/upload/Botocore tests: 45 passed. Broad local
+  privacy/R08/profile/API selection: 248 passed / 326 subtests / 0 failures.
+  This is the exact executed broad selection, not a claim that the historical
+  261-test selection was reproduced.
+- Complete local bundles reproduced with final SHA-256: agent
+  `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`,
+  analysis `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`,
+  reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  These are local-only; no deployed artifact mapping established.
+- The exact synthetic live route sequence is documented but not runnable until
+  the active-upload/quiescence and cutover-read prerequisites are met. Erasure
+  itself needs no agent entitlement. Keep flags disabled. `e2e-ats-3af7ce08bd99`
+  and unbound DLQ remain separate ownership gates; no queue receive/retry/
+  redrive/correction/cleanup. No AWS mutation, activation, Terraform,
+  `ris-dev`, destroy, provider-pin change, or Main merge.

@@ -273,3 +273,97 @@ and reviewed.
 gate; neither was retried, received, redriven, corrected, or cleaned. No AWS
 operation, activation, Terraform plan/apply/destroy, `ris-dev` change, or Main
 merge occurred. **STOP.**
+
+## 06C production-wiring implementation — 2026-12-02
+
+**Result: production wiring NOT IMPLEMENTED; production approval remains
+blocked on the concrete prerequisites below.** Start HEAD was `6e5c74d` on the
+requested feature branch. `AGENTS.md`, the auditlog and DSGVO master were read;
+the 06B assessment above was carried forward. No AWS call or mutation was made.
+
+### Concrete missing production prerequisites
+
+1. **No complete active-upload inventory:**
+   `terraform/modules/dynamodb/main.tf` defines
+   `aws_dynamodb_table.upload_ticket_ledger` with only the `resourceId` hash
+   key and no owner/scope index. `UploadTicketLedgerRepository` offers
+   `get(ticket_id)`, not a strongly consistent list/query by user+tenant+
+   partner+issuer. The per-document ID convention does not prove that there
+   are no orphan/legacy ticket rows. The route has a direct presigned S3 PUT;
+   ledger status is created before signing and only advanced to COMPLETED
+   after a separate completion request. There is no durable “PUT in progress”
+   registration, no abort/wait protocol, and no configured upper bound proving
+   a transfer that began before URL expiry cannot finish after final inventory.
+   A freeze blocks new ticket registration, not a previously issued direct S3
+   request. Consequently a final empty inventory is not a sound quiescence
+   proof.
+2. **No runtime cutover-proof reader:** `UploadCutoverRepository.save()` is
+   versioned, but has no `get`/consistent-read operation and no configured
+   approved cutover ID. The public lifecycle therefore cannot load and
+   validate the persisted all-path/legacy-ticket/active-action evidence before
+   erasure.
+3. **No production quiescence source:** the current
+   `S3QuiescenceAssessment.active_actions` must be known zero, but no current
+   runtime repository provides that fact. `activeActionsKnownZero` in a saved
+   cutover evidence record is historical/operator evidence, not a live action
+   counter. A DynamoDB lease alone would serialize erasure workers; it cannot
+   observe a direct S3 PUT already in flight.
+
+These are not solved by renaming or enabling the local S3 adapter. To proceed
+without weakening the contract, the existing upload path needs a reviewed,
+durable and enumerable action-lifecycle contract (including handling of
+already-issued/legacy tickets and bounded completion), and the current
+approved cutover evidence must be readable by the runtime. No schema/index,
+upload protocol, or new architecture was invented in this checkpoint.
+
+### Completed and verified local work
+
+- Used the existing `python -m installer.agent_install --agent <package>
+  --stage privacy-evidence --force` routine to regenerate stale package-bound
+  reports/evidence against the deterministic agent artifact. It passed for
+  `addition-agent`, `dummy-a-agent`, `dummy-b-agent`, `cv-parser-agent`,
+  `job-parser-agent`, `orders-create-agent`, `orders-status-agent`,
+  `orders-cancel-agent`, and `reference-agent`. Evidence loader now accepts all
+  packages; `python -m pytest tests/test_privacy_package_material.py -q`:
+  **3 passed**. Each refreshed package evidence/report pair was committed and
+  pushed as a separate tested step.
+- Focused erasure route/S3/C1A/C1B/cutover/upload/Botocore selection:
+  **45 passed**. Broader PowerShell-expanded privacy/R08/profile/API selection:
+  **248 passed, 326 subtests passed**, zero failures/skips. The historical
+  `261/326` number is not claimed: the prior report does not preserve its exact
+  selector, and this explicit broader command yields 248 tests.
+- `python lambda/build_zip.py --bundle all` completed reproducibly; final
+  local agent artifact SHA-256 remains
+  `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`.
+  Analysis bundle: `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`;
+  reader bundle: `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  Bundles are local ignored outputs; deployed SHA/provenance is not established.
+
+### Live test and approval disposition
+
+The requested exact live test remains the existing authenticated synthetic
+`preview → execute → interrupted durable checkpoint → restart/resume → replay
+→ inspect` route sequence, exercising the same single synthetic owner and
+versioned S3 objects/delete marker; negative cases are foreign operation,
+parallel execute, unavailable/unknown quiescence evidence, and partial/unknown
+S3 outcomes. The local process interruption is after persisted C1A progress,
+not an injected interruption during an S3 delete.
+No live script is runnable yet because the runtime cannot produce trustworthy
+active-upload/cutover evidence. Erasure requires no ATS/Analysis entitlement;
+do not grant one. Keep the 06A runtime recommendations (ATS inactive, Analysis
+catalog inactive and synthetic mode false, erasure flags disabled until all
+providers are reviewed and separately approved). The 06A bundled approval
+form remains **not executable/not ready for signature** until the three
+prerequisites above, source-to-deployment artifact mapping, fixture allowlist,
+named approvers/operator, bounded window and rollback owner are supplied.
+
+The 45 passing local tests exercise the existing in-memory quiescence fake,
+phase-repository restart contracts, concurrency/freeze behavior, ticket expiry
+assessment, and synthetic partial/unknown S3 results. They do **not** prove a
+production DynamoDB lease survives process restart, lease expiry/reacquisition,
+or production builder wiring; those cases remain unimplemented and unclaimed.
+
+The `e2e-ats-3af7ce08bd99` WorkItem and unbound DLQ message remain a separate
+ownership gate; no retry, receive, redrive, correction or cleanup. No AWS
+mutation, activation, Terraform plan/apply/destroy, provider pin change,
+`ris-dev` action, or Main merge occurred. STOP.
