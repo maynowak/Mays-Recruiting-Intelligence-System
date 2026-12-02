@@ -14998,3 +14998,39 @@ Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. May
 - Follow-up to the initial persisted-tail limitation: reran the same isolated `RIS_NATIVE` selection in verbose diagnostic mode, without AWS credentials or XRepo source/module injection. Pytest terminal summary: 3,351 passed / 0 failed / 144 skipped / 455 passing subtests. This is diagnostic inventory, not a regenerated official runner JSON; the earlier official result remains 3,350/1/144.
 - Enumerated every skipped test node in `docs/reports/RIS-JOBSEARCH-DSGVO-FINAL-07.md` §5. Reconciled categories: local DynamoDB 39; Mays/XRepo 55; parser CLI 11; generated module 9; AWS credentials 8; Windows filesystem 13; planned privacy 6; absent real-plan fixtures 2; OAC finding 1. Total 144.
 - Assessment: 39 local-DynamoDB integration tests remain required evidence and unexecuted; 96 are environment/profile/host omissions; 6 are confirmed privacy capability gaps, 2 fixture gaps and 1 security gap. Every skip remains unexpected to runner policy; `RIS_NATIVE` remains BLOCKED. No AWS/live operation. ATS/Analysis INACTIVE; nine active evidence packages and pin `db4f9e7` preserved.
+
+## RIS-DSGVO-FINAL-ACCEPTANCE-06A — 2026-12-02
+
+Status: **STOP — DSGVO LIVE EXECUTION APPROVAL REQUIRED**. Documentation-only
+execution-gate preparation based on `849f9a4`; see
+`docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md` and the updated DSGVO master.
+
+- Reused the existing DEV2 live preflight/readiness and canary/recovery reports;
+  no broad discovery. Target account is `262370457690`, region `eu-central-1`,
+  project/workspace `ris-dev2`, expected state serial 79 / existing lineage.
+- Targeted read-only WorkItem status scan: 11 COMPLETED, 2 DEAD_LETTER, 1 RUNNING,
+  1 status-less; work/dispatch queues 0 visible/in-flight; `ris-dev2-dev-dlq`
+  approximately 1 visible message. No queue message was received. Three rows
+  match prior synthetic evidence (`work-eb1185ecc14c889a`,
+  `work-2c26e835ee8fee7c`, `work-lc11-direct`); `e2e-ats-3af7ce08bd99` has no
+  report match, and the current DLQ message is unbound. Not proven that all
+  outstanding state is exclusively historical synthetic. No retry, redrive,
+  repair, or cleanup.
+- Fresh targeted state: `ats-agent` INACTIVE, `analysis-agent` ACTIVE; Analysis
+  Lambda Active; `ANALYSIS_SYNTHETIC_MODE=true`, configured expiry
+  `2026-11-26T17:40:28Z`. Erasure flags remain off. Existing runtime readiness
+  says public builder fails closed and the S3/fence/quiescence path is not a
+  production-ready adapter. Enabling flags alone is insufficient.
+- Prepared a bundled owner-approval request; it is NOT GRANTED and not yet
+  execution-ready (source/artifact SHA, UTC window, exact live suite/fixture
+  allowlist, and any needed entitlement scope are unresolved). The current
+  foundation entitlement mechanism is broader than profile/one-use scope and
+  has no DynamoDB TTL; approval must accept that scope and require removal or
+  reject it. Analysis use/entitlement conflicts with Analysis-INACTIVE and
+  must not be inferred.
+- Preserved 261 passed / 326 subtests as offline historical evidence; no tests
+  rerun. No AWS mutation, Lambda invocation, queue receive, Terraform, data or
+  entitlement write, flag change, `ris-dev` action, cleanup, or Main merge.
+  Sequence remains: resolve open-item gate → separately approved DSGVO live
+  acceptance → separately approved `ris-dev2` teardown → prepare protected
+  `ris-dev` upgrade.
