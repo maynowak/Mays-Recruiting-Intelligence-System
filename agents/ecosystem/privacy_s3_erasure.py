@@ -78,6 +78,9 @@ class UploadTicketEvidence:
 
     ticket_ref: str
     expires_at: Optional[str]
+    status: Optional[str] = None
+    upload_id_known: bool = False
+    terminal_reconciled: bool = False
 
 
 @dataclass(frozen=True)
@@ -154,6 +157,20 @@ class S3QuiescenceCoordinator:
             reasons.append("UPLOAD_TICKET_CUTOVER_UNPROVEN")
         now = self.clock()
         for ticket in tickets:
+            if ticket.status == "COMPLETING":
+                reasons.append("UPLOAD_COMPLETION_IN_FLIGHT")
+            elif ticket.status == "ISSUED" and not ticket.terminal_reconciled:
+                # Expiry does not prove a direct or part request has stopped.
+                reasons.append("UPLOAD_TICKET_NOT_RECONCILED")
+            if ticket.status == "ISSUED" and not ticket.upload_id_known:
+                reasons.append("UPLOAD_SESSION_UNKNOWN")
+            if ticket.status in ("ISSUED", "COMPLETING") \
+                    and not ticket.terminal_reconciled:
+                continue
+            if ticket.upload_id_known and ticket.terminal_reconciled:
+                # S3 has confirmed this MPU was completed or aborted. Its
+                # bearer part URL cannot write to a non-existent UploadId.
+                continue
             if not ticket.ticket_ref or not ticket.expires_at:
                 reasons.append("TICKET_EXPIRY_UNKNOWN")
                 continue

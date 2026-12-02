@@ -475,7 +475,9 @@ resource "aws_iam_role_policy" "lambda_documents" {
           "s3:PutObject",
           "s3:GetObject",
           "s3:DeleteObject",
-          "s3:DeleteObjectVersion"
+          "s3:DeleteObjectVersion",
+          "s3:AbortMultipartUpload",
+          "s3:ListMultipartUploadParts"
         ]
         Resource = [
           "${var.documents_bucket_arn}/tenant/*"
@@ -483,7 +485,7 @@ resource "aws_iam_role_policy" "lambda_documents" {
       },
       {
         Effect   = "Allow"
-        Action   = ["s3:ListBucket", "s3:ListBucketVersions"]
+        Action   = ["s3:ListBucket", "s3:ListBucketVersions", "s3:ListBucketMultipartUploads"]
         Resource = [var.documents_bucket_arn]
       }
     ]

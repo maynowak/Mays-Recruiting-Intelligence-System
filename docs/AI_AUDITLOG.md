@@ -15139,3 +15139,29 @@ is in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
   cancellation, production lease/fencing, builder wiring, or live readiness.
   Keep flags disabled; ownership gates e2e-ats-3af7ce08bd99 and the unbound DLQ
   remain untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — C checkpoint — 2026-12-02
+
+Continuation start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` /
+`b49e864`; A/B reused. C implementation and verification are recorded in the
+06A consolidated report.
+
+- Partner CV upload keeps the established response DTO and PUT client flow;
+  when the durable ledger gate is enabled, the server creates an MPU, stores
+  its private ID in the ticket before returning an `UploadPart` presigned PUT,
+  then authenticated completion atomically transitions to `COMPLETING`, commits
+  only S3's single observed part ETag, and transitions to `COMPLETED`. Replay
+  after a completed-but-unacknowledged MPU is idempotent by S3 HEAD.
+- Added bounded abort/re-list helper and fail-closed quiescence evaluation:
+  ticket expiry alone is not proof; issued/completing tickets and direct-PUT-era
+  tickets without controlled MPU evidence remain blocked. Completed/revoked
+  controlled MPU sessions do not rely on URL expiry.
+- Generic `/me/documents` legacy contract was not changed; CV API migration notes
+  retain current Jobsearch consumer flow. Terraform adds object-scoped multipart
+  abort/list-parts, bucket-scoped list-MPU permission, and a one-day MPU cleanup
+  safety net, which is not treated as evidence. Execution flags remain false.
+- Verification: secure documents + ledger + quiescence + partner CV suites,
+  **78 passed**; recursive Terraform fmt check passed; no AWS call/mutation.
+- This checkpoint does not claim end-to-end reconciliation, production builder
+  wiring, or STOP-ready status. `e2e-ats-3af7ce08bd99` and the unbound DLQ remain
+  untouched.

@@ -33,9 +33,15 @@ class FakeS3:
         def response(self):
             return {"Error": {"Code": "NoSuchKey"}}
 
+    class NoSuchUpload(Exception):
+        @property
+        def response(self):
+            return {"Error": {"Code": "NoSuchUpload"}}
+
     def __init__(self):
         self.objects = {}
         self.signed = []
+        self.uploads = {}
 
     def generate_presigned_url(self, op, Params, ExpiresIn):
         assert Params["Bucket"] == "documents-bucket"
@@ -52,6 +58,26 @@ class FakeS3:
 
     def delete_object(self, Bucket, Key):
         self.objects.pop(Key, None)
+
+    def create_multipart_upload(self, Bucket, Key, ContentType):
+        self.uploads["upload-1"] = {"Key": Key, "ContentType": ContentType}
+        return {"UploadId": "upload-1"}
+
+    def list_parts(self, Bucket, Key, UploadId, MaxParts):
+        if UploadId not in self.uploads:
+            raise FakeS3.NoSuchUpload()
+        return {"Parts": [{"PartNumber": 1, "ETag": '"part-etag"'}]}
+
+    def complete_multipart_upload(self, Bucket, Key, UploadId, MultipartUpload):
+        assert self.uploads[UploadId]["Key"] == Key
+        assert MultipartUpload["Parts"] == [{"PartNumber": 1, "ETag": '"part-etag"'}]
+        self.objects[Key] = {"ContentLength": 4096,
+                             "ContentType": self.uploads[UploadId]["ContentType"]}
+        del self.uploads[UploadId]
+
+    def abort_multipart_upload(self, Bucket, Key, UploadId):
+        assert self.uploads[UploadId]["Key"] == Key
+        del self.uploads[UploadId]
 
 
 def _env_bucket(monkeypatch=None):
@@ -95,6 +121,48 @@ class TestPresign(unittest.TestCase):
     def test_upload_rejects_content_type(self):
         with self.assertRaises(ValueError):
             documents.presign_upload(self.s3, "t", "u", "application/x-msdownload")
+
+    def test_controlled_upload_keeps_put_shape_but_does_not_create_final_object(self):
+        result = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-mpu")
+        self.assertIn("uploadUrl", result)
+        self.assertEqual(result["requiredHeaders"], {})
+        self.assertEqual(result["uploadId"], "upload-1")
+        self.assertNotIn("tenant/tenant-a/users/user-1/documents/doc-mpu", self.s3.objects)
+        self.assertEqual(self.s3.signed[-1][0], "upload_part")
+        self.assertEqual(self.s3.signed[-1][1], "tenant/tenant-a/users/user-1/documents/doc-mpu")
+
+    def test_controlled_completion_uses_s3_etag_and_abort_is_scoped(self):
+        result = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-mpu")
+        documents.complete_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-mpu", upload_id=result["uploadId"])
+        self.assertIn("tenant/tenant-a/users/user-1/documents/doc-mpu", self.s3.objects)
+        other = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-abort")
+        documents.abort_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-abort", upload_id=other["uploadId"])
+        self.assertNotIn(other["uploadId"], self.s3.uploads)
+
+    def test_reconciliation_aborts_open_upload_and_detects_completed_upload(self):
+        opened = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-open")
+        result = documents.reconcile_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-open", upload_id=opened["uploadId"])
+        self.assertEqual(result, "REVOKED")
+        self.assertNotIn(opened["uploadId"], self.s3.uploads)
+
+        done = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-done")
+        documents.complete_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-done", upload_id=done["uploadId"])
+        self.assertEqual(documents.reconcile_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-done", upload_id=done["uploadId"]), "COMPLETED")
 
     def test_download_missing_is_none(self):
         self.assertIsNone(documents.presign_download(self.s3, "t", "u", "nope123"))

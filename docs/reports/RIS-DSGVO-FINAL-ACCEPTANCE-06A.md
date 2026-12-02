@@ -390,3 +390,31 @@ Start: branch `feature/ris-mo-dsgvo-integration-05`, HEAD `4a35d6a`.
   `terraform fmt -check -recursive` passed. No AWS call. A/B are local
   repository contract changes only; multipart lifecycle, production builder,
   and live use are not yet claimed.
+
+## 06D controlled upload contract — C checkpoint — 2026-12-02
+
+Continuation start: `feature/ris-mo-dsgvo-integration-05`, expected HEAD
+`b49e864`; A/B were reused without reimplementation.
+
+- Added controlled one-part multipart upload helpers to `lambda/documents.py`.
+  The existing CV upload response fields remain unchanged; under the durable
+  ledger gate, its `uploadUrl` signs `UploadPart` and the private S3 upload ID is
+  durably attached to the owner-scoped ledger ticket before the URL is returned.
+  The public client still PUTs bytes and calls the existing authenticated
+  completion route. The route transitions the ticket to `COMPLETING` (freeze
+  condition checks included), completes only the sole S3-observed part ETag,
+  verifies object metadata, and then marks the ticket `COMPLETED`. Completion
+  replay recognizes an already committed object.
+- Added bounded abort/re-list S3 reconciliation helper and a ticket state that
+  distinguishes controlled MPU sessions from legacy direct-PUT tickets.
+  Quiescence no longer treats URL expiry as sufficient: an unreconciled
+  `ISSUED`/`COMPLETING` or direct-PUT-era ticket blocks. A terminal controlled
+  MPU proof remains valid even while the old part URL's expiry is in the future.
+- Kept `/me/documents` legacy response/issuer behavior unchanged. The partner
+  CV API shape remains compatible with Jobsearch clients; API migration notes
+  were added. Added multipart IAM actions scoped to existing bucket/object ARNs
+  and a one-day incomplete-MPU lifecycle safety net (not used as evidence).
+- Verification: secure-documents, ticket ledger, S3-quiescence and partner-CV
+  suites **78 passed**; `terraform fmt -check -recursive` passed. No AWS call.
+  C runtime path is not yet enabled in Terraform; C is a local contract
+  checkpoint only pending reconciliation wiring and production composition.

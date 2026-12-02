@@ -148,6 +148,23 @@ def test_completion_is_versioned_and_rechecks_guards():
         ledger.transition(current, status=STATUS_COMPLETED, expected_version=1)
 
 
+def test_multipart_upload_id_is_private_and_attached_only_while_unfrozen():
+    client = Client()
+    ledger = repo(client)
+    current = ledger.register(ticket())
+    bound = ledger.attach_upload_id(
+        current, upload_id="s3-mpu-private", expected_version=current.version)
+    assert bound.upload_id == "s3-mpu-private"
+    assert bound.version == 2
+    actions = client.calls[-1]
+    assert sum("ConditionCheck" in action for action in actions) == 2
+    update = next(action["Update"] for action in actions if "Update" in action)
+    assert "attribute_not_exists(uploadId)" in update["ConditionExpression"]
+    assert update["ExpressionAttributeValues"][":upload"] == {"S": "s3-mpu-private"}
+    with pytest.raises(UploadTicketConflict):
+        ledger.attach_upload_id(bound, upload_id="other", expected_version=bound.version)
+
+
 def test_owner_ticket_scan_is_strong_complete_and_scope_isolated():
     owner = ticket(ticket_id="ticket-owner-1")
     other_user = ticket(ticket_id="ticket-other-user", user_id="user-2")

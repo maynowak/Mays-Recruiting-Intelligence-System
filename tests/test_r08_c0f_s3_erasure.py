@@ -232,6 +232,49 @@ def test_quiescence_requires_expired_known_tickets_and_empty_inventory():
     assert after.ready
 
 
+def test_expiry_alone_does_not_prove_ticket_quiescence():
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    coordinator = S3QuiescenceCoordinator(
+        lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True,
+        clock=lambda: now)
+    assessment = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True,
+        tickets=[UploadTicketEvidence(
+            "legacy-ticket", "2025-12-31T23:59:00+00:00",
+            status="ISSUED", upload_id_known=False)],
+        active_actions=0, inventory_complete=True, inventory_empty=True,
+        cutover_proven=True)
+    assert not assessment.ready
+    assert "UPLOAD_TICKET_NOT_RECONCILED" in assessment.reasons
+    assert "UPLOAD_SESSION_UNKNOWN" in assessment.reasons
+
+
+def test_reconciled_terminal_ticket_can_pass_expiry_gate():
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    coordinator = S3QuiescenceCoordinator(
+        lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True,
+        clock=lambda: now)
+    assessment = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True,
+        tickets=[UploadTicketEvidence(
+            "ticket-done", "2025-12-31T23:59:00+00:00",
+            status="REVOKED", upload_id_known=True, terminal_reconciled=True)],
+        active_actions=0, inventory_complete=True, inventory_empty=True,
+        cutover_proven=True)
+    assert assessment.ready
+
+    # A controlled part URL is invalidated by consuming/aborting its UploadId;
+    # quiescence rests on the terminal S3 proof, not URL expiry.
+    future = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True,
+        tickets=[UploadTicketEvidence(
+            "ticket-mpu", "2099-01-01T00:00:00+00:00",
+            status="REVOKED", upload_id_known=True, terminal_reconciled=True)],
+        active_actions=0, inventory_complete=True, inventory_empty=True,
+        cutover_proven=True)
+    assert future.ready
+
+
 def test_quiescence_blocks_open_actions_late_uploads_and_object_lock():
     coordinator = S3QuiescenceCoordinator(
         lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True)

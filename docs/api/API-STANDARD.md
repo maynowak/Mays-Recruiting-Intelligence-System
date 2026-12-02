@@ -144,6 +144,20 @@ Antwort 202: `{"workId": string, "status": string, "requestId": string}`
 | `POST /v1/partner/me/cvs/{cvId}/document/upload` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 422, 500, 503 |
 | `POST /v1/partner/me/cvs/{cvId}/document/complete` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 500, 503 |
 | `GET /v1/partner/me/cvs/{cvId}/document` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 500, 503 |
+
+CV upload contract (migration-compatible): the upload route continues to return
+the existing `documentId`, `uploadUrl`, `expiresAt`, and `requiredHeaders`
+shape. When the durable upload-ticket ledger gate is enabled, `uploadUrl` is a
+presigned PUT for one S3 multipart part; clients still PUT the bytes and then
+call the existing authenticated `/document/complete` route. The client must
+not complete an S3 multipart upload or submit an S3 upload ID/ETag. Only the
+server completion handler can commit the final object, after a durable
+`ISSUED -> COMPLETING` ticket transition that is fenced by erasure freeze.
+Legacy direct-PUT tickets remain recognizable during migration and are never
+treated as quiescent based only on URL expiry. The generic `/me/documents`
+issuer remains legacy and is fail-closed whenever ledger/cutover enforcement
+is enabled; already issued direct-PUT grants require explicit cutover evidence
+and cannot be silently upgraded in place.
 | `GET /v1/partner/me/cvs/{cvId}/search-profiles` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 500, 503 |
 | `POST /v1/partner/me/cvs/{cvId}/search-profiles` | JWT **+** `X-Api-Credential` | 201 | 400, 401, 403, 404, 409, 422, 500, 503 |
 | `GET /v1/partner/me/cvs/{cvId}/search-profiles/{searchProfileId}` | JWT **+** `X-Api-Credential` | 200 | 401, 403, 404, 500, 503 |

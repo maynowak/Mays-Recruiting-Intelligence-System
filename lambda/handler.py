@@ -5981,7 +5981,7 @@ def _cv_delete(ctx, cv_id):
 def _cv_upload_ticket(event, ctx, cv_id):
     from datetime import datetime, timedelta, timezone
     from documents import (ALLOWED_CONTENT_TYPES, UPLOAD_EXPIRY_SECONDS,
-                           new_doc_id, presign_upload)
+                           begin_controlled_upload, new_doc_id, presign_upload)
     from jobsearch.partner_profile_contract import (
         CVDocument, CV_STATUS_READY, CV_STATUS_UPLOAD_PENDING,
         ProfileContractError,
@@ -6064,11 +6064,32 @@ def _cv_upload_ticket(event, ctx, cv_id):
             return _cv_error(503, 'Upload ticket unavailable')
 
     try:
-        ticket = presign_upload(
-            tenant_id=ctx['tenantId'], user_id=ctx['userId'],
-            content_type=content_type, doc_id=document_id,
-            require_tenant=True,
-            expires_at=ledger_ticket.expires_at if ledger_ticket else None)
+        if ledger_enabled:
+            ticket = begin_controlled_upload(
+                tenant_id=ctx['tenantId'], user_id=ctx['userId'],
+                content_type=content_type, doc_id=document_id,
+                expires_at=ledger_ticket.expires_at)
+            try:
+                ledger_ticket = ledger.attach_upload_id(
+                    ledger_ticket, upload_id=ticket['uploadId'],
+                    expected_version=ledger_ticket.version)
+            except Exception:
+                from documents import abort_controlled_upload
+                try:
+                    abort_controlled_upload(
+                        tenant_id=ctx['tenantId'], user_id=ctx['userId'],
+                        doc_id=document_id, upload_id=ticket['uploadId'])
+                except Exception:
+                    logger.error('multipart upload abort after ledger failure failed')
+                raise
+        else:
+            # Compatibility path remains only while ledger/cutover enforcement
+            # is disabled. A legacy direct PUT cannot be promoted to proof of
+            # quiescence by URL expiry.
+            ticket = presign_upload(
+                tenant_id=ctx['tenantId'], user_id=ctx['userId'],
+                content_type=content_type, doc_id=document_id,
+                require_tenant=True)
     except ValueError as exc:
         if ledger and ledger_ticket:
             try:
@@ -6098,7 +6119,7 @@ def _cv_upload_ticket(event, ctx, cv_id):
 
 def _cv_complete(event, ctx, cv_id):
     from datetime import datetime, timezone
-    from documents import head_document
+    from documents import complete_controlled_upload, head_document
     from jobsearch.partner_profile_contract import (
         CVDocument, CV_STATUS_READY, ProfileContractError,
     )
@@ -6121,6 +6142,38 @@ def _cv_complete(event, ctx, cv_id):
     requested_document_id = data.get('documentId')
     if requested_document_id is not None and requested_document_id != existing.document_id:
         return _cv_error(409, 'Document ticket does not match CV', cvId=cv_id)
+
+    ledger_ticket = None
+    ledger = None
+    controlled = os.environ.get(
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'false').strip().lower() == 'true'
+    if controlled:
+        try:
+            from agents.ecosystem.privacy_upload_ticket import (
+                STATUS_COMPLETED, STATUS_COMPLETING, UploadTicketLedgerRepository)
+            ledger = UploadTicketLedgerRepository(
+                client=getattr(_get_dynamodb().meta, 'client', None))
+            ledger_ticket = ledger.get('ticket-' + existing.document_id)
+            if (ledger_ticket.user_id != ctx['userId']
+                    or ledger_ticket.tenant_id != ctx['tenantId']
+                    or ledger_ticket.partner_application_id != ctx['partnerApplicationId']
+                    or ledger_ticket.issuer != ctx['issuer']
+                    or ledger_ticket.cv_id != cv_id):
+                return _cv_error(409, 'Upload ticket does not match owner')
+            if ledger_ticket.status not in (STATUS_COMPLETED, STATUS_COMPLETING):
+                if not ledger_ticket.upload_id:
+                    return _cv_error(409, 'Upload ticket is unresolved')
+                ledger_ticket = ledger.transition(
+                    ledger_ticket, status=STATUS_COMPLETING,
+                    expected_version=ledger_ticket.version)
+            if ledger_ticket.status == STATUS_COMPLETING:
+                complete_controlled_upload(
+                    tenant_id=ctx['tenantId'], user_id=ctx['userId'],
+                    doc_id=existing.document_id,
+                    upload_id=ledger_ticket.upload_id)
+        except Exception:
+            logger.error('cv multipart completion or ledger transition failed')
+            return _cv_error(503, 'Upload completion is unresolved')
 
     try:
         meta = head_document(
@@ -6145,14 +6198,10 @@ def _cv_complete(event, ctx, cv_id):
     if existing.processing_status == CV_STATUS_READY:
         return _cv_response(existing)
 
-    ledger_ticket = None
-    if os.environ.get('ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'false').strip().lower() == 'true':
+    if controlled:
         try:
             from agents.ecosystem.privacy_upload_ticket import (
                 STATUS_COMPLETED, UploadTicketLedgerRepository)
-            ledger = UploadTicketLedgerRepository(
-                client=getattr(_get_dynamodb().meta, 'client', None))
-            ledger_ticket = ledger.get('ticket-' + existing.document_id)
             if ledger_ticket.status != STATUS_COMPLETED:
                 ledger.transition(ledger_ticket, status=STATUS_COMPLETED,
                                   expected_version=ledger_ticket.version)

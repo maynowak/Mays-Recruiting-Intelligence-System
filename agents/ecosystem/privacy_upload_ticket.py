@@ -23,11 +23,13 @@ from agents.ecosystem.privacy_erasure_contract import (
 TICKET_RESOURCE_TYPE = "UploadTicketLedgerV1"
 MARKER_RESOURCE_TYPE = "UploadTicketIdempotencyV1"
 STATUS_ISSUED = "ISSUED"
+STATUS_COMPLETING = "COMPLETING"
 STATUS_PRESIGN_FAILED = "PRESIGN_FAILED"
 STATUS_COMPLETED = "COMPLETED"
 STATUS_REVOKED = "REVOKED"
 TICKET_STATUSES = frozenset({
-    STATUS_ISSUED, STATUS_PRESIGN_FAILED, STATUS_COMPLETED, STATUS_REVOKED})
+    STATUS_ISSUED, STATUS_COMPLETING, STATUS_PRESIGN_FAILED,
+    STATUS_COMPLETED, STATUS_REVOKED})
 
 
 class UploadTicketError(RuntimeError):
@@ -59,6 +61,7 @@ class UploadTicketLedgerV1:
     expires_at: str
     status: str = STATUS_ISSUED
     version: int = 1
+    upload_id: Optional[str] = None
 
     def __post_init__(self):
         for value, name in (
@@ -92,11 +95,19 @@ class UploadTicketLedgerV1:
             "expiresAt": self.expires_at,
             "status": self.status,
             "version": self.version,
+            **({"uploadId": self.upload_id} if self.upload_id else {}),
         }
 
     def quiescence_evidence(self):
         from agents.ecosystem.privacy_s3_erasure import UploadTicketEvidence
-        return UploadTicketEvidence(self.ticket_id, self.expires_at)
+        return UploadTicketEvidence(
+            self.ticket_id, self.expires_at, status=self.status,
+            upload_id_known=bool(self.upload_id),
+            # Direct-PUT-era tickets have no MPU id; completion/expiry cannot
+            # revoke their bearer URL, so only an explicitly controlled MPU
+            # can be considered terminal here.
+            terminal_reconciled=bool(self.upload_id) and self.status in (
+                STATUS_COMPLETED, STATUS_REVOKED))
 
 
 class UploadTicketLedgerRepository:
@@ -233,7 +244,7 @@ class UploadTicketLedgerRepository:
             partner_application_id=data["partnerApplicationId"],
             issuer=data["issuer"], issued_at=data["issuedAt"],
             expires_at=data["expiresAt"], status=data["status"],
-            version=data["version"])
+            version=data["version"], upload_id=data.get("uploadId"))
 
     def list_by_owner(self, context: Mapping[str, str], *,
                       operation: Any, freezes: Any,
@@ -348,7 +359,129 @@ class UploadTicketLedgerRepository:
             partner_application_id=ticket.partner_application_id,
             issuer=ticket.issuer, issued_at=ticket.issued_at,
             expires_at=ticket.expires_at, status=status,
-            version=expected_version + 1)
+            version=expected_version + 1, upload_id=ticket.upload_id)
+
+    def attach_upload_id(self, ticket: UploadTicketLedgerV1, *,
+                         upload_id: str, expected_version: int) -> UploadTicketLedgerV1:
+        """Durably bind an MPU before its part URL is returned to the client."""
+        self._ensure()
+        if (not upload_id or ticket.version != expected_version
+                or ticket.status != STATUS_ISSUED or ticket.upload_id):
+            raise UploadTicketConflict("invalid multipart ticket binding")
+        from jobsearch.partner_profile_repository import serializer
+        action = {"Update": {
+            "TableName": self.table_name,
+            "Key": {"resourceId": serializer(ticket.ticket_id)},
+            "UpdateExpression": "SET uploadId = :upload, #v = :newv, updatedAt = :now",
+            "ConditionExpression": (
+                "resourceType = :rt AND #v = :oldv AND #s = :issued "
+                "AND attribute_not_exists(uploadId) AND userId = :u "
+                "AND tenantId = :t AND partnerApplicationId = :p AND issuer = :i"),
+            "ExpressionAttributeNames": {"#s": "status", "#v": "version"},
+            "ExpressionAttributeValues": {
+                ":upload": serializer(upload_id), ":issued": serializer(STATUS_ISSUED),
+                ":newv": serializer(expected_version + 1),
+                ":oldv": serializer(expected_version),
+                ":rt": serializer(TICKET_RESOURCE_TYPE),
+                ":u": serializer(ticket.user_id), ":t": serializer(ticket.tenant_id),
+                ":p": serializer(ticket.partner_application_id),
+                ":i": serializer(ticket.issuer), ":now": serializer(_now()),
+            }}}
+        try:
+            self.client.transact_write_items(
+                TransactItems=self._scope_checks(ticket, self.guard_table_name)
+                + [action])
+        except Exception as exc:
+            if "ConditionalCheckFailed" in str(exc) or "conditional" in str(exc).lower():
+                raise UploadTicketConflict("multipart ticket binding was fenced") from exc
+            raise UploadTicketUnavailable("multipart ticket binding failed") from exc
+        return UploadTicketLedgerV1(
+            ticket_id=ticket.ticket_id, cv_id=ticket.cv_id,
+            document_id=ticket.document_id, user_id=ticket.user_id,
+            tenant_id=ticket.tenant_id,
+            partner_application_id=ticket.partner_application_id,
+            issuer=ticket.issuer, issued_at=ticket.issued_at,
+            expires_at=ticket.expires_at, status=ticket.status,
+            version=expected_version + 1, upload_id=upload_id)
+
+    def mark_reconciled(self, ticket: UploadTicketLedgerV1, *,
+                        operation: Any, freeze: Any,
+                        status: str) -> UploadTicketLedgerV1:
+        """Persist terminal MPU reconciliation under the exact active freeze."""
+        self._ensure()
+        if status not in (STATUS_COMPLETED, STATUS_REVOKED):
+            raise UploadTicketConflict("invalid reconciled ticket status")
+        if (not operation or not freeze or freeze.state != FREEZE_ACTIVE
+                or freeze.operation_id != operation.operation_id
+                or ticket.user_id != operation.user_id
+                or ticket.tenant_id != operation.tenant_id
+                or ticket.partner_application_id != operation.partner_application_id
+                or ticket.issuer != operation.issuer):
+            raise UploadTicketConflict("matching active freeze is required")
+        from agents.ecosystem.privacy_erasure_contract import freeze_resource_id
+        from jobsearch.partner_profile_repository import serializer
+        scope_context = {
+            "userId": operation.user_id, "tenantId": operation.tenant_id,
+            "partnerApplicationId": operation.partner_application_id,
+            "issuer": operation.issuer,
+        }
+        freeze_key = freeze_resource_id(
+            user_id=operation.user_id, tenant_id=operation.tenant_id,
+            partner_application_id=operation.partner_application_id,
+            issuer=operation.issuer, scope=operation.scope,
+            cv_id=operation.cv_id)
+        update = {"Update": {
+            "TableName": self.table_name,
+            "Key": {"resourceId": serializer(ticket.ticket_id)},
+            "UpdateExpression": (
+                "SET #s = :terminal, #v = :newv, quiescenceOperationId = :op, "
+                "updatedAt = :now"),
+            "ConditionExpression": (
+                "resourceType = :rt AND #v = :oldv AND #s IN (:issued, :completing) "
+                "AND userId = :u AND tenantId = :t AND partnerApplicationId = :p "
+                "AND issuer = :i"),
+            "ExpressionAttributeNames": {"#s": "status", "#v": "version"},
+            "ExpressionAttributeValues": {
+                ":terminal": serializer(status), ":newv": serializer(ticket.version + 1),
+                ":oldv": serializer(ticket.version), ":rt": serializer(TICKET_RESOURCE_TYPE),
+                ":issued": serializer(STATUS_ISSUED),
+                ":completing": serializer(STATUS_COMPLETING),
+                ":u": serializer(scope_context["userId"]),
+                ":t": serializer(scope_context["tenantId"]),
+                ":p": serializer(scope_context["partnerApplicationId"]),
+                ":i": serializer(scope_context["issuer"]), ":now": serializer(_now()),
+            }}}
+        freeze_check = {"ConditionCheck": {
+            "TableName": self.guard_table_name,
+            "Key": {"resourceId": serializer(freeze_key)},
+            "ConditionExpression": (
+                "resourceType = :fr AND #s = :active AND operationId = :op "
+                "AND version = :fv AND userId = :u AND tenantId = :t "
+                "AND partnerApplicationId = :p AND issuer = :i"),
+            "ExpressionAttributeNames": {"#s": "state"},
+            "ExpressionAttributeValues": {
+                ":fr": serializer("ErasureWriteFreeze"),
+                ":active": serializer(FREEZE_ACTIVE),
+                ":op": serializer(operation.operation_id),
+                ":fv": serializer(freeze.version),
+                ":u": serializer(operation.user_id), ":t": serializer(operation.tenant_id),
+                ":p": serializer(operation.partner_application_id),
+                ":i": serializer(operation.issuer),
+            }}}
+        try:
+            self.client.transact_write_items(TransactItems=[freeze_check, update])
+        except Exception as exc:
+            if "ConditionalCheckFailed" in str(exc) or "conditional" in str(exc).lower():
+                raise UploadTicketConflict("ticket reconciliation was fenced") from exc
+            raise UploadTicketUnavailable("ticket reconciliation failed") from exc
+        return UploadTicketLedgerV1(
+            ticket_id=ticket.ticket_id, cv_id=ticket.cv_id,
+            document_id=ticket.document_id, user_id=ticket.user_id,
+            tenant_id=ticket.tenant_id,
+            partner_application_id=ticket.partner_application_id,
+            issuer=ticket.issuer, issued_at=ticket.issued_at,
+            expires_at=ticket.expires_at, status=status,
+            version=ticket.version + 1, upload_id=ticket.upload_id)
 
 
 __all__ = [
@@ -356,4 +489,5 @@ __all__ = [
     "UploadTicketError", "UploadTicketConflict", "UploadTicketUnavailable",
     "STATUS_ISSUED", "STATUS_PRESIGN_FAILED", "STATUS_COMPLETED",
     "STATUS_REVOKED",
+    "STATUS_COMPLETING",
 ]

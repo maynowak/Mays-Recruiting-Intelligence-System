@@ -102,6 +102,146 @@ def presign_upload(s3: Any = None, tenant_id: str = "", user_id: str = "",
             "requiredHeaders": {"Content-Type": content_type}}
 
 
+def begin_controlled_upload(s3: Any = None, tenant_id: str = "",
+                            user_id: str = "", content_type: Optional[str] = None,
+                            doc_id: Optional[str] = None,
+                            expires_at: Optional[str] = None) -> Dict[str, Any]:
+    """Start a one-part MPU; the browser still performs a PUT to uploadUrl.
+
+    No final object is created until the authenticated server completion route
+    commits the part. The private S3 upload ID must be durably attached to the
+    ticket before the URL is returned.
+    """
+    _require_tenant(tenant_id, True)
+    if content_type not in ALLOWED_CONTENT_TYPES:
+        raise ValueError("Content-Type nicht zugelassen")
+    client = s3 if s3 is not None else _s3_client()
+    doc_id = doc_id or new_doc_id()
+    key = build_key(tenant_id, user_id, doc_id)
+    bucket = _bucket()
+    response = client.create_multipart_upload(
+        Bucket=bucket, Key=key, ContentType=content_type)
+    upload_id = response.get("UploadId")
+    if not isinstance(upload_id, str) or not upload_id:
+        raise RuntimeError("multipart upload ID unavailable")
+    try:
+        url = client.generate_presigned_url(
+            "upload_part", Params={"Bucket": bucket, "Key": key,
+                                   "UploadId": upload_id, "PartNumber": 1},
+            ExpiresIn=UPLOAD_EXPIRY_SECONDS)
+    except Exception:
+        # If abort itself is uncertain, the ticket remains unresolved and
+        # quiescence must fail closed rather than treating expiry as proof.
+        client.abort_multipart_upload(
+            Bucket=bucket, Key=key, UploadId=upload_id)
+        raise
+    return {"documentId": doc_id, "uploadUrl": url,
+            "expiresAt": expires_at or _expires_at(),
+            "requiredHeaders": {}, "uploadId": upload_id}
+
+
+def complete_controlled_upload(s3: Any = None, *, tenant_id: str,
+                                user_id: str, doc_id: str,
+                                upload_id: str) -> None:
+    """Complete only the single expected part, using its server-observed ETag."""
+    _require_tenant(tenant_id, True)
+    if not upload_id:
+        raise ValueError("upload ID is required")
+    client = s3 if s3 is not None else _s3_client()
+    bucket = _bucket()
+    key = build_key(tenant_id, user_id, doc_id)
+    try:
+        listing = client.list_parts(Bucket=bucket, Key=key, UploadId=upload_id,
+                                    MaxParts=2)
+    except Exception as exc:
+        code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+        if code in ("NoSuchUpload", "404", "NotFound"):
+            try:
+                client.head_object(Bucket=bucket, Key=key)
+                return  # prior completion committed; response was interrupted
+            except Exception:
+                pass
+        raise
+    parts = listing.get("Parts") or []
+    if (listing.get("IsTruncated") or len(parts) != 1
+            or parts[0].get("PartNumber") != 1 or not parts[0].get("ETag")):
+        raise ValueError("multipart upload is incomplete or has unexpected parts")
+    try:
+        client.complete_multipart_upload(
+            Bucket=bucket, Key=key, UploadId=upload_id,
+            MultipartUpload={"Parts": [{"PartNumber": 1, "ETag": parts[0]["ETag"]}]})
+    except Exception as exc:
+        code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+        if code in ("NoSuchUpload", "404", "NotFound"):
+            try:
+                client.head_object(Bucket=bucket, Key=key)
+                return
+            except Exception:
+                pass
+        raise
+
+
+def abort_controlled_upload(s3: Any = None, *, tenant_id: str,
+                            user_id: str, doc_id: str,
+                            upload_id: str) -> None:
+    """Abort one owner-scoped MPU. Caller must re-list to prove quiescence."""
+    _require_tenant(tenant_id, True)
+    if not upload_id:
+        raise ValueError("upload ID is required")
+    client = s3 if s3 is not None else _s3_client()
+    client.abort_multipart_upload(
+        Bucket=_bucket(), Key=build_key(tenant_id, user_id, doc_id),
+        UploadId=upload_id)
+
+
+def reconcile_controlled_upload(s3: Any = None, *, tenant_id: str,
+                                user_id: str, doc_id: str,
+                                upload_id: str, max_attempts: int = 3) -> str:
+    """Abort and prove an MPU terminal before S3 inventory.
+
+    Returns ``COMPLETED`` if S3 has already committed the object, otherwise
+    ``REVOKED`` after repeated abort/list-parts confirms the upload no longer
+    exists. Unknown responses and MPUs that survive the bounded retries fail
+    closed. URL expiry is deliberately not consulted.
+    """
+    _require_tenant(tenant_id, True)
+    if not upload_id or isinstance(max_attempts, bool) or max_attempts < 1:
+        raise ValueError("upload ID and positive retry bound are required")
+    client = s3 if s3 is not None else _s3_client()
+    bucket = _bucket()
+    key = build_key(tenant_id, user_id, doc_id)
+
+    def exists() -> bool:
+        try:
+            client.head_object(Bucket=bucket, Key=key)
+            return True
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if code in ("404", "NoSuchKey", "NotFound"):
+                return False
+            raise
+
+    def gone() -> bool:
+        try:
+            client.list_parts(Bucket=bucket, Key=key, UploadId=upload_id,
+                              MaxParts=1)
+            return False
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if code in ("NoSuchUpload", "404", "NotFound"):
+                return True
+            raise
+
+    if gone():
+        return "COMPLETED" if exists() else "REVOKED"
+    for _ in range(max_attempts):
+        client.abort_multipart_upload(
+            Bucket=bucket, Key=key, UploadId=upload_id)
+        if gone():
+            return "COMPLETED" if exists() else "REVOKED"
+    raise RuntimeError("multipart upload remains active after bounded abort")
+
+
 def head_document(s3: Any = None, tenant_id: str = "", user_id: str = "",
                   doc_id: str = "", require_tenant: bool = False) -> Optional[Dict[str, Any]]:
     """Return S3 object metadata if the object exists, else None (404).
@@ -242,7 +382,10 @@ def delete_all_for_user(s3: Any = None, user_id: str = "") -> int:
             return deleted
 
 
-__all__ = ["presign_upload", "presign_download", "head_document",
+__all__ = ["presign_upload", "begin_controlled_upload",
+           "complete_controlled_upload", "abort_controlled_upload",
+           "reconcile_controlled_upload",
+           "presign_download", "head_document",
            "delete_document", "delete_document_report",
            "delete_all_for_user", "build_key", "new_doc_id",
            "UPLOAD_EXPIRY_SECONDS", "ALLOWED_CONTENT_TYPES"]
