@@ -1,3 +1,41 @@
+[MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01]
+Current status: COMPLETE (RIS policy anchor, docs-only; no AWS, no installer code change)
+Audit date/time: 2026-12-02
+Current Git branch and HEAD: feature/ris-qa-ephemeral-lifecycle-policy-01 (base bcba9ce, branched from
+  origin/feature/ris-installer-plan-metadata-consolidation-01)
+Audit scope: Ephemeral-QA-Betriebsregel in RIS verankern, ohne Zweitdefinition, ohne neue Installer-
+  Architektur, ohne Automatisierung, ohne Aufhebung von Freigaben.
+Completed audit sections:
+  1 Orders-Vertrag §14 als autoritative Regel referenziert (Pin auf b6ecd5b, Branch
+    feature/mo-qa-ephemeral-lifecycle-policy-01, aufgebaut auf ae3037b = PR #22).
+  2 RIS-Anwendung mit bestehenden Kommandos: package -> plan -> apply -> verify/E2E -> destroy ->
+    residual audit; Owner-Freigabe vor apply und vor destroy (shared teardown).
+  3 Isolation pro Zyklus (project_name/workspace, plans_dir), Failure-Pfad (tatsächlicher State- und
+    Ressourcenstatus, kontrollierter Cleanup, keine Recovery-Schleifen), Residual-Audit, Schutz von
+    Shared Backend/State-Historie/Produktion/Fremdumgebungen.
+  4 AGENTS.md-Referenz und Doku-Guard-Test ergänzt; keine Duplizierung des Vertragstexts.
+Actual findings:
+  - RIS besitzt keinen Plan-Manifest (Gaps 1/5/6 der Referenz); die Regel behauptet keine Manifest-
+    Bindung und stützt sich auf den bestehenden destroy-Sicherheitsgates, --approval-ref,
+    --expected-state-serial/-lineage und shared-infra-guard.
+  - Keine automatische Löschroutine, kein Stack-Ablauf, keine Freigabeumgehung hinzugefügt.
+Evidence / file references:
+  - docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md (Pin b6ecd5bb748f53d5a41d803a5fce5baed2f1a729, §14)
+  - AGENTS.md
+  - tests/test_qa_policy_docs.py
+Classification: GREEN
+Tests: 3 neue Tests PASS; fokussiert test_plan_metadata_consolidation/test_ris_saved_plan_apply/
+  test_shared_infra_guard 56 PASS; Auswahl `pytest tests -k "contract or docs or plan_output or metadata"`
+  519 passed, 17 skipped, 0 failed.
+Git status: clean nach Commit; keine AWS-/Terraform-Mutation; fremdes untracked
+  docs/reports/TF-APPLY-CONTROLLED-2026-10-31.md unberührt (anderer Worktree).
+Open questions: none
+Risks: destroy bleibt produkt-spezifischer Pfad ohne Manifest (dokumentierter Unterschied, nicht
+  stillschweigend als Vertragskonformität ausgegeben).
+Recommended next actions: Orders-Policy-Commit (b6ecd5b) reviewen; Pin bei Änderung des Orders-Vertrags
+  aktualisieren.
+Current resume point: Policy verankert und gepusht; kein Main-Merge, keine Tag-/Release-Änderung.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC

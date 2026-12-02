@@ -1,10 +1,10 @@
 # Installer Plan, Run and Metadata Contract — RIS reference
 
 **Authoritative contract:** Mays Orders AWS, `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`.
-**Pinned at:** `maynowak/mays-order-aws` commit `57c0fab83c7dcb4539acbe9cd8a9e30e28114cfd`
-(branch `feature/mo-installer-plan-metadata-consolidation-01`, contract revision after the controlled
-integration of the remediation branch 01A–01E). Read the file at the pinned commit, not on `main`:
-`main` (`e9e2926`) does **not** contain the report gates the contract describes (§10 of the contract).
+**Pinned at:** `maynowak/mays-order-aws` commit `b6ecd5bb748f53d5a41d803a5fce5baed2f1a729`
+(branch `feature/mo-qa-ephemeral-lifecycle-policy-01`, based on the accepted consolidation revision
+`ae3037b` = PR #22; adds §14 *Ephemeral QA infrastructure policy*). Read the file at the pinned commit,
+not on `main`: `main` (`e9e2926`) does **not** contain the report gates the contract describes (§10).
 
 RIS does not own this contract and must not copy its rules into a second definition. This page only states how RIS applies it.
 
@@ -37,6 +37,28 @@ RIS does not own this contract and must not copy its rules into a second definit
 6. **RIS destroy cannot be described as contract-conformant.** The contract requires a manifest for
    destroy; RIS has none. Until RIS adopts a manifest, its destroy path is a documented product-specific
    difference, not an implementation of the contract's destroy rules.
+
+## Ephemeral QA infrastructure policy (RIS application)
+
+Orders contract §14 is the authoritative operating rule. RIS applies it with the existing installer and
+does not restate the full text.
+
+- Development and regression run locally or in CI. A live RIS stack is built only for a prepared live test.
+- One contiguous window per QA cycle: `package → plan → apply → verify → functional E2E → destroy →
+  residual audit`, with the owner approval before `apply` and before `destroy` (shared teardown).
+- No unused QA installation between development phases. `project_name` (= Terraform workspace) and
+  `plans_dir` are dedicated per cycle; historical QA workspaces, states and saved plans are not reused.
+- After a passed QA, prepare the destroy run immediately through the existing `destroy` path: safety
+  gate on the generated destroy plan, shared-teardown approval (`--approval-ref`), expected
+  serial/lineage (`--expected-state-serial`, `--expected-state-lineage`) where available. RIS destroy
+  has no plan manifest (gaps 1/5/6 above); this rule does not claim one.
+- On failure: establish the actual state and resources first (`--state-command list|inventory`, provider
+  reads), then prepare a controlled cleanup. No repeated recovery while billable resources keep running.
+- After cleanup, audit residuals: no QA resources in state, no resources carrying the QA project name,
+  QA buckets/queues/log groups removed or empty, backend lock released.
+- Protected: shared backend bucket and lock table, other workspaces' state history, production
+  (`mays-ris`, dedicated Jobsearch pool) and foreign installations.
+- Not covered: automatic deletion/expiry routines, approval bypass, `-destroy`/`-target` shortcuts.
 
 ## Relevant RIS commands (existing)
 

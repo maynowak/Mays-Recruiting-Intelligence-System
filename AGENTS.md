@@ -45,6 +45,13 @@ as if it were RIS infrastructure.
   phases. Installer dry-run is the default; mutating operations require
   `--yes`, and live AWS deploy additionally requires the explicit AWS-operation
   gate used by the installer.
+- Ephemeral QA infrastructure: develop and regress locally or in CI; provision
+  AWS only for a prepared live test and destroy the stack directly after the
+  contiguous window (`package -> plan -> apply -> verify/E2E -> destroy ->
+  residual audit`). No unused QA stacks between phases, no auto-deletion, no
+  approval bypass; `destroy` keeps its safety gate and `--approval-ref`
+  shared-teardown approval. See
+  `docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md` (Orders contract §14).
 - `project_name` is the Terraform workspace identity verbatim; it is never
   replaced by `environment`. Backend bucket, region, key, and lock table must
   be supplied explicitly—never invent defaults for a live run.
