@@ -15244,3 +15244,30 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - STOP-ready is not claimed while those two out-of-scope/pre-existing failures
   remain. Flags remain false. No AWS operation, activation, Mays source change,
   provider-pin change, `ris-dev`, or Main merge.
+
+## RIS-DSGVO-REPOSITORY-BOUNDARY-FIX-01 — receipt adapter boundary — 2026-12-02
+
+- Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `98e1850`.
+- Moved the repository's direct lazy imports and receipt construction into
+  `jobsearch/privacy_receipt_adapter.py`. The repository now receives adapter
+  transaction metadata and still includes the receipt `Put` in the same
+  DynamoDB transaction as the profile mutation; replay verification,
+  fail-closed enablement and DSGVO behavior are preserved.
+- Focused boundary + receipt transaction/journal tests: **55 passed**. Full
+  Python 3.14 `RIS_NATIVE` test process: **3,391 passed, 0 failed, 137 skipped,
+  459 subtests**, no collection errors. The requested repository import-boundary
+  test passes.
+- `unified_tests.py RIS_NATIVE` currently reports **BLOCKED** despite zero test
+  failures: the group classifies 137 environment-scoped skips as unexpected,
+  and the worker bundle SHA is `e47da9d…` vs the runner baseline
+  `f78745f…`. Neither skip policy nor test expectation was relaxed. STOP —
+  RIS_NATIVE VERIFIED is not claimed until the existing QA gates are reconciled.
+- Final deterministic `--bundle all` result and final artifact hashes recorded
+  in the 06A acceptance report. No AWS mutation, activation, provider-pin
+  change, or Main merge.
+- After the final worker bundle, the existing installer evidence routine was
+  rerun for all nine active packages. Every evidence/report binding validates
+  against worker hash `4704cb5…`; all nine report integrity statuses are PASS.
+  Latest native rerun is 3,391 passed / 0 failed / 137 Windows-conditional
+  skips / 459 subtests. The unified wrapper still blocks on those skips and its
+  independent `f78745f…` worker-baseline mismatch; neither guard was altered.

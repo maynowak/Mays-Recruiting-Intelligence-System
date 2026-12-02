@@ -2,7 +2,7 @@
   "agent_id": "dummy-a",
   "agent_version": "0.0.1-dev",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "e47da9d3ada021b93a18770ec6035293ce9e1e07fb2b682b5737e302529568f1",
+  "artifact_sha256": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "dummy-a",
   "contract_path": "agent-installations/dummy-a-agent/privacy-contract.json",
@@ -27,7 +27,7 @@
     "tests/test_agent_privacy_contracts.py"
   ],
   "test_report_path": "agent-installations/dummy-a-agent/privacy-test-report.json",
-  "test_report_sha256": "a3ad80c5e7b5215d131a669e2b278f378ea543ebff1c577eb5e06c64de074f13",
+  "test_report_sha256": "5359d022646221e69f13fb17cb0f44cb7ff063264e6aa0ae87b0ea65e657a9fe",
   "test_selection_sha256": "cda757622c712595d3c86991e40e2f7c947177caa2e002e52e90863b353913a5",
   "tests_passed": true
 }

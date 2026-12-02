@@ -2,7 +2,7 @@
   "agent_id": "orders_function",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "e47da9d3ada021b93a18770ec6035293ce9e1e07fb2b682b5737e302529568f1",
+  "artifact_sha256": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "orders.status",
   "contract_path": "agent-installations/orders-status-agent/privacy-contract.json",
@@ -32,7 +32,7 @@
     "tests/test_real_orders_adapter.py"
   ],
   "test_report_path": "agent-installations/orders-status-agent/privacy-test-report.json",
-  "test_report_sha256": "3116e30540ac0d463b380b8a6d6659e8ba8ec5468b9a2f5697bb998c6b884c12",
+  "test_report_sha256": "4c4f3911d66be1aed6a4371fe4d3beed929b8a7c22a2233499534cf065084cac",
   "test_selection_sha256": "86bc90d4761343309a0eaf922d87a0faf207b51647abe0a8991d204ebbdca362",
   "tests_passed": true
 }

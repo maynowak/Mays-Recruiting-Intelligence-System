@@ -336,23 +336,16 @@ class PartnerProfileRepository:
                       tenant_id: str, partner_app_id: Optional[str],
                       issuer: Optional[str]):
         """Prepare an atomic receipt Put, or return None while disabled."""
-        if os.environ.get("PRIVACY_RECEIPT_JOURNAL_ENABLED", "false").strip().lower() != "true":
+        from jobsearch.privacy_receipt_adapter import prepare_crud_receipt
+        receipt_data = prepare_crud_receipt(
+            journal=self._privacy_receipt_journal,
+            event_type=event_type, resource_type=resource_type,
+            resource_id=resource_id, version=version, user_id=user_id,
+            tenant_id=tenant_id, partner_app_id=partner_app_id,
+            issuer=issuer, recorded_at=self._now())
+        if receipt_data is None:
             return None
-        from agents.ecosystem.privacy_receipt import (
-            PrivacyContextV1, profile_crud_receipt,
-        )
-        if self._privacy_receipt_journal is None:
-            from agents.ecosystem.privacy_receipt_journal import PrivacyReceiptJournal
-            self._privacy_receipt_journal = PrivacyReceiptJournal()
-        context = PrivacyContextV1(
-            user_id=user_id, tenant_id=tenant_id,
-            partner_application_id=partner_app_id, issuer=issuer)
-        receipt = profile_crud_receipt(
-            context=context, event_type=event_type,
-            resource_type=resource_type, resource_id=resource_id,
-            version=version, recorded_at=self._now())
-        action, stored = self._privacy_receipt_journal.transaction_put(
-            receipt, context)
+        action, self._privacy_receipt_journal, receipt, context, stored = receipt_data
         return (action, self._privacy_receipt_journal, receipt, context, stored)
 
     @staticmethod

@@ -523,3 +523,35 @@ implementation retained; no reimplementation).
   retain the exact pre-existing/out-of-scope failure documented above. Erasure
   flags remain false. No AWS mutation, activation, provider-pin change, Mays
   source change, or Main merge.
+
+## Repository boundary continuation — RIS-DSGVO-REPOSITORY-BOUNDARY-FIX-01
+
+- Moved the repository's receipt assembly into
+  `jobsearch/privacy_receipt_adapter.py`; `PartnerProfileRepository` now calls
+  the adapter and contains no direct agent/ecosystem import. The adapter only
+  prepares the same receipt and journal `Put`; the repository still submits it
+  in the same DynamoDB transaction as the profile write. Disabled-by-default
+  behavior and replay verification are unchanged.
+- Focused boundary + receipt transaction/journal regression: **55 passed**.
+  Python 3.14 `RIS_NATIVE`: **3,391 passed, 0 failed, 137 skipped, 459
+  subtests**, no collection errors. The requested test
+  `test_repository_module_has_no_agent_or_model_import` now passes.
+- Unified runner reports the profile **BLOCKED**, not PASS: its native group
+  has 137 unexpected skips and reports the pre-existing worker-bundle baseline
+  mismatch (`e47da9d…` vs expected `f78745f…`). These are runner readiness
+  gates, not failing native tests; no expectation or profile gate was changed.
+  Therefore STOP — RIS_NATIVE VERIFIED is **not claimed** until these existing
+  gates are reconciled.
+- Deterministic `--bundle all` was run twice with identical results: worker
+  `4704CB5BA658E0D0A88C303503634AE4FBE7038472A94C6D634B0E4E8520B83F`, analysis
+  `B3FAD4EB2DF8C857A91E22B4F086C8A5AD2565B27C8CD6D4B7FB47E0381207DC`, reader
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  No AWS action or privacy flag activation.
+- After the final worker bundle changed, all nine active package evidence and
+  report pairs were regenerated through the existing installer routine and
+  revalidated against worker hash `4704cb5…`; every integrity status is PASS
+  and every recorded report hash matches its file. Latest `RIS_NATIVE` process:
+  **3,391 passed, 0 failed, 137 skipped, 459 subtests**, no collection errors;
+  unified profile remains BLOCKED by Windows-scoped skips and the configured
+  bundle baseline mismatch. Latest exact report:
+  `RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json`.
