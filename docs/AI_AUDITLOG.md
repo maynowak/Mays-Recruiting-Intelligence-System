@@ -15034,3 +15034,42 @@ execution-gate preparation based on `849f9a4`; see
   Sequence remains: resolve open-item gate → separately approved DSGVO live
   acceptance → separately approved `ris-dev2` teardown → prepare protected
   `ris-dev` upgrade.
+
+## RIS-DSGVO-FINAL-IMPLEMENTATION-06B — 2026-12-02
+
+Status: **BLOCKED — NOT READY FOR DSGVO LIVE ACCEPTANCE APPROVAL**. Reused
+branch `feature/ris-mo-dsgvo-integration-05`, expected HEAD `f175e30`,
+`AGENTS.md`, this auditlog, DSGVO master, and 06A report. Details and approval
+scope are recorded in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Production lifecycle wiring was not fabricated: `FencedS3VersionedAdapter`
+  remains explicitly local-only and the only quiescence lease provider found
+  is in-memory. Existing operation/freeze/phase/upload/cutover contracts do not
+  provide a durable production quiescence lease + S3 attempt fence. Enabling
+  the route with boto3 and an in-process callback would weaken the existing
+  safety contract; no source architecture or production flags changed.
+- Updated `test_privacy_lifecycle_evidence.py` so the OpenAPI assertion matches
+  the already implemented execute/resume request bodies while continuing to
+  prohibit subject identity overrides. Focused public lifecycle/S3/C1A/C1B /
+  cutover/upload suite: 45 passed. Broader privacy/R08/profile/API selection:
+  246 passed, 2 failed, 326 subtests passed. The two failures are existing
+  package-material evidence tests for declarations absent in this checkout;
+  neither was suppressed or modified. Exact historical 261-test selection is
+  not recorded in the existing report and was not claimed as reproduced.
+- `python lambda/build_zip.py --bundle all` run twice with identical complete
+  artifacts. SHA-256: agent `terraform/lambda.zip` =
+  `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`;
+  analysis `terraform/analysis-lambda.zip` =
+  `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`;
+  reader `lambda/dist/orders-reader.zip` =
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  Artifacts are ignored local outputs; no deployment provenance inferred.
+- Exact local route gate and prospective preview→execute→resume→inspect live
+  sequence, fixture shape, no-entitlement scope, and runtime values are written
+  in the 06A report. No real fixture IDs/operator/approvers/window/rollback
+  owner or deployment mapping were supplied, so the bundled form is explicitly
+  not executable and is not an approval request ready for signature.
+- `e2e-ats-3af7ce08bd99` and the unbound DLQ remain a separate ownership gate;
+  no receive, retry, redrive, correction, or cleanup. No AWS operation,
+  activation, Terraform plan/apply/destroy, `ris-dev` change, or Main merge.
+  No new architecture or Mays-Orders pin change.

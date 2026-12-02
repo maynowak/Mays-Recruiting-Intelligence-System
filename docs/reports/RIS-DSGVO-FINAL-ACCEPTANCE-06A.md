@@ -165,3 +165,111 @@ reused as historical offline evidence, not elevated to live acceptance. No
 AWS mutation, invocation, queue receive/redrive, data correction, entitlement
 change, feature-flag change, Terraform command, cleanup, `ris-dev` action, or
 Main merge occurred.
+
+## 06B implementation-completion continuation — 2026-12-02
+
+**Disposition: BLOCKED — NOT READY FOR DSGVO LIVE ACCEPTANCE APPROVAL.** The
+expected branch/HEAD was confirmed as `feature/ris-mo-dsgvo-integration-05` /
+`f175e3060f2be239eaab680f390015d63177e188`; initial worktree was clean. The
+required `AGENTS.md`, auditlog, master, and this report were read/reused.
+
+### Wiring assessment
+
+No production composition was added. Inspection confirmed that the intended
+composition is available for existing DynamoDB operation/freeze repositories,
+`ProfileOnlyErasureExecutor`, `DocumentErasureIntegration`, and
+`S3ErasurePhaseRepository`; however it cannot safely be wired as a live route
+using the existing providers:
+
+- `FencedS3VersionedAdapter.local_only` is explicitly true. Its injected
+  `before_action` callback is not, by itself, a production fencing guarantee
+  across a call to S3.
+- `InMemoryS3QuiescenceLeaseStore` is the only present lease implementation;
+  process-local locking cannot exclude concurrent Lambda workers or survive
+  restart. No existing durable production lease provider was found.
+- The upload-ticket ledger and cutover contracts provide evidence and
+  transitions, not an atomic production quiescence lease or an S3-side fence.
+  Fabricating a provider or relabeling the local adapter would weaken the
+  documented safety contract and violate the no-new-architecture constraint.
+
+Therefore `_build_public_erasure_lifecycle()` remains fail-closed. No feature
+flag can safely enable it. A production provider/binding must be reviewed and
+approved as a prerequisite; this report does not propose a new design.
+
+### Local verification and artifacts
+
+- Focused wiring/regression command:
+  `python -m pytest tests/test_public_erasure_lifecycle.py tests/test_r08_c0f_s3_erasure.py tests/test_r08_c0f_2d_cutover.py tests/test_r08_c0f_2c_upload_ticket.py tests/test_r08_c1a_profile_only_erasure.py tests/test_r08_c1b_document_erasure_integration.py tests/test_r08_c0f_s3_botocore_stubber.py -q`
+  — **45 passed**.
+- Broader local privacy/R08/profile/API selection, after correcting the stale
+  OpenAPI assertion to the existing request-body contract (PowerShell-expanded
+  `tests/test_privacy_*.py`, `tests/test_r08_*.py`,
+  `tests/test_partner_profile_write_freeze.py`,
+  `tests/test_p20_api_contract_consistency.py`) — **246 passed, 2 failed,
+  326 subtests passed**. Both failures are package-material tests whose
+  declarations/evidence are absent in this checkout. They were not altered or
+  excluded. The historical 261/326 result was not reproduced; the
+  preserved report does not record its exact file/argument list, so no claim is
+  made that this run is equivalent.
+- `python lambda/build_zip.py --bundle all` completed twice with identical
+  outputs. Local full bundle SHA-256 values:
+  - `terraform/lambda.zip` —
+    `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`
+  - `terraform/analysis-lambda.zip` —
+    `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`
+  - `lambda/dist/orders-reader.zip` —
+    `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`
+  These are local build outputs only; no deployed artifact identity is inferred.
+
+### Acceptance suite, fixture, entitlement and runtime scope
+
+The exact local wiring gate is the focused command above. The existing
+synthetic route test covers authenticated `preview → execute → interrupted
+checkpoint → resume → inspect`, operation replay, foreign-owner denial,
+parallel exclusion, partial status, and S3 versions/delete markers. For a
+future live synthetic run, the exact route sequence is:
+
+1. Authenticated `POST /me/erasure?mode=preview` for one dedicated synthetic
+   user bound to the approved tenant, partner application, and issuer; verify
+   all supported counts plus explicit unsupported/unknown categories.
+2. `POST ...?mode=execute` with one fresh idempotency key and only the synthetic
+   owner's fixture set; verify the persisted operation/freeze/S3 phase and
+   partial result. Do not execute if any ownership or inventory is unknown.
+3. Resume that same operation ID after the separately approved restart
+   checkpoint, replay execute once to verify idempotence, and inspect as the
+   same owner; verify versions/delete markers are gone before metadata release.
+4. Read-only verify the allowlisted fixture and clean up only those fixtures
+   under separate explicit approval. Do not use any existing canary,
+   `e2e-ats-3af7ce08bd99`, or any DLQ payload as a fixture.
+
+This is the existing route-level suite and test contract, **not an executable
+live test script**. No exact live fixture IDs or owner approvals were supplied.
+Erasure itself has no ATS/Analysis entitlement requirement: authorization is
+the verified Cognito caller plus active tenant/partner binding. Do not create
+an agent entitlement for this test. Any separate ATS flow is out of this scope.
+
+Required future runtime/config changes, only after an approved production
+adapter exists: keep ATS INACTIVE; set `analysis-agent` catalog status to
+INACTIVE and `ANALYSIS_SYNTHETIC_MODE=false` (keep its Lambda infrastructure);
+then, only for the approved acceptance window, enable the existing operation
+repository, write freeze, S3 phase repository, S3 execution, S3 quiescence,
+upload-ticket ledger, and upload-cutover gates. Keep
+`ERASURE_APPLICATIONS_ENABLED=false` and
+`PRIVACY_RECEIPT_JOURNAL_ENABLED=false` for the C1A/C1B scope. These are
+proposed values, not actions taken; without production fencing/quiescence they
+must all remain disabled.
+
+### Approval and ownership gates
+
+The 06A form is **not an executable approval packet**: the exact source SHA and
+artifact-to-deployment mapping, named operator/approvers, bounded UTC window,
+exact synthetic fixture allowlist, rollback/stop owner, and production adapter
+are absent. The local bundle hashes above do not resolve deployed artifact
+provenance. No signature or approval was fabricated. Approval should not be
+requested until the production provider and regression failures are resolved
+and reviewed.
+
+`e2e-ats-3af7ce08bd99` and the unbound DLQ message remain a separate ownership
+gate; neither was retried, received, redriven, corrected, or cleaned. No AWS
+operation, activation, Terraform plan/apply/destroy, `ris-dev` change, or Main
+merge occurred. **STOP.**
