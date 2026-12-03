@@ -15476,6 +15476,12 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Existing source evidence remains TLS, S3 SSE-S3, IAM/access controls, and CloudTrail integrity; it does not prove app-layer PII encryption or owner data-class/retention attestations. No-CMK/no-WAF/no-new-paid remains binding; all eight Trivy HIGH findings remain open. No new scanner or certification work.
 - Documentation-only change; `git diff --check` and secret-free diff review performed. Gitleaks closures remain 0/17.
 
+## 2026-12-03 — G06 owner-bound S3 access follow-up
+
+- Owner authorized preparation of minimal IAM/interface extensions but no broad grant/AWS mutation. Review of the existing Lambda execution path found no IAM-authenticated per-request owner identity. A prefix passed by application code, or a session tag self-asserted by the same shared role, does not independently bind authorization to the owner. Therefore no safe `s3:ListBucketVersions` change was made; versioned listing/erasure remains fail-closed.
+- Prepared exact future contract in `RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`: independently trusted owner-bound execution identity; exact owner documents-prefix `s3:ListBucketVersions`; matching owner-prefix `s3:DeleteObjectVersion`; mandatory VersionId and durable fence; fail closed for absent/invalid/foreign owner, broad prefix, or missing version. Requires allow/deny IAM and adapter regressions before enabling. No new role/resource, policy grant, Terraform plan, AWS call, or feature activation.
+- Remote isolated G06 task commit `21f2f258d63edd1da93049af5b0406850dd902a0` adds the fail-closed implementation plan and strengthens offline scope tests; branch result: 19 focused tests passed. No changes were imported from its older report snapshots that would remove later G04 evidence. Source task remains `task/g06-listbucketversions`.
+
 ## 2026-12-03 — G06 shared-role owner-bound ListBucketVersions determination
 
 - Fresh isolated task worktree started at requested RIS HEAD `665bf8a3fa9a707c87c0c07babe9b81c99b7f34f`, branch `task/g06-listbucketversions`. Read `AGENTS.md` in full, the full auditlog through EOF, existing `tests/test_g06_iam_scope.py`, S3 key-generation/listing, the Lambda IAM policy, and DEV2 acceptance/preflight records.

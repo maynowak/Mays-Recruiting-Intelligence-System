@@ -438,6 +438,37 @@ Approver / role / timestamp / approval reference: __________________________
 - Least-change remedy if owner-bound listing is required: keep the current path blocked unless the existing execution path can obtain an IAM-enforced per-owner identity (without a broad wildcard). If no such existing context is available, retain the deny and require a separately authorized architecture/security decision before adding any new mechanism. No policy widening is safe within this task's constraints.
 - No AWS call, Terraform/live operation, deployment, permission grant, or feature-flag activation. DEV2 remains **NO-GO**.
 
+### Minimal IAM/interface change prepared (NOT IMPLEMENTED)
+
+The focused follow-up confirmed the current Lambda execution role has no
+per-request trusted owner principal tag, session-tag assumption, or owner role.
+The runtime's verified operation prefix is a necessary adapter input, but is
+not itself an IAM identity. A role session tag set by code running under this
+same shared role would not independently authenticate the owner; do not treat
+it as an isolation boundary. Therefore the minimum safe design requires an
+IAM principal whose owner binding is established outside caller-controlled
+request fields and outside the shared role's ability to self-assert arbitrary
+owners. No such principal/broker exists in the checked-in execution path.
+
+Prepared policy/interface contract for a separately approved existing-role
+extension: pass the verified operation owner to an independently trusted
+owner-bound execution identity; allow `s3:ListBucketVersions` only on the
+documents bucket with exact `s3:prefix` equal to
+`tenant/{tenant}/users/{user}/documents/` (plus its list delimiter semantics);
+allow `s3:DeleteObjectVersion` only beneath that same owner documents object
+prefix; require explicit `VersionId`; and check the durable erasure fence before
+each list and delete. Missing/invalid owner binding, prefix mismatch, foreign
+owner, broad prefix, or missing version id must fail before S3. Tests must prove
+the IAM conditions and adapter behavior in both positive same-owner and
+negative cross-owner/unscoped cases. Do not add a wildcard grant or enable the
+path until an independently trusted identity source is present and reviewable.
+
+This task makes no new role/resource, trust-policy, session-tag, or IAM
+permission change because the existing role cannot securely establish that
+binding. Existing version-delete operations remain narrowly scoped and
+version-list remains denied. See G06 task commit `21f2f258` for the fuller
+prepared regression matrix. No AWS operation or active feature change.
+
 ## Final orchestrator recheck — RIS `665bf8a` (2026-12-03)
 
 - **G02 exact-candidate integration BLOCKED.** The registered provider candidate is `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`; the tested fix is `f7fd7b09cbabf1b230ffa0feb366028a931d61d7`, whose parent is `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. They diverge at merge base `9627eb2f43087ab07dd7cc98a21febca142cb3b6`. Both contain overlapping order-service changes; candidate includes privacy/order and atomic erasure-ledger behavior. No transplant/reimplementation was made because safe compatibility with the registered candidate contract could not be established. Candidate tests remain **15 PASS / 1 ERROR**; the error is not waived. Fix-branch tests do not transfer to the registered candidate. No candidate SHA, pin, or activation was produced.
