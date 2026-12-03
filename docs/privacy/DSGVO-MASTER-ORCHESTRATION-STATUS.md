@@ -1,14 +1,6 @@
 # DSGVO Master Orchestration Status
 
-**Candidate Acceptance 11 continuation (2026-12-03):** Orders alpha.2 Builder
-remediation and provenance documentation are pushed at Orders `7bf0ad2`; the
-three provider code commits are retained. RIS's QA-only `upgrade_candidate`
-source now points to that exact pushed HEAD; active Orders pin
-`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` remains unchanged. The existing
-Ubuntu compatibility workflow is extended to build/validate the exact candidate
-module in runner temp and run the complete `UPGRADE_GATE`; no run has completed
-yet, so overall candidate acceptance remains BLOCKED. No AWS operation or
-deployment is authorized or performed.
+**Candidate Acceptance 11 continuation (2026-12-03): BLOCKED, candidate groups pass but overall upgrade gate does not.** Exact Orders alpha.2 HEAD `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9` is QA-only registered; hosted run `47079866991` verified provenance and generated artifact. Candidate groups PASS: Lambda 593/593, Module Builder 134/134, installer 81/81, seed tools 28/28, Cognito backup 2/2, XRepo Contract 135/135 + 4 subtests, XRepo E2E 39/39, RIS builder contract 60/60, generated artifact 9/9. `UPGRADE_GATE` remains BLOCKED by RIS_NATIVE 3,400 passed / 0 failed / 128 unexpected skips and integrated worker bundle mismatch (actual `4704cb5b…`, expected `f78745f8…`); workflow security jobs Gitleaks, Trivy, Bandit/pip-audit and integrated baseline also fail. Active Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` remains unchanged. No AWS operation, deployment, erasure activation, `ris-dev` upgrade, Main merge, or gate bypass.
 
 **Current checkpoint — RIS-DSGVO-REPOSITORY-BOUNDARY-FIX-01 (2026-12-02): target test fixed; native suite has no failures, unified gate remains BLOCKED.** The receipt factory/journal imports were moved out of `PartnerProfileRepository` into `jobsearch/privacy_receipt_adapter.py`; the prepared receipt Put remains part of the same DynamoDB transaction as the profile write. Focused boundary + receipt transaction tests: **55 passed**. Python 3.14 `RIS_NATIVE`: **3,391 passed, 0 failed, 137 skipped, 459 subtests**, no collection errors. The test `test_repository_module_has_no_agent_or_model_import` passes. The unified runner reports BLOCKED because Windows-scoped skips are marked unexpected and the current worker zip differs from the runner's baseline `f78745f…`; these gates were not changed. All nine package evidence/report pairs were refreshed and verified against the final bundle; each integrity status is PASS. Final `--bundle all` is reproducible with hashes worker `4704CB5BA658E0D0A88C303503634AE4FBE7038472A94C6D634B0E4E8520B83F`, analysis `B3FAD4EB2DF8C857A91E22B4F086C8A5AD2565B27C8CD6D4B7FB47E0381207DC`, reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`. Hence STOP — RIS_NATIVE VERIFIED is not claimed. No AWS mutation, activation, pin change, or Main merge.
 
@@ -166,17 +158,16 @@ Interpretation (v2.3): A–E are ecosystem-centered workstreams; F depends on st
 
 ### Candidate Acceptance 11 — 2026-12-03
 
-Registered exact Mays source `6531206cdd4d6566e7926cf29cd1a5ec663985c7` as
-`upgrade_candidate` / `0.1.0-alpha.2` in the existing QA version map. Historical
-alpha.1 references remain intact; integrated runtime pin
-`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` is unchanged. Exact-candidate
-`XREPO_CONTRACT` passes **135/135** (4 subtests); `XREPO_E2E` passes **39/39**.
-The contract rerun fixed one stale RIS test expectation for the candidate version
-string only. Candidate module artifact validation remains blocked because the
-generated module is intentionally sourced from the active pin; the worker bundle
-also differs from the recorded historical baseline. Therefore this is not a
-FULL/UPGRADE_GATE or candidate-readiness claim. No provider, AWS, deployment,
-activation, CI workflow or Main changes. See
+Registered exact Mays source `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9` as
+`upgrade_candidate` / `0.1.0-alpha.2`; historical alpha.1 references remain
+intact and integrated runtime pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`
+is unchanged. Exact hosted run `47079866991` verified candidate provenance and
+generated module artifact; candidate Lambda/Builder/installer/seed/Cognito and
+XRepo groups all PASS (counts above). Overall `UPGRADE_GATE` remains BLOCKED by
+RIS_NATIVE's 128 unexpected skips, worker bundle baseline mismatch, and
+independent integrated-baseline/security job failures. It is not candidate
+acceptance or upgrade authorization. No AWS, deployment, activation, or Main
+merge. See
 [`../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md).
 
 | Version | State | Evidence |
