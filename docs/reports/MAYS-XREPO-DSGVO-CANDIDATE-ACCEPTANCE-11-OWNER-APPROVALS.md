@@ -614,28 +614,29 @@ QA/fixture owner decision required:
 No qualifying fixture is currently evidenced. The four skips remain skips and
 are not treated as passing; no test, gate, or profile selection was changed.
 
-#### Lean C1A/C1B release-scope proposal — OWNER APPROVAL REQUIRED
+#### C1A/C1B acceptance criteria v2 — approved scope boundary (2026-12-03)
 
-**Proposed, not enacted.** The current C1A/C1B erasure acceptance path does not
+**Owner decision: APPROVED by the explicit instruction at RIS continuation
+baseline `d0f6b7b`.** This version supersedes the prior proposed scope wording
+for current C1A/C1B acceptance only; it does not alter any test, CI profile,
+skip policy, or aggregate gate. The current C1A/C1B erasure acceptance path does not
 invoke the CV parser, ATS, or Analysis; the documented safety condition is to
 keep ATS and Analysis inactive. The four saved-plan tests are named
 `if_present` and do not implement or gate the erasure flow. Existing evidence
-reviewed for this proposal identifies no functional or security dependency from
-these parser/plan fixtures into current C1A/C1B erasure. This is a bounded
-release-scope judgment, not a finding that the skipped checks passed or are
-unimportant to their own profiles. No contrary safety/dependency evidence was
-identified in the reviewed C1A/C1B and fixture records; if such evidence is
-produced, the owner decision must account for it before approval. Proposed scope
-treatment:
+reviewed identifies no functional or security dependency from these parser/plan
+fixtures into current C1A/C1B erasure. This is a bounded release-scope decision,
+not a finding that the skipped checks passed or are unimportant to their own
+profiles. If contrary safety/dependency evidence emerges, stop acceptance and
+return it for owner review. Criteria treatment:
 
-| Requirement | Proposed classification for current erasure acceptance | Boundary |
+| Requirement | Approved C1A/C1B acceptance criterion | Boundary |
 |---|---|---|
-| 13 parser/ATS/Analysis prerequisites | **Not a C1A/C1B product requirement** while ATS/Analysis remain inactive; **P1 for a future ATS/Analysis release** | Native still records these as skips; the existing aggregate gate remains BLOCKED until QA owner approves compliant profile/gate treatment. No current gate change or parser-license approval is implied. |
-| Four `if_present` saved-plan checks | **Not a C1A/C1B product requirement**; **P1 only for a separately approved plan/apply/deployment acceptance** | Keep skips, not PASS. A future deployment still requires its own fresh plan, SHA-256, reviewed action list, and approval; this proposal does not authorize or replace it. |
+| 13 parser/ATS/Analysis prerequisites | **Out of current C1A/C1B product scope** while ATS/Analysis remain inactive; **P1 for a future ATS/Analysis release** | Native still records these as skips; existing aggregate gate remains BLOCKED under its unchanged rules. No parser/license decision is implied. |
+| Four `if_present` saved-plan checks | **Out of current C1A/C1B product scope**; **P1 only for separately approved plan/apply/deployment acceptance** | Keep test outcomes as skips, not PASS. A future deployment requires its own fresh plan, SHA-256, reviewed action list, and approval. |
 | Eight AWS-only checks | **P1 for separate Live acceptance only** | Remain NOT RUN until separate live authorization; no live execution is implied. |
 | 64 profile-scoped integration checks | **P1 integration evidence** | Current exact-node outcome is 63 PASS / 1 ERROR. Keep the missing `owner_assertion` contract error explicit; no test removal, skip exception, or Orders-version change. |
 
-**Copy-ready owner decision (proposal only; NOT APPROVED):**
+**Approved scope decision (current C1A/C1B only):**
 
 > Approve the current DSGVO C1A/C1B release scope without parser, ATS, Analysis,
 > or the four `if_present` Saved-Plan fixture requirements, provided ATS and
