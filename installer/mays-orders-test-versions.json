@@ -13,10 +13,10 @@
       "status": "CURRENT_GENERATED_MODULE_SOURCE"
     },
     "upgrade_candidate": {
-      "commit": "6531206cdd4d6566e7926cf29cd1a5ec663985c7",
+      "commit": "5ce3922cc1fde6d9d65198145f0354deb4699a77",
       "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
       "source_of_truth": [
-        "Mays-Orders origin/feature/mo-dsgvo-integration-05-candidate",
+        "Mays-Orders origin/feature/mo-privacy-provider-contract-01 (pushed exact alpha.2 source and documentation checkpoint)",
         "provider-candidate.json: mo-ris-dsgvo-integration-05 / 0.1.0-alpha.2",
         "docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md"
       ],

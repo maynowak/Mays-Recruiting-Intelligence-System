@@ -251,6 +251,54 @@ jobs:
           rm -f "$ris_native_alias"
           exit "$fail"
 
+      - name: Fetch exact registered DSGVO upgrade candidate
+        id: candidate-source
+        if: always()
+        run: |
+          set -euo pipefail
+          candidate_sha="$(python -c 'import json; print(json.load(open("installer/mays-orders-test-versions.json", encoding="utf-8"))["versions"]["upgrade_candidate"]["commit"])')"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-candidate"
+          git -C "$RUNNER_TEMP/mays-candidate" checkout --detach "$candidate_sha"
+          test "$(git -C "$RUNNER_TEMP/mays-candidate" rev-parse HEAD)" = "$candidate_sha"
+          test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
+          echo "sha=$candidate_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Build and validate disposable candidate orders-service module
+        id: candidate-module
+        if: always() && steps.candidate-source.outcome == 'success'
+        run: |
+          set -euo pipefail
+          candidate_source="$RUNNER_TEMP/mays-candidate"
+          candidate_module="$RUNNER_TEMP/generated/candidate"
+          mkdir -p "$RUNNER_TEMP/generated"
+          (cd "$candidate_source" && python lambda/build_zip.py)
+          (cd "$candidate_source" && python -m module_builder build \
+            --target "$candidate_module" \
+            --project-name "ris-mays-candidate-qa" \
+            --preset orders-service --source "$candidate_source")
+          terraform -chdir="$candidate_module" fmt -check -recursive
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$candidate_module" init -backend=false -input=false -no-color
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$candidate_module" validate -no-color
+
+      - name: Run exact-candidate UPGRADE_GATE
+        if: always() && steps.candidate-module.outcome == 'success'
+        env:
+          PYTHONPATH: ""
+          MO_ORDERS_SRC: ""
+          AWS_PROFILE: ""
+          AWS_DEFAULT_PROFILE: ""
+          AWS_ACCESS_KEY_ID: ""
+          AWS_SECRET_ACCESS_KEY: ""
+          AWS_SESSION_TOKEN: ""
+          AWS_SECURITY_TOKEN: ""
+        run: |
+          set -euo pipefail
+          python scripts/unified_tests.py UPGRADE_GATE \
+            --mays-version upgrade_candidate \
+            --mays-source "$RUNNER_TEMP/mays-candidate" \
+            --module-artifact-dir "$RUNNER_TEMP/generated/candidate" \
+            --json-report "$RUNNER_TEMP/qa/results/UPGRADE_GATE-upgrade_candidate.json"
+
       - name: Upload machine-readable QA evidence
         if: always()
         uses: actions/upload-artifact@v4

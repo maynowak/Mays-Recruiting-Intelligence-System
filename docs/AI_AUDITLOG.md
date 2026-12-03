@@ -1,3 +1,13 @@
+## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
+
+- Orders alpha.2 documentation/provenance commit `5ce3922cc1fde6d9d65198145f0354deb4699a77` was pushed to its existing feature branch; the three Builder code commits remain in its ancestry. The two pre-existing foreign Orders lockfile modifications were not staged or changed.
+- RIS QA-only `upgrade_candidate` now targets that exact Orders HEAD. Active integrated/runtime pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` is unchanged.
+- Using a clean detached checkout, final-source `XREPO_CONTRACT`: **135 passed, 0 failed/skipped, 4 subtests**, provenance VERIFIED. `XREPO_E2E`: **39 passed, 0 failed/skipped**, provenance VERIFIED. A first attempt using the Orders main checkout was correctly blocked because unrelated lockfile edits made it dirty; no tests ran in that attempt.
+- Candidate Orders module generated in temp and passed `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate`; Lambda ZIP rebuilt unchanged at 66,089 bytes / SHA-256 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+- Existing Ubuntu compatibility workflow is extended to fetch the exact QA-registered source, build/validate the candidate module in runner temp, and run `UPGRADE_GATE --mays-version upgrade_candidate` with the module artifact. Dispatch/result pending. Local Windows UPGRADE_GATE did not complete in its 120-second command window; it is NOT PASS evidence.
+- Overall candidate acceptance remains BLOCKED pending supported Ubuntu `UPGRADE_GATE`. No AWS/terraform backend operation, deployment, activation, active pin change, or Main merge.
+- Execution evidence: `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
+
 [RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01]
 Current status: LOCAL SYNTHETIC PASS / PRODUCTION BLOCKED. Baseline d43b5d6; code checkpoint fc0dea4; branch feature/ris-mo-dsgvo-integration-05.
 Route changes: /me/erasure preview inventories supported, identity-scoped profile/CV metadata, UserProfile, and ApplicationV1 categories; incomplete reads are UNKNOWN, unsupported categories are enumerated, and inventoryComplete remains false. execute/resume/inspect modes accept only idempotencyKey or operationId and derive subject identity from verified RIS JWT plus active partner/tenant binding.

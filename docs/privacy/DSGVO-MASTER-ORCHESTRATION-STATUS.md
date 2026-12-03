@@ -1,5 +1,15 @@
 # DSGVO Master Orchestration Status
 
+**Candidate Acceptance 11 continuation (2026-12-03):** Orders alpha.2 Builder
+remediation and provenance documentation are pushed at Orders `5ce3922`; the
+three provider code commits are retained. RIS's QA-only `upgrade_candidate`
+source now points to that exact pushed HEAD; active Orders pin
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` remains unchanged. The existing
+Ubuntu compatibility workflow is extended to build/validate the exact candidate
+module in runner temp and run the complete `UPGRADE_GATE`; no run has completed
+yet, so overall candidate acceptance remains BLOCKED. No AWS operation or
+deployment is authorized or performed.
+
 **Current checkpoint — RIS-DSGVO-REPOSITORY-BOUNDARY-FIX-01 (2026-12-02): target test fixed; native suite has no failures, unified gate remains BLOCKED.** The receipt factory/journal imports were moved out of `PartnerProfileRepository` into `jobsearch/privacy_receipt_adapter.py`; the prepared receipt Put remains part of the same DynamoDB transaction as the profile write. Focused boundary + receipt transaction tests: **55 passed**. Python 3.14 `RIS_NATIVE`: **3,391 passed, 0 failed, 137 skipped, 459 subtests**, no collection errors. The test `test_repository_module_has_no_agent_or_model_import` passes. The unified runner reports BLOCKED because Windows-scoped skips are marked unexpected and the current worker zip differs from the runner's baseline `f78745f…`; these gates were not changed. All nine package evidence/report pairs were refreshed and verified against the final bundle; each integrity status is PASS. Final `--bundle all` is reproducible with hashes worker `4704CB5BA658E0D0A88C303503634AE4FBE7038472A94C6D634B0E4E8520B83F`, analysis `B3FAD4EB2DF8C857A91E22B4F086C8A5AD2565B27C8CD6D4B7FB47E0381207DC`, reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`. Hence STOP — RIS_NATIVE VERIFIED is not claimed. No AWS mutation, activation, pin change, or Main merge.
 
 **06D continuation — C checkpoint:** the partner CV API preserves the response DTO while using durable multipart ticket IDs under the ledger gate; direct PUT remains a compatibility path only while the gates are off. See the 06D final C/D evidence below; runtime reconciliation and D builder wiring have since been added locally. No AWS action; flags remain off.
