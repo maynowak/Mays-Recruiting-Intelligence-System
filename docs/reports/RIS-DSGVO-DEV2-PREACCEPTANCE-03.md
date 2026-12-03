@@ -63,3 +63,31 @@ Use the existing synthetic live procedure in `docs/reports/RIS-DSGVO-DEV2-PREACC
 5. Only after these gates, prepare a specifically authorized synthetic DEV2 read-only test. No live deletion test is included here.
 
 No AWS mutation, activation, RIS-DEV change, Main merge, provider upgrade, scanner suppression, or test weakening was performed.
+
+### G04 exact-head evidence reconciliation (RIS `665bf8a3`)
+
+Existing exact-run SARIF `47110572690` (source
+`502ba42b7d6ce0e09f8886333fb94f1e719fb81a`) and Acceptance-11 §2 do not
+correlate any redacted original match to an issuer or rejected fixture.
+Lifecycle/revocation reports establish events for other controlled records
+only. ID 17's SARIF location does not settle source/issuer provenance. Original
+Gitleaks IDs **1–17: 0 closed; all remain UNRESOLVED**. IDs 18–19 retain their
+prior bounded prose/synthetic context only; neither is an original-ID closure.
+No scan, test, issuer contact/check, credential operation, or AWS mutation was
+performed.
+
+Minimum pending decisions: RIS machine-credential/P17 owners (1–2); R08 owner
+(3, 8–10); Mays-Orders evidence/transport owners (4, 7); DEV2 canary/test
+identity owners (5–6, 11); Jobsearch API credential/APIProfile owners (12–15);
+product-admin/security owner (16); security provenance owner then identified
+issuer owner (17). Each must map the exact finding and provide direct fixture
+rejection or issuer-side status; if usable, only the credential owner may
+perform authorized revocation/rotation. Acceptance-11 §3 and its Encryption
+evidence subsection leave data-class decisions open: Documents/CV and Root Data
+classification/control-basis/retention; Analysis payload classification and
+retry/error cleanup; CloudTrail identity-field classification/retention; Health
+State non-personal/non-tenant-linked values and retention; Health Public
+aggregate/non-sensitive projection. Existing source establishes transport,
+SSE-S3, access and integrity controls, not app-side PII encryption, owner
+attestations, or deployed state. No-CMK/no-WAF/no-new-paid remains binding;
+all eight Trivy findings remain open. No Acceptance-11 criteria v2 changes.
