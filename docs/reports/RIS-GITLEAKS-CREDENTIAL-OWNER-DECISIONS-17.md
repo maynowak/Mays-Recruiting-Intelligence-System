@@ -138,3 +138,25 @@ The binding no-CMK/no-WAF/no-new-paid-resource direction remains final;
 Trivy's eight findings remain open pending the already-requested data-class
 proof or owner risk record. This worksheet does not assert live AWS state or
 application-layer PII encryption.
+
+## C1A/C1B scope boundary and efficient owner follow-up
+
+The recorded C1A/C1B acceptance scope does not include a new security
+certification, application-layer encryption implementation, CMK/WAF adoption,
+or paid-resource work. Those activities are not prerequisites within that
+scope unless the accountable release/security owner explicitly approves a
+scope change. This boundary does **not** close, waive, suppress, or downgrade
+any finding: all 17 uncorrelated Gitleaks candidates remain owner evidence
+issues, all eight Trivy HIGH findings remain open, and the existing owner
+decision remains no-CMK/no-WAF/no-new-paid-resources.
+
+Keep Gitleaks follow-up limited to per-row issuer/fixture correlation and owner
+disposition above. For Trivy, retain existing configured-control evidence and
+seek only the data-class attestations already identified above (including
+retention/deletion where material). Do not request speculative proof of
+application-side encryption or blanket security certification as a substitute
+for those actions. Any out-of-scope proposal requires explicit owner approval;
+no approval is inferred here. The concrete G06 owner-prefix version-list
+fail-closed behavior and missing `owner_assertion` contract remain separate
+integrity/privacy blockers, not grounds to expand this worksheet into
+speculative controls.
