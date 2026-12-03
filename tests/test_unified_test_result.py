@@ -4,6 +4,7 @@ import tempfile
 import yaml
 
 from scripts.unified_tests import Job, parse_result, profile_jobs, pytest_skip_evidence
+import scripts.unified_tests as unified
 
 
 def test_non_strict_xpass_is_not_reported_as_pass():
@@ -96,6 +97,44 @@ def test_junit_skip_evidence_keeps_nodeid_reason_and_individual_count():
         }]
 
 
+def test_fixed_exact_node_allowlist_counts_and_profile_mapping():
+    expected = {
+        "MODULE_BUILD_9": ("MODULE_BUILD", 9),
+        "XREPO_CONTRACT_16": ("XREPO_CONTRACT", 16),
+        "XREPO_E2E_39": ("XREPO_E2E", 39),
+    }
+    for group, (profile, count) in expected.items():
+        selected_profile, nodeids = unified.exact_node_group(group)
+        assert (selected_profile, len(nodeids), len(set(nodeids))) == (profile, count, count)
+        jobs = unified.exact_node_jobs(group, Path("isolated-mays-source"))
+        selected = [arg for arg in jobs[0].args if "::" in arg]
+        assert selected == [unified.pytest_node_argument(nodeid) for nodeid in nodeids]
+        assert len(jobs) == 1 and jobs[0].kind == "pytest"
+
+
+def test_unknown_exact_node_group_is_rejected():
+    import pytest
+    with pytest.raises(ValueError, match="unknown exact-node group"):
+        unified.exact_node_group("LIVE")
+
+
+def test_junit_node_result_capture_preserves_each_outcome_and_reason():
+    with tempfile.TemporaryDirectory() as directory:
+        report = Path(directory) / "nodes.xml"
+        report.write_text(
+            '<testsuite><testcase classname="tests.test_a.TestA" name="test_ok"/>'
+            '<testcase classname="tests.test_a.TestA" name="test_skip">'
+            '<skipped message="missing approved fixture"/></testcase>'
+            '<testcase classname="tests.test_a.TestA" name="test_fail">'
+            '<failure message="assertion mismatch">details</failure></testcase></testsuite>',
+            encoding="utf-8")
+        assert unified.pytest_node_evidence(report) == [
+            {"nodeid": "tests.test_a.TestA::test_ok", "status": "PASS", "reason": ""},
+            {"nodeid": "tests.test_a.TestA::test_skip", "status": "SKIP", "reason": "missing approved fixture"},
+            {"nodeid": "tests.test_a.TestA::test_fail", "status": "FAIL", "reason": "assertion mismatch"},
+        ]
+
+
 def test_native_profile_is_native_only():
     jobs = profile_jobs("RIS_NATIVE", Path("missing-mays"))
     assert [job.key for job in jobs] == ["ris_native"]
@@ -104,11 +143,29 @@ def test_native_profile_is_native_only():
 
 def test_workflow_native_dispatch_excludes_monolithic_gate_and_uploads_evidence():
     workflow = yaml.safe_load(Path(".github/workflows/mays-compatibility-qa.yml").read_text())
-    assert workflow["jobs"]["security-qa"]["if"] == "${{ inputs.native_only != true }}"
-    assert workflow["jobs"]["pinned-local-qa"]["if"] == "${{ inputs.native_only != true }}"
+    default_condition = "${{ inputs.native_only != true && (github.event_name != 'workflow_dispatch' || inputs.exact_node_group == 'NONE') }}"
+    assert workflow["jobs"]["security-qa"]["if"] == default_condition
+    assert workflow["jobs"]["pinned-local-qa"]["if"] == default_condition
     native = workflow["jobs"]["native-only-qa"]
     assert native["if"] == "${{ inputs.native_only == true }}"
     commands = "\n".join(step.get("run", "") for step in native["steps"])
     assert "RIS_NATIVE" in commands
     assert "UPGRADE_GATE" not in commands
     assert "MO_ORDERS_SRC" in native["env"] and native["env"]["MO_ORDERS_SRC"] == ""
+
+
+def test_workflow_exact_group_is_additive_isolated_and_artifact_backed():
+    workflow = yaml.safe_load(Path(".github/workflows/mays-compatibility-qa.yml").read_text())
+    jobs = workflow["jobs"]
+    default_condition = "${{ inputs.native_only != true && (github.event_name != 'workflow_dispatch' || inputs.exact_node_group == 'NONE') }}"
+    assert jobs["security-qa"]["if"] == default_condition
+    assert jobs["pinned-local-qa"]["if"] == default_condition
+    exact = jobs["exact-node-qa"]
+    assert exact["if"] == "${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true }}"
+    commands = "\n".join(step.get("run", "") for step in exact["steps"])
+    assert "--exact-node-group" in commands
+    assert "UPGRADE_GATE" not in commands and "LIVE" not in commands
+    upload = next(step for step in exact["steps"] if step.get("uses", "").startswith("actions/upload-artifact"))
+    assert "${{ runner.temp }}/qa/" in upload["with"]["path"]
+    triggers = workflow.get("on", workflow.get(True))
+    assert "ris_source_sha" in triggers["workflow_dispatch"]["inputs"]

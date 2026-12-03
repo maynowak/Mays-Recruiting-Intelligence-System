@@ -12,6 +12,7 @@ import ipaddress
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,12 @@ DEFAULT_MAYS = ROOT / "installer" / "projects" / "mays_order_builder"
 VERSIONS_FILE = ROOT / "installer" / "mays-orders-test-versions.json"
 SUPPORT_RUNNER = ROOT / "scripts" / "unified_test_process.py"
 DEFAULT_REPORT = ROOT / "docs" / "reports" / "RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json"
+EXACT_NODE_GROUPS_FILE = ROOT / "scripts" / "exact_node_groups.json"
+EXACT_NODE_GROUP_PROFILES = {
+    "MODULE_BUILD_9": "MODULE_BUILD",
+    "XREPO_CONTRACT_16": "XREPO_CONTRACT",
+    "XREPO_E2E_39": "XREPO_E2E",
+}
 EXPECTED_WORKER_BUNDLE_SHA256 = "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f"
 AWS_ENV_KEYS = {
     "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
@@ -244,6 +251,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "tests/test_agent_order_order_description.py",
                 "tests/test_dispatch_ingress_env.py",
                 "tests/test_mo_privacy_owner_contract.py",
+                "tests/test_ris_mo_owner_contract.py",
             ], mays_source=True),
         ],
         "XREPO_E2E": [
@@ -434,8 +442,82 @@ def pytest_skip_evidence(path: Path) -> list[dict]:
     return cases
 
 
+def pytest_node_evidence(path: Path) -> list[dict]:
+    """Return a status row for every collected pytest node from JUnit XML."""
+    root = ET.parse(path).getroot()
+    rows = []
+    for case in root.iter("testcase"):
+        nodeid = "::".join(part for part in (
+            case.attrib.get("classname", ""), case.attrib.get("name", "")) if part)
+        skipped = case.find("skipped")
+        failure = case.find("failure")
+        error = case.find("error")
+        if skipped is not None:
+            status = "SKIP"
+            reason = skipped.attrib.get("message", "") or (skipped.text or "").strip()
+        elif failure is not None:
+            status = "FAIL"
+            reason = failure.attrib.get("message", "") or (failure.text or "").strip()
+        elif error is not None:
+            status = "ERROR"
+            reason = error.attrib.get("message", "") or (error.text or "").strip()
+        else:
+            status, reason = "PASS", ""
+        rows.append({"nodeid": nodeid, "status": status, "reason": reason})
+    return rows
+
+
+def exact_node_group(group: str) -> tuple[str, list[str]]:
+    """Resolve only the repository-owned fixed QA node allowlist."""
+    if group not in EXACT_NODE_GROUP_PROFILES:
+        raise ValueError(f"unknown exact-node group: {group}")
+    data = json.loads(EXACT_NODE_GROUPS_FILE.read_text(encoding="utf-8"))
+    nodeids = data.get("groups", {}).get(group)
+    if not isinstance(nodeids, list) or not nodeids or any(not isinstance(n, str) for n in nodeids):
+        raise ValueError(f"invalid repository allowlist for exact-node group: {group}")
+    expected_count = int(group.rsplit("_", 1)[1])
+    if len(nodeids) != expected_count or len(set(nodeids)) != expected_count:
+        raise ValueError(f"allowlist count/uniqueness mismatch for exact-node group: {group}")
+    return EXACT_NODE_GROUP_PROFILES[group], nodeids
+
+
+def pytest_node_argument(nodeid: str) -> str:
+    """Translate the Acceptance-11 JUnit-style ID to pytest's path-style selector."""
+    left, separator, test_name = nodeid.rpartition("::")
+    if not separator:
+        raise ValueError(f"invalid allowlisted nodeid: {nodeid}")
+    parts = left.split(".")
+    if len(parts) < 2 or parts[0] != "tests" or not parts[1].startswith("test_"):
+        raise ValueError(f"invalid allowlisted test module: {nodeid}")
+    module = "/".join(parts[:2]) + ".py"
+    classes = parts[2:]
+    return module + ("::" + "::".join(classes) if classes else "") + "::" + test_name
+
+
+def exact_node_jobs(group: str, mays: Path) -> list[Job]:
+    """Narrow an existing mandatory profile to one fixed exact-node group."""
+    profile, nodeids = exact_node_group(group)
+    wanted = set(nodeids)
+    narrowed = []
+    for job in profile_jobs(profile, mays):
+        if job.kind != "pytest":
+            continue
+        test_files = [arg for arg in job.args if arg.startswith("tests/") and arg.endswith(".py")]
+        matching = [node for node in nodeids
+                    if any(node.startswith(Path(test_file).with_suffix("").as_posix().replace("/", ".") + separator)
+                           for test_file in test_files for separator in (".", "::"))]
+        if matching:
+            narrowed.append(replace(job, args=[*test_files, *(pytest_node_argument(n) for n in matching)]))
+    selected_ids = {arg for job in narrowed for arg in job.args if "::" in arg}
+    expected_args = {pytest_node_argument(nodeid) for nodeid in wanted}
+    if selected_ids != expected_args or len(narrowed) != 1:
+        raise ValueError("allowlisted exact nodeids do not map to exactly one existing profile job")
+    return narrowed
+
+
 def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Path,
-            module_dir: Path | None, module_sha: str, source_commit: str) -> dict:
+            module_dir: Path | None, module_sha: str, source_commit: str,
+            junit_output: Path | None = None) -> dict:
     if job.kind == "blocked":
         return {"group": job.key, "repository": job.repository, "status": "BLOCKED",
                 "reason": job.args[0], "passed": 0, "failed": 0, "skipped": 0,
@@ -517,7 +599,12 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     if job.kind == "pytest":
         try:
             result["skipped_tests"] = pytest_skip_evidence(junit_path)
+            result["node_results"] = pytest_node_evidence(junit_path)
             result["skip_evidence_status"] = "COMPLETE"
+            if junit_output is not None:
+                junit_output.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(junit_path, junit_output)
+                result["junit_xml"] = str(junit_output)
         except (OSError, ET.ParseError) as exc:
             result["skipped_tests"] = []
             result["skip_evidence_status"] = f"UNAVAILABLE: {exc}"
@@ -542,11 +629,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ris-python", default=sys.executable)
     parser.add_argument("--mays-python", default=sys.executable)
     parser.add_argument("--json-report", type=Path, default=DEFAULT_REPORT)
+    parser.add_argument("--exact-node-group", choices=tuple(EXACT_NODE_GROUP_PROFILES),
+                        help="Run only one repository-allowlisted exact node group.")
     args = parser.parse_args(argv)
 
     versions = load_versions()
     version_key = args.mays_version
     profile = args.profile
+    exact_group = args.exact_node_group
+    expected_nodeids: list[str] = []
+    if exact_group:
+        try:
+            required_profile, expected_nodeids = exact_node_group(exact_group)
+        except (ValueError, OSError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        if profile != required_profile:
+            parser.error(f"{exact_group} requires existing profile {required_profile}")
     if profile == "LIVE":
         mays_entry, provenance_errors = versions["versions"][version_key], []
     else:
@@ -633,6 +731,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if profile == "UPGRADE_GATE" and args.mays_version == "integrated":
             result["upgrade_candidate_status"] = "BLOCKED: UPGRADE_GATE requires --mays-version upgrade_candidate"
         selected = profile_jobs(profile, args.mays_source)
+        if exact_group:
+            try:
+                selected = exact_node_jobs(exact_group, args.mays_source)
+            except ValueError as exc:
+                parser.error(str(exc))
         if profile == "RIS_PRIVACY":
             if provenance_errors:
                 # Continue independent RIS-local QA, but never execute provider
@@ -662,10 +765,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ]
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
+            junit_output = (args.json_report.with_name(f"{exact_group}.junit.xml")
+                            if exact_group else None)
             row = run_job(job, python=python, base_env=os.environ,
                           mays_source=args.mays_source, module_dir=module_dir,
                           module_sha=module_sha,
-                          source_commit=mays_entry["commit"])
+                          source_commit=mays_entry["commit"], junit_output=junit_output)
             result["groups"].append(row)
         required = [row for row in result["groups"] if row.get("group") not in ("provenance",)]
         result["profile_status"] = "PASS" if required and all(
@@ -677,6 +782,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             result["profile_status"] = "BLOCKED"
         if profile == "UPGRADE_GATE" and args.mays_version != "upgrade_candidate":
             result["profile_status"] = "BLOCKED"
+        if exact_group:
+            result["exact_node_group"] = exact_group
+            result["expected_nodeids"] = expected_nodeids
+            actual_rows = [node for row in result["groups"] for node in row.get("node_results", [])]
+            actual = {node["nodeid"]: node for node in actual_rows}
+            result["exact_node_results"] = [
+                actual.get(nodeid, {"nodeid": nodeid, "status": "NOT_COLLECTED", "reason": ""})
+                for nodeid in expected_nodeids
+            ]
+            if len(actual_rows) != len(expected_nodeids) or set(actual) != set(expected_nodeids):
+                result["profile_status"] = "BLOCKED"
 
     args.json_report.parent.mkdir(parents=True, exist_ok=True)
     args.json_report.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
