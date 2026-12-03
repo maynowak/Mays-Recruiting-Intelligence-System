@@ -371,6 +371,8 @@ jobs:
                   time.sleep(1)
           print("DynamoDB Local ready on loopback; no AWS endpoint or credentials used.")
           PY
+      - name: Build declared RIS bundles locally
+        run: python lambda/build_zip.py --bundle all
       - name: Run exact-source RIS_NATIVE only
         run: |
           mkdir -p "$RUNNER_TEMP/qa/results"
