@@ -274,3 +274,57 @@ and CloudTrail integrity are the evidenced encryption/security basis; they do
 not prove application-side PII encryption or resolve owner data-class and
 retention attestations. No-CMK/no-WAF/no-new-paid remains binding. Do not
 expand this into a new certification or scanner exercise.
+
+## Jobsearch-Commander targeted issuer-status request — IDs 12–15
+
+**Request status: PREPARED ONLY; not sent.** This is a bounded, secret-free,
+read-only owner request. It does not authorize or perform a live issuer query.
+No credentials were printed, read, tested, issued, changed, revoked, or rotated;
+no issuer/owner was contacted. Preserve the existing raw scan evidence exactly
+in its current location; do not copy, export, or reproduce candidate material.
+
+### Repository metadata to use for correlation (non-secret identifiers only)
+
+| Finding ID | Exact scan location | At exact scan source `502ba42b7d6ce0e09f8886333fb94f1e719fb81a`: introducing revision | Retained issuer/profile metadata reference |
+|---:|---|---|---|
+| 12 | `docs/reports/RIS-JOBSEARCH-API-KEY-CONSOLIDATION.md:12` | `aea7dbda58d10d0bc089f82248440b8037fda2e0` | `docs/reports/RIS-JOBSEARCH-API-KEY-CONSOLIDATION.md:5,10–14`; reports `mays-jobsearch`, APIProfile `aprof_6dcfd2a3097b460d`, credential record `cred_a3bfb5c470ec416f`, historical `ACTIVE`, expiry `2027-12-31`. |
+| 13 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:194` | `df7c0e9ea67380e70a7b895288948e11fa2cf947` | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:190–200,219–229`; APIProfile `aprof_6dcfd2a3097b460d`; metadata record `cred_a3bfb5c470ec416f`, `ACTIVE`, expiry `2027-12-31T23:59:59Z`. |
+| 14 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:211` | `df7c0e9ea67380e70a7b895288948e11fa2cf947` | Same profile/issuer metadata references as ID 13: `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:203–229`; partner application `mays-jobsearch`, APIProfile `aprof_6dcfd2a3097b460d`, cognito client ID `7ldhihlpdgsgcl3puvu4oi7ksv`. |
+| 15 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:224` | `df7c0e9ea67380e70a7b895288948e11fa2cf947` | Credential metadata reference `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:219–229`; correlate only by non-secret record/profile IDs above. |
+
+These are contextual metadata candidates, **not an established match** to any
+redacted scan result. The historical `ACTIVE` report and recorded expiry are
+not proof of present validity, current expiry/revocation state, or identity of
+any finding. No rotation/revocation approval is granted or implied.
+
+### Exact bounded request to Jobsearch-Commander / credential-system owner
+
+Using only the non-secret finding IDs, source locations/revisions, APIProfile
+ID, credential-record ID, and issuer metadata cited above, please correlate
+each of IDs 12, 13, 14, and 15 independently to an APIProfile/issuer record.
+For each ID report one of: **matched to issuer record**, **not matched**, or
+**unable to determine from retained metadata**; then report the issuer's
+current validity state and current expiry/revocation state, with an
+owner-controlled, secret-free evidence reference and as-of timestamp. Do not
+include credential values, hashes/fingerprints derived from the values,
+secret-bearing output, or screenshots. Do not infer a match from shared report
+context or historical `ACTIVE` status.
+
+If the correlation or current status cannot be established from repository
+metadata, the minimal further live request is **not authorized by this task**:
+the credential-system owner must first obtain explicit approval from the
+credential/system owner and Security for one read-only issuer metadata lookup,
+scoped only to the non-secret `credentialId=cred_a3bfb5c470ec416f` and
+`apiProfileId=aprof_6dcfd2a3097b460d`, and the four finding IDs/source
+references above. The request to the issuer is limited to returned
+`credentialId`, bound `apiProfileId`/issuer, current status, `expiresAt`,
+revocation state/time (if recorded), and lookup as-of time. No secret/material
+retrieval, authentication attempt, issuance, update, revocation, rotation, or
+other account/resource query is in scope. Record the approval reference and
+secret-free response reference in this worksheet only after the owner executes
+that separately approved query. If usable material is established, stop and
+seek a separate explicit owner approval for any containment/rotation action.
+
+**Disposition remains unresolved:** IDs 12–15 are still open pending that
+per-ID correlation and current issuer evidence. The no-CMK/no-WAF decision and
+all existing scope boundaries are unchanged.
