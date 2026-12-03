@@ -555,3 +555,35 @@ implementation retained; no reimplementation).
   unified profile remains BLOCKED by Windows-scoped skips and the configured
   bundle baseline mismatch. Latest exact report:
   `RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json`.
+
+## Runtime upload-race regression evidence — 2026-12-03
+
+- Re-read the complete repository `AGENTS.md` and `docs/AI_AUDITLOG.md` through
+  EOF (line 15409) at the isolated task worktree baseline
+  `d0f6b7b0cccf66bcd899f32a91bbb6ac7a63b938`, branch
+  `feature/ris-runtime-erasure-safety`. Runtime path reviewed:
+  `docs/architecture/RUNTIME-PATH.md`; implementation remains fail-closed and
+  unchanged.
+- Added focused synthetic regressions for legacy direct-PUT ticket evidence and
+  `COMPLETING` ticket evidence: both are non-terminal and prevent quiescence
+  (`tests/test_r08_c0f_2c_upload_ticket.py::test_legacy_direct_put_and_completing_tickets_never_prove_quiescence`).
+  These assertions cover the evidence gate; they do not prove a live S3 action
+  inventory or deployment behavior.
+- Added unknown-result checks proving that controlled-MPU reconciliation and
+  owner MPU inventory propagate uncertain S3 outcomes rather than treating
+  them as empty/terminal:
+  `tests/test_secure_documents.py::TestPresign::test_unknown_mpu_reconciliation_outcome_fails_closed`;
+  `tests/test_secure_documents.py::TestPresign::test_unknown_owner_mpu_inventory_fails_closed`.
+- Existing race/quiescence nodes retained and included in the focused run:
+  `test_delayed_part_is_retried_after_abort_before_quiescence`,
+  `test_owner_reconciliation_finds_orphan_mpu_and_preserves_other_owner`,
+  `test_cutover_does_not_treat_expiry_as_inventory_or_action_proof`, and
+  `test_production_builder_stays_disabled_without_all_explicit_gates`.
+- Exact focused command:
+  `python -m pytest tests/test_secure_documents.py tests/test_r08_c0f_2c_upload_ticket.py tests/test_r08_c0f_2d_cutover.py tests/test_public_erasure_lifecycle.py -q`
+  — **42 passed**. No broad suite or AWS/live test was run.
+- Matrix disposition: source-level regressions PASS; live/deployed quiescence
+  remains **NO-GO**. Legacy direct-PUT grants and `COMPLETING` tickets stay
+  blocked; unknown S3 outcomes stay unresolved; expiry is not terminal proof.
+  All erasure/upload flags remain disabled. No runtime behavior, AWS state,
+  deployment, Main, or provider pin changed.
