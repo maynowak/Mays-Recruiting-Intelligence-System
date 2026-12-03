@@ -2,6 +2,12 @@ name: RIS Mays Compatibility QA (read-only)
 
 on:
   workflow_dispatch:
+    inputs:
+      native_only:
+        description: Run only process-isolated RIS_NATIVE and upload complete skip evidence
+        required: true
+        type: boolean
+        default: false
   push:
     branches: [feature/ris-analysis-integration-07]
     paths:
@@ -22,6 +28,7 @@ permissions:
 jobs:
   security-qa:
     name: Security QA (reusable)
+    if: ${{ inputs.native_only != true }}
     uses: ./.github/workflows/security.yml
     permissions:
       actions: read
@@ -30,6 +37,7 @@ jobs:
       security-events: write
 
   pinned-local-qa:
+    if: ${{ inputs.native_only != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -307,4 +315,76 @@ jobs:
           name: ris-mays-compatibility-qa-${{ github.sha }}
           path: ${{ runner.temp }}/qa/
           if-no-files-found: warn
+          retention-days: 30
+
+  native-only-qa:
+    name: RIS Native-only skip evidence
+    if: ${{ inputs.native_only == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      dynamodb-local:
+        image: amazon/dynamodb-local:2.5.4
+        ports:
+          - 8000:8000
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /tmp/ris-native-empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-native-empty-aws-credentials
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
+      PYTHONPATH: ""
+      MO_ORDERS_SRC: ""
+      AWS_PROFILE: ""
+      AWS_DEFAULT_PROFILE: ""
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      AWS_SESSION_TOKEN: ""
+      AWS_SECURITY_TOKEN: ""
+      RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout exact RIS source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+      - name: Install test dependencies and create empty AWS files
+        run: |
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install 'pytest>=8.0.0' 'pytest-subtests>=0.11.0' 'moto[s3,dynamodb,sqs]>=5.0.0' 'requests>=2.31.0' 'boto3>=1.34.0' 'PyYAML>=6.0'
+          python -m pip freeze > "$RUNNER_TEMP/python-dependencies.txt"
+      - name: Confirm loopback DynamoDB Local is ready
+        run: |
+          python - <<'PY'
+          import time, boto3
+          client = boto3.client("dynamodb", endpoint_url="http://127.0.0.1:8000",
+                                region_name="us-west-2", aws_access_key_id="RISLOCALTEST000000",
+                                aws_secret_access_key="local-test-secret-not-aws")
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  client.list_tables(Limit=1)
+                  break
+              except Exception:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          print("DynamoDB Local ready on loopback; no AWS endpoint or credentials used.")
+          PY
+      - name: Run exact-source RIS_NATIVE only
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          python scripts/unified_tests.py RIS_NATIVE --json-report "$RUNNER_TEMP/qa/results/RIS_NATIVE.json"
+      - name: Upload Native-only machine-readable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ris-native-skip-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/qa/
+          if-no-files-found: error
           retention-days: 30
