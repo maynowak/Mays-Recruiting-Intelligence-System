@@ -821,12 +821,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             actual = {node["nodeid"]: node for node in actual_rows}
             collection_errors = [row for row in result["groups"]
                                  if row.get("collection_errors", 0) and row.get("node_results")]
+            selected_by_key = {job.key: job for job in selected}
             result["exact_node_results"] = [
                 actual.get(nodeid, next((
                     {"nodeid": nodeid, "status": "ERROR", "reason": error["node_results"][0].get("reason", "collection error")}
                     for error in collection_errors
-                    if any(nodeid in job.get("exact_nodeids", []) for job in selected
-                           if job.key == error.get("group"))
+                    if nodeid in getattr(selected_by_key.get(error.get("group")), "exact_nodeids", [])
                 ), {"nodeid": nodeid, "status": "NOT_COLLECTED", "reason": ""}))
                 for nodeid in expected_nodeids
             ]
