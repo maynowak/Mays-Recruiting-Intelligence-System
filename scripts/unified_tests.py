@@ -461,7 +461,9 @@ def pytest_node_evidence(path: Path) -> list[dict]:
             reason = failure.attrib.get("message", "") or (failure.text or "").strip()
         elif error is not None:
             status = "ERROR"
-            reason = error.attrib.get("message", "") or (error.text or "").strip()
+            message = error.attrib.get("message", "")
+            detail = (error.text or "").strip()
+            reason = f"{message}: {detail}" if message and detail else message or detail
         else:
             status, reason = "PASS", ""
         rows.append({"nodeid": nodeid, "status": status, "reason": reason})
@@ -504,18 +506,21 @@ def exact_node_jobs(group: str, mays: Path) -> list[Job]:
         if job.kind != "pytest":
             continue
         test_files = [arg for arg in job.args if arg.startswith("tests/") and arg.endswith(".py")]
-        matching = [node for node in nodeids
-                    if any(node.startswith(Path(test_file).with_suffix("").as_posix().replace("/", ".") + separator)
-                           for test_file in test_files for separator in (".", "::"))]
-        if matching:
+        for test_file in test_files:
+            module_name = Path(test_file).with_suffix("").as_posix().replace("/", ".")
+            matching = [node for node in nodeids
+                        if node.startswith(module_name + ".") or node.startswith(module_name + "::")]
+            if not matching:
+                continue
             narrowed.append(replace(
-                job, args=[*test_files, *(pytest_node_argument(n) for n in matching)],
+                job, key=f"{job.key}_{Path(test_file).stem}",
+                args=[test_file, *(pytest_node_argument(n) for n in matching)],
                 exact_nodeids=matching,
             ))
     selected_ids = {arg for job in narrowed for arg in job.args if "::" in arg}
     expected_args = {pytest_node_argument(nodeid) for nodeid in wanted}
-    if selected_ids != expected_args or len(narrowed) != 1:
-        raise ValueError("allowlisted exact nodeids do not map to exactly one existing profile job")
+    if selected_ids != expected_args or not narrowed:
+        raise ValueError("allowlisted exact nodeids do not map to existing profile jobs")
     return narrowed
 
 
@@ -792,7 +797,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ]
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
-            junit_output = (args.json_report.with_name(f"{exact_group}.junit.xml")
+            junit_output = (args.json_report.with_name(f"{exact_group}.{job.key}.junit.xml")
                             if exact_group else None)
             row = run_job(job, python=python, base_env=os.environ,
                           mays_source=args.mays_source, module_dir=module_dir,
@@ -814,8 +819,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             result["expected_nodeids"] = expected_nodeids
             actual_rows = [node for row in result["groups"] for node in row.get("node_results", [])]
             actual = {node["nodeid"]: node for node in actual_rows}
+            collection_errors = [row for row in result["groups"]
+                                 if row.get("collection_errors", 0) and row.get("node_results")]
             result["exact_node_results"] = [
-                actual.get(nodeid, {"nodeid": nodeid, "status": "NOT_COLLECTED", "reason": ""})
+                actual.get(nodeid, next((
+                    {"nodeid": nodeid, "status": "ERROR", "reason": error["node_results"][0].get("reason", "collection error")}
+                    for error in collection_errors
+                    if any(nodeid in job.get("exact_nodeids", []) for job in selected
+                           if job.key == error.get("group"))
+                ), {"nodeid": nodeid, "status": "NOT_COLLECTED", "reason": ""}))
                 for nodeid in expected_nodeids
             ]
             if len(actual_rows) != len(expected_nodeids) or set(actual) != set(expected_nodeids):

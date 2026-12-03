@@ -100,20 +100,20 @@ def test_junit_skip_evidence_keeps_nodeid_reason_and_individual_count():
 
 def test_fixed_exact_node_allowlist_counts_and_profile_mapping():
     expected = {
-        "MODULE_BUILD_9": ("MODULE_BUILD", 9),
-        "XREPO_CONTRACT_16": ("XREPO_CONTRACT", 16),
-        "XREPO_E2E_39": ("XREPO_E2E", 39),
+        "MODULE_BUILD_9": ("MODULE_BUILD", 9, 1),
+        "XREPO_CONTRACT_16": ("XREPO_CONTRACT", 16, 4),
+        "XREPO_E2E_39": ("XREPO_E2E", 39, 4),
     }
-    for group, (profile, count) in expected.items():
+    for group, (profile, count, job_count) in expected.items():
         selected_profile, nodeids = unified.exact_node_group(group)
         assert (selected_profile, len(nodeids), len(set(nodeids))) == (profile, count, count)
         jobs = unified.exact_node_jobs(group, Path("isolated-mays-source"))
-        selected = [arg for arg in jobs[0].args if "::" in arg]
-        assert selected == [unified.pytest_node_argument(nodeid) for nodeid in nodeids]
-        assert len(jobs) == 1 and jobs[0].kind == "pytest"
+        selected = {arg for job in jobs for arg in job.args if "::" in arg}
+        assert selected == {unified.pytest_node_argument(nodeid) for nodeid in nodeids}
+        assert len(jobs) == job_count and all(job.kind == "pytest" for job in jobs)
         if group.startswith("XREPO_"):
-            assert jobs[0].python_path.endswith("lambda" + os.sep + "src")
-            assert jobs[0].mays_source
+            assert all(job.python_path.endswith("lambda" + os.sep + "src") for job in jobs)
+            assert all(job.mays_source for job in jobs)
 
 
 def test_unknown_exact_node_group_is_rejected():
