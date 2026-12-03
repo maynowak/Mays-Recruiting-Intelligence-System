@@ -339,9 +339,9 @@ Run `47086422459`: Bandit exit 1 with 2,235 results, including B103 HIGH at
 These are test fixtures deliberately creating permissive temporary modes to
 prove that RIS rejects them; removing or mocking the mode-setting would weaken
 the security regression tests, not fix a runtime permission assignment. Keep
-the tests and do not suppress the scanner. No runtime change or owner-risk
-acceptance was made; Security QA must decide how this test-only classification
-is adjudicated under the existing scanner policy.
+the tests and do not suppress the scanner. This is classification under the
+existing policy, not a finding dismissal or owner-risk acceptance; Bandit's
+nonzero exit remains in force.
 
 Formal classification under the existing security triage: all three are
 **intentional adversarial permission-test fixtures; no production permissive
