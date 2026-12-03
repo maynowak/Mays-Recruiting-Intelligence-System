@@ -7,6 +7,7 @@
 - Existing Ubuntu compatibility workflow is extended to fetch the exact QA-registered source, build/validate the candidate module in runner temp, and run `UPGRADE_GATE --mays-version upgrade_candidate` with the module artifact. Dispatch/result pending. Local Windows UPGRADE_GATE did not complete in its 120-second command window; it is NOT PASS evidence.
 - Overall candidate acceptance remains BLOCKED pending supported Ubuntu `UPGRADE_GATE`. No AWS/terraform backend operation, deployment, activation, active pin change, or Main merge.
 - Execution evidence: `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
+- Hosted run `47070462092` verified candidate HEAD `5ce3922…` but stopped at module build because the workflow unnecessarily rebuilt a tracked Lambda ZIP in the supposedly immutable source checkout; corrected by removing that rebuild. The checked-in candidate ZIP was independently verified current (`19 modules`). Candidate `UPGRADE_GATE` is still pending a rerun. Integrated baseline in the same run remained BLOCKED (RIS_NATIVE 3,400 passed/0 failed/128 skipped; XREPO_CONTRACT 134 passed/1 failed); neither condition was bypassed.
 
 [RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01]
 Current status: LOCAL SYNTHETIC PASS / PRODUCTION BLOCKED. Baseline d43b5d6; code checkpoint fc0dea4; branch feature/ris-mo-dsgvo-integration-05.

@@ -271,7 +271,6 @@ jobs:
           candidate_source="$RUNNER_TEMP/mays-candidate"
           candidate_module="$RUNNER_TEMP/generated/candidate"
           mkdir -p "$RUNNER_TEMP/generated"
-          (cd "$candidate_source" && python lambda/build_zip.py)
           (cd "$candidate_source" && python -m module_builder build \
             --target "$candidate_module" \
             --project-name "ris-mays-candidate-qa" \
