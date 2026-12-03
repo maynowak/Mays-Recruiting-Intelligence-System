@@ -1,5 +1,13 @@
 ## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
 
+### RIS-DSGVO-FINAL-BLOCKER-RESOLUTION checkpoint
+
+- Verified branch/expected start `feature/ris-mo-dsgvo-integration-05` / `100fba5a1a8a635d3a50593df692b9bfeda16f51`; fully read `AGENTS.md` and this auditlog. No AWS operation, provider pin change or deployment.
+- Gitleaks `47104599201` SARIF locations/ranges were reviewed without emitting matched text. Finding 18 is ordinary prose in the execution log, introduced in `13ac7eb`, not a credential; prose reworded. Finding 19 is a fixed `idempotencyKey` test marker in the fake/local lifecycle test, introduced in `fc0dea4`; focused test passes 1/1. Original 17 remain unresolved; worksheet now gives owner-specific validation and conditional rotate/revoke actions. Raw findings remain preserved and no suppressions added.
+- Reconciled encryption layers: transport source/historical synthetic evidence is HTTPS for document API/S3 presigns (`lambda/documents.py`, GATE-14); storage is configured SSE-S3 across six Trivy buckets and analysis writes; no tracked application-side PII/CV encryption/decryption routine found. No claim inferred from credential hashing. Existing inventory does not map routines to payload classes. Exact evidence request is now recorded in owner packet; no architecture/resource change.
+- Hosted run `47106180744` on exact `100fba5`: DDB Local **39/39 PASS**; integrated `RIS_NATIVE` **3,441/0/89** (BLOCKED); candidate gate **3,402/0/128** (BLOCKED). Candidate exact XRepo **135/0**, E2E **39/0**, other candidate module groups passed. Identified workflow env omission (candidate gate lacked loopback endpoint); corrected existing workflow and pushed commit `72b73ab3fd2c5c4356390f9d6ae4a37051b13209`, passing the explicit local endpoint only. New exact-head hosted run `47107311920` is pending; no claim yet that candidate's 39 skips are cleared.
+- Local checks after edits: public lifecycle synthetic test + planned privacy cases **11 passed / 4 subtests**; runner environment regressions **10 passed**; workflow YAML parse and `git diff --check` PASS. Read-only checkout of existing pinned Jobsearch source `29d8b73` confirmed parser CLI/Lambda files required by the declared artifact builder are absent; no fake parser supplied. Remaining live/AWS, actual privacy gaps and owner evidence remain blockers; no gate or scanner policy weakened.
+
 ### Owner correction: no WAF / no CMKs / no added paid resources
 
 - Re-read full `AGENTS.md` and `docs/AI_AUDITLOG.md`; initial repo state was clean at `13ac7ebc343ff241efce2e34e86bdc9b8fcc1302` on `feature/ris-mo-dsgvo-integration-05`.
