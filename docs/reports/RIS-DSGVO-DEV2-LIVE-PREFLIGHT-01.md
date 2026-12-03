@@ -438,6 +438,16 @@ Approver / role / timestamp / approval reference: __________________________
 - Least-change remedy if owner-bound listing is required: keep the current path blocked unless the existing execution path can obtain an IAM-enforced per-owner identity (without a broad wildcard). If no such existing context is available, retain the deny and require a separately authorized architecture/security decision before adding any new mechanism. No policy widening is safe within this task's constraints.
 - No AWS call, Terraform/live operation, deployment, permission grant, or feature-flag activation. DEV2 remains **NO-GO**.
 
+## Final orchestrator recheck — RIS `665bf8a` (2026-12-03)
+
+- **G02 exact-candidate integration BLOCKED.** The registered provider candidate is `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`; the tested fix is `f7fd7b09cbabf1b230ffa0feb366028a931d61d7`, whose parent is `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. They diverge at merge base `9627eb2f43087ab07dd7cc98a21febca142cb3b6`. Both contain overlapping order-service changes; candidate includes privacy/order and atomic erasure-ledger behavior. No transplant/reimplementation was made because safe compatibility with the registered candidate contract could not be established. Candidate tests remain **15 PASS / 1 ERROR**; the error is not waived. Fix-branch tests do not transfer to the registered candidate. No candidate SHA, pin, or activation was produced.
+- **G06 BLOCKED, fail-closed:** shared role still has no per-owner IAM context for `s3:ListBucketVersions`; offline scope tests preserve the deny. Remedy within current constraints: retain denial. Any new owner-bound IAM mechanism requires a separate explicit security/architecture decision.
+- **G04 BLOCKED on direct owner evidence:** exact original Gitleaks IDs **1–17: 0 closed**; all eight Trivy HIGH findings remain open. No credential was tested or changed. Manual evidence is limited to direct fixture-rejection or issuer-side status from the named owners in `RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md`; listed data-class/retention attestations also remain owner-pending. No-CMK/no-WAF/no-new-paid remains binding.
+- C1A/C1B criteria **v2 remain approved and unchanged**. Parser/ATS/Analysis prerequisites while inactive and four saved-plan fixtures remain excluded only from current erasure acceptance; tests remain, skips/unrun are not PASS, and the Native aggregate/skip policy remain unchanged (**Native BLOCKED**).
+- One-time common source-only verification after G04/G06 task commits: seven focused files **70 passed**; root Terraform `fmt -check -recursive`, `init -backend=false`, `validate` passed with deprecation warnings. No backend/state/AWS/live operation.
+
+**Final decision: NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO.** Mandatory blockers are G02 exact-candidate integration and candidate verification; G06 owner-bound version-list authorization (or continued disabled/fail-closed path); G04 direct credential-owner and data-class evidence; and separately required DEV2 approvals/current live evidence. No pin activation, AWS mutation, deployment, erasure, credential operation, or Main merge occurred.
+
 ## Evidence and retained boundaries
 
 The offline readiness evidence remains `261 passed / 326 subtests / 0 skipped`
