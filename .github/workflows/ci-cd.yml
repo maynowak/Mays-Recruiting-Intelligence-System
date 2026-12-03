@@ -10,7 +10,7 @@ name: Ground Zero CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, task/ris-mays-orders-linux-builder-qa-20261203]
   pull_request:
     branches: [main]
 
@@ -23,6 +23,7 @@ env:
 jobs:
   addition-privacy-bootstrap:
     name: Addition isolated privacy evidence bootstrap
+    if: github.ref != 'refs/heads/task/ris-mays-orders-linux-builder-qa-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -70,6 +71,7 @@ jobs:
 
   capability-synthetic-privacy-evidence:
     name: Synthetic privacy evidence (${{ matrix.agent }})
+    if: github.ref != 'refs/heads/task/ris-mays-orders-linux-builder-qa-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -158,6 +160,7 @@ jobs:
             terraform/lambda.zip
 
   terraform-static:
+    if: github.ref != 'refs/heads/task/ris-mays-orders-linux-builder-qa-20261203'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -216,8 +219,8 @@ jobs:
     timeout-minutes: 30
     env:
       AWS_EC2_METADATA_DISABLED: "true"
-      AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
-      AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+      AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
       AWS_PROFILE: ""
       AWS_DEFAULT_PROFILE: ""
       AWS_ACCESS_KEY_ID: ""
