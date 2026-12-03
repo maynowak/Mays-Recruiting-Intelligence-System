@@ -15307,3 +15307,8 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
 - No Orders source/provider behavior, active pin, AWS/Terraform/deployment,
   activation, CI workflow, real-data or Main changes.
+## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 final-QA continuation
+
+- Reproduced all three RIS bundles with the existing `lambda/build_zip.py --bundle all` routine in two independent clean clones at starting HEAD `6ac3a1efa01dfbd0e173cd963969e51c62e91a3b`, Python 3.14.10. Worker, analysis and reader hashes matched across both builds; worker SHA-256 `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` also matches independent hosted Linux builds in run `47079866991`. Updated only the Unified Runner's stale expected worker digest to that evidenced value.
+- Rebuilt all bundles and ran `tests/test_ats_built_bundle.py`, `tests/test_reference_agent.py`, `tests/test_parser_agents.py`, and `tests/test_analysis_canary_matrix.py` with the existing local parser CLI: **59 passed**. Full isolated `RIS_NATIVE` rerun on Windows: **3,391 passed / 0 failed / 137 skipped / 459 subtests**, status BLOCKED; this is not Linux gate evidence. Docker is unavailable locally, so required DynamoDB Local tests remain unexecuted here. No skips or gates were weakened.
+- Existing FINAL-07 per-node skip classification and existing security classifications/owner sheet were reused. No security findings were suppressed, no AWS/architecture/credential owner decision was invented, no Mays Orders or active pin was changed, and no AWS mutation or erasure activation occurred. Exact-final-HEAD hosted `UPGRADE_GATE` remains pending; acceptance is not granted.

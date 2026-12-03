@@ -1,5 +1,12 @@
 # Mays XRepo DSGVO Candidate Acceptance 11 — RIS Execution Log
 
+## RIS final-QA continuation — verified worker baseline correction (2026-12-03)
+
+- On the exact starting RIS HEAD `6ac3a1efa01dfbd0e173cd963969e51c62e91a3b`, the existing `lambda/build_zip.py --bundle all` routine was run in two independent clean clones under Python 3.14.10. All three artifacts reproduced byte-for-byte; worker `terraform/lambda.zip` SHA-256 is `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f`, analysis `b3fad4eb2df8c857a91e22b4f086c8a5ad2565b27c8cd6d4b7fb47e0381207dc`, reader `86c0dcc75d0330b9d667d9defa4d2f57d6fa2ae8da374c75a444869171af8097`. Worker digest also matches independent clean-clone Ubuntu evidence from run `47079866991`.
+- Updated only `EXPECTED_WORKER_BUNDLE_SHA256` in `scripts/unified_tests.py` to this reproducibly built digest. Built bundles using the supported routine and ran bundle integrity, reference-agent, parser-agent and analysis-canary tests with the existing local Jobsearch parser CLI: **59 passed**.
+- Re-ran `RIS_NATIVE` using the isolated Unified Runner after the correction: **3,391 passed / 0 failed / 137 skipped / 459 subtests**, still **BLOCKED**. Windows results are diagnostic, not Linux acceptance evidence. The 128 hosted skips remain individually classified in `RIS-JOBSEARCH-DSGVO-FINAL-07.md`; the extra Windows skips reflect host/platform and unavailable local-DynamoDB context. Docker is unavailable locally, so the 39 DynamoDB Local tests were not run here. No skip was suppressed or made gate-acceptable.
+- No security suppressions or infrastructure/credential changes were made: Gitleaks owner decisions and Trivy KMS/WAF architecture decisions remain unresolved; Bandit fixture findings retain existing classification; pip-audit had passed in the referenced hosted scan. Candidate Orders and active pin were not changed. Exact final-HEAD hosted `UPGRADE_GATE` is required after this checkpoint; acceptance remains **BLOCKED** pending that run and remaining required decisions.
+
 1. **Task:** Register/test exact Mays-Orders alpha.2 candidate through existing unified QA; remediate only RIS-owned XRepo contract failures.
 2. **RIS repository:** `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-mo-dsgvo-integration-05`.
 3. **Branch:** `feature/ris-mo-dsgvo-integration-05`.
