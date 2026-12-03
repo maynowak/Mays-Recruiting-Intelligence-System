@@ -430,16 +430,18 @@ The skip inventory is the retained `RIS_NATIVE` artifact from source
 `ae836744f8a48c3541ea157efd5bedace742eef2`, hosted run
 [`47117925471`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47117925471).
 It supplies the exact 64 profile-scoped nodeids and reasons (classification
-`optional_profile_scoped_xrepo_prerequisite`) and eight live-only nodeids; it
-does not establish coverage on this report's candidate source. The requested
-review target is `d13835e274290e37ad4b66a48c305a36486c0369`; do not conflate it
-with the inventory source.
+`optional_profile_scoped_xrepo_prerequisite`) and eight live-only nodeids. The
+64 exact nodes were then run with the additive allowlisted QA path, against RIS
+source `c4e09bb3e2194730a66692930e6b7ff4b5791f80` and registered Mays candidate
+`0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`. Harness commits were `aa064c9`
+for MODULE_BUILD/XREPO_E2E and `5747eb3` for the final XREPO_CONTRACT run;
+these changed selection/evidence handling only.
 
 | Inventory nodeid group | Intended existing mandatory profile(s) | Exact-ID result in retained candidate evidence | Decision status |
 |---|---|---|---|
-| `tests.test_generated_module_artifact.GeneratedModuleArtifactTest` (9) | `MODULE_BUILD` (module artifact/build checks); `MAYS_MODULE` only where its explicit selector includes these RIS tests | No node-level result artifact for the cited hosted candidate runs was available in the retained files inspected. Profile totals and build-group status are not proof for these nine IDs. | **NOT PROVEN** |
-| `tests.test_cross_repo_mo_contract.TestMaysOrdersContract` (5), `tests.test_mo_contract_compat.TransportContractCompatibility` (9), `tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract` (1), `tests.test_ris_mo_owner_contract` (1) | `XREPO_CONTRACT` | No retained candidate per-node result establishes these exact IDs as passed. The separate local candidate JSON is for RIS `58818064981a26802c806d69cbad19873692f145` and reports 13 failures in its XRepo-contract group; it is not evidence for the requested candidate run/source. | **NOT PROVEN** |
-| `tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E` (8), `tests.test_mo_dispatch_handoff.TestDispatchHandoff` (10), `tests.test_partner_e2e_real.PartnerE2E` (16), `tests.test_lambda_bridge_e2e.LambdaBridgeE2E` (5) | `XREPO_E2E` | No retained candidate per-node result establishes these exact IDs as passed. The available local candidate JSON for RIS `58818064981a26802c806d69cbad19873692f145` reports failures in this group and is not transferable to the requested candidate source. | **NOT PROVEN** |
+| `tests.test_generated_module_artifact.GeneratedModuleArtifactTest` (9) | `MODULE_BUILD` (module artifact/build checks); `MAYS_MODULE` only where its explicit selector includes these RIS tests | Run [`47141313931`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47141313931), artifact `15745351737`; exact-node JSON + JUnit. | **9 PASS / 0 FAIL / 0 SKIP** |
+| `tests.test_cross_repo_mo_contract.TestMaysOrdersContract` (5), `tests.test_mo_contract_compat.TransportContractCompatibility` (9), `tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract` (1), `tests.test_ris_mo_owner_contract` (1) | `XREPO_CONTRACT` | Run [`47142007854`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47142007854), artifact `15744612677`; 15 exact nodes pass. One node errors at collection because the registered candidate lacks `owner_assertion`. | **15 PASS / 1 ERROR / 0 SKIP** |
+| `tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E` (8), `tests.test_mo_dispatch_handoff.TestDispatchHandoff` (10), `tests.test_partner_e2e_real.PartnerE2E` (16), `tests.test_lambda_bridge_e2e.LambdaBridgeE2E` (5) | `XREPO_E2E` | Run [`47141313994`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47141313994), artifact `15743582127`; exact-node JSON + JUnit. | **39 PASS / 0 FAIL / 0 SKIP** |
 | `tests.test_lambda_packaging.TestLiveContract` (2), `tests.test_observability_foundation.TestObservabilityFoundation` (6) | Existing separately authorized `LIVE` acceptance contract | Inventory explicitly records no AWS credentials/live run. No live result artifact was found; do not run or infer a result here. | **NOT RUN / NOT PROVEN** |
 
 Exact live-only nodeids (not executed):
@@ -455,19 +457,18 @@ tests.test_observability_foundation.TestObservabilityFoundation::test_trail_acti
 tests.test_observability_foundation.TestObservabilityFoundation::test_trail_bucket_protected_and_separate
 ```
 
-The counts above sum to 64 profile-scoped nodeids and 8 live-only nodeids;
-they are inventory counts, not pass counts. For exact names and per-node
-reasons use the retained artifact
+The first three rows cover all 64 profile-scoped nodeids: **63 PASS and one
+ERROR**. These are exact-node results, not profile totals. For exact names and
+per-node reasons in the original Native run use the retained artifact
 [`RIS_NATIVE.json` for run 47117925471](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47117925471).
 The other locally retained inventory copy is run-independent evidence at
 `C:\Users\DCI-Student\AppData\Local\Temp\ris-g03-artifacts-2\ris-native-skip-evidence-ae836744f8a48c3541ea157efd5bedace742eef2\results\RIS_NATIVE.json`.
-Candidate artifacts/reports inspected do not expose matched nodeids and outcomes
-for all 64 IDs. Thus **all 64 remain individually unproven as mandatory-profile
-passes**, despite existing profile-level candidate results; all eight LIVE IDs
-remain unrun. No test selection, skip rule, mandatory gate, or acceptance
-semantics is changed.
+Exact-node outcomes are retained in the three run artifacts above. The eight
+LIVE IDs remain unrun. No test selection, skip rule, mandatory gate, or
+acceptance semantics is changed.
 
-Exact **unproven** profile-scoped nodeids (from the inventory, unchanged):
+Exact original profile-scoped nodeids (from the inventory, unchanged; outcomes
+are in the group-specific artifacts above):
 
 ```text
 tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_addition_order_round_trip_and_authorized_read_back
@@ -536,6 +537,21 @@ tests.test_partner_e2e_real.PartnerE2E::test_wrong_work_id_is_rejected
 tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound
 ```
 
+**One genuine integration prerequisite remains:**
+`tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound`
+errors with `ModuleNotFoundError: No module named 'owner_assertion'`. At the
+exact registered Mays candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`,
+the test imports `verify_assertion` through `MO_ORDERS_SRC`; neither tracked
+candidate source nor its tracked `lambda/dist/lambda.zip` contains
+`owner_assertion`. This is not a harness-path issue: `PYTHONPATH` already
+points to the candidate's `lambda/src`. The candidate ZIP SHA-256 is
+`fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`.
+Do not stub, skip, or claim PASS. **Owner decision required:** confirm whether
+this verifier is part of the accepted contract. If required, its owner must
+provide the approved existing implementation/source within authorized scope;
+if not, request explicit QA/provider-owner approval to change the binding
+acceptance criterion. This does not authorize a new Orders version.
+
 **Copy-ready QA owner decision (required before closing this gap):**
 
 > For the 64 exact nodeids in the `47117925471` `RIS_NATIVE.json` inventory
@@ -597,6 +613,33 @@ QA/fixture owner decision required:
 
 No qualifying fixture is currently evidenced. The four skips remain skips and
 are not treated as passing; no test, gate, or profile selection was changed.
+
+#### Lean C1A/C1B release-scope proposal — OWNER APPROVAL REQUIRED
+
+The current C1A/C1B erasure acceptance path does not invoke the CV parser, ATS,
+or Analysis; the documented safety condition is to keep ATS and Analysis
+inactive. The four saved-plan tests are named `if_present` and do not implement
+the erasure flow. Proposed scope treatment:
+
+| Requirement | Proposed classification for current erasure acceptance | Boundary |
+|---|---|---|
+| 13 parser/ATS/Analysis prerequisites | **Not a C1A/C1B product requirement** while ATS/Analysis remain inactive; **P1 for a future ATS/Analysis release** | Native still records these as skips; the existing aggregate gate remains BLOCKED until QA owner approves compliant profile/gate treatment. No current gate change or parser-license approval is implied. |
+| Four `if_present` saved-plan checks | **Not a C1A/C1B product requirement**; **P1 only for a separately approved plan/apply/deployment acceptance** | Keep skips, not PASS. A future deployment still requires its own fresh plan, SHA-256, reviewed action list, and approval; this proposal does not authorize or replace it. |
+| Eight AWS-only checks | **P1 for separate Live acceptance only** | Remain NOT RUN until separate live authorization; no live execution is implied. |
+| 64 profile-scoped integration checks | **P1 integration evidence** | Current exact-node outcome is 63 PASS / 1 ERROR. Keep the missing `owner_assertion` contract error explicit; no test removal, skip exception, or Orders-version change. |
+
+**Copy-ready owner decision (proposal only; NOT APPROVED):**
+
+> Approve the current DSGVO C1A/C1B release scope without parser, ATS, Analysis,
+> or Saved-Plan fixture requirements, provided ATS and Analysis remain inactive.
+> Keep their current `RIS_NATIVE` skips visible and the existing aggregate gate
+> BLOCKED until QA separately approves a coverage-preserving profile/gate
+> disposition. Do not mark skipped tests PASS or suppress findings. Any future
+> ATS/Analysis release requires a separate parser source/version/license and
+> Linux/ARM64 artifact decision; any separately approved deployment requires a
+> fresh reviewed plan and SHA-256. This decision does not authorize a live test,
+> plan, apply, deployment, erasure, or criterion change without the relevant
+> owner approval.
 
 Security remains **FAIL** (Bandit/Gitleaks/Trivy); no scanner result is
 reclassified. The DSGVO/provider acceptance remains **BLOCKED**; no erasure
