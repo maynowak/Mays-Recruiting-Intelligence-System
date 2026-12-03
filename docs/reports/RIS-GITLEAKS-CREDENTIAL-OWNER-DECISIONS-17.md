@@ -172,3 +172,59 @@ no approval is inferred here. The concrete G06 owner-prefix version-list
 fail-closed behavior and missing `owner_assertion` contract remain separate
 integrity/privacy blockers, not grounds to expand this worksheet into
 speculative controls.
+
+## Exact-head G04 continuation — RIS `665bf8a3`
+
+Reconciled only retained exact-run evidence identified above, the security
+closure report, and Acceptance-11 owner-approval evidence; no scanner was run.
+Exact-run SARIF `47110572690` at source
+`502ba42b7d6ce0e09f8886333fb94f1e719fb81a` proves locations for IDs 1–17,
+not matched-value identity, issuer, validity, fixture rejection, expiry, or
+revocation. Acceptance-11 §2 says contextual classes are not attestations; its
+Gitleaks addendum documents only ID 18 as ordinary prose and ID 19 as a
+synthetic fake-backed marker. Existing P17, R08, machine-credential and
+Jobsearch lifecycle/revocation records do not directly correlate any original
+match to those controlled records. ID 17's recorded SARIF location does not
+resolve source/issuer provenance. **Closures: 0/17; all IDs 1–17 remain
+UNRESOLVED.** No credential was tested, contacted, rotated, or revoked.
+
+Minimum manual credential decisions still required, grouped by system:
+
+- RIS machine credential/P17 lifecycle: IDs 1–2 — exact fixture-or-issuer
+  mapping, followed by direct fixture rejection or issuer status evidence.
+- RIS R08 partner collision: IDs 3, 8–10 — per-match run/issuer mapping and
+  fixture-rejection or issuer-status evidence.
+- Mays-Orders evidence/transport: IDs 4, 7 — identify each producer/issuer and
+  obtain direct fixture or issuer evidence.
+- DEV2 canary/test identity: IDs 5–6, 11 — identify producer/issuer per match
+  and obtain rejection or issuer-status evidence.
+- Jobsearch API credential/APIProfile: IDs 12–15 — map each match to its
+  profile/issuer and obtain current issuer status or fixture rejection.
+- RIS product-admin: ID 16 — map to its issuer or fixture and obtain direct
+  status/rejection evidence.
+- Security evidence provenance plus responsible issuer owner: ID 17 — resolve
+  source-revision/path mapping first, then obtain that issuer's status or
+  fixture-rejection evidence.
+
+For any item confirmed usable, only its responsible owner can authorize and
+perform rotation/revocation; this worksheet records no such action. Minimum
+data-class decisions remain attestations, not inferences from code:
+
+- Documents/CV and Root Data owners: classify actual payloads and consumers,
+  confirm TLS + SSE-S3 + authorization acceptability and retention/version
+  deletion basis; do not claim app-side encryption absent an existing routine
+  and ordinary write/read/decrypt proof.
+- Analysis/data owner: establish whether jobs contain CV/PII, confirm the same
+  control basis, and attest cleanup across success/error/retry/version paths.
+- Audit owner: classify personal/identity fields in CloudTrail and confirm
+  retention/deletion basis.
+- Health/data owner: attest Health State component/source values are not
+  personal or tenant-linked and resolve version retention; public-content owner
+  verifies the published projection remains aggregate/non-sensitive.
+
+These are the proof gaps explicitly listed in Acceptance-11 §3 and its
+“Encryption evidence” subsection. Source-backed HTTPS/SSE-S3/OAC/integrity
+references establish configured controls only, not owner classification or
+deployed state. No application-side PII encryption is evidenced. The existing
+no-CMK/no-WAF/no-new-paid decision is unchanged; all eight Trivy findings
+remain open. Criteria v2 and acceptance scope are unchanged.
