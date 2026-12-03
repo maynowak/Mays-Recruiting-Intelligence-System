@@ -120,6 +120,18 @@ No finding was tested, no credential was accessed or rotated, and no new
 issuer-side evidence was created. Concrete follow-up is restricted to the
 owners above; Gitleaks suppression or credential testing is not an action.
 
+**Exact-base disposition (RIS `d0f6b7b0cccf66bcd899f32a91bbb6ac7a63b938`):**
+IDs 1–17 remain **UNRESOLVED**; none is proven synthetic/fixture or an issuer
+credential from retained correlation. Closure count: **0/17**. Because a
+usable-credential risk cannot be excluded from redacted scanner evidence, the
+owner mitigation is **BLOCKED / NOT PERFORMED**: each accountable credential
+owner must identify the issuer and exact finding mapping, check issuer-side
+status without exposing or testing the value, and, if accepted or usable,
+revoke/rotate it under that owner's authority and retain a secret-free
+completion reference. If the owner establishes a rejected synthetic fixture
+or issuer-confirmed expiry/revocation instead, retain direct evidence of that
+fact. No owner decision, issuer check, rotation, or completion is implied here.
+
 ### Encryption evidence mapped to data classes
 
 The retained source/report review supports only the following layer claims;
