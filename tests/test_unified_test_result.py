@@ -1,4 +1,5 @@
 import subprocess
+import os
 from pathlib import Path
 import tempfile
 import yaml
@@ -110,6 +111,9 @@ def test_fixed_exact_node_allowlist_counts_and_profile_mapping():
         selected = [arg for arg in jobs[0].args if "::" in arg]
         assert selected == [unified.pytest_node_argument(nodeid) for nodeid in nodeids]
         assert len(jobs) == 1 and jobs[0].kind == "pytest"
+        if group.startswith("XREPO_"):
+            assert jobs[0].python_path.endswith("lambda" + os.sep + "src")
+            assert jobs[0].mays_source
 
 
 def test_unknown_exact_node_group_is_rejected():

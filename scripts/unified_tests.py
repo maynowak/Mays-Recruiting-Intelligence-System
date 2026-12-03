@@ -63,6 +63,7 @@ class Job:
     mays_source: bool = False
     module_artifact: bool = False
     allows_scoped_deselection: bool = False
+    exact_nodeids: list[str] | None = None
 
 
 def load_versions() -> dict:
@@ -252,7 +253,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "tests/test_dispatch_ingress_env.py",
                 "tests/test_mo_privacy_owner_contract.py",
                 "tests/test_ris_mo_owner_contract.py",
-            ], mays_source=True),
+            ], mays_source=True, python_path=str(lambda_src)),
         ],
         "XREPO_E2E": [
             _pytest("xrepo_e2e", ROOT, [
@@ -260,7 +261,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
                 "tests/test_agent_order_dispatch_e2e.py",
                 "tests/test_partner_e2e_real.py",
                 "tests/test_lambda_bridge_e2e.py",
-            ], mays_source=True),
+            ], mays_source=True, python_path=str(lambda_src)),
         ],
         "MODULE_BUILD": [
             _mays_pytest("mays_module_builder", mays, ["module_builder/tests"]),
@@ -507,7 +508,10 @@ def exact_node_jobs(group: str, mays: Path) -> list[Job]:
                     if any(node.startswith(Path(test_file).with_suffix("").as_posix().replace("/", ".") + separator)
                            for test_file in test_files for separator in (".", "::"))]
         if matching:
-            narrowed.append(replace(job, args=[*test_files, *(pytest_node_argument(n) for n in matching)]))
+            narrowed.append(replace(
+                job, args=[*test_files, *(pytest_node_argument(n) for n in matching)],
+                exact_nodeids=matching,
+            ))
     selected_ids = {arg for job in narrowed for arg in job.args if "::" in arg}
     expected_args = {pytest_node_argument(nodeid) for nodeid in wanted}
     if selected_ids != expected_args or len(narrowed) != 1:
@@ -601,6 +605,19 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
             result["skipped_tests"] = pytest_skip_evidence(junit_path)
             result["node_results"] = pytest_node_evidence(junit_path)
             result["skip_evidence_status"] = "COMPLETE"
+            if job.exact_nodeids is not None:
+                by_node = {item["nodeid"]: item for item in result["node_results"]}
+                exact = [by_node.get(nodeid) for nodeid in job.exact_nodeids]
+                result["passed"] = sum(item is not None and item["status"] == "PASS" for item in exact)
+                result["failed"] = sum(item is not None and item["status"] in ("FAIL", "ERROR") for item in exact)
+                result["skipped"] = sum(item is not None and item["status"] == "SKIP" for item in exact)
+                result["tests_run"] = len(result["node_results"])
+                if result["failed"] or completed.returncode not in (0, 1):
+                    result["status"] = "FAIL"
+                elif result["passed"] == len(job.exact_nodeids) and len(result["node_results"]) == len(job.exact_nodeids) and completed.returncode == 0:
+                    result["status"] = "PASS"
+                else:
+                    result["status"] = "BLOCKED"
             if junit_output is not None:
                 junit_output.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(junit_path, junit_output)

@@ -472,6 +472,11 @@ jobs:
           test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
           echo "$candidate_sha" > "$RUNNER_TEMP/qa/mays-source-sha.txt"
 
+      - name: Build declared RIS bundles from exact test source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE/_ris_source" && python lambda/build_zip.py --bundle all)
+
       - name: Build exact-source disposable module artifact when required
         if: ${{ inputs.exact_node_group == 'MODULE_BUILD_9' }}
         run: |
