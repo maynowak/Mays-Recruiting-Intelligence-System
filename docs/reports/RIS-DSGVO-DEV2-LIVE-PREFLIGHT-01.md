@@ -435,6 +435,50 @@ Approver / role / timestamp / approval reference: __________________________
 - Exact result: **not expressible with the current shared Lambda execution-role context**. Runtime derives the exact `tenant/{tenant_id}/users/{user_id}/documents/` prefix from the active operation and supplies it to `ListObjectVersions`; S3 IAM evaluates the shared role's request, not that application-local prefix as an authenticated principal attribute. The current policy has no trusted tenant/user principal tag or other existing context that binds this dynamic value. A bucket ARN grant alone is bucket-wide; an `s3:prefix` wildcard that permits all tenant/user paths would not isolate one owner. Therefore no safe owner-specific `ListBucketVersions` grant is supported by existing runtime context.
 - Fail-closed disposition remains: shared role has no `s3:ListBucketVersions`; adapter still supplies the runtime owner prefix, but an attempted production list is denied. Do not enable C1B/erasure on the assumption that prefix passing provides IAM authorization.
 - Offline regression: `tests/test_g06_iam_scope.py` checks the tenant/user key and runtime prefix construction, and asserts the shared-role policy has no `ListBucketVersions` action while preserving the distinct legacy `ListBucket` and constrained multipart-list grants.
+
+### Prepared least-privilege implementation plan (NOT AUTHORIZED / NOT IMPLEMENTED)
+
+Decision: do not add `s3:ListBucketVersions` to the current shared Lambda role.
+The audit found no existing per-owner role assumption, trusted session/principal
+tag, or other IAM attribute bound to the authenticated owner. The `Prefix`
+argument, a Lambda event field, and a policy condition containing tenant/user
+wildcards are not owner identity and cannot satisfy this boundary. Do not infer
+authorization from the runtime `current.tenant_id` / `current.user_id` values.
+
+An implementation may be reconsidered only if a separately approved existing
+execution path can supply an IAM-authenticated owner context end-to-end, without
+client control and without adding paid resources or a broad grant. In that case,
+the policy must use that trusted context in both places: bucket-level
+`s3:ListBucketVersions` constrained to the exact owner document prefix, and
+object-level `s3:DeleteObjectVersion` constrained to the same owner prefix.
+The runtime must independently derive that prefix from its verified operation
+owner; the IAM identity must be bound to the same owner by trusted server-side
+code, not by accepting `tenant_id`, `user_id`, tags, or prefix from a request.
+Retain mandatory `VersionId`, existing durable fence checks before every list
+and delete, and fail closed on missing/malformed owner context. If these
+conditions require a new role/assumption/tagging mechanism, new infrastructure,
+or a permission broadening, stop for an explicit security/architecture decision
+before implementation; this task authorizes none of those.
+
+Required regression matrix for any future implementation (not claimed as
+passing today):
+
+| Case | Expected IAM/interface result |
+|---|---|
+| Trusted owner A lists exact A document prefix | Allow only A prefix; exact owner context is server-bound |
+| Owner A lists owner B prefix | Deny, even when the caller supplies B's prefix |
+| Missing owner identity/tag | Deny before S3; no list or delete call |
+| Client/event-supplied or otherwise untrusted owner context | Reject/deny; it cannot set IAM context |
+| `ListBucketVersions` with no prefix or broader prefix | Deny; verify bucket ARN and exact `s3:prefix` condition |
+| `DeleteObjectVersion` for another owner or outside documents prefix | Deny at IAM and adapter boundary |
+| Delete without a concrete `VersionId` | Reject before S3 |
+| Allowed owner version deletion | Exact owner key + explicit version only, after durable fence |
+
+The current offline tests intentionally assert the precondition instead: no
+version-list grant or owner-context mechanism exists, runtime owner prefix is
+derived from the verified operation context rather than request fields, and
+object deletion remains tenant-tree IAM scoped plus exact-prefix/version checked
+by the adapter. They do not prove a future positive IAM authorization path.
 - Least-change remedy if owner-bound listing is required: keep the current path blocked unless the existing execution path can obtain an IAM-enforced per-owner identity (without a broad wildcard). If no such existing context is available, retain the deny and require a separately authorized architecture/security decision before adding any new mechanism. No policy widening is safe within this task's constraints.
 - No AWS call, Terraform/live operation, deployment, permission grant, or feature-flag activation. DEV2 remains **NO-GO**.
 

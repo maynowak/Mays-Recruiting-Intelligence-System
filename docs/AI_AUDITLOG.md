@@ -15466,3 +15466,31 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Exact result: **the existing shared Lambda role cannot derive or enforce the request's dynamic tenant/user owner prefix in IAM**. Runtime constructs `tenant/{current.tenant_id}/users/{current.user_id}/documents/` and passes it as `Prefix` to `ListObjectVersions`; the execution principal stays the same shared role, and no existing owner-specific IAM context is present. `s3:ListBucketVersions` is absent from that role. A bucket-wide grant or tenant/user wildcard does not provide exact owner isolation. No policy widening is safe within this task's constraints.
 - Strengthened the offline G06 test to assert both tenant/user key-prefix construction and fail-closed absence of `s3:ListBucketVersions`, while retaining the legacy `ListBucket` and constrained multipart-list checks. Updated the existing DEV2 matrix/preflight and DSGVO master: version enumeration stays blocked; the least-change disposition is retain deny unless an already-supported owner-bound IAM identity is available. If not, require a separately authorized security/architecture decision before adding a mechanism.
 - Exact focused command `python -m pytest tests/test_g06_iam_scope.py -q`: **2 passed**. `git diff --check` passed. Four tracked files changed: this auditlog, DEV2 live-preflight matrix, DSGVO master status, and G06 IAM regression test. Classification: **RED / NO-GO for versioned erasure** because owner-bound IAM listing is not supported by the current role context; the source remains fail-closed. No Terraform command, AWS/live operation, deployment, permission grant, or flag activation. Commit and push are the remaining task steps.
+
+## 2026-12-03 — G06 fail-closed IAM/interface plan
+
+- Starting task branch `task/g06-listbucketversions` was clean and already
+  contained the requested-baseline G06 determination; current source HEAD was
+  `56dee6845f6e155028af35b3b18d9b318802607c` (descended from
+  `62e14b128b1080fef042af8dce8e337498f918eb`). Reviewed the shared Lambda
+  role/policy, owner-prefix construction, production/local version adapter,
+  version deletion behavior and existing IAM/S3 regressions.
+- Confirmed no existing per-owner AssumeRole path, trusted principal/session tag,
+  or equivalent IAM context exists. The Lambda's runtime-derived S3 `Prefix`
+  and object-level adapter check cannot enforce isolation in IAM. No source/IaC
+  grant was added; `s3:ListBucketVersions` remains absent and C1B stays blocked.
+- Expanded `tests/test_g06_iam_scope.py` to assert owner values come from the
+  operation context (not event owner fields), no role/session/principal-tag
+  context is present, version listing remains absent, object deletion is
+  tenant-tree scoped in IAM, and adapter deletion requires the exact prefix and
+  explicit version ID. Existing S3 adapter tests cover owner-prefix filtering,
+  cross-prefix rejection, fences and explicit-version deletion.
+- Added the gated, future least-privilege implementation plan and the required
+  positive/negative policy/interface regression matrix to
+  `docs/reports/RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`; updated the master status.
+  Positive owner-allow behavior is expressly NOT implemented or claimed. If
+  owner identity needs a new role/tagging architecture or broader grant, stop
+  for separate authorization.
+- No AWS call, Terraform command/plan/backend operation, paid resource, role or
+  policy mutation, deployment, pin change, feature activation, or Main action.
+  Validation and commit/push recorded in the task response.
