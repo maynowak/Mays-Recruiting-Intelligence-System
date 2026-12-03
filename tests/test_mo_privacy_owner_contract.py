@@ -65,7 +65,7 @@ class TestMaysPrivacyOwnerContract(unittest.TestCase):
             manifest = {}
         if manifest.get("candidate_id") == MO_CANDIDATE_ID:
             self.assertEqual(MO_CANDIDATE_ID, manifest.get("candidate_id"))
-            self.assertEqual("0.1.0-alpha.1", manifest.get("version"))
+            self.assertEqual("0.1.0-alpha.2", manifest.get("version"))
 
         # Create the fixture through the real RIS POST path, then transfer only
         # the persisted synthetic row to a clean child process running Mays.

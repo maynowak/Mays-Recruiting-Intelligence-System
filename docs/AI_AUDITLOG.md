@@ -15271,3 +15271,23 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   Latest native rerun is 3,391 passed / 0 failed / 137 Windows-conditional
   skips / 459 subtests. The unified wrapper still blocks on those skips and its
   independent `f78745f…` worker-baseline mismatch; neither guard was altered.
+# 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11
+
+- Registered exact candidate `6531206cdd4d6566e7926cf29cd1a5ec663985c7` as
+  QA `upgrade_candidate` alpha.2; retained historical alpha.1 references and
+  active integrated pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged.
+- Initial exact-candidate contract selection: 134 passed / 1 failed / 4
+  subtests. Sole failure was a RIS-owned hardcoded alpha.1 manifest expectation.
+  Updated that expected version to alpha.2, preserving the assertion.
+- Final existing-runner exact-candidate XREPO_CONTRACT: **135 passed, 0 failed,
+  4 subtests**; XREPO_E2E: **39 passed, 0 failed**. Candidate provenance
+  VERIFIED in both profiles.
+- Still BLOCKED for candidate generated-module validation: the generated module
+  remains sourced from active pin by design. Worker bundle SHA
+  `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` differs
+  from historical baseline `f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862`.
+  No FULL/UPGRADE_GATE/readiness claim.
+- Mandatory 16-field execution log:
+  `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
+- No Orders source/provider behavior, active pin, AWS/Terraform/deployment,
+  activation, CI workflow, real-data or Main changes.

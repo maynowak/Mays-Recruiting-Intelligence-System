@@ -13,12 +13,12 @@
       "status": "CURRENT_GENERATED_MODULE_SOURCE"
     },
     "upgrade_candidate": {
-      "commit": "ae24b696da17cff0d0896577c9f1857853bcec8b",
-      "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.1",
+      "commit": "6531206cdd4d6566e7926cf29cd1a5ec663985c7",
+      "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
       "source_of_truth": [
         "Mays-Orders origin/feature/mo-dsgvo-integration-05-candidate",
-        "provider-candidate.json: mo-ris-dsgvo-integration-05 / 0.1.0-alpha.1",
-        "docs/reports/MO-RIS-DSGVO-INTEGRATION-05-CANDIDATE.md"
+        "provider-candidate.json: mo-ris-dsgvo-integration-05 / 0.1.0-alpha.2",
+        "docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md"
       ],
       "status": "CANDIDATE_ONLY_NOT_ACTIVE_PIN"
     }

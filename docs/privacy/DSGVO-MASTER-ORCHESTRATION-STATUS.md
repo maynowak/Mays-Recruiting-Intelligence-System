@@ -154,6 +154,21 @@ Interpretation (v2.3): A–E are ecosystem-centered workstreams; F depends on st
 
 ## Checkpoint history
 
+### Candidate Acceptance 11 — 2026-12-03
+
+Registered exact Mays source `6531206cdd4d6566e7926cf29cd1a5ec663985c7` as
+`upgrade_candidate` / `0.1.0-alpha.2` in the existing QA version map. Historical
+alpha.1 references remain intact; integrated runtime pin
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` is unchanged. Exact-candidate
+`XREPO_CONTRACT` passes **135/135** (4 subtests); `XREPO_E2E` passes **39/39**.
+The contract rerun fixed one stale RIS test expectation for the candidate version
+string only. Candidate module artifact validation remains blocked because the
+generated module is intentionally sourced from the active pin; the worker bundle
+also differs from the recorded historical baseline. Therefore this is not a
+FULL/UPGRADE_GATE or candidate-readiness claim. No provider, AWS, deployment,
+activation, CI workflow or Main changes. See
+[`../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md).
+
 | Version | State | Evidence |
 |---|---|---|
 | 1.0 | Orchestration graph/ownership ledger established; DSGVO-02 active | This file; commit recorded in Git history |
