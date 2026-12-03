@@ -454,10 +454,10 @@ resource "aws_iam_role_policy" "lambda_upload_cutover" {
     Version = "2012-10-17"
     Statement = [
       {
-        # Cutover evidence is one versioned item written conditionally; there
-        # is no scan or delete operation.
+        # Cutover evidence is one versioned item written conditionally and
+        # read back consistently; there is no scan or delete operation.
         Effect   = "Allow"
-        Action   = ["dynamodb:PutItem"]
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
         Resource = [var.upload_cutover_table_arn]
       }
     ]
@@ -486,8 +486,11 @@ resource "aws_iam_role_policy" "lambda_documents" {
         ]
       },
       {
+        # ListBucket is used by the legacy document deletion path. Version
+        # listing is intentionally not granted: this shared Lambda role has
+        # no IAM context that can bind the dynamic operation owner prefix.
         Effect   = "Allow"
-        Action   = ["s3:ListBucket", "s3:ListBucketVersions"]
+        Action   = ["s3:ListBucket"]
         Resource = [var.documents_bucket_arn]
       },
       {

@@ -1,0 +1,56 @@
+"""Offline regression tests for the narrowly scoped G06 IAM corrections."""
+
+from pathlib import Path
+import re
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LAMBDA_TF = ROOT / "terraform" / "modules" / "lambda" / "main.tf"
+
+
+def _policy_resource(source: str, name: str) -> str:
+    match = re.search(
+        rf'resource "aws_iam_role_policy" "{re.escape(name)}"\s*\{{(.*?)\n\}}',
+        source,
+        re.DOTALL,
+    )
+    assert match, f"missing IAM policy resource {name}"
+    return match.group(1)
+
+
+def test_upload_cutover_read_is_allowed_only_on_cutover_table():
+    source = LAMBDA_TF.read_text(encoding="utf-8")
+    policy = _policy_resource(source, "lambda_upload_cutover")
+
+    assert '"dynamodb:GetItem"' in policy
+    assert '"dynamodb:PutItem"' in policy
+    assert "var.upload_cutover_table_arn" in policy
+    assert "var.documents_bucket_arn" not in policy
+    assert "Resource = [\"*\"]" not in policy
+    assert '"dynamodb:Scan"' not in policy
+    assert '"dynamodb:Query"' not in policy
+
+
+def test_document_version_listing_fails_closed_without_owner_bound_iam_context():
+    source = LAMBDA_TF.read_text(encoding="utf-8")
+    policy = _policy_resource(source, "lambda_documents")
+    runtime = (ROOT / "lambda" / "handler.py").read_text(encoding="utf-8")
+    version_adapter = (
+        ROOT / "agents" / "ecosystem" / "privacy_s3_erasure.py"
+    ).read_text(encoding="utf-8")
+
+    # The operation owner prefix is computed at runtime and passed to the
+    # version-list call, but the shared execution role cannot bind it to IAM.
+    assert 'f"tenant/{current.tenant_id}/users/"' in runtime
+    assert '"Prefix": self.prefix' in version_adapter
+    assert "list_object_versions(**kwargs)" in version_adapter
+
+    # Consequently no wildcard or unscoped ListBucketVersions grant is allowed.
+    assert '"s3:ListBucketVersions"' not in policy
+    assert '"s3:ListBucketVersions"' not in source
+
+    # Preserve the distinct legacy ListBucket use; do not broaden its action.
+    assert 'Action   = ["s3:ListBucket"]' in policy
+    assert "Resource = [var.documents_bucket_arn]" in policy
+    assert '"s3:ListBucketMultipartUploads"' in policy
+    assert '"s3:prefix" = ["tenant/*/users/*/documents/*"]' in policy
