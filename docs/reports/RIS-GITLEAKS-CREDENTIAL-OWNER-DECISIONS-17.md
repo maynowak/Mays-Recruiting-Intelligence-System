@@ -251,7 +251,7 @@ owner. Preserve secret-free evidence of issuer decision and action.
 | P1 — R08 partner collision owner | 3, 8–10 | Map each row to run, partner integration, and issuer; establish whether synthetic marker or bearer material | If uncertain/usable, request owner containment decision for the affected partner credential | Per-ID issuer status or fixture provenance and any approved action evidence |
 | P1 — Mays-Orders evidence/transport owners | 4, 7 | Identify producing run, transport credential class, and responsible Mays issuer | Escalate to that credential owner for immediate validity determination and containment decision | Per-ID Mays issuer status or fixture rejection; secret-free action ticket if rotated/revoked |
 | P1 — DEV2 canary/test identity owner | 5–6, 11 | Correlate each row to canary/test identity and issuing pool/client without using the value | If active auth material cannot be ruled out, request owner containment decision | Issuer status/revocation evidence or retained synthetic-fixture provenance and cleanup record |
-| P1 — Jobsearch API credential/APIProfile owners | 12–15 | Correlate each row to APIProfile, system, and issuer; distinguish identifier/digest from authentication secret using owner records | Escalate any potentially valid API credential for owner-approved containment/rotation | Issuer-side status or direct fixture rejection per row; approved action and verification record where applicable |
+| **P1 immediate issuer check — Jobsearch API credential/APIProfile owners** | 12–15 | Correlate each row to APIProfile, system, and issuer; distinguish identifier/digest from authentication secret using owner records. Existing historical APIProfile evidence describes a credential as `ACTIVE` for its documented profile, but does **not** link that credential to any Gitleaks match or establish current status. | Treat the historical active-profile reference as an immediate owner verification item, not proof that IDs 12–15 are that credential. Jobsearch owner must check current issuer status. If a match maps to accepted/usable material, request explicit owner approval for immediate containment/revocation or rotation; do not test or change it here. | Per-ID issuer status or direct fixture rejection; if a match is usable, explicit approval reference and owner-recorded revocation/rotation plus secret-free verification. |
 | P1 — RIS product-admin/Security owner | 16 | Identify the source operation, credential type, and issuer | If validity is uncertain, request immediate owner containment decision | Issuer status or non-authenticating fixture record; action evidence if applicable |
 | P1 — Security evidence provenance owner, then identified issuer owner | 17 | Resolve SARIF source revision/path mapping first; then identify the responsible issuer | Escalate to the identified issuer owner if authenticity cannot be ruled out | Provenance mapping followed by issuer status or direct fixture-rejection evidence |
 
@@ -264,7 +264,11 @@ credential/system owner; Security records the decision. No credential values
 belong in this packet. No request is marked approved by this worksheet.
 
 **Status:** 0/17 closed; no issuer status, revocation, expiry, fixture rejection,
-or owner approval has been added by this checkpoint. The eight Trivy HIGH
+or owner approval has been added by this checkpoint. IDs 12–15 are flagged for
+the first immediate owner-side issuer check because retained Jobsearch material
+records an `ACTIVE` credential for a profile without row-level correlation;
+this is not a claim that the Gitleaks values are that credential or that it is
+currently usable. The eight Trivy HIGH
 findings remain open. Existing transport TLS, S3 SSE-S3, IAM/access controls,
 and CloudTrail integrity are the evidenced encryption/security basis; they do
 not prove application-side PII encryption or resolve owner data-class and

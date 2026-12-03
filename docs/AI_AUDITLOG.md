@@ -15475,6 +15475,7 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Updated the existing Gitleaks worksheet with an approval-ready, system-grouped containment/revocation queue for IDs 1–17, exact secret-free evidence required for closure, and escalation if an owner cannot promptly rule out credential validity. Every unresolved ID is treated as potentially valid for triage, not asserted live. No credential tests, issuer contact, rotation, or revocation occurred; all changes require explicit system-owner approval.
 - Existing source evidence remains TLS, S3 SSE-S3, IAM/access controls, and CloudTrail integrity; it does not prove app-layer PII encryption or owner data-class/retention attestations. No-CMK/no-WAF/no-new-paid remains binding; all eight Trivy HIGH findings remain open. No new scanner or certification work.
 - Documentation-only change; `git diff --check` and secret-free diff review performed. Gitleaks closures remain 0/17.
+- Prioritized IDs 12–15 for immediate Jobsearch owner issuer-status verification because retained historical APIProfile material records an `ACTIVE` credential for its documented profile. This is not a match-to-credential correlation or current-validity claim. If a finding is mapped to usable material, containment/revocation or rotation requires explicit Jobsearch owner approval. No test or credential action was performed.
 
 ## 2026-12-03 — G06 owner-bound S3 access follow-up
 
