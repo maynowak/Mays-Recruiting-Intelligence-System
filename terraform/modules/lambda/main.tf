@@ -4,6 +4,9 @@ locals {
   lambda_name = "${var.project_name}-${var.environment}-agent"
 }
 
+data "aws_caller_identity" "lambda_policy" {}
+data "aws_partition" "lambda_policy" {}
+
 resource "aws_iam_role" "lambda_execution" {
   name = local.lambda_name
 
@@ -15,6 +18,31 @@ resource "aws_iam_role" "lambda_execution" {
         Effect = "Allow"
         Principal = {
           Service = "lambda.amazonaws.com"
+        }
+      },
+      {
+        # Permit only this role to self-assume with the two verified owner tags.
+        Action = ["sts:AssumeRole", "sts:TagSession"]
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:${data.aws_partition.lambda_policy.partition}:iam::${data.aws_caller_identity.lambda_policy.account_id}:root"
+        }
+        Condition = {
+          ArnEquals = {
+            "aws:PrincipalArn" = "arn:${data.aws_partition.lambda_policy.partition}:iam::${data.aws_caller_identity.lambda_policy.account_id}:role/${local.lambda_name}"
+          }
+          "ForAllValues:StringEquals" = {
+            "aws:TagKeys" = ["tenant_id", "user_id"]
+          }
+          StringLike = {
+            "aws:RequestTag/tenant_id" = "?*"
+            "aws:RequestTag/user_id"   = "?*"
+          }
+          Null = {
+            "aws:TagKeys"              = "false"
+            "aws:RequestTag/tenant_id" = "false"
+            "aws:RequestTag/user_id"   = "false"
+          }
         }
       }
     ]
@@ -477,7 +505,6 @@ resource "aws_iam_role_policy" "lambda_documents" {
           "s3:PutObject",
           "s3:GetObject",
           "s3:DeleteObject",
-          "s3:DeleteObjectVersion",
           "s3:AbortMultipartUpload",
           "s3:ListMultipartUploadParts"
         ]
@@ -486,9 +513,7 @@ resource "aws_iam_role_policy" "lambda_documents" {
         ]
       },
       {
-        # ListBucket is used by the legacy document deletion path. Version
-        # listing is intentionally not granted: this shared Lambda role has
-        # no IAM context that can bind the dynamic operation owner prefix.
+        # ListBucket is used by the legacy document deletion path only.
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
         Resource = [var.documents_bucket_arn]
@@ -500,6 +525,46 @@ resource "aws_iam_role_policy" "lambda_documents" {
         Condition = {
           StringLike = {
             "s3:prefix" = ["tenant/*/users/*/documents/*"]
+          }
+        }
+      },
+      {
+        # Version listing is granted only to the tagged self-assumed session.
+        # Exact prefix is matched against the same owner principal tags.
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketVersions"]
+        Resource = [var.documents_bucket_arn]
+        Condition = {
+          StringEquals = {
+            "s3:prefix" = "tenant/$${aws:PrincipalTag/tenant_id}/users/$${aws:PrincipalTag/user_id}/documents/"
+          }
+          Null = { "s3:prefix" = "false" }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:DeleteObjectVersion"]
+        Resource = ["${var.documents_bucket_arn}/tenant/$${aws:PrincipalTag/tenant_id}/users/$${aws:PrincipalTag/user_id}/documents/*"]
+      },
+      {
+        # The base execution session can assume only this same role and only
+        # with tenant_id/user_id tags. These permissions do not grant S3
+        # version access to the untagged execution session.
+        Effect   = "Allow"
+        Action   = ["sts:AssumeRole", "sts:TagSession"]
+        Resource = ["arn:${data.aws_partition.lambda_policy.partition}:iam::${data.aws_caller_identity.lambda_policy.account_id}:role/${local.lambda_name}"]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "aws:TagKeys" = ["tenant_id", "user_id"]
+          }
+          StringLike = {
+            "aws:RequestTag/tenant_id" = "?*"
+            "aws:RequestTag/user_id"   = "?*"
+          }
+          Null = {
+            "aws:TagKeys"              = "false"
+            "aws:RequestTag/tenant_id" = "false"
+            "aws:RequestTag/user_id"   = "false"
           }
         }
       }
@@ -693,10 +758,11 @@ resource "aws_lambda_function" "agent" {
       RIS_CURSOR_SECRET_ARN = var.applications_cursor_secret_arn
       # Orders result transport (Transport V1). Empty => forwarder skips
       # fail-closed. ARNs only; the HMAC value is fetched at runtime.
-      DOCUMENTS_BUCKET   = var.documents_bucket_name
-      API_PROFILES_TABLE = var.api_profiles_table_name
-      OFFERS_TABLE       = var.offers_table_name
-      CREDENTIALS_TABLE  = var.credentials_table_name
+      DOCUMENTS_BUCKET      = var.documents_bucket_name
+      OWNER_SCOPED_ROLE_ARN = aws_iam_role.lambda_execution.arn
+      API_PROFILES_TABLE    = var.api_profiles_table_name
+      OFFERS_TABLE          = var.offers_table_name
+      CREDENTIALS_TABLE     = var.credentials_table_name
       # Partner Application Registry. Read by resolve_partner_application on
       # every authorized partner/M2M execution. Absent -> registry returns
       # None -> both partner routes fail closed with 403.

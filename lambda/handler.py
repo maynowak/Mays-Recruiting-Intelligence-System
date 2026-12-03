@@ -11,6 +11,7 @@ This module provides the Lambda entry point for all Platform API routes includin
 """
 
 import json
+import hashlib
 import os
 import re
 import sys
@@ -1680,6 +1681,36 @@ def _build_public_erasure_lifecycle():
         active = {}
         bucket = os.environ['DOCUMENTS_BUCKET']
         s3_client = boto3.client('s3', region_name=os.environ.get('AWS_REGION'))
+        scoped_s3_client_cache = None
+
+        def owner_scoped_s3_client(tenant_id, user_id):
+            nonlocal scoped_s3_client_cache
+            role_arn = os.environ.get('OWNER_SCOPED_ROLE_ARN', '').strip()
+            if not role_arn:
+                raise RuntimeError('owner-scoped execution role is not configured')
+            key = (tenant_id, user_id)
+            cached = scoped_s3_client_cache
+            now = datetime.now(timezone.utc)
+            if (cached and cached[0] == key
+                    and cached[1] > now + timedelta(minutes=5)):
+                return cached[2]
+            session_name = 's3-erase-' + hashlib.sha256(
+                f'{tenant_id}\0{user_id}'.encode()).hexdigest()[:24]
+            response = boto3.client(
+                'sts', region_name=os.environ.get('AWS_REGION')).assume_role(
+                    RoleArn=role_arn, RoleSessionName=session_name,
+                    DurationSeconds=900,
+                    Tags=[{'Key': 'tenant_id', 'Value': tenant_id},
+                          {'Key': 'user_id', 'Value': user_id}])
+            credentials = response['Credentials']
+            session = boto3.Session(
+                aws_access_key_id=credentials['AccessKeyId'],
+                aws_secret_access_key=credentials['SecretAccessKey'],
+                aws_session_token=credentials['SessionToken'])
+            scoped_client = session.client(
+                's3', region_name=os.environ.get('AWS_REGION'))
+            scoped_s3_client_cache = (key, credentials['Expiration'], scoped_client)
+            return scoped_client
 
         def verify_durable_fence(attempt_id, action):
             operation = active.get('operation')
@@ -1706,10 +1737,13 @@ def _build_public_erasure_lifecycle():
             # cold-start builder has been reused for the current subject.
             adapter.prefix = (f"tenant/{current.tenant_id}/users/"
                               f"{current.user_id}/documents/")
+            return {'tenant_id': current.tenant_id,
+                    'user_id': current.user_id}
 
         adapter = ProductionFencedS3VersionedAdapter(
             client=s3_client, bucket=bucket, prefix='tenant',
-            verify_durable_fence=verify_durable_fence)
+            verify_durable_fence=verify_durable_fence,
+            owner_client_provider=owner_scoped_s3_client)
         s3 = FencedS3ErasureOrchestrator(phases=phases, adapter=adapter,
                                          enabled=True)
         integration = DocumentErasureIntegration(

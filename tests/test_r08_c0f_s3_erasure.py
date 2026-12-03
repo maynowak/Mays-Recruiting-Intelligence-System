@@ -211,14 +211,17 @@ def test_production_adapter_requires_and_runs_durable_fence_before_each_call():
     adapter = ProductionFencedS3VersionedAdapter(
         client=fake, bucket="documents",
         prefix="tenant/t1/users/u1/documents",
-        verify_durable_fence=lambda attempt, action: verified.append((attempt, action)))
+        verify_durable_fence=lambda attempt, action: verified.append((attempt, action)) or
+            {"tenant_id": "t1", "user_id": "u1"},
+        owner_client_provider=lambda tenant, user: fake)
     assert adapter.supports_fencing is True
     assert adapter.local_only is False
     adapter.inventory(attempt_id="attempt-prod")
     assert verified == [("attempt-prod", "inventory")]
-    with pytest.raises(ValueError, match="durable fence"):
+    with pytest.raises(ValueError, match="durable fence and owner-scoped"):
         ProductionFencedS3VersionedAdapter(
-            client=fake, bucket="documents", prefix="tenant", verify_durable_fence=None)
+            client=fake, bucket="documents", prefix="tenant",
+            verify_durable_fence=None, owner_client_provider=None)
 
 
 def _ready_assessment(coordinator, tickets=()):

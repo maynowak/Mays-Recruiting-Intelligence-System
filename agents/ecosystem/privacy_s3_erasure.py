@@ -10,6 +10,7 @@ worker by itself.
 from __future__ import annotations
 
 import os
+import re
 import base64
 import json
 import threading
@@ -591,14 +592,33 @@ class FencedS3VersionedAdapter(FencedS3Adapter):
     local_only = True
 
     def __init__(self, *, client: Any, bucket: str, prefix: str,
-                 before_action: Any):
+                 before_action: Any, owner_client_provider: Any = None):
         if not client or not bucket or not prefix or not callable(before_action):
             raise ValueError("client, bucket, prefix and fencing callback are required")
         self.client = client
         self.bucket = bucket
         self.prefix = prefix if prefix.endswith("/") else prefix + "/"
         self.before_action = before_action
+        self.owner_client_provider = owner_client_provider
         self.supports_fencing = True
+
+    def _authorize_action(self, attempt_id: str, action: str) -> None:
+        scope = self.before_action(attempt_id, action)
+        if self.owner_client_provider is None:
+            return
+        if not isinstance(scope, dict):
+            raise S3ErasureConflict("trusted owner scope is unavailable")
+        tenant_id, user_id = scope.get("tenant_id"), scope.get("user_id")
+        # Match the existing document key contract: path components cannot
+        # introduce separators, traversal, or control characters.
+        component = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+        if (not isinstance(tenant_id, str) or not component.fullmatch(tenant_id)
+                or not isinstance(user_id, str) or not component.fullmatch(user_id)):
+            raise S3ErasureConflict("trusted owner scope is invalid")
+        self.prefix = f"tenant/{tenant_id}/users/{user_id}/documents/"
+        self.client = self.owner_client_provider(tenant_id, user_id)
+        if self.client is None:
+            raise S3ErasureConflict("owner-scoped S3 credentials are unavailable")
 
     @staticmethod
     def _cursor(value: Dict[str, str]) -> str:
@@ -622,7 +642,7 @@ class FencedS3VersionedAdapter(FencedS3Adapter):
 
     def inventory(self, *, attempt_id: str,
                   cursor_ref: Optional[str] = None):
-        self.before_action(attempt_id, "inventory")
+        self._authorize_action(attempt_id, "inventory")
         kwargs: Dict[str, Any] = {"Bucket": self.bucket, "Prefix": self.prefix}
         marker = self._decode_cursor(cursor_ref)
         if marker.get("key"):
@@ -651,7 +671,7 @@ class FencedS3VersionedAdapter(FencedS3Adapter):
 
     def delete_version(self, *, attempt_id: str,
                        object_ref: S3VersionRef):
-        self.before_action(attempt_id, "delete")
+        self._authorize_action(attempt_id, "delete")
         if not object_ref.key.startswith(self.prefix) or not object_ref.version_id:
             raise S3ErasureConflict("S3 object is outside the authorized prefix")
         # VersionId is mandatory: an unversioned delete would create a new
@@ -673,11 +693,12 @@ class ProductionFencedS3VersionedAdapter(FencedS3VersionedAdapter):
     local_only = False
 
     def __init__(self, *, client: Any, bucket: str, prefix: str,
-                 verify_durable_fence: Any):
-        if not callable(verify_durable_fence):
-            raise ValueError("durable fence verifier is required")
+                 verify_durable_fence: Any, owner_client_provider: Any):
+        if not callable(verify_durable_fence) or not callable(owner_client_provider):
+            raise ValueError("durable fence and owner-scoped client provider are required")
         super().__init__(client=client, bucket=bucket, prefix=prefix,
-                         before_action=verify_durable_fence)
+                         before_action=verify_durable_fence,
+                         owner_client_provider=owner_client_provider)
 
 
 class FencedS3ErasureOrchestrator:

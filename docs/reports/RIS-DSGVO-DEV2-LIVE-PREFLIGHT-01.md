@@ -469,6 +469,34 @@ binding. Existing version-delete operations remain narrowly scoped and
 version-list remains denied. See G06 task commit `21f2f258` for the fuller
 prepared regression matrix. No AWS operation or active feature change.
 
+## G06 local implementation follow-up — 2026-12-03
+
+- The approved local IAM/interface contract is now implemented in the existing
+  Lambda execution role: only a tagged self-assumed session may list versions
+  or delete exact owner-document versions. The base Lambda session has no
+  `ListBucketVersions` or `DeleteObjectVersion` grant. The list grant requires
+  the exact `tenant/{tenant_id}/users/{user_id}/documents/` prefix matching
+  `aws:PrincipalTag/tenant_id` and `aws:PrincipalTag/user_id`; the trust and
+  `AssumeRole` conditions constrain tags to those two non-empty keys and
+  self-assumption by this role. No new IAM role/resource or wildcard was added.
+- The runtime takes owner values only from the verified durable erasure
+  operation/fence, validates each path component, acquires the tagged session
+  immediately before each S3 action, and fails closed on missing/malformed
+  owner context or unavailable credentials. The adapter verifies same-owner
+  list filtering and rejects a foreign-owner version before delete. This is
+  local source/test evidence only; it does not prove deployed IAM semantics or
+  authorize activation.
+- Focused offline regressions: **42 passed** across owner IAM scope, S3
+  version-adapter/stubber, and document-erasure integration suites. Python
+  compilation and `terraform fmt -check modules/lambda/main.tf` passed;
+  `terraform init -backend=false` succeeded. Root `terraform validate` remains
+  blocked by the pre-existing generated-module reference
+  `module.mays_orders[0].iam_handler_role_name` in `terraform/main.tf:287`;
+  module-local validation passed. No plan, AWS call, IAM mutation, deployment,
+  or erasure-flag activation occurred. The previous “prepared/not implemented”
+  status above records the state before this follow-up and is superseded for
+  local implementation status only.
+
 ## Final orchestrator recheck — RIS `665bf8a` (2026-12-03)
 
 - **G02 exact-candidate integration BLOCKED.** The registered provider candidate is `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`; the tested fix is `f7fd7b09cbabf1b230ffa0feb366028a931d61d7`, whose parent is `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. They diverge at merge base `9627eb2f43087ab07dd7cc98a21febca142cb3b6`. Both contain overlapping order-service changes; candidate includes privacy/order and atomic erasure-ledger behavior. No transplant/reimplementation was made because safe compatibility with the registered candidate contract could not be established. Candidate tests remain **15 PASS / 1 ERROR**; the error is not waived. Fix-branch tests do not transfer to the registered candidate. No candidate SHA, pin, or activation was produced.

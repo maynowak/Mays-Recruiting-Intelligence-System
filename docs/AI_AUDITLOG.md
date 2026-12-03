@@ -15489,3 +15489,24 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Exact result: **the existing shared Lambda role cannot derive or enforce the request's dynamic tenant/user owner prefix in IAM**. Runtime constructs `tenant/{current.tenant_id}/users/{current.user_id}/documents/` and passes it as `Prefix` to `ListObjectVersions`; the execution principal stays the same shared role, and no existing owner-specific IAM context is present. `s3:ListBucketVersions` is absent from that role. A bucket-wide grant or tenant/user wildcard does not provide exact owner isolation. No policy widening is safe within this task's constraints.
 - Strengthened the offline G06 test to assert both tenant/user key-prefix construction and fail-closed absence of `s3:ListBucketVersions`, while retaining the legacy `ListBucket` and constrained multipart-list checks. Updated the existing DEV2 matrix/preflight and DSGVO master: version enumeration stays blocked; the least-change disposition is retain deny unless an already-supported owner-bound IAM identity is available. If not, require a separately authorized security/architecture decision before adding a mechanism.
 - Exact focused command `python -m pytest tests/test_g06_iam_scope.py -q`: **2 passed**. `git diff --check` passed. Four tracked files changed: this auditlog, DEV2 live-preflight matrix, DSGVO master status, and G06 IAM regression test. Classification: **RED / NO-GO for versioned erasure** because owner-bound IAM listing is not supported by the current role context; the source remains fail-closed. No Terraform command, AWS/live operation, deployment, permission grant, or flag activation. Commit and push are the remaining task steps.
+## 2026-12-03 — G06 owner-tagged session implementation
+
+- Implemented the approved narrow IAM/interface change in the existing Lambda
+  role. The base session no longer has version-delete access; version listing
+  is exact-prefix plus matching tenant/user principal tags and deletion is
+  scoped to the corresponding owner documents ARN. Self-assumption/tag trust
+  accepts only the two required non-empty owner tags. No new role/resource or
+  wildcard grant was added.
+- `lambda/handler.py` obtains scope only from the verified durable erasure
+  fence, validates path components, and creates a tagged self-assumed S3 client
+  immediately before each adapter action. Missing or invalid owner context
+  fails closed. Adapter regression verifies positive same-owner listing and
+  deletion plus foreign-owner rejection; IAM contract regression asserts the
+  exact-prefix/tag and untagged-base-session boundaries.
+- Evidence: focused G06 set **42 passed**; `py_compile`, `git diff --check`, and
+  module `terraform fmt -check` passed. `terraform init -backend=false` passed;
+  root `terraform validate` is blocked by pre-existing unsupported generated
+  module output `module.mays_orders[0].iam_handler_role_name` at
+  `terraform/main.tf:287`. Module-local Terraform validation passed. No AWS
+  call, plan, permission change, deployment, or flag activation. Local tests do
+  not establish live IAM evaluation; retain all activation gates.
