@@ -219,8 +219,8 @@ jobs:
     timeout-minutes: 30
     env:
       AWS_EC2_METADATA_DISABLED: "true"
-      AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
-      AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+      AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
       AWS_PROFILE: ""
       AWS_DEFAULT_PROFILE: ""
       AWS_ACCESS_KEY_ID: ""
