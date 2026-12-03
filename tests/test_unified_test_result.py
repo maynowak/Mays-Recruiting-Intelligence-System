@@ -1,6 +1,9 @@
 import subprocess
+from pathlib import Path
+import tempfile
+import yaml
 
-from scripts.unified_tests import Job, parse_result
+from scripts.unified_tests import Job, parse_result, profile_jobs, pytest_skip_evidence
 
 
 def test_non_strict_xpass_is_not_reported_as_pass():
@@ -77,3 +80,35 @@ def test_empty_collection_cannot_be_a_pass():
 
     assert result["tests_run"] == 0
     assert result["status"] == "BLOCKED"
+
+
+def test_junit_skip_evidence_keeps_nodeid_reason_and_individual_count():
+    with tempfile.TemporaryDirectory() as directory:
+        report = Path(directory) / "pytest.xml"
+        report.write_text(
+            '<testsuite><testcase classname="tests.test_a.TestA" name="test_one">'
+            '<skipped message="requires optional service">context</skipped>'
+            '</testcase><testcase classname="tests.test_a.TestA" name="test_two"/>'
+            '</testsuite>', encoding="utf-8")
+        assert pytest_skip_evidence(report) == [{
+            "nodeid": "tests.test_a.TestA::test_one",
+            "reason": "requires optional service", "count": 1,
+        }]
+
+
+def test_native_profile_is_native_only():
+    jobs = profile_jobs("RIS_NATIVE", Path("missing-mays"))
+    assert [job.key for job in jobs] == ["ris_native"]
+    assert all(not job.mays_source for job in jobs)
+
+
+def test_workflow_native_dispatch_excludes_monolithic_gate_and_uploads_evidence():
+    workflow = yaml.safe_load(Path(".github/workflows/mays-compatibility-qa.yml").read_text())
+    assert workflow["jobs"]["security-qa"]["if"] == "${{ inputs.native_only != true }}"
+    assert workflow["jobs"]["pinned-local-qa"]["if"] == "${{ inputs.native_only != true }}"
+    native = workflow["jobs"]["native-only-qa"]
+    assert native["if"] == "${{ inputs.native_only == true }}"
+    commands = "\n".join(step.get("run", "") for step in native["steps"])
+    assert "RIS_NATIVE" in commands
+    assert "UPGRADE_GATE" not in commands
+    assert "MO_ORDERS_SRC" in native["env"] and native["env"]["MO_ORDERS_SRC"] == ""

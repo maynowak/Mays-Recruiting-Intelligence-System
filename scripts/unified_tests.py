@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
@@ -416,6 +417,23 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
     }
 
 
+def pytest_skip_evidence(path: Path) -> list[dict]:
+    """Return every skipped pytest case from its native JUnit XML report."""
+    root = ET.parse(path).getroot()
+    cases = []
+    for case in root.iter("testcase"):
+        skipped = case.find("skipped")
+        if skipped is None:
+            continue
+        cases.append({
+            "nodeid": "::".join(part for part in (
+                case.attrib.get("classname", ""), case.attrib.get("name", "")) if part),
+            "reason": skipped.attrib.get("message", "") or (skipped.text or "").strip(),
+            "count": 1,
+        })
+    return cases
+
+
 def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Path,
             module_dir: Path | None, module_sha: str, source_commit: str) -> dict:
     if job.kind == "blocked":
@@ -475,8 +493,9 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
                 "duration_seconds": 0.0, "source_commit": source_commit}
 
     command = [python, str(SUPPORT_RUNNER)]
+    junit_path = sandbox_dir / "pytest-junit.xml"
     if job.kind == "pytest":
-        command.extend(["--pytest", *job.args])
+        command.extend(["--pytest", *job.args, f"--junitxml={junit_path}"])
     if job.kind == "unittest":
         command.extend(["--unittest-start", job.args[0]])
         if job.args[0] == "installer/tests":
@@ -495,6 +514,14 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
         completed = subprocess.CompletedProcess(command, 127, "", str(exc))
     elapsed = time.monotonic() - started
     result = parse_result(job, completed, elapsed)
+    if job.kind == "pytest":
+        try:
+            result["skipped_tests"] = pytest_skip_evidence(junit_path)
+            result["skip_evidence_status"] = "COMPLETE"
+        except (OSError, ET.ParseError) as exc:
+            result["skipped_tests"] = []
+            result["skip_evidence_status"] = f"UNAVAILABLE: {exc}"
+            result["status"] = "BLOCKED"
     if job.repository == "MAYS_ORDERS":
         result["source_commit"] = source_commit
         result["source_mode"] = "temporary_detached_git_clone"
@@ -570,7 +597,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result["profile_status"] = "BLOCKED"
         result["groups"].append({"group": "live_inventory", "status": "BLOCKED",
                                  "reason": "LIVE is intentionally locked; use a separate approved live-test task."})
-    elif provenance_errors and profile != "RIS_PRIVACY":
+    elif provenance_errors and profile not in ("RIS_PRIVACY", "RIS_NATIVE"):
         result["profile_status"] = "BLOCKED"
         result["groups"].append({"group": "provenance", "status": "BLOCKED",
                                  "reason": "; ".join(provenance_errors)})
