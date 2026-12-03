@@ -122,7 +122,7 @@ approval is inferred. Overall decision remains **NO-GO**.
 | Upload cutover write-only/no configured identity | **Implemented in source.** `agents/ecosystem/privacy_upload_cutover.py::UploadCutoverRepository.get` uses `ConsistentRead=True`, validates configured immutable ID and stored evidence; Terraform `upload_cutover_id` defaults blank and is required when opt-in flag is true (`terraform/variables.tf`). | `tests/test_r08_c0f_2d_cutover.py` (historical checkpoint: 5 passed); current focused run includes it. **No live cutover record/evidence verified.** |
 | Direct presigned PUT and late in-flight upload race | **Partially closed in source, legacy path remains fail-closed.** `lambda/documents.py` controlled CV upload creates an MPU and persists its private ID before issuing UploadPart URL; completion transitions through `COMPLETING`, commits observed part and handles replay; reconciliation aborts/re-lists owner MPUs. Legacy `/me/documents` direct PUT contract remains unchanged; legacy tickets with no controlled MPU, unresolved `COMPLETING`, unknown MPU outcomes, and incomplete cutover evidence block quiescence. Expiry is not proof. | `tests/test_secure_documents.py`, `tests/test_partner_cv_document_api.py`, `tests/test_r08_c0f_2c_upload_ticket.py`, and `tests/test_r08_c0f_s3_erasure.py` cover synthetic/fake paths. **Not proof that all historical grants/transfers in DEV2 are enumerated or terminal.** |
 | S3 versioned adapter classified local-only | **Production adapter implemented in source.** `agents/ecosystem/privacy_s3_erasure.py::ProductionFencedS3VersionedAdapter` sets `local_only=False`; `_build_public_erasure_lifecycle` supplies `verify_durable_fence`, which reloads operation/freeze/phase before each list/delete and refreshes the exact tenant/user prefix. Explicit version IDs, markers, re-inventory and S3-before-metadata ordering remain. Base `FencedS3VersionedAdapter` remains local/test-only. | `tests/test_r08_c0f_s3_erasure.py` and `tests/test_r08_c0f_s3_botocore_stubber.py` cover adapter/fence/version semantics; public builder test asserts production adapter classification. **Stubber/fake tests are not deployed S3 evidence.** |
-| Flags/IAM scope not wired/known | **Source permission corrected, version-list path now deliberately fail-closed.** Seven root/module flags default false. Ticket `Scan` remains scoped to the ledger ARN; lease permissions target the phase table; multipart abort/list-parts target `tenant/*`; multipart listing retains its `s3:prefix` condition. Integrated commit `987f962` adds only `dynamodb:GetItem` alongside `PutItem` on `var.upload_cutover_table_arn`. It removes `s3:ListBucketVersions` from the shared Lambda role because the role has no IAM context to bind the runtime-dynamic owner prefix; `s3:ListBucket` remains for the distinct legacy document-delete path. Consequently, production version enumeration cannot be authorized by the current role: keep C1B/erasure flags off until the existing owner-bound version-list requirement is safely met and reviewed. No broad wildcard or prefix claim is made. | `tests/test_g06_iam_scope.py`: 14 targeted tests passed; the read is scoped to the cutover table and version listing is absent. Live role/flags remain unknown. Root `terraform init -backend=false` succeeded; `terraform validate` is blocked because the ignored/generated Mays-Orders module lacks `iam_handler_role_name` required at `terraform/main.tf:287`. `terraform fmt -check -recursive` and `git diff --check` passed. No AWS call or mutation. **Runtime permission defect partly corrected; versioned-erasure path remains blocked.** |
+| Flags/IAM scope not wired/known | **Source permission corrected, version-list path now deliberately fail-closed.** Seven root/module flags default false. Ticket `Scan` remains scoped to the ledger ARN; lease permissions target the phase table; multipart abort/list-parts target `tenant/*`; multipart listing retains its `s3:prefix` condition. Integrated commit `987f962` adds only `dynamodb:GetItem` alongside `PutItem` on `var.upload_cutover_table_arn`. It removes `s3:ListBucketVersions` from the shared Lambda role because the role has no IAM context to bind the runtime-dynamic owner prefix; `s3:ListBucket` remains for the distinct legacy document-delete path. Consequently, production version enumeration cannot be authorized by the current role: keep C1B/erasure flags off until the existing owner-bound version-list requirement is safely met and reviewed. No broad wildcard or prefix claim is made. | `tests/test_g06_iam_scope.py`: 14 targeted tests passed; the read is scoped to the cutover table and version listing is absent. Live role/flags remain unknown. The pinned builder source at `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` defines the expected `iam_handler_role_name`; the ignored generated module was stale and has been refreshed. Builder `--check` passes, and focused builder/root-contract tests pass (24). Root `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate` now pass (validate emits provider deprecation warnings). The builder regeneration command itself exited at its temporary-directory fmt step with `WinError 2`; therefore a complete clean builder invocation is not claimed. No AWS call or mutation. **Runtime permission defect partly corrected; versioned-erasure path remains blocked.** |
 
 Focused offline selection executed for this reconciliation:
 `python -m pytest tests/test_public_erasure_lifecycle.py
@@ -133,13 +133,20 @@ replace or claim the earlier broad suite or the historical 261/326 checkpoint.
 No live `POST`, Terraform command, AWS/STS access, flag activation, fixture,
 erasure, pin, deployment, or Main merge occurred.
 
-G06 permission correction at integrated commit `987f962` additionally ran
-`python -m pytest tests/test_g06_iam_scope.py -q` — **14 passed**. Local root
-`terraform init -backend=false` succeeded, `terraform fmt -check -recursive`
-passed, but root `terraform validate` could not complete because the generated
-Mays-Orders module output `iam_handler_role_name` is absent at
-`terraform/main.tf:287`. No generated module or Orders source was changed to
-bypass this validation result.
+G06 permission correction at integrated commit `987f962` ran
+`python -m pytest tests/test_g06_iam_scope.py -q` — **14 passed**. The first
+root validation attempt was blocked by a stale ignored generated Mays-Orders
+module missing `iam_handler_role_name`. The pinned builder source
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` contains that required output. After
+refreshing the generated module, `python -m installer.build_mays_orders_module
+--check` passed; `tests/test_build_mays_orders_transport_outputs.py` and
+`tests/test_terraform_consent_deployment_unblock.py` passed (**24 passed**).
+Root `terraform fmt -check -recursive`, `terraform init -backend=false`, and
+`terraform validate` then passed; validate emitted deprecation warnings. Note:
+the builder `--force` invocation did not complete successfully because its
+temporary-directory Terraform fmt step returned `WinError 2`; no full builder
+success is claimed. No generated module or Orders source was hand-edited, and
+no AWS operation occurred.
 
 #### Effect on the seven owner-approval scopes
 
