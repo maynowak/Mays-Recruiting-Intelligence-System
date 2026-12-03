@@ -328,3 +328,26 @@ seek a separate explicit owner approval for any containment/rotation action.
 **Disposition remains unresolved:** IDs 12–15 are still open pending that
 per-ID correlation and current issuer evidence. The no-CMK/no-WAF decision and
 all existing scope boundaries are unchanged.
+
+### Jobsearch-Commander read-only status attempt — 2026-12-03
+
+At `2026-12-03T19:29:34.7882428Z`, the authorized task scope was checked for
+available issuer-admin access. The documented RIS admin trust-anchor file was
+absent and no AWS profile or ambient AWS credential environment was configured.
+No issuer query was made. This is an access blocker, not evidence about the
+issuer's status.
+
+| Finding ID | Correlation outcome | Current issuer status / expiry / revocation | Evidence and blocker |
+|---:|---|---|---|
+| 12 | Unable to determine from retained metadata | Not queried; current valid/expired/revoked state and expiry/revocation time unknown | Historical candidate metadata only: `docs/reports/RIS-JOBSEARCH-API-KEY-CONSOLIDATION.md:10–14`; no row-level match proof. Read-only issuer-admin access unavailable at `2026-12-03T19:29:34.7882428Z`. |
+| 13 | Unable to determine from retained metadata | Not queried; current valid/expired/revoked state and expiry/revocation time unknown | Historical candidate metadata only: `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:190–200,219–229`; no row-level match proof. Read-only issuer-admin access unavailable at `2026-12-03T19:29:34.7882428Z`. |
+| 14 | Unable to determine from retained metadata | Not queried; current valid/expired/revoked state and expiry/revocation time unknown | Historical candidate metadata only: `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:203–229`; no row-level match proof. Read-only issuer-admin access unavailable at `2026-12-03T19:29:34.7882428Z`. |
+| 15 | Unable to determine from retained metadata | Not queried; current valid/expired/revoked state and expiry/revocation time unknown | Historical candidate metadata only: `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:219–229`; no row-level match proof. Read-only issuer-admin access unavailable at `2026-12-03T19:29:34.7882428Z`. |
+
+To resume, the credential/system owner and Security must provide/record the
+explicit approval for the already-scoped read-only issuer metadata lookup, and
+authorized issuer-admin access must be made available. Per-ID row-to-record
+correlation is also still required; shared historical report context is not a
+match. No AWS/Cognito call was made because the identified credential is the
+RIS API credential and no Cognito-only issuer query was justified. No secret
+material was retrieved, emitted, tested, or changed. IDs 12–15 remain open.

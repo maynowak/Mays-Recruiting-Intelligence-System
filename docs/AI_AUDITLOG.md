@@ -1,3 +1,10 @@
+## 2026-12-03 — Gitleaks IDs 12–15 Jobsearch issuer status
+
+- In isolated branch `task/g04-jobsearch-issuer-status-20261203` at starting commit `6e7372d21da9fb4a4817c754df62267e15600bbb`, read `AGENTS.md` and the existing owner-decision worksheet. Existing references identify candidate Jobsearch APIProfile/credential metadata but explicitly do not establish row-level matches for IDs 12–15.
+- At `2026-12-03T19:29:34.7882428Z`, checked only whether the documented RIS admin trust-anchor file exists and whether AWS profile/credential environment is configured. Trust anchor absent; AWS profile unset; AWS credential environment absent. No issuer or AWS query was made; no credentials or matched content were accessed.
+- Updated only the existing worksheet `docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md`: IDs 12–15 remain `unable to determine from retained metadata`; current valid/expired/revoked state and expiry/revocation times are unknown, not queried. Required blockers are explicit credential/system-owner and Security approval for the scoped read-only lookup, authorized issuer-admin access, and per-ID row correlation. No secrets, value-derived fingerprints, mutation, rotation, revocation, or owner contact.
+- Evidence path: worksheet section “Jobsearch-Commander read-only status attempt — 2026-12-03”; timestamp above. No tests or AWS checks were run; diff/secret-free review and commit/push pending.
+
 ## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
 
 ### RIS-DSGVO-FINAL-BLOCKER-RESOLUTION checkpoint
