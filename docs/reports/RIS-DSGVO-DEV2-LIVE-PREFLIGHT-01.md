@@ -3,7 +3,139 @@
 **Baseline:** `e72ed9f4548f13906354bc222b2f0e5bf3c54e48`  
 **Verification date:** 2026-12-01  
 **Scope:** targeted read-only preflight for the existing runtime-readiness plan  
-**Decision:** **NO-GO — DO NOT ACTIVATE OR RUN LIVE ERASURE**
+**Decision:** **NO-GO – DO NOT ACTIVATE OR RUN LIVE ERASURE**
+
+## G06 live acceptance packet — prepared, not authorized (2026-12-03)
+
+This section consolidates the existing DEV2 live packet; it does not authorize
+execution or supersede the more recent read-only baseline below. This task
+verified repository documents only. No AWS/STS query, credential use, live
+invocation/test, Terraform command, mutation, deployment, erasure activation,
+or pin activation was performed. Nothing in this packet establishes today's
+live state. All account, resource, and state values below are retained from
+dated evidence and must be freshly re-verified under separate authorization.
+
+### Bounded proposed scope and explicit no-go boundary
+
+The only candidate acceptance scope presently described by the evidence is a
+single synthetic RIS-DEV2 lifecycle acceptance against the documented existing
+synthetic subject `ris-dev2-canary-07`, its own verified issuer/tenant/partner
+binding, and its own explicitly approved data only. It is not approval to
+create a subject, profile, entitlement, fixture, or object. The earlier
+preflight records an expired entitlement (`2026-11-26T17:40:28Z`) and an
+ACTIVE `analysis-agent`, while the runtime readiness reports the Analysis
+synthetic expiry also past. These are dated/stale observations, not current
+facts. The current report's own 2026-12-01 read-only evidence says the public
+lifecycle is unavailable, production fencing/quiescence are absent, inventory
+is incomplete, and `analysis-agent`/Analysis are ACTIVE; this alone blocks
+acceptance. `ats-agent` being INACTIVE does not satisfy the required condition
+that both ATS and Analysis remain INACTIVE.
+
+Candidate source/configuration is not the active deployed artifact. Existing
+source and synthetic tests (including the 261-pass/326-subtest checkpoint,
+public lifecycle simulations, and S3 Stubber tests) establish local contracts
+only. The deployed package hashes recorded in the historical preflight cannot
+be authoritatively mapped to a Git commit. Provider pin `db4f9e7` remains the
+documented active pin; candidate source must not be activated or deployed by
+this packet. No architecture, pin, artifact, or AWS state is changed here.
+
+### Separate permissions required before any operational step
+
+No command below is authorized by this document. A later task must obtain
+separate, written, exact-scope approvals before even conducting the associated
+live read-only preflight, and distinct approvals for each mutating/action gate:
+
+1. **Read-only identity/baseline** — named operator, UTC window, account,
+   region, profile/principal, workspace, backend bucket/key/lock table,
+   state serial/lineage/version, protected-resource baseline, deployed
+   Lambda/API identity, configuration, and package-to-source/artifact binding.
+   Required command families, only when authorized: `aws sts get-caller-identity`,
+   AWS `describe/get/list` scoped to named resources, and read-only state
+   inspection. These must not be run as part of this preparation.
+2. **Fixture or identity/entitlement changes** — separate data/identity owner
+   and operator approval naming exact synthetic subject, tenant, partner app,
+   API profile, resource/item keys, values, TTL, and cleanup. No entitlement
+   grant/renewal, Cognito change, test-data create, or synthetic-expiry renewal
+   is implied.
+3. **Plan/apply/deployment/activation** — separate infrastructure/security
+   and service-owner approvals binding exact source SHA, reproducible artifact
+   SHA-256, deployed `CodeSha256`, explicit backend/state identity, saved-plan
+   SHA-256, reviewed action list, and exact feature flags. A fresh plan is
+   required after any input change; plan and apply/deploy/flag activation each
+   require separate authorization. No `terraform init/plan/apply/destroy`,
+   Lambda update/invoke, or flag change is authorized.
+4. **Preview/read/export** — separately approve exact authenticated routes,
+   subject/tenant scope, request hashes, expected categories, rate/count limits,
+   evidence handling, and owner/cleanup. Preview is not proof of complete
+   inventory and is not execution approval.
+5. **Destructive erasure** — separate privacy/data owner, service owner, and
+   operator approval for exact operation, categories, idempotency key, subject,
+   document keys/version IDs, time window, retry policy, rollback/stop authority,
+   and cleanup/evidence retention. Public integration and production fencing
+   gates must first be closed; no erasure request or activation is authorized.
+
+### Identity, inventory, and artifact gates (all presently blocked)
+
+- Establish verified JWT `sub`, issuer/client, tenant, ACTIVE partner
+  application and APIProfile owner bindings together; never infer identity from
+  email or a caller-supplied field. Confirm a current, unexpired
+  `ats-agent`/`analyze.job` entitlement only if that path is explicitly in the
+  approved scope. Historical bindings or entitlements cannot be reused as
+  current proof.
+- Confirm both ATS and Analysis inactive, consent/notice conditions, and
+  synthetic validity beyond the approved window. Resolve the stale Analysis
+  expiry only via a separate approved action. Existing conflicting/expired
+  reports require fresh observation; do not reconcile by assumption.
+- Bind reviewed source SHA → deterministic bundle SHA-256 → approved deployment
+  manifest → deployed package hash/configuration. Current reports explicitly
+  lack authoritative source/deployed-hash equivalence. Stop if any link is
+  missing, stale, or mismatched; a candidate pin/hash is not the active pin or
+  deployment.
+- Bind the reviewed plan to the same exact source, provider lock, backend,
+  workspace and state version; inspect every action. Any delete, replacement,
+  protected/shared resource action, unexplained drift, or changed state is STOP.
+- Obtain a complete identity-scoped inventory and approved retention/legal
+  decisions. Current preview intentionally reports unsupported categories and
+  `inventoryComplete=false`; credentials, API profiles, work items, S3
+  versions, system records and privacy receipts are not established empty.
+  The production lifecycle builder is fail-closed; the fenced adapter is
+  local/test-only and durable quiescence is not established.
+
+### Rollback, cleanup, and stop conditions
+
+There is no approved rollback or cleanup operation in this packet. Never
+auto-rollback, retry a create/execute, redrive, recover, delete, or change
+visibility. A later authorization must specify a recovery owner and exact
+permitted inverse action; erasure is irreversible and cannot be treated as
+rollback. Cleanup approval must enumerate only created synthetic fixture IDs,
+object keys and explicit version IDs, with a second-person verification and
+redacted evidence policy. Stop immediately for identity/tenant/owner mismatch,
+unknown or incomplete inventory, a changed account/backend/state/artifact,
+unexpected resource or plan action, ACTIVE ATS/Analysis, expired/missing
+entitlement or synthetic validity, missing approval, ambiguous request/result,
+any real-person data, foreign key/version, unknown S3 outcome, drift, timeout,
+or unapproved charge/external request. Preserve state and escalate; do not
+attempt cleanup unless separately authorized.
+
+### Missing owner decisions — placeholders, NOT GRANTED
+
+| Approval | Required owner and exact decision | Status |
+|---|---|---|
+| Release/operator | Named operator, role, UTC window, exact live read-only and later action boundaries | **MISSING** |
+| Data/identity | Synthetic subject/issuer/tenant/partner/APIProfile binding; identity and fixture create/cleanup scope | **MISSING** |
+| Privacy/legal | Purpose, lawful basis, category coverage, retention, receipt/ledger, evidence and DSAR decisions | **MISSING** |
+| Security/runtime | Production fencing/quiescence approval; review of S3 prefix/IAM scope; ATS and Analysis inactive gate | **MISSING** |
+| Artifact/infrastructure | Source→artifact→deployment evidence, backend/state baseline, exact plan hash/actions, and per-step plan/apply/deploy/activation approval | **MISSING** |
+| Service/budget | External processor approval, test SKU/price semantics, explicit maximum charge and any outbound synthetic request | **MISSING** |
+| Cleanup/rollback | Named independent verifier, exact fixture/version identifiers, allowed cleanup and recovery procedure | **MISSING** |
+
+No single bundled approval can substitute for the distinct approvals above.
+Blank fields, stale evidence, or changed state mean NO-GO. The AI audit log
+and reports remain historical evidence; do not edit the central audit log or
+DSGVO master as part of this packet. Proposed concise master update: “G06
+prepared the existing DEV2 live preflight packet at
+`RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`; preparation only, no live actions;
+DEV2 remains NO-GO pending the seven owner gates listed there.”
 
 ## Read-only boundary
 
