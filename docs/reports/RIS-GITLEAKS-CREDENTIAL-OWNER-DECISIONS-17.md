@@ -33,12 +33,12 @@ Choose exactly one: **SYNTHETIC/NON-AUTH** (identify fixture and confirm it is r
 | 15 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:224` | Jobsearch API-profile owner | Pending |
 | 16 | `docs/reports/RIS-P22-USER-AGENT-CAPABILITY-AND-PRODUCT-ADMIN-01-EXECUTION_LOG.md:72` | Product-admin/security owner | Pending |
 | 17 | `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md:23` | Security scan/evidence provenance owner | Pending; stale-location/source-revision mapping required |
-| 18 | `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md:8` | RIS execution-log / security evidence owner | Pending; current scan location, not owner-confirmed non-auth |
-| 19 | `tests/test_public_erasure_lifecycle.py:182` | Public erasure test owner + security reviewer | Pending; test fixture context, but no per-finding proof that it is non-authentication material |
+| 18 | `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md:8` at scan source `13ac7eb` | RIS execution-log / security evidence owner | **Documentation false-positive verified:** prose about per-match disposition used credential-like wording; SARIF range is ordinary explanatory text, not a credential/fixture. Rephrased in the follow-up revision to avoid the detector phrase. Preserve old run's raw finding and verify the new revision with Gitleaks. No owner credential action applies to this row. |
+| 19 | `tests/test_public_erasure_lifecycle.py:182`, introduced by `fc0dea4` | Public erasure test owner + security reviewer | **Synthetic fixture verified:** the match is the `execute` request's `idempotencyKey` property and fixed local test marker in `test_public_preview_execute_interrupt_resume_and_inspect`; it is replayed against fake tables/S3 adapter and patched handler services. Targeted test passed (1/1). This is not an authentication credential; retain the raw Gitleaks finding and classify test-only under existing policy, without suppression. |
 
 ## Closure gate
 
-- [ ] Each of the 19 rows (17 original plus 2 fresh-scan additions) has a named accountable owner and one disposition above.
+- [ ] Each of the 17 original credential candidates has a named accountable owner and an evidence-backed disposition above. Rows 18–19 have the contextual classifications documented above; raw scanner findings are retained.
 - [ ] Any valid credential is revoked/rotated by its owner; evidence reference contains no secret value.
 - [ ] The stale SARIF location (#17) is mapped to the exact scanned source revision.
 - [ ] Required security workflow is rerun against the reviewed source; no allowlist or suppression substitutes for owner disposition.

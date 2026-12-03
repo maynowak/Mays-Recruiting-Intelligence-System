@@ -63,6 +63,30 @@ The scanner findings do not establish deployed state, and owner acceptance does
 not make them PASS. Total new AWS resources and incremental monthly AWS cost:
 **zero**. Existing SSE-S3/S3/CloudTrail/CloudFront charges are unchanged.
 
+### Encryption evidence by layer (no application-encryption claim inferred)
+
+| Layer | Existing evidence | Boundary / result |
+|---|---|---|
+| Transport | `lambda/documents.py:47–53` constructs the regional S3 client with an HTTPS endpoint; `:95–99` and `:128–132` generate the presigned PUT/part URLs. Historical `GATE-14-SECURE-CV-STORAGE-01.md` §Storage records the synthetic live PUT/GET round trip over API Gateway + S3 HTTPS. `G0-2-AWS-TERRAFORM-FOUNDATION.md` §Security Measures records TLS 1.2+ as the system target. Health Public distribution config enforces HTTPS redirect (`terraform/modules/health_public/main.tf`). | Source and historical test evidence for transport, not current live-state proof for every route/client. The generated presigned URL's HTTPS endpoint is the relevant document-byte path. |
+| Storage | Explicit S3 SSE-S3 `AES256` is configured for Root Data (`terraform/main.tf`), Documents (`terraform/modules/documents/main.tf`), Analysis Jobs (`terraform/modules/analysis_runtime/main.tf`), CloudTrail (`terraform/modules/cloudtrail/main.tf`), Health State and Health Public. `agents/analysis/job_store.py` also specifies `ServerSideEncryption="AES256"` on writes. `GATE-14` documents a historical two-tenant synthetic document round trip and SSE-S3 object/bucket. | At-rest server-side encryption is evidenced. It is not application-level encryption, customer-managed key control, or proof of current deployed configuration. Retention/version controls are separate. |
+| Application-side | Searched current tracked runtime, agent, installer and dependency declarations for encryption/decryption implementations (AES-GCM/Fernet/cipher APIs); none was found for CV/document, Root Data, Analysis payload, Health or CloudTrail data. `agents/ecosystem/credentials.py` generates opaque credentials and stores a digest; that is one-way credential verification, not encryption of personal data. | The owner's assertion that ecosystem routines protect personal data is not substantiated by existing source/protocol evidence for these stored payload classes. Do not claim app-side PII encryption. No cryptographic implementation is authorized. |
+
+`RIS_PRIVACY_DATA_INVENTORY_V1.md` §table/retention identifies CV objects and
+versions, WorkItems, profiles, credentials and CloudTrail identity fields; it
+also marks legal retention and some coverage open. It does not identify an
+application encryption routine. Existing `GATE-14` proves historical HTTPS,
+private S3, SSE-S3 and tenant isolation for synthetic document bytes, not
+application-layer ciphertext. Therefore the concrete blocker is owner evidence
+or correction of the security rationale—not a code or resource change: the
+security/data owner must cite the exact existing repository/module+revision,
+algorithm, key custody/rotation owner, and write/read/decrypt path for each
+personal-data class claimed to use application encryption; otherwise explicitly
+confirm the no-CMK risk decision relies on TLS + SSE-S3 + authorization only
+and identify whether that protection is acceptable for CVs, Root Data and
+Analysis payloads. Audit owner separately confirms CloudTrail identity fields
+and retention; Health content owner confirms component/source schema is
+non-personal. No secret/key values should be supplied in the report.
+
 ## 1. Active-pin owner-scope baseline vs. alpha.2
 
 **Decision owners:** RIS release/upgrade owner and Mays-Orders provider owner.
@@ -151,16 +175,22 @@ validity, rejection, or revocation. Consequently no item is marked cleared.
 The latest Security QA scan, run `47104599201` on source
 `13ac7ebc343ff241efce2e34e86bdc9b8fcc1302`, found 19 generic-api-key
 matches: original IDs 1–17 plus (18) the Acceptance-11 execution log at line 8
-and (19) the public-erasure test at line 182. ID 18 is a documentation-context
-match; ID 19 is in `test_public_preview_execute_interrupt_resume_and_inspect`
-and includes test string literals. That context alone does not establish
-non-authentication or safe rejection, so both remain UNRESOLVED. The exact
-locations and owner roles are in the worksheet addendum.
+and (19) the public-erasure test at line 182. ID 18 is documentation prose: the
+SARIF range was inspected without emitting its matched text and is not a
+credential value. The phrase is reworded in this follow-up. ID 19 is the fixed
+`idempotencyKey` marker in `test_public_preview_execute_interrupt_resume_and_inspect`,
+replayed through fake tables/S3 and patched handler services; its targeted test
+passed 1/1. This is a verified synthetic test fixture, not an authentication
+credential. Both findings remain in the old raw scan; neither is suppressed.
+The exact locations and owner actions are in the worksheet addendum.
 
-**Current result:** 0/19 have owner-confirmed synthetic/non-auth,
-expired/revoked, or valid/rotated dispositions. All 19 remain open; no matched
-values are reproduced here. This does not claim all matches are live
-credentials.
+**Current result:** the 17 original credential candidates remain unresolved
+pending the concrete owner checks in the worksheet (establish whether each is
+live/authenticating; if so, revoke/rotate through its owning system and verify
+rejection/expiry without placing values in reports; otherwise provide test or
+non-authentication evidence). IDs 18–19 have the bounded contextual outcomes
+above, with raw scanner evidence preserved. No matched values are reproduced;
+this does not claim all 17 are live credentials.
 
 **Recommended measure:** owner review out-of-band; rotate/revoke any valid
 credential; then rerun the mandatory scanner. No suppression or allowlist.

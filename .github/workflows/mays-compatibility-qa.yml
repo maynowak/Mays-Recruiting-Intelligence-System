@@ -291,6 +291,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ""
           AWS_SESSION_TOKEN: ""
           AWS_SECURITY_TOKEN: ""
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
         run: |
           set -euo pipefail
           python scripts/unified_tests.py UPGRADE_GATE \
