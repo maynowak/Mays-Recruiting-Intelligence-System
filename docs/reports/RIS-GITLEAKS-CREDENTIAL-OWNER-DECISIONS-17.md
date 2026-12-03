@@ -84,3 +84,57 @@ Evidence below is from tracked source at scan SHA `502ba42b7d6ce0e09f8886333fb94
 - [ ] Required security workflow is rerun against the reviewed source; no allowlist or suppression substitutes for owner disposition.
 
 This is a handoff worksheet, not evidence that any credential is active, revoked, harmless, or accepted. No decision has been made by the author.
+
+## G04 issuer/system grouping and retained-evidence reconciliation
+
+Reviewed the retained exact-run SARIF for run `47110572690` at source
+`502ba42b7d6ce0e09f8886333fb94f1e719fb81a`. Its 19 results are all
+`generic-api-key`; the SARIF establishes locations, not matched values, issuer,
+credential subtype, validity, or revocation. The table below assigns an
+accountable system from the cited report context only. A system association is
+not proof that the finding is an accepted credential or that a lifecycle event
+applies to it. No retained issuer-side record maps a finding's redacted match
+to a particular issued/revoked credential. Accordingly, **none of IDs 1–17 is
+closed as valid, synthetic/non-auth, expired, or revoked by this review**.
+
+| IDs | Evidence-supported responsible system / issuer boundary | Existing evidence that bears on the row | What it establishes / does not establish | Required owner action |
+|---|---|---|---|---|
+| 1 | RIS machine-credential entrypoint and credential/security owner | B3 implementation execution log | Machine-credential issuance/entrypoint behavior and terminally revoked test records are discussed, but no record ties this finding to one of them. The log also records a missing positive live entitlement proof. | RIS machine-credential owner: map the finding to its issuing system or fixture, then provide issuer status or fixture rejection evidence. If accepted/usable, owner-controlled revoke/rotate and record completion reference. |
+| 2 | RIS APIProfile / credential lifecycle service (P17) | P17 E2E-06; P17 lifecycle and credential-management reports | P17 records issue, rotation, revocation and cleanup for that run's controlled test records; the finding is at an APIProfile result line, and no evidence binds its redacted match to a credential that was revoked. Its bearer checks were intercepted by the Cognito JWT authorizer, so they do not prove credential rejection. | RIS P17 credential owner: identify whether this exact finding is a credential or ordinary profile metadata using source/run provenance; then provide matched issuer-side status or fixture rejection evidence. If usable, revoke/rotate and record evidence. |
+| 3, 8–10 | RIS R08 partner-collision workflow; issuer not established by retained row-level evidence | R08 partner-collision report | The report describes temporary synthetic profiles/credentials and terminal revocation/cleanup. It does not bind those actions to these four redacted SARIF matches; no live bearer rejection is relied on here. | RIS R08 evidence owner and the identified issuer owner: map each finding to its run artifact and issuer/fixture. Supply issuer-side status or fixture rejection proof; revoke/rotate if usable. |
+| 4 | Mays-Orders round-trip evidence boundary; issuing system not identified | Retained `RIS-MO-RC-01-2026` round-trip pipeline text | Run evidence exists, but no corresponding issuer record, fixture contract, or revocation proof is retained for this finding. | Mays-Orders evidence owner: map the exact run material to its issuer/fixture and obtain status/rejection evidence from that owner; if usable, owner-controlled revoke/rotate. |
+| 5–6 | RIS DEV2 canary/preflight and canary-contract boundary; issuer not established | DEV2 live canary preflight and retained canary contract | The preflight says no live subject/profile/entitlement or credential was supplied/verified; this is absence of proof, not proof the finding is non-auth or revoked. The contract alone does not establish issuer acceptance. | DEV2 canary/contract owner: identify the producer and issuer for each item and provide fixture rejection or issuer-side status; if usable, revoke/rotate through the issuer owner. |
+| 7 | RIS/Mays-Orders result-transport integration; secret provisioning is an out-of-band owner boundary | ATS result-transport gate | Source/report evidence describes a result queue and secret reference, container-only secret creation, and an out-of-band value prerequisite. It does not identify this redacted match as the configured value or prove its presence, acceptance, or revocation. | Transport security owner plus the actual secret-provisioning owner: confirm provenance and issuer status without disclosing the value; if usable, revoke/rotate and record completion. |
+| 11 | RIS DEV2 test-identity readiness; identity/credential issuer not established | DEV2 test-identity apply-readiness execution log | A secret-free design and resource readiness are documented; no issuer-side status or finding-to-test-identity mapping is recorded. | DEV2 test-identity owner: identify the issuer and exact fixture/run mapping; provide rejection or issuer status, and revoke/rotate if usable. |
+| 12–15 | Mays Jobsearch APIProfile / API credential management system (separate from RIS kernel credentials) | Jobsearch API-key consolidation and APIProfile-create report | These reports describe Jobsearch APIProfile issuance and a stored, active credential for their documented profile. They do not prove any of the four findings is that credential or establish its present issuer status. | Jobsearch API credential owner: map each finding to the Jobsearch profile/issuer without copying its value; verify issuer-side current status. If the finding maps to usable material, owner-controlled revoke/rotate and completion evidence are required. |
+| 16 | RIS product-admin capability and security boundary; issuer not established | P22 user-agent/product-admin execution log | Product-admin authorization behavior is documented, but no issuer mapping or revocation/fixture record for the exact finding is present. | RIS product-admin/security owner: identify whether this match belongs to an issuer-backed credential or test fixture; provide status/rejection evidence, and revoke/rotate if usable. |
+| 17 | Mays-Orders integration-status provenance; issuer and exact source mapping unresolved | Mays-Orders integration-status report; exact-run SARIF location | Historical integration and identity context do not map the stale worksheet location to an issuing system or prove this match was revoked. The exact SARIF does locate the finding at the recorded path and line in the scanned source. | Security evidence-provenance owner: resolve the scanned-source-to-line mapping, then identify the responsible issuer owner and obtain issuer/fixture evidence. Revoke/rotate if usable. |
+
+**Evidence disposition:** existing lifecycle reports establish that some
+controlled test credentials were revoked and that some local fixtures were
+synthetic. Because no safe retained evidence correlates those individual
+records with the redacted matches, they close **zero** of IDs 1–17. The
+Jobsearch report's documented `ACTIVE` status is historical report evidence,
+not confirmation that any finding is that item or that it remains active now.
+No finding was tested, no credential was accessed or rotated, and no new
+issuer-side evidence was created. Concrete follow-up is restricted to the
+owners above; Gitleaks suppression or credential testing is not an action.
+
+### Encryption evidence mapped to data classes
+
+The retained source/report review supports only the following layer claims;
+historical synthetic demonstrations are not live-deployment proof.
+
+| Data class | Supported encryption evidence | Limits / remaining owner proof |
+|---|---|---|
+| Documents / CV bytes | HTTPS transport in the document/S3-presign path; configured S3 SSE-S3 (`AES256`). Historical GATE-14 synthetic upload/read evidence corroborates that path. | No application-side CV/PII encrypt/decrypt routine is evidenced. Owner must attest data classification and version retention/deletion; access controls and presigned URLs are not encryption. |
+| Root data | Configured root S3 SSE-S3 (`AES256`). | No app-side personal-payload encryption/decryption routine evidenced. Data owner must map actual payloads, consumers and retention. |
+| Analysis jobs | Analysis writer uses SSE-S3 and module configures SSE-S3. | Does not establish app-side encryption or which jobs contain PII; owner must establish payload classes and cleanup on retry/error/version paths. |
+| CloudTrail | Configured SSE-S3 storage, restricted delivery and log-file integrity validation. | Service/storage encryption and integrity validation are not app-side PII encryption; audit owner must classify retained identifiers and confirm retention/deletion. |
+| Health State | Configured private SSE-S3; publisher source emits an allowlisted status projection. | No app-side encryption evidence. Owner must attest component/source values are not personal or tenant-linked and resolve version retention. |
+| Health Public | Configured SSE-S3 and CloudFront OAC/SigV4, HTTPS redirect, distribution-scoped GET/HEAD. | These are storage, access and transport controls, not app-side encryption. Owner must verify actual published projection remains aggregate/non-sensitive. |
+
+The binding no-CMK/no-WAF/no-new-paid-resource direction remains final;
+Trivy's eight findings remain open pending the already-requested data-class
+proof or owner risk record. This worksheet does not assert live AWS state or
+application-layer PII encryption.
