@@ -390,7 +390,7 @@ def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration
         status = "BLOCKED"
     if not counts.get("tests_run"):
         status = "BLOCKED"
-    collection_errors = len(re.findall(r"(?m)^ERROR collecting ", text))
+    collection_errors = len(re.findall(r"(?m)^.*\bERROR collecting ", text))
     allowed_deselection = bool(
         counts.get("deselected", 0)
         and job.allows_scoped_deselection

@@ -72,6 +72,15 @@ def test_collection_errors_block_even_with_zero_exit_code():
     assert result["status"] == "BLOCKED"
 
 
+def test_collection_error_with_pytest_decoration_is_counted():
+    job = Job("collection", "RIS", ".", "pytest", ["tests"])
+    completed = subprocess.CompletedProcess(
+        args=["pytest"], returncode=2,
+        stdout="_____________ ERROR collecting tests/test_x.py _____________\n", stderr="")
+    row = parse_result(job, completed, 0.01)
+    assert row["collection_errors"] == 1
+
+
 def test_empty_collection_cannot_be_a_pass():
     job = Job("empty", "RIS", ".", "pytest", ["tests/missing.py"])
     completed = subprocess.CompletedProcess(
