@@ -176,6 +176,7 @@ jobs:
         env:
           PYTHONPATH: ""
           MO_ORDERS_SRC: ""
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
           AWS_PROFILE: ""
           AWS_DEFAULT_PROFILE: ""
           AWS_ACCESS_KEY_ID: ""

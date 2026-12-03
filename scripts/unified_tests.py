@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -67,10 +69,39 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _loopback_dynamodb_endpoint(value: str | None) -> str | None:
+    """Retain only a deliberately configured, plain-HTTP loopback endpoint.
+
+    The Unified Runner strips ambient AWS endpoints from child processes. CI's
+    ephemeral DynamoDB Local service is safe to pass through only when the
+    endpoint is syntactically valid and resolves by literal name/address to
+    loopback; the subprocess network guard independently enforces this boundary.
+    """
+    if not value:
+        return None
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        port = parsed.port
+        is_loopback = bool(host and host.lower() == "localhost")
+        if host and not is_loopback:
+            is_loopback = ipaddress.ip_address(host.split("%", 1)[0]).is_loopback
+    except ValueError:
+        return None
+    if (parsed.scheme != "http" or not is_loopback or port is None
+            or not 1 <= port <= 65535 or parsed.username or parsed.password
+            or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
+        return None
+    return value
+
+
 def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
                       module_dir: Path | None, module_sha: str, source_commit: str,
                       sandbox_dir: Path) -> dict[str, str]:
     env = dict(base)
+    local_dynamodb_endpoint = _loopback_dynamodb_endpoint(
+        env.get("RIS_TEST_DYNAMODB_ENDPOINT")
+    )
     for key in AWS_ENV_KEYS:
         env.pop(key, None)
     # Never inherit an ambient cross-repository namespace.
@@ -89,6 +120,8 @@ def child_environment(base: dict[str, str], job: Job, *, mays_source: Path,
         env["RIS_PRIVACY_LOCAL_SYNTHETIC"] = "1"
         env["RIS_PRIVACY_NETWORK_DISABLED"] = "1"
         env["RIS_ENVIRONMENT"] = "test"
+        if local_dynamodb_endpoint:
+            env["RIS_TEST_DYNAMODB_ENDPOINT"] = local_dynamodb_endpoint
     if job.python_path:
         env["PYTHONPATH"] = job.python_path
     if job.mays_source:

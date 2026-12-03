@@ -77,6 +77,42 @@ class ProfileIsolationTests(unittest.TestCase):
         self.assertTrue(env["AWS_SHARED_CREDENTIALS_FILE"].endswith("empty-aws-credentials"))
         self.assertEqual("true", env["MODE"])
 
+    def test_child_environment_preserves_only_explicit_loopback_dynamodb(self):
+        job = unified.profile_jobs("RIS_NATIVE", unified.DEFAULT_MAYS)[0]
+        with tempfile.TemporaryDirectory() as sandbox:
+            base = {"RIS_TEST_DYNAMODB_ENDPOINT": "http://127.0.0.1:8000"}
+            env = unified.child_environment(
+                base, job, mays_source=unified.DEFAULT_MAYS,
+                module_dir=None, module_sha="", source_commit="",
+                sandbox_dir=Path(sandbox),
+            )
+            self.assertEqual("http://127.0.0.1:8000",
+                             env["RIS_TEST_DYNAMODB_ENDPOINT"])
+
+            for unsafe in (
+                    "https://127.0.0.1:8000", "http://example.com:8000",
+                    "http://127.0.0.1:8000/path", "http://user@localhost:8000",
+                    "http://localhost:8000?redirect=example.com"):
+                base["RIS_TEST_DYNAMODB_ENDPOINT"] = unsafe
+                rejected = unified.child_environment(
+                    base, job, mays_source=unified.DEFAULT_MAYS,
+                    module_dir=None, module_sha="", source_commit="",
+                    sandbox_dir=Path(sandbox),
+                )
+                self.assertNotIn("RIS_TEST_DYNAMODB_ENDPOINT", rejected, unsafe)
+
+    def test_non_ris_child_does_not_receive_loopback_dynamodb_endpoint(self):
+        job = unified.profile_jobs("FULL", unified.DEFAULT_MAYS)
+        mays_job = next(item for item in job if item.repository == "MAYS_ORDERS")
+        with tempfile.TemporaryDirectory() as sandbox:
+            env = unified.child_environment(
+                {"RIS_TEST_DYNAMODB_ENDPOINT": "http://localhost:8000"},
+                mays_job, mays_source=unified.DEFAULT_MAYS,
+                module_dir=None, module_sha="", source_commit="",
+                sandbox_dir=Path(sandbox),
+            )
+        self.assertNotIn("RIS_TEST_DYNAMODB_ENDPOINT", env)
+
     def test_provenance_mismatch_blocks_stale_local_checkout(self):
         _, errors = unified.verify_provenance(
             unified.DEFAULT_MAYS, "upgrade_candidate", unified.load_versions()
