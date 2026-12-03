@@ -423,6 +423,134 @@ or profile selection.
   decide whether these duplicate native-context skips may be removed from the
   native selection while preserving the dedicated mandatory groups; no skip
   suppression or aggregate-gate relaxation is authorized here.
+
+#### G03-A exact-node coverage reconciliation (evidence vs. gap; no waiver)
+
+The skip inventory is the retained `RIS_NATIVE` artifact from source
+`ae836744f8a48c3541ea157efd5bedace742eef2`, hosted run
+[`47117925471`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47117925471).
+It supplies the exact 64 profile-scoped nodeids and reasons (classification
+`optional_profile_scoped_xrepo_prerequisite`) and eight live-only nodeids; it
+does not establish coverage on this report's candidate source. The requested
+review target is `d13835e274290e37ad4b66a48c305a36486c0369`; do not conflate it
+with the inventory source.
+
+| Inventory nodeid group | Intended existing mandatory profile(s) | Exact-ID result in retained candidate evidence | Decision status |
+|---|---|---|---|
+| `tests.test_generated_module_artifact.GeneratedModuleArtifactTest` (9) | `MODULE_BUILD` (module artifact/build checks); `MAYS_MODULE` only where its explicit selector includes these RIS tests | No node-level result artifact for the cited hosted candidate runs was available in the retained files inspected. Profile totals and build-group status are not proof for these nine IDs. | **NOT PROVEN** |
+| `tests.test_cross_repo_mo_contract.TestMaysOrdersContract` (5), `tests.test_mo_contract_compat.TransportContractCompatibility` (9), `tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract` (1), `tests.test_ris_mo_owner_contract` (1) | `XREPO_CONTRACT` | No retained candidate per-node result establishes these exact IDs as passed. The separate local candidate JSON is for RIS `58818064981a26802c806d69cbad19873692f145` and reports 13 failures in its XRepo-contract group; it is not evidence for the requested candidate run/source. | **NOT PROVEN** |
+| `tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E` (8), `tests.test_mo_dispatch_handoff.TestDispatchHandoff` (10), `tests.test_partner_e2e_real.PartnerE2E` (16), `tests.test_lambda_bridge_e2e.LambdaBridgeE2E` (5) | `XREPO_E2E` | No retained candidate per-node result establishes these exact IDs as passed. The available local candidate JSON for RIS `58818064981a26802c806d69cbad19873692f145` reports failures in this group and is not transferable to the requested candidate source. | **NOT PROVEN** |
+| `tests.test_lambda_packaging.TestLiveContract` (2), `tests.test_observability_foundation.TestObservabilityFoundation` (6) | Existing separately authorized `LIVE` acceptance contract | Inventory explicitly records no AWS credentials/live run. No live result artifact was found; do not run or infer a result here. | **NOT RUN / NOT PROVEN** |
+
+Exact live-only nodeids (not executed):
+
+```text
+tests.test_lambda_packaging.TestLiveContract::test_e_noop_live_hash_matches
+tests.test_lambda_packaging.TestLiveContract::test_h_reader_hash_matches
+tests.test_observability_foundation.TestObservabilityFoundation::test_alarms_present
+tests.test_observability_foundation.TestObservabilityFoundation::test_dashboard_exists_with_real_widgets
+tests.test_observability_foundation.TestObservabilityFoundation::test_log_groups_exist
+tests.test_observability_foundation.TestObservabilityFoundation::test_project_isolation_no_mo_overlap
+tests.test_observability_foundation.TestObservabilityFoundation::test_trail_active
+tests.test_observability_foundation.TestObservabilityFoundation::test_trail_bucket_protected_and_separate
+```
+
+The counts above sum to 64 profile-scoped nodeids and 8 live-only nodeids;
+they are inventory counts, not pass counts. For exact names and per-node
+reasons use the retained artifact
+[`RIS_NATIVE.json` for run 47117925471](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47117925471).
+The other locally retained inventory copy is run-independent evidence at
+`C:\Users\DCI-Student\AppData\Local\Temp\ris-g03-artifacts-2\ris-native-skip-evidence-ae836744f8a48c3541ea157efd5bedace742eef2\results\RIS_NATIVE.json`.
+Candidate artifacts/reports inspected do not expose matched nodeids and outcomes
+for all 64 IDs. Thus **all 64 remain individually unproven as mandatory-profile
+passes**, despite existing profile-level candidate results; all eight LIVE IDs
+remain unrun. No test selection, skip rule, mandatory gate, or acceptance
+semantics is changed.
+
+Exact **unproven** profile-scoped nodeids (from the inventory, unchanged):
+
+```text
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_addition_order_round_trip_and_authorized_read_back
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_rejects_identity_spoof_fields
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_write_derives_mo_privacy_owner_from_verified_identity
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_ats_order_never_executes_or_emits_order_result
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_foreign_profile_is_rejected_before_persistence
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_internal_agent_order_is_mo_compatible
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_retail_order_is_never_dispatched
+tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_verified_client_mismatch_fails_closed_before_write
+tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator
+tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_documented_divergence_exactly_one_item
+tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris
+tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader
+tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_agent_transport_is_wired_and_default_off
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_cognito_modes_are_evaluation_safe
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_dynamodb_module_carries_the_ownership_index
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_every_handler_module_imports_from_the_zip_only
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_lambda_handlers_expose_a_callable_handler
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_manifest_records_the_exact_source_commit
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_ris_transport_outputs_are_exposed_additively
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_zip_is_intact_and_has_the_deployment_set
+tests.test_generated_module_artifact.GeneratedModuleArtifactTest::test_zip_sha256_matches_the_recorded_artifact
+tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_duplicate_result_is_idempotent
+tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_foreign_partner_gets_404
+tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_full_bridge_returns_42_to_the_owner
+tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_no_secret_material_anywhere
+tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_tampered_result_is_rejected_by_the_consumer
+tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris
+tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version
+tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_unknown_result_field
+tests.test_mo_contract_compat.TransportContractCompatibility::test_required_dispatch_fields_are_pinned
+tests.test_mo_contract_compat.TransportContractCompatibility::test_required_result_fields_are_pinned
+tests.test_mo_contract_compat.TransportContractCompatibility::test_result_direction_is_ris_to_orders
+tests.test_mo_contract_compat.TransportContractCompatibility::test_result_message_types_match
+tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_result_is_accepted_by_orders
+tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_cancelled_order_is_not_dispatched
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_consumer_rejects_unsigned_result
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_duplicate_result_is_idempotent
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_foreign_owner_cannot_dispatch
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_full_round_trip_returns_42_to_the_same_order
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_send_state_is_recorded_and_repeatable
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_stale_attempt_is_rejected
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_tampered_fingerprint_blocks_dispatch
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_work_id_is_stable_across_repeated_dispatch_attempts
+tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_wrong_work_id_result_is_rejected
+tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service
+tests.test_partner_e2e_real.PartnerE2E::test_cancelled_order_accepts_no_result
+tests.test_partner_e2e_real.PartnerE2E::test_dispatch_envelope_uses_the_bound_work_id
+tests.test_partner_e2e_real.PartnerE2E::test_duplicate_result_is_idempotent
+tests.test_partner_e2e_real.PartnerE2E::test_foreign_tenant_is_denied
+tests.test_partner_e2e_real.PartnerE2E::test_html_contains_no_credentials
+tests.test_partner_e2e_real.PartnerE2E::test_missing_dispatch_message_never_reports_success
+tests.test_partner_e2e_real.PartnerE2E::test_missing_identity_reference_blocks_dispatch
+tests.test_partner_e2e_real.PartnerE2E::test_no_secret_in_transport_or_response
+tests.test_partner_e2e_real.PartnerE2E::test_partner_a_gets_42_through_the_real_stack
+tests.test_partner_e2e_real.PartnerE2E::test_partner_b_cannot_read_a_foreign_order
+tests.test_partner_e2e_real.PartnerE2E::test_repeated_dispatch_does_not_duplicate_the_execution
+tests.test_partner_e2e_real.PartnerE2E::test_stale_attempt_is_rejected
+tests.test_partner_e2e_real.PartnerE2E::test_tampered_result_signature_is_rejected
+tests.test_partner_e2e_real.PartnerE2E::test_unsupported_capability_is_denied
+tests.test_partner_e2e_real.PartnerE2E::test_work_item_reaches_the_addition_agent_unchanged
+tests.test_partner_e2e_real.PartnerE2E::test_wrong_work_id_is_rejected
+tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound
+```
+
+**Copy-ready QA owner decision (required before closing this gap):**
+
+> For the 64 exact nodeids in the `47117925471` `RIS_NATIVE.json` inventory
+> (inventory source `ae836744f8a48c3541ea157efd5bedace742eef2`), approve the
+> proposed mapping to the existing mandatory `MAYS_MODULE`, `MODULE_BUILD`,
+> `XREPO_CONTRACT`, and `XREPO_E2E` profiles only after providing retained
+> per-node selection and outcome evidence for each ID, with each profile run's
+> exact RIS source SHA and artifact link. Any ID without such evidence remains
+> NOT PROVEN and must be assigned to an approved mandatory profile or retained
+> as an explicit unresolved gap. This decision does not remove tests, change
+> selection/skip rules, waive a gate, or convert an aggregate profile count to
+> an exact-ID pass. The eight AWS-only IDs are not authorized or claimed run;
+> assess them only under the existing separately authorized LIVE acceptance
+> contract, with no AWS operation under this task.
+
 - Parser tests remain skipped because the pinned Jobsearch checkout
   `29d8b730bb0660d48d1ba774c773e88d9aa7142e` has no `scripts/ris-parser-cli.mjs`
   or parser Lambda sources required by the existing build tool. Parser owner:
