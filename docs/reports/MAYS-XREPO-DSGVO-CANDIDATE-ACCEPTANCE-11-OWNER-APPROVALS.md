@@ -1,12 +1,67 @@
 # Candidate Acceptance 11 — Consolidated Owner Decisions
 
 **Status: DECISIONS REQUIRED — controlled candidate upgrade review approved;
-candidate not accepted and no AWS change authorized.**
+candidate not accepted; no new paid AWS resources authorized.**
 Prepared from existing reports and Security QA run `47086422459` (RIS source
 `a320006528cdc533b2ff4b30b169746f327dbad2`; exact Orders candidate
 `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`). No matched secret values are
 included. The Gitleaks IDs below are the row IDs in the existing
 [`RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md`](RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md).
+
+## OWNER CORRECTION — binding, supersedes the earlier KMS/WAF proposal
+
+Per `RIS-DSGVO-OWNER-SECURITY-DECISION — CORRECTION` (2026-12-03), the prior
+proposal for four CMKs per environment, its cost estimates, and the optional WAF
+implementation/cost alternative are **withdrawn**. The binding decision is:
+
+- **No additional AWS WAF.** Keep the existing static, isolated public health
+  presentation and its current OAC/CloudFront/S3 protections.
+- **No additional customer-managed KMS keys.** Keep existing SSE-S3 (AES-256)
+  and the ecosystem's existing data-protection routines; no KMS resources,
+  policies or object migration are authorized.
+- **No additional paid AWS resources.** Incremental AWS resource cost from this
+  decision is **$0/month**. Existing CloudFront/S3 service usage charges remain
+  as-is; this is not a forecast that all existing service costs are zero.
+
+This is an owner risk decision—not a scanner clearance. Preserve all eight
+current Trivy Terraform findings (six `AWS-0132`, one `AWS-0015`, one
+`AWS-0011`) as **reported / not remediated**. No suppression, severity change,
+threshold change, or PASS is claimed. The exact existing compensating controls,
+decision basis and only outstanding evidence gaps are in §3–4 below. The earlier
+cost/key/WAF-option text in this report is retained as historical draft context
+only and is not an active recommendation or authorization.
+
+## 3. Current Trivy mapping — no CMKs, no added cost
+
+Source and prior security evidence are mapped to all eight rows below. The
+controls are configured/source evidence, **not verification of deployed AWS
+state**. The owner's decision accepts the residual customer-managed-key findings
+while retaining existing SSE-S3 and ecosystem protections. All eight HIGH
+findings remain open in the scanner and the mandatory finding gate remains FAIL.
+
+| Finding | Existing controls that compensate in scope | Current decision and remaining class-specific evidence gap |
+|---|---|---|
+| `AWS-0132` private Documents bucket | SSE-S3; versioning; all four public-access blocks; tenant/user/document object-key convention; short-lived presigned access and origin-limited CORS; existing ecosystem protection routines per owner. | No CMK. Prior evidence does not tie the cited application-level routine to document bytes, key custody and ordinary decrypt/read path; document version-aware retention/deletion is also unresolved. |
+| `AWS-0132` Root Data bucket | SSE-S3; versioning; all four public-access blocks; existing ecosystem access/privacy controls. | No CMK. Data categories, consumers, retention/deletion and mapping of the existing protection routine to any personal payload are not evidenced by the bucket declaration. |
+| `AWS-0132` Analysis Jobs bucket | SSE-S3; private access block; dedicated role and scoped prefixes; one-day lifecycle default; application denies access after 2h by default / 4h maximum; Analysis remains separately gated. | No CMK. Establish whether CV/PII is copied into jobs, map the existing encryption routine if it is, and verify version cleanup on normal/error/retry paths before any real-data activation. |
+| `AWS-0132` CloudTrail destination S3 bucket | SSE-S3; BucketOwnerEnforced; public-access blocks; CloudTrail-only delivery, account log prefix and trail-ARN restrictions. | No CMK. Audit owner must establish whether retained management events include personal identifiers and their retention/deletion basis; live delivery/integrity is not verified. |
+| `AWS-0132` Health State bucket | SSE-S3; public-access blocks; versioning; private health-publisher path and `api,lambda,dynamodb` allowlist. Contract data is component ID/type, status, timestamps and source (operational metadata). | No CMK. Confirm existing component ID/source values do not encode personal or tenant-linked data and document version retention; do not broaden the schema to sensitive data. |
+| `AWS-0132` Health Public bucket | SSE-S3; public-access blocks; OAC SigV4; distribution-ARN-scoped `s3:GetObject`; static page; publisher emits only allowlisted component type/status and aggregate timestamps, not private IDs/source. | No CMK. Owner accepts the bounded aggregate-public-data risk. Content owner must keep generated/public data within this projection; this is not deployed-content proof. |
+| `AWS-0015` CloudTrail trail encryption | Trail writes to the SSE-S3 audit bucket; multi-region/global management-event logging; log-file validation; restricted CloudTrail delivery policy. | No CMK. The finding is the missing customer-managed-key configuration, not absence of encryption. Same audit-event retention/deletion and live-integrity evidence gap as the destination bucket; finding remains visible. |
+| `AWS-0011` Health Public CloudFront WAF | Static-only health distribution; HTTPS redirect; GET/HEAD only; no query/cookie forwarding; zero TTL; private SSE-S3 origin, OAC and distribution-scoped bucket policy. | **No WAF.** Owner accepts bounded public-health request-volume/cost and disclosure risk. Reassess before expanding routes, methods, audience or fields; finding remains visible. |
+
+**Only data-class follow-up gaps:** (1) Documents—prove existing app-level
+encryption applies to object bytes/key custody/read path and resolve version
+retention; (2) Root Data—inventory payload classes/consumers/retention and map
+existing routine; (3) Analysis Jobs—prove whether PII is copied, protection
+coverage and failure/version cleanup; (4) CloudTrail—classify retained identity
+fields and establish retention/deletion. Health-State component/source values
+and actual public output remain owner/content verification items. No new security
+architecture or paid-resource work is requested.
+
+The scanner findings do not establish deployed state, and owner acceptance does
+not make them PASS. Total new AWS resources and incremental monthly AWS cost:
+**zero**. Existing SSE-S3/S3/CloudTrail/CloudFront charges are unchanged.
 
 ## 1. Active-pin owner-scope baseline vs. alpha.2
 
@@ -32,7 +87,7 @@ acceptance, pin movement or deployment.
 
 **Remaining acceptance gate (not an override):**
 
-- [ ] **Approve candidate upgrade review:** recognize the active-pin failure
+- [x] **Approve candidate upgrade review:** recognize the active-pin failure
   as the known defect that alpha.2 corrects; allow candidate acceptance to be
   decided on the exact candidate contract/original tests/module evidence and a
   passing exact-source `UPGRADE_GATE`. Keep the active pin unchanged until a
@@ -49,10 +104,10 @@ planning and a separate explicit pin-change authorization. No deployment,
 AWS mutation or runtime change is requested by this packet. No new order
 candidate is proposed.
 
-## 2. Gitleaks credential-owner dispositions (17 existing findings)
+## 2. Gitleaks credential-owner dispositions (17 original + 2 fresh-scan findings)
 
 **Decision owners and IDs:** use the named owner roles and exact path/line for
-each row in the existing decision sheet: IDs **1–17**. It records historical
+each row in the existing decision sheet: IDs **1–19**. It records historical
 report/evidence locations, not matched values. The run's Gitleaks gate failed;
 location in documentation does not establish that a match is harmless, expired,
 or valid.
@@ -93,10 +148,19 @@ validity, rejection, or revocation. Consequently no item is marked cleared.
 | 16 | Product-admin capability execution log | Likely synthetic capability/profile metadata; **UNRESOLVED / P2** | Product-admin/security owner: confirm non-authentication and test-only scope. |
 | 17 | Mays Orders integration status; stale SARIF path | Source-revision/path mismatch, classification impossible from current location; **UNRESOLVED / PROVENANCE** | Scanner/evidence owner: map SARIF to exact commit and path, then assign accountable credential owner and disposition. |
 
-**Current result:** 0/17 have owner-confirmed synthetic/non-auth, expired/revoked,
-or valid/rotated dispositions in the retained worksheet. All 17 remain open;
-no values are reproduced here. The risk remains conditional, not a claim that
-all 17 are live credentials.
+The latest Security QA scan, run `47104599201` on source
+`13ac7ebc343ff241efce2e34e86bdc9b8fcc1302`, found 19 generic-api-key
+matches: original IDs 1–17 plus (18) the Acceptance-11 execution log at line 8
+and (19) the public-erasure test at line 182. ID 18 is a documentation-context
+match; ID 19 is in `test_public_preview_execute_interrupt_resume_and_inspect`
+and includes test string literals. That context alone does not establish
+non-authentication or safe rejection, so both remain UNRESOLVED. The exact
+locations and owner roles are in the worksheet addendum.
+
+**Current result:** 0/19 have owner-confirmed synthetic/non-auth,
+expired/revoked, or valid/rotated dispositions. All 19 remain open; no matched
+values are reproduced here. This does not claim all matches are live
+credentials.
 
 **Recommended measure:** owner review out-of-band; rotate/revoke any valid
 credential; then rerun the mandatory scanner. No suppression or allowlist.
@@ -106,14 +170,19 @@ replacement across consumers can cause transient authentication failures or
 short interruption unless the owner stages and verifies the replacement. No
 credential was read, copied, tested, or changed for this task.
 
-## 3. KMS / customer-managed-key decisions
+### Historical CMK plan — withdrawn; retained only for audit context
 
 **Decision owners:** RIS security/data owner plus the owner of each affected
 storage or audit-data class. Scanner evidence: 7 HIGH findings in run
 `47086422459` (six S3 SSE-S3 findings `AWS-0132`, one CloudTrail log encryption
 finding `AWS-0015`).
 
-### Proposed least-cost domain-separated key layout
+### Withdrawn proposal (historical only)
+
+The former four-CMK layout and its $4/environment / $8 combined estimate are
+withdrawn by the owner correction above. Do not implement or use those figures
+for budgeting. No CMK, key policy, additional AWS resource or object re-encryption
+is approved.
 
 Reuse one customer-managed symmetric KMS key per data domain **per AWS account
 and Region**, not one key per bucket: (1) private documents; (2) root application
@@ -191,15 +260,14 @@ turn the scan green or substitute for DSGVO controls.
 | `AWS-0132 modules/health_plane/main.tf:19` | Health-state bucket | Health data lacks CMK-specific key control. | CMK/request charges; health writer/reader access depends on key policy and availability. Approve whether this operational data class requires a dedicated/shared key and recovery access. |
 | `AWS-0132 modules/health_public/main.tf:22` | Health-public presentation bucket | Public presentation origin lacks CMK-specific key control (separate from CloudFront OAC). | CMK/request charges and origin-read dependency. Approve whether this public, non-document data class requires CMK and expected origin access. |
 
-**Approval requested:** for each row, choose `REMEDIATE` (authorize a separate
-Terraform/IaC change and reviewed plan; no apply is covered here) or `ACCEPT
-RISK` (named accountable owner, rationale, expiry/review date and compensating
-controls). Estimate formula is `approved CMK count × current regional
-key-month price + billed KMS requests × current regional request price`;
-actual key count and request rates are not established in this read-only QA.
-No shared-key design or deployment is assumed.
+**Owner decision:** retain current SSE-S3 for every row. The scanner findings
+remain visible and fail the security finding gate. There is no KMS cost, key
+count or migration proposal under the binding decision. Existing encryption is
+at rest; the owner cites additional ecosystem protection routines, but those
+must be tied to the relevant data class by existing technical evidence if that
+claim is used as a compensating control.
 
-## 4. WAF decision
+## 4. WAF risk decision — no additional WAF
 
 **Decision owner:** RIS public-endpoint/security owner. Scanner finding
 `AWS-0011 modules/health_public/main.tf:59` reports the health CloudFront
@@ -208,35 +276,31 @@ distribution has no WAF.
 **Risk:** publicly reachable health presentation can receive abusive or
 high-volume HTTP traffic without WAF-managed/rate-based filtering; this is an
 availability and request-cost exposure, not evidence that an attack occurred.
-**Recommended action:** approve a separately reviewed Web ACL association,
-rule set, logging/privacy policy and staged false-positive monitoring. Do not
-enable it through this QA task.
-**Cost/runtime impact:** Web ACL, rule and request charges depend on the chosen
-rules and traffic volume. WAF adds request inspection latency and false-positive
-blocking risk; rollout needs health-check compatibility and an operator rollback
-plan. The current AWS pricing page states pricing through **2027-01-31**:
-one Web ACL at $5/month, $1/month per rule, $1/month per added managed rule
-group, and $0.60 per million inspected requests. For one CloudFront
-distribution/environment, the proposed minimal baseline of one ACL, AWS-managed
-Core Rule Set group and one custom rate-based rule is **about $7/month + $0.60
-per million requests**. For both DEV and DEV2: **about $14/month + $0.60 per
-million requests per million** if each environment has its own distribution/ACL.
-On **2027-02-01**, AWS announces a
-pricing change to $0.01/hour per protected resource (~$7.30/month), plus
-$0.60/million base requests, with Web ACL/rule fees removed; re-estimate then.
+**Binding owner decision:** no AWS WAF and no new paid AWS resources. The
+confirmed scope is the static public health presentation only; user, CV, order
+and agent APIs are out of scope. The owner rationale is that it is deliberately
+isolated/static and existing protections and ecosystem controls are retained.
+No WAF is enabled or proposed for implementation. Incremental AWS-resource cost
+is **$0/month**; existing CloudFront/S3 request and transfer costs are unchanged.
 
-**Risk alternative recommended for this health endpoint:** The deployed IaC
-source serves static health HTML and a publisher-written public status document
-from an OAC-protected S3 origin. If the owner confirms the publication contains
-only aggregate, non-personal, non-sensitive service state, prepare a 90-day
-`ACCEPT RISK` for no WAF, with CloudFront HTTPS-only, S3 origin access restricted
-to OAC, GET/HEAD-only behavior, no query/cookie forwarding, tight publisher
-allowlist, cache disabled for current status, alarm/availability monitoring,
-request-spend alerting, and a dated review. This does not mitigate volumetric
-L3/L4 DDoS or guarantee request-cost containment. If health content is not
-strictly public/aggregate, select the minimal WAF option instead. **Approval
-requested:** choose time-bound `ACCEPT RISK` with owner attestation, or authorize
-a separate reviewed IaC plan for WAF. No activation is included.
+**Existing compensating controls:** S3 public access is blocked; CloudFront
+OAC signs with SigV4; the bucket policy permits only CloudFront `s3:GetObject`
+from this distribution ARN; viewers are HTTPS-only; only GET/HEAD are allowed;
+query strings and cookies are not forwarded; cache TTLs are zero. The public
+publisher projects only allowlisted component type, status and aggregate health
+timestamps, omitting private component ID/source fields. These controls narrow
+exposure but do not prevent request-volume abuse or make public content
+confidential. Keep the public fields minimal and review request/cost signals
+using existing operations; do not claim a new cost alarm or monitoring resource
+was provisioned.
+
+**Risk record:** owner decision `RIS-DSGVO-OWNER-SECURITY-DECISION — CORRECTION`,
+dated 2026-12-03, is the explicit no-WAF choice and rationale. Residual risks
+accepted for this bounded scope: abusive request volume and resulting costs on
+existing services, and accidental disclosure if content expands beyond aggregate
+public health status. Reassess before expanding routes, methods, data fields or
+audience. The Trivy `AWS-0011` row remains FAIL/open as scanner evidence; this
+risk decision is not a scanner PASS or a DSGVO provider acceptance.
 
 ## 5. Bandit and dependency audit
 
@@ -249,14 +313,17 @@ the tests and do not suppress the scanner. No runtime change or owner-risk
 acceptance was made; Security QA must decide how this test-only classification
 is adjudicated under the existing scanner policy.
 
-Formal classification proposal: retain all three permission-mode regression
-fixtures unchanged; classify these as **intentional test-fixture behavior / no
-production permission finding demonstrated**, but keep the scanner result
-technically FAIL until Security QA's existing policy owner records whether
-test-only B103 findings are eligible for a policy-approved test-path exclusion
-or other approved scanner treatment. No `# nosec`, config suppression, or gate
-weakening is proposed. The exact current artifact reports 2 HIGH + 1 MEDIUM and
-2,232 LOW. Existing Security QA classification for the low findings is 2,035
+Formal classification under the existing security triage: all three are
+**intentional adversarial permission-test fixtures; no production permissive
+mode assignment demonstrated**. The two HIGH tests confine mode changes beneath
+a private temporary root, assert the production guard rejects unsafe files or
+directories, and restore safe modes in `finally`; the MEDIUM test checks
+group-writable rejection. Keep all tests unchanged. The binding policy in
+`RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md` requires retaining the alerts and POSIX
+CI coverage; it does not authorize `# nosec`, path exclusion, suppression, or
+gate weakening. Therefore the finding classification is test-only, while
+Bandit's exit remains FAIL. The exact current artifact reports 2 HIGH + 1
+MEDIUM and 2,232 LOW. Existing Security QA classification for the low findings is 2,035
 B101 assertions, 66 B105, 54 B603 subprocess, 29 B404 imports, 18 B607 partial
 paths, 15 B110 try/except pass, 7 B106 hardcoded bind-interface, 3 B311
 pseudo-random, 3 B107, and 2 B112; none of those 2,232 is dismissed by this
@@ -268,6 +335,18 @@ are not all proven resolved by that status.
 `pip-audit` exit 0: 53 dependency records, 0 reported vulnerabilities. No
 dependency upgrade is indicated by this run. The combined Bandit/dependency job
 failed due to Bandit's nonzero result, not a pip-audit finding.
+
+### Latest hosted scanner evidence — run `47104599201`
+
+The existing Security QA workflow ran on `13ac7ebc343ff241efce2e34e86bdc9b8fcc1302`;
+its redacted consolidated report is complete with **2,605 alert rows**:
+Bandit 2,235 (2 HIGH, 1 MEDIUM, 2,232 LOW), CodeQL 343, Trivy 8 HIGH and
+Gitleaks 19. Bandit exit 1, pip-audit exit 0 (53 dependencies, 0 advisories);
+CodeQL passed its job, Gitleaks and Trivy failed, and the mandatory security
+gate failed. The eight Trivy rows are unchanged by this owner decision:
+6 `AWS-0132`, 1 `AWS-0015`, 1 `AWS-0011`. No finding was suppressed or
+reclassified as scanner PASS. The fresh Gitleaks count and two added locations
+are recorded above and in the existing worksheet.
 
 ## 6. Gate status and stop condition
 
@@ -291,9 +370,10 @@ must be approved/available before claiming the runner fix hosted PASS.
 
 The candidate upgrade review itself is owner-approved; candidate acceptance is
 not. The active-pin defect remains separately FAIL; Gitleaks 1–17 remain
-unresolved; KMS/health risk and WAF risk choices await data/security owners;
-Bandit policy disposition remains open; hosted loopback verification and
-128-skip resolution are outstanding. No full exact-HEAD `UPGRADE_GATE` was run.
+unresolved; four private-data-class evidence gaps below remain open; the no-CMK
+and no-WAF owner decision is recorded without scanner clearance. Bandit policy
+disposition remains open; hosted loopback verification and 128-skip resolution
+are outstanding. No full exact-HEAD `UPGRADE_GATE` was run.
 The DSGVO acceptance remains **BLOCKED**: do not change the active pin, activate
 erasure, or claim provider acceptance until technical evidence and formal
 owner decisions close the relevant privacy/security gates.

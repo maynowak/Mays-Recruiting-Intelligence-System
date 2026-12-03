@@ -4,6 +4,12 @@
 **Source:** retained Security QA artifact from run `46604216263`; 17 `generic-api-key` matches.  
 **Use:** each accountable owner records a disposition out-of-band or in the decision column. Do not paste candidate values, tokens, or secret-bearing screenshots here.
 
+**Fresh scan addendum:** Security QA run `47104599201` scanned source
+`13ac7ebc343ff241efce2e34e86bdc9b8fcc1302` and reported 19 Gitleaks
+`generic-api-key` findings: the original 17 locations remain plus the two
+additional locations below. The base IDs 1–17 are preserved; IDs 18–19 are
+addendum-only and still require owner review. No matched values are recorded.
+
 ## Required decision for every row
 
 Choose exactly one: **SYNTHETIC/NON-AUTH** (identify fixture and confirm it is rejected as a credential), **EXPIRED/REVOKED** (record owner-confirmed expiry/revocation evidence reference), or **VALID/ROTATE** (perform owner-controlled revocation/rotation and record completion evidence reference). If ownership or artifact provenance is unknown, record **UNRESOLVED** and the next responsible owner. Do not suppress findings before the decisions and a fresh required scan.
@@ -27,10 +33,12 @@ Choose exactly one: **SYNTHETIC/NON-AUTH** (identify fixture and confirm it is r
 | 15 | `docs/reports/RIS-JOBSEARCH-APIPROFILE-CREATE-02.md:224` | Jobsearch API-profile owner | Pending |
 | 16 | `docs/reports/RIS-P22-USER-AGENT-CAPABILITY-AND-PRODUCT-ADMIN-01-EXECUTION_LOG.md:72` | Product-admin/security owner | Pending |
 | 17 | `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md:23` | Security scan/evidence provenance owner | Pending; stale-location/source-revision mapping required |
+| 18 | `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md:8` | RIS execution-log / security evidence owner | Pending; current scan location, not owner-confirmed non-auth |
+| 19 | `tests/test_public_erasure_lifecycle.py:182` | Public erasure test owner + security reviewer | Pending; test fixture context, but no per-finding proof that it is non-authentication material |
 
 ## Closure gate
 
-- [ ] Each of the 17 rows has a named accountable owner and one disposition above.
+- [ ] Each of the 19 rows (17 original plus 2 fresh-scan additions) has a named accountable owner and one disposition above.
 - [ ] Any valid credential is revoked/rotated by its owner; evidence reference contains no secret value.
 - [ ] The stale SARIF location (#17) is mapped to the exact scanned source revision.
 - [ ] Required security workflow is rerun against the reviewed source; no allowlist or suppression substitutes for owner disposition.
