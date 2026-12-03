@@ -366,51 +366,61 @@ are not all proven resolved by that status.
 dependency upgrade is indicated by this run. The combined Bandit/dependency job
 failed due to Bandit's nonzero result, not a pip-audit finding.
 
-### Latest hosted scanner evidence — run `47104599201`
+### Latest hosted scanner evidence — run `47107311920`
 
-The existing Security QA workflow ran on `13ac7ebc343ff241efce2e34e86bdc9b8fcc1302`;
+The existing Security QA workflow ran on `72b73ab3fd2c5c4356390f9d6ae4a37051b13209`;
 its redacted consolidated report is complete with **2,605 alert rows**:
 Bandit 2,235 (2 HIGH, 1 MEDIUM, 2,232 LOW), CodeQL 343, Trivy 8 HIGH and
 Gitleaks 19. Bandit exit 1, pip-audit exit 0 (53 dependencies, 0 advisories);
 CodeQL passed its job, Gitleaks and Trivy failed, and the mandatory security
 gate failed. The eight Trivy rows are unchanged by this owner decision:
 6 `AWS-0132`, 1 `AWS-0015`, 1 `AWS-0011`. No finding was suppressed or
-reclassified as scanner PASS. The fresh Gitleaks count and two added locations
-are recorded above and in the existing worksheet.
+reclassified as scanner PASS. Gitleaks rows remain 19: original 17 plus the
+execution-log prose match and the synthetic idempotency-test marker. Both are
+classified by source context in the worksheet, but the raw findings remain and
+the wording revision must be rescanned. B103 remains 2 HIGH + 1 MEDIUM; its
+fixture test file locally passed 36 tests with 13 Windows-only skips, while the
+hosted POSIX scanner result remains exit 1.
 
 ## 6. Gate status and stop condition
 
-At source `a320006528cdc533b2ff4b30b169746f327dbad2`, exact candidate provenance
-was VERIFIED; candidate groups passed except `RIS_NATIVE` (3,400 passed,
-0 failed, 128 unexpected skips). Worker bundle actual/expected hash matched,
-39 DynamoDB Local tests passed, and the separate integrated XRepo baseline
-remained 134/1 at the known active-pin test. Gitleaks, Trivy and Bandit gates
-failed; CodeQL passed and pip-audit passed.
+Hosted run `47107311920` on exact source `72b73ab3fd2c5c4356390f9d6ae4a37051b13209`
+verified the corrected loopback path. Standalone DynamoDB Local was **39/39
+PASS**; candidate `RIS_NATIVE` executed those tests and reported **3,441 passed,
+0 failed, 89 skipped**, still BLOCKED. The exact candidate's XRepo Contract
+passed 135/135 + 4 subtests, XRepo E2E 39/39, and module/build groups passed.
+The candidate gate is still BLOCKED by the 89 native-context skips. The
+separate integrated active-pin baseline remains 134 passed / 1 failed at the
+known owner-scope defect. The owner-approved review is not candidate acceptance;
+no pin change is authorized.
 
-A technically safe runner fix forwards only a validated explicit HTTP loopback
-`RIS_TEST_DYNAMODB_ENDPOINT` into RIS child jobs; arbitrary hosts, credentials,
-paths and non-HTTP schemes remain stripped, and the subprocess network guard
-still denies non-loopback access. Focused local tests previously passed 10/10.
-**Hosted verification on exact commit `3fb5dd794dadbe3ba84c6ffdb47518eb801071b1`
-is NOT VERIFIED:** there is no run for that SHA. The existing dispatch workflow
-does not expose a targeted-only input and runs the full gate; it was not
-dispatched to avoid accidentally rerunning full `UPGRADE_GATE` while residual
-skips and owner decisions remain open. A targeted, non-full hosted mechanism
-must be approved/available before claiming the runner fix hosted PASS.
+**Remaining skip decisions/actions (no blanket disposition):**
 
-The candidate upgrade review itself is owner-approved; candidate acceptance is
-not. The active-pin defect remains separately FAIL; Gitleaks 1–17 remain
-unresolved; four private-data-class evidence gaps below remain open; the no-CMK
-and no-WAF owner decision is recorded without scanner clearance. Bandit policy
-disposition remains open; hosted loopback verification and 128-skip resolution
-are outstanding. No full exact-HEAD `UPGRADE_GATE` was run.
-The DSGVO acceptance remains **BLOCKED**: do not change the active pin, activate
-erasure, or claim provider acceptance until technical evidence and formal
-owner decisions close the relevant privacy/security gates.
+- Cross-repository and generated-module checks are intentionally isolated from
+  `RIS_NATIVE` and passed in their dedicated candidate groups above. QA owner:
+  decide whether these duplicate native-context skips may be removed from the
+  native selection while preserving the dedicated mandatory groups; no skip
+  suppression or aggregate-gate relaxation is authorized here.
+- Parser tests remain skipped because the pinned Jobsearch checkout
+  `29d8b730bb0660d48d1ba774c773e88d9aa7142e` has no `scripts/ris-parser-cli.mjs`
+  or parser Lambda sources required by the existing build tool. Parser owner:
+  provide the approved exact-source/commit and reproducible CLI artifact/hash,
+  or state that parser-backed tests remain out of scope while ATS/Analysis are
+  inactive. No stub/fake parser is acceptable.
+- Live AWS-contract checks lack credentials and are not run. AWS/service-test
+  owner: identify an existing isolated, read-only contract fixture/test path if
+  these checks are mandatory; do not provide live credentials or authorize
+  mutation under this task.
+- Two real-plan-reference tests still lack their optional captured plan. Their
+  test docstring says the synthetic cases above cover the measured shape.
+  QA owner: either provide an approved sanitized captured-plan artifact, or
+  explicitly decide whether those optional evidence checks are outside the
+  required gate. Do not substitute fabricated “real” plan data.
+- Existing privacy evidence gaps and the application-encryption mapping remain
+  as listed in §3 and the encryption-layer evidence subsection. Data/security owners must provide the cited existing
+  implementation evidence or explicitly state that TLS + SSE-S3 + authorization
+  is the accepted control basis for each relevant personal-data class.
 
-AWS pricing references (public, checked 2026-12-03): [KMS pricing](https://aws.amazon.com/kms/pricing/),
-[WAF pricing](https://aws.amazon.com/waf/pricing/),
-[S3 SSE-KMS and Bucket Keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html).
-Prices are estimates, not an account-specific quote; region/account/usage,
-discounts, taxes, and AWS's 2027 WAF price transition must be confirmed before
-approval.
+Security remains **FAIL** (Bandit/Gitleaks/Trivy); no scanner result is
+reclassified. The DSGVO/provider acceptance remains **BLOCKED**; no erasure
+activation, AWS mutation, pin change, or Main merge.
