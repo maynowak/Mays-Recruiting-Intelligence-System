@@ -98,8 +98,62 @@ live read-only preflight, and distinct approvals for each mutating/action gate:
   decisions. Current preview intentionally reports unsupported categories and
   `inventoryComplete=false`; credentials, API profiles, work items, S3
   versions, system records and privacy receipts are not established empty.
-  The production lifecycle builder is fail-closed; the fenced adapter is
-  local/test-only and durable quiescence is not established.
+  The dated preflight found the public builder unavailable and production
+  fencing/quiescence absent. Subsequent tracked source adds a production
+  composition and lease; see the source/test reconciliation below, including
+  the remaining cutover-read IAM gap. Neither source nor local tests establish
+  current deployed behavior or complete live inventory.
+
+### Runtime source/test reconciliation at G06 baseline `d13835e`
+
+This is a tracked-source comparison at exact starting revision
+`d13835e274290e37ad4b66a48c305a36486c0369`, not a live check. The implementation
+commits below are ancestors of that revision. They post-date the 06C/06D
+blockers in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`; those historical
+statements that the builder/production lease were absent are superseded for
+source status only. No deployment, runtime configuration, account state, or
+approval is inferred. Overall decision remains **NO-GO**.
+
+| Historical blocker | Current tracked source at `d13835e` | Test evidence / disposition |
+|---|---|---|
+| Public lifecycle builder absent/fail-closed | **Composition implemented in source; operational wiring remains incomplete.** `lambda/handler.py::_build_public_erasure_lifecycle` (introduced `fc0dea4`, completed in `0db896b`) composes operation/freeze/profile/ticket/cutover/phase/lease/S3 components only when all seven flags and required table/bucket/cutover IDs are present. It still returns `None` when a gate/config/client/composition is unavailable. At the reviewed source, the cutover read IAM gap below can prevent the composed path from successfully reading its required evidence. | `tests/test_public_erasure_lifecycle.py::test_production_builder_stays_disabled_without_all_explicit_gates` and `::test_production_builder_composes_existing_components_without_live_calls` test default-off and no-network composition; they do not invoke AWS IAM. **Not live/deployed proof.** |
+| Durable quiescence/active-upload proof absent | **Implemented in source, with bounded semantics; not live-state proof.** `agents/ecosystem/privacy_s3_erasure.py::DynamoDBS3QuiescenceLeaseStore` persists a conditional lease in the phase table; `lambda/handler.py::quiescence_inputs` serializes reconciliation, strongly enumerates owner tickets, reconciles controlled MPUs, checks cutover, and re-assesses after inventory. Unknown/completing tickets, unproven cutover, and direct-PUT-era tickets without controlled MPU evidence block. | `tests/test_r08_c0f_s3_erasure.py` covers lease restart/exclusion/takeover and S3 quiescence; `tests/test_public_erasure_lifecycle.py` covers composition and lifecycle flows. **Locally test-backed; production persistence/concurrency not exercised against deployed DynamoDB.** |
+| Upload-ticket owner ledger/list absent | **Implemented in source.** `agents/ecosystem/privacy_upload_ticket.py::UploadTicketLedgerRepository.list_by_owner` performs bounded, paginated strongly consistent base-table scans under matching active USER/CV freeze checks and exact user/tenant/partner/issuer filters; Terraform adds table-scoped `dynamodb:Scan` (`terraform/modules/lambda/main.tf::lambda_upload_ticket_ledger`). | `tests/test_r08_c0f_2c_upload_ticket.py` (historical checkpoint: 6 passed); current focused run below includes it. **Test-backed against local fakes, not deployed table/IAM proof.** |
+| Upload cutover write-only/no configured identity | **Implemented in source.** `agents/ecosystem/privacy_upload_cutover.py::UploadCutoverRepository.get` uses `ConsistentRead=True`, validates configured immutable ID and stored evidence; Terraform `upload_cutover_id` defaults blank and is required when opt-in flag is true (`terraform/variables.tf`). | `tests/test_r08_c0f_2d_cutover.py` (historical checkpoint: 5 passed); current focused run includes it. **No live cutover record/evidence verified.** |
+| Direct presigned PUT and late in-flight upload race | **Partially closed in source, legacy path remains fail-closed.** `lambda/documents.py` controlled CV upload creates an MPU and persists its private ID before issuing UploadPart URL; completion transitions through `COMPLETING`, commits observed part and handles replay; reconciliation aborts/re-lists owner MPUs. Legacy `/me/documents` direct PUT contract remains unchanged; legacy tickets with no controlled MPU, unresolved `COMPLETING`, unknown MPU outcomes, and incomplete cutover evidence block quiescence. Expiry is not proof. | `tests/test_secure_documents.py`, `tests/test_partner_cv_document_api.py`, `tests/test_r08_c0f_2c_upload_ticket.py`, and `tests/test_r08_c0f_s3_erasure.py` cover synthetic/fake paths. **Not proof that all historical grants/transfers in DEV2 are enumerated or terminal.** |
+| S3 versioned adapter classified local-only | **Production adapter implemented in source.** `agents/ecosystem/privacy_s3_erasure.py::ProductionFencedS3VersionedAdapter` sets `local_only=False`; `_build_public_erasure_lifecycle` supplies `verify_durable_fence`, which reloads operation/freeze/phase before each list/delete and refreshes the exact tenant/user prefix. Explicit version IDs, markers, re-inventory and S3-before-metadata ordering remain. Base `FencedS3VersionedAdapter` remains local/test-only. | `tests/test_r08_c0f_s3_erasure.py` and `tests/test_r08_c0f_s3_botocore_stubber.py` cover adapter/fence/version semantics; public builder test asserts production adapter classification. **Stubber/fake tests are not deployed S3 evidence.** |
+| Flags/IAM scope not wired/known | **Partially implemented in source; one concrete permission gap remains.** Seven root/module flags default false and map to Lambda env (`terraform/variables.tf`, `terraform/modules/lambda/main.tf`). Ticket `Scan` is scoped to the ledger ARN; lease permissions target the phase table; multipart abort/list-parts target `tenant/*`; multipart listing has an `s3:prefix` condition. However, `UploadCutoverRepository.get()` performs DynamoDB `GetItem`, while `aws_iam_role_policy.lambda_upload_cutover` currently allows only `dynamodb:PutItem` on the cutover table (`terraform/modules/lambda/main.tf::lambda_upload_cutover`, lines 449–464): configured runtime reads will fail authorization unless that source policy is corrected and reviewed. Separately, document `ListBucket`/`ListBucketVersions` are bucket-resource grants without a prefix condition (lines 488–492); preserve the preflight's required security review of this scope. Source inspection only; no Terraform command or live IAM/environment query was performed. | `tests/test_g2c7d_plan_input_contract.py` and related static wiring tests cover variable/policy contracts but do not establish that the cutover read permission exists or that the live role matches. **Source/configuration gap plus live flags/IAM unknown.** |
+
+Focused offline selection executed for this reconciliation:
+`python -m pytest tests/test_public_erasure_lifecycle.py
+tests/test_r08_c0f_s3_erasure.py tests/test_r08_c0f_2c_upload_ticket.py
+tests/test_r08_c0f_2d_cutover.py tests/test_secure_documents.py -q` —
+**56 passed**. It uses local fakes/stubbers; no live services. This does not
+replace or claim the earlier broad suite or the historical 261/326 checkpoint.
+No live `POST`, Terraform command, AWS/STS access, flag activation, fixture,
+erasure, pin, deployment, or Main merge occurred.
+
+#### Effect on the seven owner-approval scopes
+
+Approvals remain **MISSING / NOT GRANTED**. The source work changes prerequisites
+and review material, not the approval authority or operation boundaries:
+
+| Approval | Precise adjustment based on current source | Still required / dependency |
+|---|---|---|
+| Release/operator | Add reviewed implementation revision and exact test-backed source scope to the request; do not state that production fencing is absent in source. | Named operator, UTC window, fresh read-only identity/state/artifact preflight, and separate authorization per read/action remain required. |
+| Data/identity | No scope reduction or substitution. Existing subject/bindings are dated evidence only. | Named synthetic owner, issuer/tenant/partner/APIProfile binding, fixture allowlist and any creation/cleanup approval remain separate; no entitlement is needed for erasure itself. |
+| Privacy/legal | No change. Source partial/unsupported inventory does not make purpose, lawful basis, retention or receipt decisions. | Approve exact categories, treatment of unresolved/unsupported categories, retention and evidence handling before destructive acceptance. |
+| Security/runtime | Replace obsolete prerequisite wording “implement production adapter/durable lease” with “review `ProductionFencedS3VersionedAdapter`, durable lease/fence, multipart reconciliation, and test evidence; verify deployed code and live IAM/flags.” Resolve/review the source cutover-table `GetItem` omission before runtime use, and review the still bucket-wide `ListBucketVersions` grant alongside the table-scoped Scan and constrained MPU permissions. Keep all seven flags false until separately approved activation. | This review depends on exact artifact/deployment mapping and fresh live configuration/IAM evidence. The source permission gap requires correction and regression evidence; no approval or live proof is implied by tests. |
+| Artifact/infrastructure | Bind the now-current candidate source and deterministic artifact to a fresh reviewed plan/deployment; prior hashes/plans cannot be reused as approval for this source. Include any reviewed IAM correction and its exact plan action set; no saved plan may be reused after a change. | Separate approvals for plan, apply/deploy, and activation; current task ran no Terraform command. |
+| Service/budget | No change to external processor, SKU, price, or outbound-request boundaries. C1A/C1B erasure acceptance needs no ATS/Analysis entitlement or external request. | Any future separate ATS/Analysis or processor path requires its own approval and cannot be inferred from this erasure packet. |
+| Cleanup/rollback | No change; implementation is destructive and erasure is not reversible. | Named independent verifier and exact approved fixture/object/version identifiers, stop/recovery procedure, and separate cleanup authorization remain required. |
+
+The independent `e2e-ats-3af7ce08bd99` WorkItem and unbound DLQ ownership gate,
+the observed Analysis ACTIVE mismatch in dated evidence, incomplete category
+inventory, no authoritative deployed-hash mapping, and absent owner decisions
+remain hard stops. Their current live status is **unknown** because this task
+performed no live query. Do not treat this source reconciliation as readiness,
+approval, or an executable live test plan.
 
 ### Rollback, cleanup, and stop conditions
 
