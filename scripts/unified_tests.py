@@ -617,6 +617,7 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    global ROOT, DEFAULT_MAYS, VERSIONS_FILE, SUPPORT_RUNNER, DEFAULT_REPORT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("--mays-version", default="integrated",
@@ -629,9 +630,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ris-python", default=sys.executable)
     parser.add_argument("--mays-python", default=sys.executable)
     parser.add_argument("--json-report", type=Path, default=DEFAULT_REPORT)
+    parser.add_argument("--ris-source-root", type=Path,
+                        help="Execute selected tests from this exact RIS checkout while using this runner harness.")
     parser.add_argument("--exact-node-group", choices=tuple(EXACT_NODE_GROUP_PROFILES),
                         help="Run only one repository-allowlisted exact node group.")
     args = parser.parse_args(argv)
+
+    if args.ris_source_root is not None:
+        ROOT = args.ris_source_root.resolve()
+        DEFAULT_MAYS = ROOT / "installer" / "projects" / "mays_order_builder"
+        VERSIONS_FILE = ROOT / "installer" / "mays-orders-test-versions.json"
+        SUPPORT_RUNNER = ROOT / "scripts" / "unified_test_process.py"
+        DEFAULT_REPORT = ROOT / "docs" / "reports" / "RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json"
 
     versions = load_versions()
     version_key = args.mays_version

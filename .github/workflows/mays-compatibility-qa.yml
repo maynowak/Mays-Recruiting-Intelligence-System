@@ -428,10 +428,17 @@ jobs:
           set -euo pipefail
           [[ "$RIS_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
 
-      - name: Checkout exact RIS source
+      - name: Checkout exact workflow harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Checkout exact RIS test source
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ris_source_sha }}
+          path: _ris_source
           persist-credentials: false
 
       - name: Set up Python 3.14.10
@@ -472,7 +479,6 @@ jobs:
           candidate="$RUNNER_TEMP/mays-candidate"
           git clone --no-hardlinks --no-checkout "$candidate" "$RUNNER_TEMP/mays-module-build"
           git -C "$RUNNER_TEMP/mays-module-build" checkout --detach "$(git -C "$candidate" rev-parse HEAD)"
-          (cd "$RUNNER_TEMP/mays-module-build" && python lambda/build_zip.py)
           (cd "$RUNNER_TEMP/mays-module-build" && python -m module_builder build \
             --target "$RUNNER_TEMP/generated/candidate" \
             --project-name "ris-mays-exact-node-qa" --preset orders-service \
@@ -500,7 +506,8 @@ jobs:
             echo "Unsupported exact group" >&2
             exit 2
           fi
-          python scripts/unified_tests.py "$profile" --exact-node-group "$EXACT_NODE_GROUP" "${args[@]:1}"
+          python scripts/unified_tests.py "$profile" --exact-node-group "$EXACT_NODE_GROUP" \
+            --ris-source-root "$GITHUB_WORKSPACE/_ris_source" "${args[@]:1}"
 
       - name: Upload exact node JUnit and per-node JSON evidence
         if: always()

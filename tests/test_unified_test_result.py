@@ -162,8 +162,15 @@ def test_workflow_exact_group_is_additive_isolated_and_artifact_backed():
     assert jobs["pinned-local-qa"]["if"] == default_condition
     exact = jobs["exact-node-qa"]
     assert exact["if"] == "${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true }}"
+    checkouts = [step for step in exact["steps"] if step.get("uses") == "actions/checkout@v4"]
+    assert [step["name"] for step in checkouts] == [
+        "Checkout exact workflow harness", "Checkout exact RIS test source",
+    ]
+    assert checkouts[1]["with"]["ref"] == "${{ inputs.ris_source_sha }}"
+    assert checkouts[1]["with"]["path"] == "_ris_source"
     commands = "\n".join(step.get("run", "") for step in exact["steps"])
     assert "--exact-node-group" in commands
+    assert "--ris-source-root" in commands
     assert "UPGRADE_GATE" not in commands and "LIVE" not in commands
     upload = next(step for step in exact["steps"] if step.get("uses", "").startswith("actions/upload-artifact"))
     assert "${{ runner.temp }}/qa/" in upload["with"]["path"]
