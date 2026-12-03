@@ -396,6 +396,28 @@ no pin change is authorized.
 
 **Remaining skip decisions/actions (no blanket disposition):**
 
+**Exact Native-only inventory update:** Hosted run
+[`47117925471`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47117925471)
+at source `ae836744f8a48c3541ea157efd5bedace742eef2` ran only the isolated
+`RIS_NATIVE` profile (the candidate, Security, and other QA jobs were skipped).
+Its uploaded `RIS_NATIVE.json` includes all 89 pytest skips with test ID, exact
+reason, and per-test count. Categories reviewed from that full inventory:
+
+| Classification | Count | Disposition |
+|---|---:|---|
+| Optional/profile-scoped Mays/XRepo prerequisites | 64 | Keep process isolation; these belong to dedicated Mays/XRepo/module profiles, not `RIS_NATIVE`. Their presence in Native remains counted by the unchanged gate; separate candidate profile PASS is not a blanket Native waiver. Integrated active-pin XRepo still has the distinct 134/1 owner-scope failure. |
+| Parser-tool prerequisites | 13 | Pinned Jobsearch source `29d8b730bb0660d48d1ba774c773e88d9aa7142e` lacks the CLI/parser sources required by the existing build tool; parser owner must provide approved exact source/version, license and reproducible artifact/hash, or explicitly retain parser-backed cases outside the required profile while ATS/Analysis are inactive. No stub/fake parser. |
+| AWS credential/live-only cases | 8 | Not run live; credentials were intentionally absent. They require a separate authorized live-test task if still mandatory; this Native run is not live evidence. |
+| Saved-plan fixture prerequisites | 4 | Captured plan absent. QA owner must provide an approved sanitized fixture or decide these optional checks are outside the required profile. No fabricated plan. |
+
+All 89 rows are classified; this does **not** make them gate-allowed. The machine
+result still records `unexpected_skipped=89` and `profile_status=BLOCKED`; no
+pytest skip policy, expected-skip list, or gate was changed. The workflow now
+stores JUnit-derived skip details rather than relying on the truncated console
+tail. It also builds the declared RIS bundles before Native tests; this fixed a
+local artifact prerequisite (3 additional tests pass) without changing source
+or profile selection.
+
 - Cross-repository and generated-module checks are intentionally isolated from
   `RIS_NATIVE` and passed in their dedicated candidate groups above. QA owner:
   decide whether these duplicate native-context skips may be removed from the
