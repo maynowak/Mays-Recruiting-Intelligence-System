@@ -23,14 +23,30 @@
   manual-dispatch defaults remain unchanged.
 - Local focused regression: `python -m pytest
   tests/test_build_mays_orders_transport_outputs.py -q` — **18 passed**.
-- Hosted run: retry pending amended workflow commit/push. No Linux result
-  claimed from the jobless first run.
+- Hosted run `47154368037` on `c75e801a7af1100e0e932dd2a500f5d632d343c2`:
+  actual Ubuntu `linux_amd64`, Python 3.14.10, Terraform 1.17.0. The wrapper
+  cloned the exact upstream HEAD `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`,
+  generated the `ris-dev2-mays-orders` module, and the full builder reported
+  `fmt -recursive: OK`, `fmt -check: OK`, `init -backend=false -input=false
+  -no-color: OK`, and `validate -no-color: OK` / `Success! The configuration
+  is valid.` No WinError occurred. The job exited 1 only because the workflow's
+  extra postcondition required a clean upstream clone; inspection of the pinned
+  builder shows its normal build regenerates the tracked
+  `lambda/dist/lambda.zip` in that disposable clone. This is generated build
+  output, not an upstream source edit. A follow-up changes the assertion to
+  confirm exact HEAD and report clone status, and creates the Terraform plugin
+  cache directory before initialization (the first attempt emitted a harmless
+  cache-dir warning).
+- First standalone workflow run `47153641567` had no jobs/logs (workflow-file
+  registration issue); the supported existing `ci-cd.yml` dispatch was used.
+- Hosted run: follow-up pending push/dispatch. The first Ubuntu run proved all
+  requested Terraform phases pass, but its final job status was FAIL due to the
+  over-strict clone-clean assertion; no overall PASS claimed yet.
 - Terraform checks: not run locally; only the hosted builder will establish the
   requested full fmt/init/validate outcome.
 - AWS/deploy/pin activation: none. Pin files and generated module were not
   edited manually.
 - Git status: task changes only; other checkouts were not used.
 - Classification: YELLOW pending hosted result.
-- Resume: commit and push the amended workflow on this task branch, wait for
-  the builder job,
-  then capture run ID and complete logs including fmt/init/validate.
+- Resume: commit and push the follow-up workflow, dispatch on the task branch,
+  capture the final run ID and full logs, and update this checkpoint.

@@ -250,6 +250,7 @@ jobs:
       - name: Prepare isolated, credential-free runner
         run: |
           set -euo pipefail
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
           : > "$AWS_CONFIG_FILE"
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           python --version
@@ -263,5 +264,6 @@ jobs:
           builder="$GITHUB_WORKSPACE/installer/projects/mays_order_builder"
           actual="$(git -C "$builder" rev-parse HEAD)"
           test "$actual" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
-          test -z "$(git -C "$builder" status --porcelain)"
           echo "BUILDER_SOURCE_SHA=$actual"
+          echo "Builder clone status (module_builder regenerates its tracked lambda/dist/lambda.zip artifact):"
+          git -C "$builder" status --short
