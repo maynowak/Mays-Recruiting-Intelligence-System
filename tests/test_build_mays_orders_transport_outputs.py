@@ -203,5 +203,21 @@ class CandidateSourceValidationTest(unittest.TestCase):
             builder.validate_candidate_source(self.root, "candidate-test")
 
 
+class BuilderToolResolutionTest(unittest.TestCase):
+    @patch("installer.build_mays_orders_module.shutil.which")
+    def test_terraform_is_resolved_from_path_on_any_platform(self, which):
+        which.return_value = "/usr/bin/terraform"
+        self.assertEqual("/usr/bin/terraform", builder._terraform_exe())
+        which.assert_called_once_with("terraform")
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_git_commands_use_path_without_windows_executable_rewrite(self, run):
+        from subprocess import CompletedProcess
+
+        run.return_value = CompletedProcess(["git", "status"], 0, "", "")
+        builder.run(["git", "status"])
+        self.assertEqual("git", run.call_args.args[0][0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,64 @@
+name: Mays-Orders module builder (Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - task/ris-mays-orders-linux-builder-qa-20261203
+
+permissions:
+  contents: read
+
+jobs:
+  build-generated-module:
+    name: Build and validate generated Mays-Orders module
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: ${{ runner.temp }}/empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: ${{ runner.temp }}/empty-aws-credentials
+      AWS_PROFILE: ""
+      AWS_DEFAULT_PROFILE: ""
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      AWS_SESSION_TOKEN: ""
+      AWS_SECURITY_TOKEN: ""
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
+
+    steps:
+      - name: Checkout task source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Set up Terraform 1.17.0
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
+
+      - name: Prepare isolated, credential-free runner
+        run: |
+          set -euo pipefail
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python --version
+          terraform version
+          test "$(python -c 'import json; print(json.load(open("installer/mays-orders-builder.pinned.json"))["commit"])')" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
+
+      - name: Run documented Mays-Orders module builder
+        run: |
+          set -euo pipefail
+          python -m installer.build_mays_orders_module --project-name ris-dev2 --force
+          builder="$GITHUB_WORKSPACE/installer/projects/mays_order_builder"
+          actual="$(git -C "$builder" rev-parse HEAD)"
+          test "$actual" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
+          test -z "$(git -C "$builder" status --porcelain)"
+          echo "BUILDER_SOURCE_SHA=$actual"
