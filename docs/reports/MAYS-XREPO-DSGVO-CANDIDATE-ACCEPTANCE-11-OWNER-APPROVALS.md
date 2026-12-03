@@ -571,6 +571,33 @@ tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifie
   implementation evidence or explicitly state that TLS + SSE-S3 + authorization
   is the accepted control basis for each relevant personal-data class.
 
+#### G03-C prior saved-plan evidence reconciliation
+
+The four missing-plan skips were compared with already-retained installer and
+lifecycle evidence. No new plan or Terraform operation was performed. Historical
+plan reports, approval manifests, and plan summaries do not substitute for the
+serialized plan bytes required by each test contract.
+
+| Exact test contract | Existing evidence reviewed | Fixture decision |
+|---|---|---|
+| `tests.test_analysis_apply_preflight.ApprovedPlanFileTest::test_saved_plan_matches_the_approved_sha_if_present` | `RIS-ANALYSIS-16C1-FRESH-PLAN.md`, `RIS-ANALYSIS-16C1-PLAN-MANIFEST.json` | No current tracked serialized plan was established at the recorded historical path; compatibility, sanitization, and fixture SHA are unproven. **NOT PROVEN.** |
+| `tests.test_analysis_full_canary_preflight.FullCanaryManifestTest::test_saved_plan_matches_if_present` | `analysis-canary-10b-plan-manifest.json` | Manifest is approval metadata, not the saved-plan bytes required by the test. No matching fixture SHA/provenance established. **NOT PROVEN.** |
+| `tests.test_dryrun_handoff.TestRealPlanFixture::test_real_plan_name_is_known_and_arn_is_not` | Historical installer/plan-guard reports; tracked `terraform/g6-plan.out` and `terraform/g7-plan.out` were considered | No approved, sanitized, compatible real-plan fixture or proven provenance/hash established. Historical plan descriptions do not satisfy the contract. **NOT PROVEN.** |
+| `tests.test_dryrun_handoff.TestRealPlanFixture::test_real_plan_yields_a_usable_binding` | Same retained plan/lifecycle records and tracked plan files | No available fixture was shown to satisfy the usable-binding assertions with verified provenance and SHA. **NOT PROVEN.** |
+
+QA/fixture owner decision required:
+
+> For each of the four saved-plan test contracts above, confirm whether an
+> approved, sanitized fixture is available. If yes, provide its immutable path,
+> source revision, SHA-256, sanitization basis, and explicit compatibility and
+> use approval for that exact test contract. If no qualifying artifact is
+> available, keep that contract blocked or explicitly decide it is outside the
+> required profile. Do not substitute historical reports, manifests, summaries,
+> unrelated plan files, fabricated data, or a newly generated plan.
+
+No qualifying fixture is currently evidenced. The four skips remain skips and
+are not treated as passing; no test, gate, or profile selection was changed.
+
 Security remains **FAIL** (Bandit/Gitleaks/Trivy); no scanner result is
 reclassified. The DSGVO/provider acceptance remains **BLOCKED**; no erasure
 activation, AWS mutation, pin change, or Main merge.
