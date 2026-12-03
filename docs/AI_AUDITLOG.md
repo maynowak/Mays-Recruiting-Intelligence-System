@@ -15469,6 +15469,13 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - One-time common source-only acceptance after G04/G06 task commits: seven focused test files **70 passed**; Terraform `fmt -check -recursive`, `init -backend=false`, `validate` passed with deprecation warnings. `git diff --check` passed. No backend/state/AWS operation.
 - Final disposition **NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO**: G02 candidate integration/error, G06 per-owner version-list authorization, G04 direct issuer/fixture and data-class evidence, and separate DEV2 approval/current live-state evidence remain mandatory blockers. No active pin change, AWS mutation, deployment, erasure, credential operation, or Main merge.
 
+## 2026-12-03 — G04 secret-free containment approval queue
+
+- Preserved existing raw evidence bytes and provenance in place; no values were redacted, copied, exported, or reproduced. User directed no redaction and no new vault/storage. Redaction remains non-substitute for issuer status or revocation.
+- Updated the existing Gitleaks worksheet with an approval-ready, system-grouped containment/revocation queue for IDs 1–17, exact secret-free evidence required for closure, and escalation if an owner cannot promptly rule out credential validity. Every unresolved ID is treated as potentially valid for triage, not asserted live. No credential tests, issuer contact, rotation, or revocation occurred; all changes require explicit system-owner approval.
+- Existing source evidence remains TLS, S3 SSE-S3, IAM/access controls, and CloudTrail integrity; it does not prove app-layer PII encryption or owner data-class/retention attestations. No-CMK/no-WAF/no-new-paid remains binding; all eight Trivy HIGH findings remain open. No new scanner or certification work.
+- Documentation-only change; `git diff --check` and secret-free diff review performed. Gitleaks closures remain 0/17.
+
 ## 2026-12-03 — G06 shared-role owner-bound ListBucketVersions determination
 
 - Fresh isolated task worktree started at requested RIS HEAD `665bf8a3fa9a707c87c0c07babe9b81c99b7f34f`, branch `task/g06-listbucketversions`. Read `AGENTS.md` in full, the full auditlog through EOF, existing `tests/test_g06_iam_scope.py`, S3 key-generation/listing, the Lambda IAM policy, and DEV2 acceptance/preflight records.

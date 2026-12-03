@@ -228,3 +228,45 @@ references establish configured controls only, not owner classification or
 deployed state. No application-side PII encryption is evidenced. The existing
 no-CMK/no-WAF/no-new-paid decision is unchanged; all eight Trivy findings
 remain open. Criteria v2 and acceptance scope are unchanged.
+
+## Operational containment and rotation approval queue — 2026-12-03
+
+**Handling decision:** preserve all current source/evidence bytes and provenance
+in place. Do not redact, copy, export, or reproduce matched values. Redaction,
+if later approved, is documentation hygiene only and does not establish
+expiration, revocation, or non-authenticating status.
+
+**Risk handling:** because issuer validity has not been established, each
+unresolved match is treated as *potentially valid for triage*. This is not a
+finding that it is live. If an owner confirms that a match is credential
+material or cannot promptly rule that out, raise an immediate containment
+decision to that credential-system owner and Security. Do not test the value,
+attempt login, revoke, rotate, or contact the issuer from this task. Credential
+action requires explicit owner approval and must be performed by the system
+owner. Preserve secret-free evidence of issuer decision and action.
+
+| Priority / system owner | IDs | First evidence to obtain (secret-free) | If authentic or validity cannot promptly be ruled out | Required closure evidence |
+|---|---:|---|---|---|
+| P1 — RIS machine credential / P17 lifecycle owner | 1–2 | Map finding to exact source revision and credential issuer; classify as fixture, expired, revoked, or active | Escalate immediate containment/revocation decision to system/Security owner; no action without approval | Issuer status or direct fixture-rejection record, source/run correlation, and approved revocation/rotation record if applicable |
+| P1 — R08 partner collision owner | 3, 8–10 | Map each row to run, partner integration, and issuer; establish whether synthetic marker or bearer material | If uncertain/usable, request owner containment decision for the affected partner credential | Per-ID issuer status or fixture provenance and any approved action evidence |
+| P1 — Mays-Orders evidence/transport owners | 4, 7 | Identify producing run, transport credential class, and responsible Mays issuer | Escalate to that credential owner for immediate validity determination and containment decision | Per-ID Mays issuer status or fixture rejection; secret-free action ticket if rotated/revoked |
+| P1 — DEV2 canary/test identity owner | 5–6, 11 | Correlate each row to canary/test identity and issuing pool/client without using the value | If active auth material cannot be ruled out, request owner containment decision | Issuer status/revocation evidence or retained synthetic-fixture provenance and cleanup record |
+| P1 — Jobsearch API credential/APIProfile owners | 12–15 | Correlate each row to APIProfile, system, and issuer; distinguish identifier/digest from authentication secret using owner records | Escalate any potentially valid API credential for owner-approved containment/rotation | Issuer-side status or direct fixture rejection per row; approved action and verification record where applicable |
+| P1 — RIS product-admin/Security owner | 16 | Identify the source operation, credential type, and issuer | If validity is uncertain, request immediate owner containment decision | Issuer status or non-authenticating fixture record; action evidence if applicable |
+| P1 — Security evidence provenance owner, then identified issuer owner | 17 | Resolve SARIF source revision/path mapping first; then identify the responsible issuer | Escalate to the identified issuer owner if authenticity cannot be ruled out | Provenance mapping followed by issuer status or direct fixture-rejection evidence |
+
+**Approval packet for any necessary rotation/revocation:** one request per
+credential system (group the IDs above), containing affected IDs only, owner and
+issuer, non-secret source/run correlation, why immediate containment is needed,
+proposed revoke/rotate/expire action, service-impact/rollback owner, and
+secret-free verification evidence to retain. The approver must be the
+credential/system owner; Security records the decision. No credential values
+belong in this packet. No request is marked approved by this worksheet.
+
+**Status:** 0/17 closed; no issuer status, revocation, expiry, fixture rejection,
+or owner approval has been added by this checkpoint. The eight Trivy HIGH
+findings remain open. Existing transport TLS, S3 SSE-S3, IAM/access controls,
+and CloudTrail integrity are the evidenced encryption/security basis; they do
+not prove application-side PII encryption or resolve owner data-class and
+retention attestations. No-CMK/no-WAF/no-new-paid remains binding. Do not
+expand this into a new certification or scanner exercise.
