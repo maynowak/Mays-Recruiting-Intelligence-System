@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from agents.ecosystem.privacy_upload_ticket import (
-    STATUS_COMPLETED, STATUS_ISSUED, UploadTicketConflict,
+    STATUS_COMPLETED, STATUS_COMPLETING, STATUS_ISSUED, UploadTicketConflict,
     UploadTicketLedgerRepository, UploadTicketLedgerV1,
     UploadTicketUnavailable)
 from agents.ecosystem.privacy_erasure_contract import FREEZE_ACTIVE
@@ -191,6 +191,28 @@ def test_reconciliation_terminal_state_is_bound_to_matching_active_freeze():
             current, operation=operation,
             freeze=SimpleNamespace(state="RELEASED", operation_id="erase-1", version=3),
             status="REVOKED")
+
+
+def test_legacy_direct_put_and_completing_tickets_never_prove_quiescence():
+    from agents.ecosystem.privacy_s3_erasure import (
+        InMemoryS3QuiescenceLeaseStore, S3QuiescenceCoordinator)
+
+    legacy = ticket(status=STATUS_ISSUED).quiescence_evidence()
+    completing = ticket(status=STATUS_COMPLETING,
+                         upload_id="private-mpu").quiescence_evidence()
+    assert legacy.upload_id_known is False
+    assert legacy.terminal_reconciled is False
+    assert completing.upload_id_known is True
+    assert completing.terminal_reconciled is False
+
+    coordinator = S3QuiescenceCoordinator(
+        lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True)
+    for evidence in (legacy, completing):
+        assessment = coordinator.assess(
+            freeze_active=True, new_tickets_blocked=True, tickets=[evidence],
+            active_actions=0, inventory_complete=True, inventory_empty=True,
+            cutover_proven=True)
+        assert assessment.ready is False
 
 
 def test_owner_ticket_scan_is_strong_complete_and_scope_isolated():

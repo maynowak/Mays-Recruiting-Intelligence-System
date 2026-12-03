@@ -203,6 +203,28 @@ class TestPresign(unittest.TestCase):
         self.assertEqual(result, "REVOKED")
         self.assertEqual(delayed.abort_calls, 2)
 
+    def test_unknown_mpu_reconciliation_outcome_fails_closed(self):
+        class UnknownS3(FakeS3):
+            def list_parts(self, Bucket, Key, UploadId, MaxParts):
+                raise TimeoutError("synthetic unknown S3 outcome")
+
+        unknown = UnknownS3()
+        upload = documents.begin_controlled_upload(
+            unknown, "tenant-a", "user-1", "application/pdf", doc_id="doc-unknown")
+        with self.assertRaises(TimeoutError):
+            documents.reconcile_controlled_upload(
+                unknown, tenant_id="tenant-a", user_id="user-1",
+                doc_id="doc-unknown", upload_id=upload["uploadId"])
+
+    def test_unknown_owner_mpu_inventory_fails_closed(self):
+        class UnknownInventoryS3(FakeS3):
+            def list_multipart_uploads(self, Bucket, Prefix, **kwargs):
+                raise TimeoutError("synthetic unknown inventory outcome")
+
+        with self.assertRaises(TimeoutError):
+            documents.reconcile_owner_multipart_uploads(
+                UnknownInventoryS3(), tenant_id="tenant-a", user_id="user-1")
+
     def test_owner_reconciliation_finds_orphan_mpu_and_preserves_other_owner(self):
         key = "tenant/tenant-a/users/user-1/documents/orphan"
         other_key = "tenant/tenant-a/users/user-2/documents/foreign"
