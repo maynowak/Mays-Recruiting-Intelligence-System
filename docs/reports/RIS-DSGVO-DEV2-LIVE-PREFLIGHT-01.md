@@ -430,6 +430,14 @@ Approver / role / timestamp / approval reference: __________________________
 
 **Final status: NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO.** Reasons: G02 provider change is an unintegrated/unactivated branch; G06 still lacks safe owner-bound `s3:ListBucketVersions` authority; G04 credential/data-class evidence is unresolved; DEV2 owner approvals remain missing. This checkpoint grants no live test, flag, plan/apply, deployment, erasure, cleanup, credential operation, or Main merge.
 
+## G06 owner-bound version-list IAM determination — 2026-12-03
+
+- Exact result: **not expressible with the current shared Lambda execution-role context**. Runtime derives the exact `tenant/{tenant_id}/users/{user_id}/documents/` prefix from the active operation and supplies it to `ListObjectVersions`; S3 IAM evaluates the shared role's request, not that application-local prefix as an authenticated principal attribute. The current policy has no trusted tenant/user principal tag or other existing context that binds this dynamic value. A bucket ARN grant alone is bucket-wide; an `s3:prefix` wildcard that permits all tenant/user paths would not isolate one owner. Therefore no safe owner-specific `ListBucketVersions` grant is supported by existing runtime context.
+- Fail-closed disposition remains: shared role has no `s3:ListBucketVersions`; adapter still supplies the runtime owner prefix, but an attempted production list is denied. Do not enable C1B/erasure on the assumption that prefix passing provides IAM authorization.
+- Offline regression: `tests/test_g06_iam_scope.py` checks the tenant/user key and runtime prefix construction, and asserts the shared-role policy has no `ListBucketVersions` action while preserving the distinct legacy `ListBucket` and constrained multipart-list grants.
+- Least-change remedy if owner-bound listing is required: keep the current path blocked unless the existing execution path can obtain an IAM-enforced per-owner identity (without a broad wildcard). If no such existing context is available, retain the deny and require a separately authorized architecture/security decision before adding any new mechanism. No policy widening is safe within this task's constraints.
+- No AWS call, Terraform/live operation, deployment, permission grant, or feature-flag activation. DEV2 remains **NO-GO**.
+
 ## Evidence and retained boundaries
 
 The offline readiness evidence remains `261 passed / 326 subtests / 0 skipped`
