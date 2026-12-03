@@ -537,35 +537,53 @@ tests.test_partner_e2e_real.PartnerE2E::test_wrong_work_id_is_rejected
 tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound
 ```
 
-**One genuine integration prerequisite remains:**
+**Registered-candidate result and provider task-branch follow-up:**
 `tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound`
-errors with `ModuleNotFoundError: No module named 'owner_assertion'`. At the
-exact registered Mays candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`,
-the test imports `verify_assertion` through `MO_ORDERS_SRC`; neither tracked
-candidate source nor its tracked `lambda/dist/lambda.zip` contains
-`owner_assertion`. This is not a harness-path issue: `PYTHONPATH` already
-points to the candidate's `lambda/src`. The candidate ZIP SHA-256 is
+errors with `ModuleNotFoundError: No module named 'owner_assertion'` on the exact
+registered Mays candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`; this is
+not a harness-path issue (`MO_ORDERS_SRC` points to candidate `lambda/src`).
+That candidate's lambda ZIP SHA-256 is
 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`.
-Do not stub, skip, or claim PASS. **Owner decision required:** confirm whether
-this verifier is part of the accepted contract. If required, its owner must
-provide the approved existing implementation/source within authorized scope;
-if not, request explicit QA/provider-owner approval to change the binding
-acceptance criterion. This does not authorize a new Orders version.
+Separately, provider task branch
+[`task/owner-assertion-verifier-20261203`](https://github.com/maynowak/mays-order-aws/tree/task/owner-assertion-verifier-20261203)
+at `f7fd7b09cbabf1b230ffa0feb366028a931d61d7`, based on provider source
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, implements the owner-approved
+`RIS-MO-OWNER/1` RS256 verifier and atomic existing-table idempotency binding.
+It passed 11 focused verifier tests, all 251 Lambda unit tests, Terraform
+format/isolated validation, and this exact RIS contract node (**1 passed**) in
+the isolated provider-candidate test. The internal delegated route remains
+Cognito-JWT protected and also fails closed until trusted public JWKS, issuer,
+and audience configuration is supplied.
 
-**Copy-ready QA owner decision (required before closing this gap):**
+**Provider task branch is not integrated or active:** no Mays pin was changed
+or activated. Thus the registered-candidate row above remains 15 PASS / 1
+ERROR; the branch result does not convert it to PASS or satisfy deployed
+integration. Adopting it requires the normal provider task integration/review
+and a separately authorized pin/deployment step. No such step occurred.
 
-> For the 64 exact nodeids in the `47117925471` `RIS_NATIVE.json` inventory
-> (inventory source `ae836744f8a48c3541ea157efd5bedace742eef2`), approve the
-> proposed mapping to the existing mandatory `MAYS_MODULE`, `MODULE_BUILD`,
-> `XREPO_CONTRACT`, and `XREPO_E2E` profiles only after providing retained
-> per-node selection and outcome evidence for each ID, with each profile run's
-> exact RIS source SHA and artifact link. Any ID without such evidence remains
-> NOT PROVEN and must be assigned to an approved mandatory profile or retained
-> as an explicit unresolved gap. This decision does not remove tests, change
-> selection/skip rules, waive a gate, or convert an aggregate profile count to
-> an exact-ID pass. The eight AWS-only IDs are not authorized or claimed run;
-> assess them only under the existing separately authorized LIVE acceptance
-> contract, with no AWS operation under this task.
+**Owner-approved security contract recorded:** authenticate the RIS service
+principal, require exact `consumerId` mapping to its verified Cognito issuer
+and client, derive `ownerId` only from RIS-authenticated/authorized context in
+the signed assertion, match both identities on existing orders, and atomically
+bind new orders plus durable idempotency to consumer, owner, operation and
+request digest. Identical retries return the same order within assertion
+validity; conflicting reuse, body, owner, consumer, operation or path fails
+closed. No user JWT forwarding, replay store, new table/resource, or AWS
+mutation is authorized.
+
+**Exact-ID status / next controlled integration gate:**
+
+> The 64 exact profile-scoped IDs from `47117925471` have retained node-level
+> evidence against RIS source `c4e09bb3e2194730a66692930e6b7ff4b5791f80` and
+> registered Mays candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`: 63
+> PASS / 1 ERROR. The failing owner-assertion node separately passes against
+> provider task commit `f7fd7b09cbabf1b230ffa0feb366028a931d61d7`, but those
+> results are not transferable to the registered candidate. Keep the candidate
+> ERROR visible until the provider change is integrated through the normal
+> review/version path and the exact registered candidate is rerun. This grants
+> no pin activation, test removal, skip, gate waiver, profile change, or new
+> Orders release. The eight AWS-only IDs remain NOT RUN and require their
+> separate LIVE authorization.
 
 - Parser tests remain skipped because the pinned Jobsearch checkout
   `29d8b730bb0660d48d1ba774c773e88d9aa7142e` has no `scripts/ris-parser-cli.mjs`

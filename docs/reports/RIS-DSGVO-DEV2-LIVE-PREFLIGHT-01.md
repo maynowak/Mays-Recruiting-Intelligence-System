@@ -419,6 +419,17 @@ Decision: [ ] APPROVE this exact bounded package  [ ] REJECT  [ ] DEFER
 Approver / role / timestamp / approval reference: __________________________
 ```
 
+## Final integration checkpoint — 2026-12-03 (source-only; NOT READY)
+
+- C1A/C1B acceptance criteria v2 are approved in Acceptance-11: parser/ATS/Analysis prerequisites (ATS/Analysis must remain inactive) and four historical `if_present` saved-plan fixtures are outside current erasure acceptance. The tests remain; the Native aggregate remains BLOCKED; skips/unrun checks are not PASS. A later deployment still needs its own fresh plan/hash review.
+- G02 provider task branch `f7fd7b09cbabf1b230ffa0feb366028a931d61d7` implements the owner-approved RS256 assertion and atomic idempotency in the existing Orders table; 11 focused tests, 251 Lambda tests, exact RIS contract node (1 passed), Terraform format/isolated validation passed. It is not integrated into the registered provider candidate or active RIS pin. Its Cognito-JWT-protected internal route remains fail-closed until trusted JWKS, issuer and audience are supplied. No pin activation/deployment is authorized here.
+- G03 Linux builder QA: hosted run [`47154717356`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47154717356), exact builder pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, `ris-dev2`, Ubuntu 26.04/Python 3.14.10/Terraform 1.17.0; complete build, fmt, isolated init and validate passed. Focused builder wrapper suite: 18 passed.
+- Final integrated RIS source-only test selection: `python -m pytest tests/test_build_mays_orders_transport_outputs.py tests/test_terraform_consent_deployment_unblock.py tests/test_g06_iam_scope.py tests/test_secure_documents.py tests/test_r08_c0f_2c_upload_ticket.py tests/test_r08_c0f_2d_cutover.py tests/test_public_erasure_lifecycle.py -q` — **70 passed**. Root `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate` passed; validation emitted provider deprecation warnings. No backend/state/AWS access.
+- Runtime change was regression evidence only: legacy direct-PUT/ISSUED, `COMPLETING`, unknown controlled-MPU outcomes and unknown owner-inventory outcomes remain non-quiescent/fail-closed. No live behavior or deployed state was tested.
+- G04 remains open: Gitleaks IDs 1–17 remain uncorrelated; **0 closed**, owner issuer status/revocation evidence not supplied. All eight Trivy HIGH findings remain open, and data-class owner attestations remain pending. No credential was tested/rotated; no AWS action.
+
+**Final status: NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO.** Reasons: G02 provider change is an unintegrated/unactivated branch; G06 still lacks safe owner-bound `s3:ListBucketVersions` authority; G04 credential/data-class evidence is unresolved; DEV2 owner approvals remain missing. This checkpoint grants no live test, flag, plan/apply, deployment, erasure, cleanup, credential operation, or Main merge.
+
 ## Evidence and retained boundaries
 
 The offline readiness evidence remains `261 passed / 326 subtests / 0 skipped`
