@@ -15407,9 +15407,39 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - On the updated feature branch, confirmed the exact pinned builder checkout exists at `installer/projects/mays_order_builder` / `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; its tracked `terraform/outputs.tf` defines `iam_handler_role_name` and `iam_handler_role_arn`. The ignored generated RIS module was stale and lacked that required output. It was refreshed using the documented builder for the existing project identity `ris-dev2`; no output or generated module file was hand-edited.
 - Builder `--check` passed, and `tests/test_build_mays_orders_transport_outputs.py` plus `tests/test_terraform_consent_deployment_unblock.py` passed (**24 passed**). Root Terraform `fmt -check -recursive`, `init -backend=false`, and `validate` passed; validate emitted deprecation warnings only. The builder `--force` invocation itself exited during temporary-directory `terraform fmt` with `WinError 2`; do not claim a successful full builder invocation. The generated module now passes contract check and root validate in this checkout.
 - This resolves the local generated-output validation blocker, not the runtime IAM/version-erasure blocker: shared-role `s3:ListBucketVersions` remains absent and C1B stays fail-closed pending safe owner-bound scope. No AWS/STS/backend/state operation, pin activation, deployment, or erasure. No tracked code change was required for this generated artifact refresh.
-
 ## 2026-12-03 — C1A/C1B acceptance criteria v2 owner approval
 
 - Explicit owner instruction at requested RIS baseline `d0f6b7b` approved excluding parser/ATS/Analysis prerequisites (only while ATS/Analysis remain inactive) and four historical `if_present` saved-plan fixtures from current C1A/C1B erasure acceptance, conditional on no mandatory dependency. Existing source/acceptance evidence shows no such functional or security dependency.
 - Versioned the existing Acceptance-11 criteria as **v2**: those items are out of current C1A/C1B scope and remain P1 for future ATS/Analysis or separately approved plan/apply/deployment acceptance. All underlying tests are retained; skipped/unrun results remain skips/NOT RUN, never PASS. Native aggregate gate and skip policy are unchanged and remain BLOCKED. Future deployment requires fresh reviewed plan/hash. This approval does not authorize live tests, AWS mutations, deployment, erasure, or any CI/profile gate change.
 - Documentation only; `git diff --check` passed. No parser/plan build, fixture fabrication, test removal, or infrastructure operation.
+
+## 2026-12-03 — RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01
+
+**Status: PASS — hosted Linux module build and Terraform validation.**
+
+- Isolated task branch `task/ris-mays-orders-linux-builder-qa-20261203`, based
+  on exact requested RIS baseline `d0f6b7b0cccf66bcd899f32a91bbb6ac7a63b938`.
+- Made the RIS wrapper's Git/Terraform executable lookup PATH-based on all
+  platforms; focused regression: 18 passed.
+- Hosted GitHub Actions run `47154717356` passed on task commit
+  `3ede06e3c7c068fc78e598a2d24f6f45d002420d` (Ubuntu 26.04, `linux_amd64`,
+  Python 3.14.10, Terraform 1.17.0). Command:
+  `python -m installer.build_mays_orders_module --project-name ris-dev2 --force`.
+- Upstream checkout HEAD verified exactly as pinned:
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Generated component:
+  `ris-dev2-mays-orders`; patch-free MO contract detected.
+- Builder Terraform output: `fmt -recursive: OK`; `fmt -check: OK`;
+  `init -backend=false -input=false -no-color: OK` (successfully initialized);
+  `validate -no-color: OK` (“Success! The configuration is valid.”).
+- Upstream clone status after build: only ` M lambda/dist/lambda.zip`, expected
+  generated archive output; source HEAD unchanged. Full hosted log is preserved
+  at `docs/reports/evidence/RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01-run-47154717356.log`;
+  execution details are in
+  `docs/reports/RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01-EXECUTION_LOG.md`.
+- No AWS operations, plan/apply/deployment, pin change, generated-module hand
+  edit, or Main merge. Workflow job is task-branch-gated; existing defaults are
+  preserved.
+- Auditlog read note: the full 13,598-line file was traversed in line-range
+  reads, including ranges skipped in the earlier checkpoint. The tool
+  truncated some returned displays; no attempt is made to claim semantic review
+  of every historical entry beyond that complete traversal.

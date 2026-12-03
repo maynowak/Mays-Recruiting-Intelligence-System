@@ -1,8 +1,8 @@
 # RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01 Execution Log
 
-## Checkpoint — hosted Linux run pending
+## Final checkpoint — PASS
 
-- Status: RUNNER PORTABILITY FIX IMPLEMENTED; hosted Linux build pending.
+- Status: **PASS — hosted Linux builder completed.**
 - Date: 2026-12-03.
 - Branch/base: `task/ris-mays-orders-linux-builder-qa-20261203`, created in an
   isolated worktree at exact RIS base
@@ -39,14 +39,31 @@
   cache-dir warning).
 - First standalone workflow run `47153641567` had no jobs/logs (workflow-file
   registration issue); the supported existing `ci-cd.yml` dispatch was used.
-- Hosted run: follow-up pending push/dispatch. The first Ubuntu run proved all
-  requested Terraform phases pass, but its final job status was FAIL due to the
-  over-strict clone-clean assertion; no overall PASS claimed yet.
+- Final hosted run `47154717356` on commit
+  `3ede06e3c7c068fc78e598a2d24f6f45d002420d` completed successfully:
+  https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47154717356
+  Job `Mays-Orders module builder (Linux)` passed on Ubuntu 26.04 `linux_amd64`
+  with Python 3.14.10 and Terraform 1.17.0. The documented command completed
+  for `ris-dev2`; upstream source HEAD was exactly
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Evidence log:
+  `docs/reports/evidence/RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01-run-47154717356.log`.
+  Builder output confirms component name `ris-dev2-mays-orders`, patch-free
+  upstream contract, and successful generation. Terraform gates:
+  `fmt -recursive: OK`; `fmt -check: OK`; `init -backend=false -input=false
+  -no-color: OK` / “Terraform has been successfully initialized!”;
+  `validate -no-color: OK` / “Success! The configuration is valid.” The
+  disposable upstream checkout reports only ` M lambda/dist/lambda.zip`, its
+  expected regenerated archive; HEAD remains the exact pinned SHA. No WinError.
+- Run `47154368037` was the initial Terraform-pass run whose added cleanliness
+  assertion failed because of that archive regeneration. The final jobless
+  standalone-workflow attempt was `47153641567`; it was replaced with the
+  task-gated job in registered `.github/workflows/ci-cd.yml`.
 - Terraform checks: not run locally; only the hosted builder will establish the
   requested full fmt/init/validate outcome.
 - AWS/deploy/pin activation: none. Pin files and generated module were not
   edited manually.
 - Git status: task changes only; other checkouts were not used.
-- Classification: YELLOW pending hosted result.
-- Resume: commit and push the follow-up workflow, dispatch on the task branch,
-  capture the final run ID and full logs, and update this checkpoint.
+- Classification: **GREEN for requested hosted module-builder verification**.
+- No deployment, AWS CLI operation, Terraform plan/apply, pin change, or
+  generated-module hand edit. Workflow defaults on main/PR/manual dispatch are
+  preserved; the added job is gated to the task branch.
