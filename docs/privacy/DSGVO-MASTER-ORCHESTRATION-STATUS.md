@@ -1,7 +1,7 @@
 # DSGVO Master Orchestration Status
 
 **Candidate Acceptance 11 continuation (2026-12-03):** Orders alpha.2 Builder
-remediation and provenance documentation are pushed at Orders `5ce3922`; the
+remediation and provenance documentation are pushed at Orders `7bf0ad2`; the
 three provider code commits are retained. RIS's QA-only `upgrade_candidate`
 source now points to that exact pushed HEAD; active Orders pin
 `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` remains unchanged. The existing

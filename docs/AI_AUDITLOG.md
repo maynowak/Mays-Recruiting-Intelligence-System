@@ -8,6 +8,7 @@
 - Overall candidate acceptance remains BLOCKED pending supported Ubuntu `UPGRADE_GATE`. No AWS/terraform backend operation, deployment, activation, active pin change, or Main merge.
 - Execution evidence: `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
 - Hosted run `47070462092` verified candidate HEAD `5ce3922…` but stopped at module build because the workflow unnecessarily rebuilt a tracked Lambda ZIP in the supposedly immutable source checkout; corrected by removing that rebuild. The checked-in candidate ZIP was independently verified current (`19 modules`). Candidate `UPGRADE_GATE` is still pending a rerun. Integrated baseline in the same run remained BLOCKED (RIS_NATIVE 3,400 passed/0 failed/128 skipped; XREPO_CONTRACT 134 passed/1 failed); neither condition was bypassed.
+- Follow-up hosted run `47071575797` proved the Orders archive itself encoded Windows CRLF bytes and failed Linux integrity validation. Orders fixed ZIP generation and integrity comparison with LF normalization, added regressions, regenerated ZIP (65,631 bytes; SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`), and pushed final source `7bf0ad29142b4d6768e232df4aac26b4e17e74bd` (artifact commit `54828b1`, evidence commit `7bf0ad2`). The QA-only source map now targets that SHA; candidate Ubuntu gate pending another run. Active pin unchanged.
 
 [RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01]
 Current status: LOCAL SYNTHETIC PASS / PRODUCTION BLOCKED. Baseline d43b5d6; code checkpoint fc0dea4; branch feature/ris-mo-dsgvo-integration-05.
