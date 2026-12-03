@@ -616,10 +616,17 @@ are not treated as passing; no test, gate, or profile selection was changed.
 
 #### Lean C1A/C1B release-scope proposal — OWNER APPROVAL REQUIRED
 
-The current C1A/C1B erasure acceptance path does not invoke the CV parser, ATS,
-or Analysis; the documented safety condition is to keep ATS and Analysis
-inactive. The four saved-plan tests are named `if_present` and do not implement
-the erasure flow. Proposed scope treatment:
+**Proposed, not enacted.** The current C1A/C1B erasure acceptance path does not
+invoke the CV parser, ATS, or Analysis; the documented safety condition is to
+keep ATS and Analysis inactive. The four saved-plan tests are named
+`if_present` and do not implement or gate the erasure flow. Existing evidence
+reviewed for this proposal identifies no functional or security dependency from
+these parser/plan fixtures into current C1A/C1B erasure. This is a bounded
+release-scope judgment, not a finding that the skipped checks passed or are
+unimportant to their own profiles. No contrary safety/dependency evidence was
+identified in the reviewed C1A/C1B and fixture records; if such evidence is
+produced, the owner decision must account for it before approval. Proposed scope
+treatment:
 
 | Requirement | Proposed classification for current erasure acceptance | Boundary |
 |---|---|---|
@@ -631,15 +638,18 @@ the erasure flow. Proposed scope treatment:
 **Copy-ready owner decision (proposal only; NOT APPROVED):**
 
 > Approve the current DSGVO C1A/C1B release scope without parser, ATS, Analysis,
-> or Saved-Plan fixture requirements, provided ATS and Analysis remain inactive.
-> Keep their current `RIS_NATIVE` skips visible and the existing aggregate gate
-> BLOCKED until QA separately approves a coverage-preserving profile/gate
-> disposition. Do not mark skipped tests PASS or suppress findings. Any future
-> ATS/Analysis release requires a separate parser source/version/license and
-> Linux/ARM64 artifact decision; any separately approved deployment requires a
-> fresh reviewed plan and SHA-256. This decision does not authorize a live test,
-> plan, apply, deployment, erasure, or criterion change without the relevant
-> owner approval.
+> or the four `if_present` Saved-Plan fixture requirements, provided ATS and
+> Analysis remain inactive. This approval is limited to current C1A/C1B erasure
+> release relevance; it does not assert those checks passed or have no relevance
+> to future ATS/Analysis or plan/apply/deployment acceptance. Keep every current
+> `RIS_NATIVE` skip visible and the existing aggregate gate BLOCKED; QA must
+> separately approve any coverage-preserving profile/gate disposition. Do not
+> remove tests, change skip policy, waive a gate, or label skips PASS. Any future
+> ATS/Analysis release requires separate parser source/version/license and
+> Linux/ARM64 artifact approval; any separately approved deployment requires a
+> fresh reviewed plan, SHA-256, action review, and approval. This scope decision
+> alone authorizes no live test, plan, apply, deployment, erasure, or other
+> criterion change.
 
 Security remains **FAIL** (Bandit/Gitleaks/Trivy); no scanner result is
 reclassified. The DSGVO/provider acceptance remains **BLOCKED**; no erasure
