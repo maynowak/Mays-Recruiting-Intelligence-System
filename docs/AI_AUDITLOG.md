@@ -1,5 +1,16 @@
 ## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
 
+### Owner decisions, security classification and cost proposal (`3fb5dd7`)
+
+- Read the full `AGENTS.md` and `docs/AI_AUDITLOG.md`. Confirmed clean branch `feature/ris-mo-dsgvo-integration-05` at exact `3fb5dd794dadbe3ba84c6ffdb47518eb801071b1` before documentation updates.
+- Recorded RIS release/provider authorization for controlled review of the existing alpha.2 candidate. This is not acceptance, a gate override or pin authorization. Old integrated pin owner-scope defect remains separately FAIL.
+- Exact-SHA hosted verification is not available in retained evidence: latest hosted run is `47086422459` at `a320006`; no `3fb5dd7` run. Existing `workflow_dispatch` has no target-only mode and triggers the full gate. No dispatch/full `UPGRADE_GATE` was run because residual skips and security owner decisions are open. Focused local test result remains prior evidence (10 passed), not rerun.
+- Added evidence-only per-ID disposition rationale for Gitleaks 1–17. The source inventory/context does not prove any finding synthetic/non-auth or expired/revoked; all 17 remain unresolved pending named owners. No secret value emitted or rotated.
+- Proposed four domain-separated CMKs per environment with controlled same-domain reuse and S3 Bucket Keys; at published $1/key-month, fixed fee is $4/env, $8 across DEV+DEV2, plus request charges after the shared 20k free request tier and possible transition costs. Key boundaries, IAM, object migration and runtime consequences are recorded. Health State/Public proposed for 90-day conditional acceptance only after non-personal aggregate-content attestation; otherwise no acceptance.
+- Public health distribution is source-configured for static status, OAC-only S3, GET/HEAD only. Prepared 90-day WAF risk acceptance option and managed Core Rule Set + rate-limit alternative at ~$7/env + $0.60/million requests under pre-Feb-2027 pricing; note pricing change effective 2027-02-01. No WAF/KMS action performed.
+- Reused run `47086422459` Bandit artifact: 2,235 results (2 HIGH, 1 MEDIUM, 2,232 LOW); B103's three mode-setting regression fixtures retained unchanged. Formal test-only classification is proposed but awaits Security QA policy owner; remaining low categories are documented without blanket suppression/dismissal. Existing pip-audit PASS (53 dependencies, 0 vulns) retained.
+- Updated owner packet, execution log and DSGVO master. No test rerun, AWS operation, Terraform Apply, credential rotation, erasure activation, active pin movement, Orders source edit or Main merge. Current status ORANGE/BLOCKED pending hosted targeted verification and owner decisions.
+
 ### Blocker-resolution continuation from `a320006`
 
 - Reused the existing FINAL-07 skip classification, exact-head candidate reports and run `47086422459` scanner artifacts. No additional security scan/discovery was run. Existing exact candidate/Bundle success is retained; candidate gate still has 128 unexpected RIS_NATIVE skips and an active integrated-pin XRepo Contract 134/1 failure, separate from candidate XRepo Contract 135/0.
