@@ -1,5 +1,14 @@
 ## 2026-12-04 — Controlled Orders reintegration Phase 2
 
+### Native bundle and WorkItem TTL correction (2026-12-04)
+
+- Compared hosted Native failure run `47365002293` with the previous passing local baseline: G04 runtime/Lambda edits changed the worker ZIP while the unified runner digest and active package evidence still referenced the old artifact. This invalidated privacy eligibility and cascaded into Addition, worker entitlement, order-result, and manifest-digest failures. Candidate 922 provenance remained verified; Native test processes continue to receive empty `MO_ORDERS_SRC`.
+- Updated worker bundle digest to `9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba`; regenerated current evidence for all nine active synthetic packages. Each package's declared privacy suite passed. No evidence gates or skips were weakened.
+- WorkItem writers now store DynamoDB TTL epoch seconds while preserving the 30-day duration. Runtime accepts legacy ISO timestamps and normalizes them in memory; no table scan or live data migration. New `tests/test_work_item_ttl.py`: 10 passed. Focused TTL/G03 regressions: **196 passed** with the required local synthetic privacy environment.
+- Unified local `RIS_NATIVE` after refresh: provenance **VERIFIED**, 3,419 passed / 0 failed / 142 skipped / 459 subtests; profile remains **BLOCKED** by the unchanged skip gate. Hosted run `47365002293` is historical pre-correction evidence; a new hosted run has not yet verified the current pushed commit. No failure/skip is waived.
+- G06 preferred Identity Pool plan is summarized in `RIS-DSGVO-G06-OWNER-IAM-REVIEW-01.md` as a decision request only. Identity Pool implementation, `s3:ListBucketVersions`, AWS mutation, pin activation, deployment, and Main merge remain prohibited pending owner approval.
+- Security disposition is unchanged: all eight Trivy HIGH findings remain open under no-CMK/no-WAF/no-new-paid-resource direction; Gitleaks cases 1–17 still lack issuer/owner evidence. No credential tests/contact, scanner suppression, or AWS operation.
+
 ### G03/G04/G06 bounded continuation (2026-12-04; base `2a893444`)
 
 - Commander/implementer: GPT-6 Luna (`openai/gpt-6-luna`). No delegated agents; no other model IDs apply. Existing Candidate 922 remains exact and clean.

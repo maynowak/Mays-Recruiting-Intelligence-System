@@ -80,3 +80,32 @@ Option B for detailed implementation planning or retain Option A; explicitly
 decide whether user-initiated erasure may use an AWS-credential exchange. Do
 not enable version-erasure permissions before that decision and end-to-end
 authorization tests.
+
+## Compact decision brief
+
+**Preferred for approval to plan: Option B, Cognito Identity Pool credentials.**
+This is not approval to implement and does not change the current fail-closed
+state.
+
+- **Trust boundary:** Cognito User Pool JWT is validated by the Identity Pool;
+  AWS issues authenticated-role credentials and maps only verified `sub` and
+  tenant claims to session principal tags. The authenticated role and S3
+  resource policy bind listing/deletion to those AWS-issued tags. Never trust
+  client-selected tags or the shared Lambda role. Before design sign-off, the
+  owner must confirm tenant-claim issuance/immutability and account/role trust.
+- **Erasure execution:** an asynchronous worker loads the durable erasure
+  operation and freeze, checks that its owner matches the authenticated identity
+  tags, then performs version-aware listing/deletion under that exact tenant
+  and user prefix. Mismatch, stale credentials, or incomplete deletion remains
+  blocked/retryable; it must never report successful erasure prematurely.
+- **Resources:** Cognito Identity Pool, authenticated IAM role and constrained
+  trust/permissions, claim-to-principal-tag mapping, credential exchange path,
+  and authorization/erasure contract tests. No resource exists today.
+- **Cost:** no separate monthly Identity Pool fee is expected; STS/API and S3
+  requests remain usage-billed. Confirm current pricing and quotas before
+  approval. No resource has been created and no pricing assumption is an
+  owner-approved estimate.
+
+**Decision needed:** approve Option B for detailed implementation planning,
+including an explicit user-initiated AWS-credential exchange, or retain Option
+A. Until approval, keep `s3:ListBucketVersions` denied and erasure fail-closed.
