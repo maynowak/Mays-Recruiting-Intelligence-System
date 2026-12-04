@@ -1,0 +1,777 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-04T13:24:01.553875+00:00",
+  "profile": "XREPO_CONTRACT",
+  "ris_commit": "41a2ae484c3c8b76f4fc6059f5d96087c12efc09",
+  "mays_orders": {
+    "version_key": "upgrade_candidate",
+    "expected_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mo-dsgvo-builder-integration-06",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_expected": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_matches_baseline": true,
+    "mays_test_version_map": "565a96242b24aadfa949d39bb35e44d9510c9c2bb39f553af14a6684ff2ae739"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "xrepo_contract",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 4,
+      "duration_seconds": 1.09,
+      "tests_run": 140,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_mo_contract_compat.py",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_order_transport_contract.py",
+        "tests/test_agent_order_body.py",
+        "tests/test_agent_order_order_description.py",
+        "tests/test_dispatch_ingress_env.py",
+        "tests/test_mo_privacy_owner_contract.py",
+        "tests/test_ris_mo_owner_contract.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-5pfuoriy\\pytest-junit.xml"
+      ],
+      "stdout_tail": ".................................................................... [ 48%]\n........................................................................ [100%]\n140 passed, 4 subtests passed in 1.09s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_unknown_result_field",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_dispatch_fields_are_pinned",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_result_fields_are_pinned",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_direction_is_ris_to_orders",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_message_types_match",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_result_is_accepted_by_orders",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_documented_divergence_exactly_one_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_valid_dispatch_is_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_dispatch_work_item_has_no_bearer_token_binding",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_valid_result_is_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_all_supported_types_are_implemented",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_reserved_types_are_not_advertised_as_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_accepted_versions[1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_accepted_versions[1.0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_payload_reference_instead_of_inline_payload",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaPositive::test_parent_references_are_optional",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unsupported_schema_version_is_rejected[2]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unsupported_schema_version_is_rejected[0.9]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unsupported_schema_version_is_rejected[]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unsupported_schema_version_is_rejected[None]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unsupported_schema_version_is_rejected[1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unknown_message_type_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_reserved_message_type_is_rejected_distinctly",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_missing_order_id_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_invalid_order_id_format_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_missing_correlation_id_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_missing_verified_context_ref_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unknown_top_level_field_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_unknown_recipient_field_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_manipulated_recipient_system_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_result_with_orders_sender_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_payload_and_reference_together_are_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_neither_payload_nor_reference_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_result_without_execution_correlation_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_invalid_attempt_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_invalid_timestamp_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_secret_shaped_payload_is_rejected[payload0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_secret_shaped_payload_is_rejected[payload1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_secret_shaped_payload_is_rejected[payload2]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_secret_shaped_payload_is_rejected[payload3]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestSchemaNegative::test_oversized_payload_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_dispatch_maps_to_the_canonical_work_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_order_and_correlation_are_preserved",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_verified_identity_is_stamped_not_the_claim",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_owner_and_actor_are_distinguishable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_context_ref_mismatch_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_identity_claim_that_contradicts_the_context_is_rejected[tenantId-tenant-b]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_identity_claim_that_contradicts_the_context_is_rejected[apiProfileId-profile-b]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_identity_claim_that_contradicts_the_context_is_rejected[partnerApplicationId-app-b]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_identity_claim_that_contradicts_the_context_is_rejected[issuer-https://evil.example]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestDispatchMapping::test_result_envelope_is_not_a_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_result_is_correlated_to_the_original_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_result_idempotency_key_is_stable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_result_for_incomplete_work_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_failed_work_maps_to_order_failed_not_order_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_completed_work_cannot_be_reported_as_failed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_result_payload_with_secret_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_ats_body_round_trips_and_drops_title_tokens",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_ats_body_with_title_tokens_is_still_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_no_secret_appears_in_dispatch_work_item_or_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_stale_attempt_detection",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestWorkItemSingleSource::test_handler_and_transport_share_the_builder",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestResultSenderSignature::test_signature_matches_the_pinned_consumer_rule",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestResultSenderSignature::test_sender_keeps_decimals_numeric_and_signs_the_sent_body",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_order_transport_contract.TestResultSenderSignature::test_sender_normalizes_whitespace_in_the_secret",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_full_document_validates",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_minimal_document_receives_documented_defaults",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_accepted_versions[1.0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_accepted_versions[1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_order_document_with_agent_type",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestValidDocuments::test_validation_is_deterministic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_version_is_rejected[2.0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_version_is_rejected[0.9]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_version_is_rejected[]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_version_is_rejected[None]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_version_is_rejected[1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_top_level_field_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unknown_nested_field_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_missing_target_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_missing_capability_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_invalid_capability_format_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_missing_input_data_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_expected_capability_mismatch_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_expected_agent_mismatch_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_unsupported_result_format_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_result_contract_capability_mismatch_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_secret_shaped_input_is_rejected[data0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_secret_shaped_input_is_rejected[data1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_secret_shaped_input_is_rejected[data2]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_secret_shaped_input_is_rejected[data3]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_order_document_requires_agent_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestInvalidDocuments::test_retail_order_type_is_not_an_agent_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_three_versions_are_independent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_agent_order_version_does_not_imply_transport_version",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_fingerprint_is_stable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_fingerprint_changes_when_input_changes",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_fingerprint_ignores_correlation_only_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestVersioning::test_fingerprint_changes_when_target_changes",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_maps_target_input_and_processing",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_metadata_references_are_not_authorization",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_mismatched_metadata_reference_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_fingerprint_is_recorded_on_the_work_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_invalid_order_id_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEcosystemMapping::test_dispatch_payload_is_only_the_fachliche_input",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEndToEnd::test_agent_order_executes_and_returns_42",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEndToEnd::test_decimal_addition_is_exact",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEndToEnd::test_result_with_secret_is_rejected_by_the_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_body.TestEndToEnd::test_result_shape_is_checked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_description_at_limit_for_parser",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_description_must_be_json",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_description_over_limit_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_description_with_control_character_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_entitlement_gate_still_blocks",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_invalid_currency_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_missing_customer_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_mo_payload_is_accepted_validated_and_dispatched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_more_than_one_item_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestMoCreateToRisDispatch::test_root_agent_order_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestRealAdapterEmitsMoContract::test_agent_create_body_matches_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestRealAdapterEmitsMoContract::test_agent_create_derives_one_item_when_missing",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestRealAdapterEmitsMoContract::test_agent_create_never_sends_root_agent_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestRealAdapterEmitsMoContract::test_missing_customer_fails_without_http_call",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_order_description.TestRealAdapterEmitsMoContract::test_retail_create_still_works",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_dispatch_ingress_env.TestDispatchIngressAuthorization::test_missing_entitlements_table_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_dispatch_ingress_env.TestDispatchIngressAuthorization::test_missing_profile_table_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_dispatch_ingress_env.TestDispatchIngressAuthorization::test_resolver_is_always_configured",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_versioned_synthetic_resolver_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_assertion_creation_rejects_absent_or_changed_admission_binding",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_adapter_sends_assertion_to_additive_route_without_user_jwt",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_worker_creation_fails_closed_without_resolver_and_signer",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    }
+  ],
+  "profile_status": "PASS",
+  "module_artifact": {
+    "path": "terraform\\modules\\mays_orders",
+    "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+    "manifest_sha256": "73f6198b6a67eb7475572c303241376e12dc620e210bbdb160e890d88f710b39",
+    "status": "VERIFIED",
+    "errors": []
+  }
+}
