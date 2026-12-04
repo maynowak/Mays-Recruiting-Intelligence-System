@@ -1,6 +1,10 @@
 name: Candidate 922 MAYS_MODULE (Ubuntu)
 
 on:
+  push:
+    branches: [feature/ris-mo-dsgvo-integration-05]
+    paths:
+      - .github/workflows/candidate-922-mays-module-ubuntu.yml
   workflow_dispatch:
     inputs:
       ris_source_sha:
@@ -36,11 +40,11 @@ jobs:
       - name: Validate requested RIS SHA and check out exact source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.ris_source_sha }}
+          ref: ${{ inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e' }}
           persist-credentials: false
       - name: Assert exact RIS commit
         env:
-          EXPECTED_RIS_SHA: ${{ inputs.ris_source_sha }}
+          EXPECTED_RIS_SHA: ${{ inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e' }}
         run: |
           set -euo pipefail
           [[ "$EXPECTED_RIS_SHA" =~ ^[0-9a-f]{40}$ ]]
