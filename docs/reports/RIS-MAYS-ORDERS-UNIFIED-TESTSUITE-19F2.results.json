@@ -1,23 +1,21 @@
 {
   "schema_version": 1,
-  "created_at": "2026-12-04T13:14:00.360384+00:00",
+  "created_at": "2026-12-04T16:12:05.132495+00:00",
   "profile": "RIS_NATIVE",
-  "ris_commit": "3905052977f807871a65a7fe2d049519251c7cca",
+  "ris_commit": "4693add6156a59ef94a88ba22b1d39dc8c54d1fb",
   "mays_orders": {
     "version_key": "integrated",
     "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
     "release": "builder-integrated-source",
-    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-dsgvo-final-g03\\installer\\projects\\mays_order_builder",
-    "provenance_status": "BLOCKED",
-    "errors": [
-      "Mays-Orders checkout not found: C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-dsgvo-final-g03\\installer\\projects\\mays_order_builder"
-    ]
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\installer\\projects\\mays_order_builder",
+    "provenance_status": "VERIFIED",
+    "errors": []
   },
   "platform": "win32",
   "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
   "artifact_hashes": {
-    "worker_bundle_terraform/lambda.zip": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
-    "worker_bundle_expected": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_terraform/lambda.zip": "9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba",
+    "worker_bundle_expected": "9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba",
     "worker_bundle_matches_baseline": true,
     "mays_test_version_map": "565a96242b24aadfa949d39bb35e44d9510c9c2bb39f553af14a6684ff2ae739"
   },
@@ -27,17 +25,17 @@
     {
       "group": "ris_native",
       "repository": "RIS",
-      "status": "FAIL",
-      "return_code": 1,
-      "passed": 3405,
-      "failed": 1,
+      "status": "BLOCKED",
+      "return_code": 0,
+      "passed": 3419,
+      "failed": 0,
       "skipped": 142,
       "deselected": 0,
       "xfailed": 0,
       "xpassed": 0,
       "subtests_passed": 459,
-      "duration_seconds": 54.01,
-      "tests_run": 3548,
+      "duration_seconds": 54.59,
+      "tests_run": 3561,
       "unexpected_skipped": 142,
       "unexpected_xfailed": 0,
       "unexpected_deselected": 0,
@@ -45,14 +43,14 @@
       "collection_errors": 0,
       "command": [
         "C:\\Python315\\python.exe",
-        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-dsgvo-final-g03\\scripts\\unified_test_process.py",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
         "--pytest",
         "-q",
         "-ra",
         "tests/",
-        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-rmpikkei\\pytest-junit.xml"
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-vcivl3ed\\pytest-junit.xml"
       ],
-      "stdout_tail": "bda_bridge_e2e.py:283: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:276: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:264: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:297: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:290: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_packaging.py:158: keine mayaws-Credentials\nSKIPPED [1] tests\\test_lambda_packaging.py:188: keine mayaws-Credentials\nSKIPPED [1] tests\\test_mo_contract_compat.py:65: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:131: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:109: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:60: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:56: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:50: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:46: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:83: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:42: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:132: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:180: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:156: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:127: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:87: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:118: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:167: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:138: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:112: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:145: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_privacy_owner_contract.py:52: Cross-repository Mays source is not in RIS-native scope\nSKIPPED [6] ..\\..\\..\\..\\Roaming\\Python\\Python315\\site-packages\\_pytest\\unittest.py:521: keine AWS-Credentials (Contract-Tests brauchen Live)\nSKIPPED [1] tests\\test_partner_e2e_real.py:281: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:140: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:247: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:184: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:305: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:171: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:218: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:152: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:129: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:163: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:237: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:269: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:292: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:204: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:148: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:258: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_ris_admin_credentials.py:166: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:198: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:183: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:149: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:325: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:295: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:243: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:262: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:233: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:281: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:312: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:482: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:414: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:352: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:648: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:716: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_mo_owner_contract.py:66: run in isolated XRepo contract profile\nFAILED tests/test_privacy_package_material.py::test_refreshed_active_synthetic_packages_have_current_evidence\n1 failed, 3405 passed, 142 skipped, 1 warning, 459 subtests passed in 54.01s\n",
+      "stdout_tail": "DULE not set\nSKIPPED [1] tests\\test_generated_module_artifact.py:91: MO_ORDERS_MODULE not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:283: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:276: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:264: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:297: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_bridge_e2e.py:290: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_lambda_packaging.py:158: keine mayaws-Credentials\nSKIPPED [1] tests\\test_lambda_packaging.py:188: keine mayaws-Credentials\nSKIPPED [1] tests\\test_mo_contract_compat.py:65: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:131: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:109: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:60: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:56: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:50: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:46: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:83: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_contract_compat.py:42: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:132: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:180: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:156: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:127: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:87: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:118: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:167: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:138: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:112: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_dispatch_handoff.py:145: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_mo_privacy_owner_contract.py:52: Cross-repository Mays source is not in RIS-native scope\nSKIPPED [6] ..\\..\\..\\..\\Roaming\\Python\\Python315\\site-packages\\_pytest\\unittest.py:521: keine AWS-Credentials (Contract-Tests brauchen Live)\nSKIPPED [1] tests\\test_partner_e2e_real.py:281: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:140: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:247: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:184: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:305: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:171: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:218: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:152: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:129: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:163: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:237: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:269: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:292: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:204: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:148: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_partner_e2e_real.py:258: MO_ORDERS_SRC not set\nSKIPPED [1] tests\\test_ris_admin_credentials.py:166: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:198: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:183: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:149: Windows st_mode cannot represent ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:325: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:295: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:243: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:262: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:233: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:281: Windows symlink privilege unavailable\nSKIPPED [1] tests\\test_ris_admin_credentials.py:312: Windows st_mode does not express POSIX ACL bits\nSKIPPED [1] tests\\test_ris_admin_credentials.py:482: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:414: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:352: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:648: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_admin_credentials.py:716: Windows does not enforce POSIX file modes\nSKIPPED [1] tests\\test_ris_mo_owner_contract.py:66: run in isolated XRepo contract profile\n3419 passed, 142 skipped, 1 warning, 459 subtests passed in 54.59s\n",
       "stderr_tail": "",
       "skipped_tests": [
         {
@@ -14014,8 +14012,8 @@
         },
         {
           "nodeid": "tests.test_privacy_package_material::test_refreshed_active_synthetic_packages_have_current_evidence",
-          "status": "FAIL",
-          "reason": "AssertionError: unexpectedly None : dummy-a-agent"
+          "status": "PASS",
+          "reason": ""
         },
         {
           "nodeid": "tests.test_privacy_package_material::test_ats_and_analysis_remain_inactive_without_external_result_paths",
@@ -14599,6 +14597,11 @@
         },
         {
           "nodeid": "tests.test_public_erasure_lifecycle::test_parallel_public_execute_requests_for_one_subject_are_freeze_exclusive",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_qa_workflow_provenance::test_native_only_workflow_verifies_registered_candidate_without_importing_it",
           "status": "PASS",
           "reason": ""
         },
@@ -16353,7 +16356,12 @@
           "reason": ""
         },
         {
-          "nodeid": "tests.test_secure_documents.TestKeyScheme::test_tenant_default",
+          "nodeid": "tests.test_secure_documents.TestLegacyErasureFailsClosed::test_requires_verified_owner_scope_before_rejecting_legacy_path",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_secure_documents.TestLegacyErasureFailsClosed::test_tenant_default",
           "status": "PASS",
           "reason": ""
         },
@@ -17248,6 +17256,11 @@
           "reason": ""
         },
         {
+          "nodeid": "tests.test_unified_test_result::test_junit_reports_reject_entity_expansion",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
           "nodeid": "tests.test_unified_test_result::test_native_profile_is_native_only",
           "status": "PASS",
           "reason": ""
@@ -17314,6 +17327,56 @@
         },
         {
           "nodeid": "tests.test_user_profile_versioning.TestUserProfileVersioning::test_tenant_mismatch_cannot_update_profile",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_new_work_item_uses_numeric_ttl_and_preserves_30_day_duration",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_existing_iso_work_item_ttl_values_keep_the_same_expiry[2027-01-03T12:30:00+00:00]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_existing_iso_work_item_ttl_values_keep_the_same_expiry[2027-01-03T13:30:00+01:00]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_existing_iso_work_item_ttl_values_keep_the_same_expiry[2027-01-03T12:30:00Z]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_numeric_dynamodb_ttl_values_are_preserved[1798979400]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_numeric_dynamodb_ttl_values_are_preserved[numeric1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_invalid_work_item_ttl_values_are_rejected[True]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_invalid_work_item_ttl_values_are_rejected[1.5]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_invalid_work_item_ttl_values_are_rejected[not-a-date]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_work_item_ttl::test_invalid_work_item_ttl_values_are_rejected[None]",
           "status": "PASS",
           "reason": ""
         },
@@ -18513,11 +18576,13 @@
   ],
   "profile_status": "BLOCKED",
   "module_artifact": {
-    "path": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-dsgvo-final-g03\\terraform\\modules\\mays_orders",
-    "source_commit": null,
-    "zip_sha256": null,
-    "manifest_sha256": null,
+    "path": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\terraform\\modules\\mays_orders",
+    "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+    "manifest_sha256": "73f6198b6a67eb7475572c303241376e12dc620e210bbdb160e890d88f710b39",
     "status": "BLOCKED",
-    "errors": []
+    "errors": [
+      "generated module source commit differs from selected Mays test version"
+    ]
   }
 }
