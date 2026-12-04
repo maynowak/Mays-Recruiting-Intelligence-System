@@ -13,6 +13,20 @@ variable "project_name" {
   }
 }
 
+# MO-P0B: dokumentierte Zielversion der Bereitstellung. Wird als
+# Terraform-Output `mo_version` im Remote-State abgelegt (State-Output, kein
+# unabhaengiger Nachweis des laufenden Lambda-Codes).
+variable "deployment_version" {
+  description = "Semantische Version dieser Bereitstellung (major.minor.patch); wird als Output mo_version dokumentiert."
+  type        = string
+  default     = "0.1.0"
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.deployment_version))
+    error_message = "deployment_version muss dem Format major.minor.patch entsprechen (z. B. 0.1.0)."
+  }
+}
+
 variable "tags" {
   description = "Zusaetzliche Tags, die allen Ressourcen mitgegeben werden."
   type        = map(string)
@@ -36,34 +50,21 @@ variable "log_retention_days" {
   default     = 7
 }
 
-# ---------------------------------------------------------------------------
-# Agent transport boundary (MO-RIS-AWS-INTEGRATION-PLAN-01).
-# Disabled by default: an existing installation plans zero changes.
-# ---------------------------------------------------------------------------
-variable "enable_agent_transport" {
-  description = "Create the agent result queue (Orders side of the boundary)."
-  type        = bool
-  default     = false
-}
-
-variable "ris_result_producer_role_arns" {
-  description = "RIS role ARNs allowed to enqueue agent results."
-  type        = list(string)
-  default     = []
-}
-
 variable "lambda_execution_boundary" {
-  description = "Optionales IAM-Permissions-Boundary fuer Orders-Lambda-Rollen. Leer = kein Boundary; das Boundary ist kontospezifisch."
+  description = "Optional IAM permissions boundary ARN for the SQS worker Lambda role. If null, no permissions boundary is set."
   type        = string
-  default     = ""
+  default     = null
+
+  validation {
+    condition     = var.lambda_execution_boundary == null || can(regex("^arn:aws:iam::[0-9]{12}:policy/", var.lambda_execution_boundary))
+    error_message = "lambda_execution_boundary must be null or a valid IAM policy ARN (arn:aws:iam::<12-digit-account-id>:policy/<name>)."
+  }
 }
 
-# Non-secret extension point for integrating consumers; values enter Terraform state.
 variable "additional_environment" {
-  description = "Non-secret, non-reserved Orders Lambda environment variables."
+  description = "Non-secret, non-reserved environment values for integrations such as RIS dispatch."
   type        = map(string)
   default     = {}
-
   validation {
     condition = alltrue([
       for key in keys(var.additional_environment) :
@@ -73,13 +74,68 @@ variable "additional_environment" {
       !startswith(upper(key), "PRIVACY_") &&
       !startswith(upper(key), "COGNITO_") &&
       !startswith(upper(key), "ORDER_RESULT_") &&
-      !contains([
-        "SQS_QUEUE_URL", "LAMBDA_TASK_ROOT", "LAMBDA_RUNTIME_DIR",
-        "PATH", "TZ", "LANG", "LD_LIBRARY_PATH", "NODE_PATH",
-        "PYTHONPATH", "PYTHONHOME", "X_AMZN_TRACE_ID", "HOME"
-      ], upper(key))
+      !contains(["SQS_QUEUE_URL", "LAMBDA_TASK_ROOT", "LAMBDA_RUNTIME_DIR", "PATH", "TZ", "LANG", "PYTHONPATH", "PYTHONHOME"], upper(key))
     ])
-    error_message = "additional_environment keys must be valid and must not override AWS, Orders, Cognito, Privacy, Result or runtime variables."
+    error_message = "additional_environment must not override reserved AWS, Orders, Privacy, Cognito, Result, or runtime variables."
+  }
+}
+
+variable "enable_agent_transport" {
+  description = "Creates the optional Orders-owned signed result queue and consumer."
+  type        = bool
+  default     = false
+}
+
+variable "ris_result_producer_role_arns" {
+  description = "RIS IAM role ARNs allowed to send signed result messages."
+  type        = list(string)
+  default     = []
+}
+
+# MO-RC4-P02C: SQS-Zuverlaessigkeit. Fehlgeschlagene Auftraege landen in einer DLQ
+# statt stillschweigend zu verschwinden; Ablaufzeiten sind konfigurierbar.
+variable "sqs_message_retention_seconds" {
+  description = "Aufbewahrung der Order-Queue in Sekunden (60..1209600). Default 4 Tage."
+  type        = number
+  default     = 345600
+}
+
+variable "sqs_dlq_message_retention_seconds" {
+  description = "Aufbewahrung der Dead-Letter-Queue in Sekunden (60..1209600). Default 14 Tage."
+  type        = number
+  default     = 1209600
+}
+
+variable "sqs_visibility_timeout_seconds" {
+  description = "Visibility Timeout der Order-Queue in Sekunden (0..43200). Sollte >= 6x Worker-Lambda-Timeout sein (Default 60 s bei 10 s Timeout)."
+  type        = number
+  default     = 60
+}
+
+variable "sqs_max_receive_count" {
+  description = "Zustellversuche bis zur DLQ (1..1000). Default 1: erster Fehlversuch fuehrt beim naechsten Empfang in die DLQ."
+  type        = number
+  default     = 1
+}
+
+# Restore-safe erasure ledger remains disabled until retention/key policy is approved.
+variable "erasure_ledger_enabled" {
+  description = "Creates and wires the independent erasure ledger. Keep false until retention and key rules are approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_ledger_hmac_secret_arn" {
+  description = "Out-of-band managed HMAC key secret ARN; required only when erasure_ledger_enabled is true."
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.erasure_ledger_hmac_secret_arn == "" ||
+      can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}$", var.erasure_ledger_hmac_secret_arn))
+    )
+    error_message = "erasure_ledger_hmac_secret_arn must be empty or an exact Secrets Manager ARN."
   }
 }
 

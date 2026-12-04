@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "created_at": "2026-12-03T08:09:16.450267+00:00",
+  "created_at": "2026-12-04T07:55:09.028126+00:00",
   "profile": "XREPO_CONTRACT",
-  "ris_commit": "a0123f2a2004de117f2690f5357ac4712ad5c21b",
+  "ris_commit": "8e87289883e232b64bd1a9df9ee81b47c10d58b0",
   "mays_orders": {
     "version_key": "upgrade_candidate",
-    "expected_commit": "6531206cdd4d6566e7926cf29cd1a5ec663985c7",
+    "expected_commit": "ae70aaf53883dca4f6f67b19b928d4f68f052303",
     "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
-    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mo-dsgvo-acceptance-11-orders",
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mays-orders-g02-consolidation",
     "provenance_status": "VERIFIED",
     "errors": []
   },
@@ -15,27 +15,24 @@
   "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
   "artifact_hashes": {
     "worker_bundle_terraform/lambda.zip": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
-    "worker_bundle_expected": "f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862",
-    "worker_bundle_matches_baseline": false,
-    "mays_test_version_map": "f96333f7a0adbdac14388031264d1f63b0f6b7d7db1bbc9a2aa253c8bd1c90d6"
+    "worker_bundle_expected": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_matches_baseline": true,
+    "mays_test_version_map": "11cb4b565543cbc670bbbbd775b630abf1f9f6d782df42392c54b79b678a80f8"
   },
   "live_profile": "LOCKED_NOT_EXECUTED",
   "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
   "groups": [
     {
-      "group": "xrepo_contract",
+      "group": "xrepo_contract_test_mo_contract_compat",
       "repository": "RIS",
       "status": "PASS",
       "return_code": 0,
-      "passed": 135,
+      "passed": 9,
       "failed": 0,
       "skipped": 0,
-      "deselected": 0,
-      "xfailed": 0,
-      "xpassed": 0,
-      "subtests_passed": 4,
-      "duration_seconds": 1.03,
-      "tests_run": 135,
+      "subtests_passed": 0,
+      "duration_seconds": 0.8561789999948815,
+      "summary_parse": "unrecognized",
       "unexpected_skipped": 0,
       "unexpected_xfailed": 0,
       "unexpected_deselected": 0,
@@ -45,29 +42,339 @@
         "C:\\Python315\\python.exe",
         "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
         "--pytest",
-        "-q",
-        "-ra",
         "tests/test_mo_contract_compat.py",
-        "tests/test_cross_repo_mo_contract.py",
-        "tests/test_order_transport_contract.py",
-        "tests/test_agent_order_body.py",
-        "tests/test_agent_order_order_description.py",
-        "tests/test_dispatch_ingress_env.py",
-        "tests/test_mo_privacy_owner_contract.py"
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_orders_rejects_unknown_result_field",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_required_dispatch_fields_are_pinned",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_required_result_fields_are_pinned",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_result_direction_is_ris_to_orders",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_result_message_types_match",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_ris_result_is_accepted_by_orders",
+        "tests/test_mo_contract_compat.py::TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-2evjt28u\\pytest-junit.xml"
       ],
-      "stdout_tail": ".................................................................... [ 50%]\n...................................................................      [100%]\n135 passed, 4 subtests passed in 1.03s\n",
-      "stderr_tail": ""
+      "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.15.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\nplugins: platformdirs-4.14.9, cov-7.1.0\ncollected 9 items\n\ntests\\test_mo_contract_compat.py .........                               [100%]\n\n- generated xml file: C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-2evjt28u\\pytest-junit.xml -\n============================== 9 passed in 0.32s ==============================\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_unknown_result_field",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_dispatch_fields_are_pinned",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_result_fields_are_pinned",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_direction_is_ris_to_orders",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_message_types_match",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_result_is_accepted_by_orders",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "tests_run": 9,
+      "junit_xml": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\docs\\reports\\XREPO_CONTRACT_16.xrepo_contract_test_mo_contract_compat.junit.xml"
+    },
+    {
+      "group": "xrepo_contract_test_cross_repo_mo_contract",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.7210568000155035,
+      "summary_parse": "unrecognized",
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_cross_repo_mo_contract.py::TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator",
+        "tests/test_cross_repo_mo_contract.py::TestMaysOrdersContract::test_documented_divergence_exactly_one_item",
+        "tests/test_cross_repo_mo_contract.py::TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris",
+        "tests/test_cross_repo_mo_contract.py::TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader",
+        "tests/test_cross_repo_mo_contract.py::TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-4u4h0jzr\\pytest-junit.xml"
+      ],
+      "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.15.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\nplugins: platformdirs-4.14.9, cov-7.1.0\ncollected 5 items\n\ntests\\test_cross_repo_mo_contract.py .....                               [100%]\n\n- generated xml file: C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-4u4h0jzr\\pytest-junit.xml -\n============================== 5 passed in 0.20s ==============================\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_documented_divergence_exactly_one_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "tests_run": 5,
+      "junit_xml": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\docs\\reports\\XREPO_CONTRACT_16.xrepo_contract_test_cross_repo_mo_contract.junit.xml"
+    },
+    {
+      "group": "xrepo_contract_test_mo_privacy_owner_contract",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.8171134000003804,
+      "summary_parse": "unrecognized",
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "tests/test_mo_privacy_owner_contract.py",
+        "tests/test_mo_privacy_owner_contract.py::TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-5hjjpyf1\\pytest-junit.xml"
+      ],
+      "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.15.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\nplugins: platformdirs-4.14.9, cov-7.1.0\ncollected 1 item\n\ntests\\test_mo_privacy_owner_contract.py .                                [100%]\n\n- generated xml file: C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-5hjjpyf1\\pytest-junit.xml -\n============================== 1 passed in 0.30s ==============================\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "tests_run": 1,
+      "junit_xml": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\docs\\reports\\XREPO_CONTRACT_16.xrepo_contract_test_mo_privacy_owner_contract.junit.xml"
+    },
+    {
+      "group": "xrepo_contract_test_ris_mo_owner_contract",
+      "repository": "RIS",
+      "status": "BLOCKED",
+      "return_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.0749343000061344,
+      "summary_parse": "unrecognized",
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "tests/test_ris_mo_owner_contract.py",
+        "tests/test_ris_mo_owner_contract.py::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-eo0juqkf\\pytest-junit.xml"
+      ],
+      "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.15.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\nplugins: platformdirs-4.14.9, cov-7.1.0\ncollected 5 items\n\ntests\\test_ris_mo_owner_contract.py .....                                [100%]\n\n- generated xml file: C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-eo0juqkf\\pytest-junit.xml -\n============================== 5 passed in 0.19s ==============================\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_versioned_synthetic_resolver_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_assertion_creation_rejects_absent_or_changed_admission_binding",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_adapter_sends_assertion_to_additive_route_without_user_jwt",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract::test_worker_creation_fails_closed_without_resolver_and_signer",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "tests_run": 5,
+      "junit_xml": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\docs\\reports\\XREPO_CONTRACT_16.xrepo_contract_test_ris_mo_owner_contract.junit.xml"
     }
   ],
-  "profile_status": "PASS",
+  "profile_status": "BLOCKED",
   "module_artifact": {
     "path": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\terraform\\modules\\mays_orders",
-    "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
-    "zip_sha256": "aa70eaaa1cb6e01b972dba05893573559e8aa0d945eb5691ce31e079e2521c89",
-    "manifest_sha256": "56e70da0d6fd33e61e124c42662c53e740581c829f77f98c3af2a842641a1327",
-    "status": "BLOCKED",
-    "errors": [
-      "generated module source commit differs from selected Mays test version"
-    ]
-  }
+    "source_commit": "ae70aaf53883dca4f6f67b19b928d4f68f052303",
+    "zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+    "manifest_sha256": "d78f73eff47764e17e4a050cee648d034d26a8bb73353c3c67d77fe9edd9b527",
+    "status": "VERIFIED",
+    "errors": []
+  },
+  "exact_node_group": "XREPO_CONTRACT_16",
+  "expected_nodeids": [
+    "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator",
+    "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_documented_divergence_exactly_one_item",
+    "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris",
+    "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader",
+    "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_unknown_result_field",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_dispatch_fields_are_pinned",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_result_fields_are_pinned",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_direction_is_ris_to_orders",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_message_types_match",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_result_is_accepted_by_orders",
+    "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders",
+    "tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service",
+    "tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound"
+  ],
+  "exact_node_results": [
+    {
+      "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_adapter_body_is_accepted_by_real_mo_validator",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_documented_divergence_exactly_one_item",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_mo_normalised_description_round_trips_into_ris",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_accepted_by_mo_is_accepted_by_reader",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_cross_repo_mo_contract.TestMaysOrdersContract::test_payload_rejected_by_mo_is_rejected_by_reader",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_dispatch_is_accepted_by_ris",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_an_unsupported_ris_version",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_orders_rejects_unknown_result_field",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_dispatch_fields_are_pinned",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_required_result_fields_are_pinned",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_direction_is_ris_to_orders",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_result_message_types_match",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_result_is_accepted_by_orders",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_contract_compat.TransportContractCompatibility::test_ris_schema_version_is_accepted_by_orders",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_mo_privacy_owner_contract.TestMaysPrivacyOwnerContract::test_ris_fixture_is_discoverable_and_scoped_by_pinned_mays_service",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "nodeid": "tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound",
+      "status": "PASS",
+      "reason": ""
+    }
+  ]
 }
