@@ -1,5 +1,13 @@
 ## 2026-12-04 — Controlled Orders reintegration Phase 2
 
+### G03/G04/G06 bounded continuation (2026-12-04; base `2a893444`)
+
+- Commander/implementer: GPT-6 Luna (`openai/gpt-6-luna`). No delegated agents; no other model IDs apply. Existing Candidate 922 remains exact and clean.
+- G03 commit `b4bfb69` adds exact registered Candidate 922 fetch/clean-HEAD verification to Native-only Ubuntu provenance while keeping `MO_ORDERS_SRC` empty for Native test processes. Local run: provenance VERIFIED; 3,408 passed / 0 failed / 142 skipped; profile BLOCKED by unchanged skip gate. Workflow/result regression tests 16/16 pass; published Ubuntu verification remains required.
+- G04 remediation in progress: JUnit parsing hardened with `defusedxml` and entity-expansion coverage; legacy document erasure now fails closed before S3 because it cannot prove tenant-scoped all-version deletion. Focused relevant tests 57/57 pass. Bandit 1.9.4 on changed XML parser/test files: 52 LOW, 0 MEDIUM/HIGH; B314 absent; scanner exit remains nonzero on LOW findings. No suppression.
+- G04 docs reconcile source retention facts, including WorkItem ISO `expiresAt` versus DynamoDB epoch TTL, and document concrete data-class/retention approval gaps. The G06 report now compares retaining fail-closed behavior, Cognito Identity Pool-issued owner-tagged sessions, and a server-side credential broker; Option B is a recommendation for owner evaluation only, not implementation approval. Keep `s3:ListBucketVersions` denied.
+- The 17 Gitleaks owner cases and eight Trivy HIGH findings remain open. No credential/issuer operation or AWS action. Overall status stays NOT READY / NO-GO. Changes are being committed separately from G03; pushes only after focused verification. No deployment, pin activation, paid resource, Main merge, or gate/skip policy change.
+
 ### G04 exact-base continuation — `3905052977f807871a65a7fe2d049519251c7cca`
 
 - Reviewed AGENTS guidance, DSGVO master, G04 closure report, all 17 stable Gitleaks worksheet rows, existing credential lifecycle evidence, Trivy/security triage, and the implemented RIS trust-anchor path. No candidate values were emitted. Existing lifecycle records correlate zero of the 17 findings; all remain owner-only and unresolved, including ID 17 provenance and IDs 12–15 Jobsearch issuer checks. No credential was tested, queried, contacted, rotated, or revoked; no Jobsearch admin was added.

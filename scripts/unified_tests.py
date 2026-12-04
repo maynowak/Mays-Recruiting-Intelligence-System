@@ -17,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from urllib.parse import urlsplit
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone

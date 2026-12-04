@@ -205,3 +205,59 @@ existing workflow (or run that workflow against the exact SHA); POSIX CI must
 also execute the trust-anchor regressions. Until then, scanner status remains
 unverified for this base and the overall security/DSGVO status remains
 BLOCKED/NO-GO. No source change was needed or made in this continuation.
+
+## 2026-12-04 exact-source continuation — focused remediations and blockers
+
+This continuation is on RIS branch `feature/ris-mo-dsgvo-integration-05`,
+starting at `2a893444`; the prior G03 commit `b4bfb69` is separate. The
+registered Candidate 922 checkout is clean at
+`922e7e9873550b4e2a08e847230a57d94c03f4e7`. No unchanged full security baseline
+was rerun.
+
+### Concrete source changes
+
+- Native Ubuntu workflow fetches the exact commit registered as
+  `upgrade_candidate`, verifies detached HEAD and clean status, and passes that
+  checkout only to the runner's provenance verifier. Job/child `MO_ORDERS_SRC`
+  remain empty. Workflow/result regression tests: **16 passed**. Local exact
+  Candidate 922 run reports provenance **VERIFIED**, 3,408 passed / 0 failed /
+  142 skipped; profile remains **BLOCKED** under the unchanged skip gate pending
+  published Ubuntu CI.
+- JUnit evidence parsing uses `defusedxml`; an entity-expansion regression test
+  was added and the dependency declared. This addresses the two Bandit B314
+  medium/high-confidence reports in `scripts/unified_tests.py`.
+- Legacy `lambda/documents.py::delete_all_for_user` now fails closed before S3
+  access: it cannot scope by tenant, enumerate versions, or honestly propagate
+  its prior list/delete errors. Handler supplies verified tenant context. The
+  version-aware durable path and G06 denial are unchanged. Relevant
+  document/erasure and QA tests: **57 passed**.
+
+### Focused Bandit verification
+
+Bandit 1.9.4 was run only on the changed XML parser and its unit test. Result:
+52 LOW, 0 MEDIUM, 0 HIGH; B314 is absent. Exit remains nonzero because these
+files contain known low-severity categories such as subprocess use in the
+runner and Python `assert` in tests. No suppression was added. This is focused
+verification, not a clean repository scan or aggregate security pass.
+
+### Unchanged owner and policy blockers
+
+- The 17 original Gitleaks candidates remain unresolved. No value was emitted,
+  tested, issuer-queried, or acted on; available credential-lifecycle evidence
+  correlates 0/17. The current SARIF's worksheet-like hit at historical line
+  318 is outside the present 276-line worksheet and corresponds to
+  non-ancestor workgroup history; it remains unclassified absent trustworthy
+  source binding.
+- All eight Trivy HIGH findings remain open under no-CMK/no-WAF/no-new-paid
+  direction. Six S3 CMK recommendations, CloudTrail CMK, and Health Public WAF
+  were classified by control and owner constraint; no exception,
+  infrastructure change, or deployed-state assertion is made.
+- The source-based retention/data-class addendum is in
+  `docs/privacy/RIS_PRIVACY_DATA_INVENTORY_V1.md`. It distinguishes source
+  settings from approved periods and flags WorkItem ISO `expiresAt` versus
+  DynamoDB epoch-TTL mismatch. Legal basis, actual payload classification,
+  deployed state, backups and owner attestations remain open.
+
+No credential operation, AWS mutation/read, CMK/WAF, deploy, pin activation,
+Main merge, policy weakening, or scan suppression occurred. G04 remains
+**BLOCKED / NO-GO** pending owner evidence and mandatory aggregate gates.

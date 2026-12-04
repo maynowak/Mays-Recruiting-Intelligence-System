@@ -51,3 +51,32 @@ from the shared role and leave erasure execution fail-closed. No successful
 same-owner IAM authorization claim is made; only application-level prefix
 scoping is established. This review does not change the overall DSGVO
 NO-GO status.
+
+## Concrete minimum solution options (2026-12-04)
+
+These are decision options against the current RIS path, not approvals or
+claims of implementation. Every option must preserve the durable erasure
+operation/freeze as the source for the key prefix and prove same-owner version
+deletion and cross-owner denial before enabling `ListBucketVersions`.
+
+| Option | Trusted owner identity and anti-spoofing | Versioning / erasure | Code and IAM delta | Resources / cost | Existing integrations |
+|---|---|---|---|---|---|
+| **A. Keep fail-closed (current)** | No IAM owner identity; Lambda scope remains verified from Cognito JWT and durable WorkItem/erasure record. Caller-selected tags are not trusted. | No IAM version listing; runtime erasure remains unavailable/fail-closed. No false completion. | No change; keep `s3:ListBucketVersions` absent and legacy eraser disabled. | None; $0 incremental. | No auth/integration change; document erasure remains blocked. |
+| **B. Cognito Identity Pool credentials with principal tags (preferred to evaluate)** | User Pool JWT is validated by an Identity Pool; map `sub` and the verified tenant claim to AWS-issued role-session principal tags. Trust must restrict the exact pool and authenticated role; S3 prefix policy must bind both tags. Never accept arbitrary client tags or shared-role self-assumption. Claim issuance, tenant immutability, mapping, and account separation require review. | May authorize version listing/deletion and multipart cleanup only when AWS-issued tags match the durable erasure owner. Tests must compare JWT owner, durable operation owner, and IAM-scoped prefix and reject mismatch. | Add Identity Pool, authenticated role/mapping, constrained bucket-list and object-version permissions, client credential exchange, and contract tests for changed claims, stale token, wrong role, delete markers, and cross-owner requests. | New Identity Pool and IAM role/policies. No separate monthly Identity Pools fee is expected; STS/API and S3 requests remain usage-billed. Confirm current pricing/quotas before approval. No resource created here. | Existing API Gateway JWT/Lambda routes need not be replaced. Erasure requires a separate credential exchange; current JWT-only clients remain unchanged unless opted in. |
+| **C. Server-side owner credential broker** | Broker derives owner from existing verified Cognito context and issues constrained credentials; caller cannot choose owner/session tags. Trust binds the broker and limits tags to broker-authorized claims. | Supports version-aware erasure only if broker identity and role session match the durable operation owner. | Add broker request authorization, role lifecycle, revocation/audit, narrowly scoped S3 version actions, and policy/runtime tests. | Additional broker Lambda/API, IAM roles, logging and operations; may incur paid usage. Explicit approval required. | Existing JWT clients may remain unchanged with a server-side broker, but latency, failure modes, and an additional service dependency are introduced. |
+
+**Recommendation:** evaluate Option B first because Cognito is already the RIS
+authentication authority and AWS-issued authenticated role credentials can
+cross an independent credential boundary without trusting tags chosen by the
+shared Lambda caller. This is a design recommendation, not an implemented
+security guarantee: the repository currently has no Identity Pool, role
+mapping, or identity-credential flow. Approval is required for the identity
+architecture and resource; verify tenant-claim issuance/immutability and
+pricing before implementation. Until then Option A is the only authorized
+implementation.
+
+**Decision requested from identity/security and product owners:** approve
+Option B for detailed implementation planning or retain Option A; explicitly
+decide whether user-initiated erasure may use an AWS-credential exchange. Do
+not enable version-erasure permissions before that decision and end-to-end
+authorization tests.

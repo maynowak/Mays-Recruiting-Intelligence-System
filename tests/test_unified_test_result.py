@@ -2,6 +2,8 @@ import subprocess
 import os
 from pathlib import Path
 import tempfile
+import pytest
+from defusedxml.common import EntitiesForbidden
 import yaml
 
 from scripts.unified_tests import Job, parse_result, profile_jobs, pytest_skip_evidence
@@ -146,6 +148,18 @@ def test_junit_node_result_capture_preserves_each_outcome_and_reason():
             {"nodeid": "tests.test_a.TestA::test_skip", "status": "SKIP", "reason": "missing approved fixture"},
             {"nodeid": "tests.test_a.TestA::test_fail", "status": "FAIL", "reason": "assertion mismatch"},
         ]
+
+
+def test_junit_reports_reject_entity_expansion():
+    with tempfile.TemporaryDirectory() as directory:
+        report = Path(directory) / "results.xml"
+        report.write_text(
+            '<!DOCTYPE testsuite [<!ENTITY x "expanded">]>'
+            '<testsuite><testcase name="case"><failure>&x;</failure>'
+            '</testcase></testsuite>', encoding="utf-8")
+
+        with pytest.raises(EntitiesForbidden):
+            unified.pytest_node_evidence(report)
 
 
 def test_native_profile_is_native_only():

@@ -103,6 +103,20 @@ class TestKeyScheme(unittest.TestCase):
             with self.assertRaises(ValueError):
                 documents.build_key("t", "u", bad)
 
+
+class TestLegacyErasureFailsClosed(unittest.TestCase):
+    def test_requires_verified_owner_scope_before_rejecting_legacy_path(self):
+        class NoCallS3:
+            def __getattr__(self, _name):
+                raise AssertionError("legacy erasure must not call S3")
+
+        with self.assertRaises(ValueError):
+            documents.delete_all_for_user(NoCallS3(), user_id="user-1")
+
+        with self.assertRaises(documents.DocumentErasureUnavailable):
+            documents.delete_all_for_user(
+                NoCallS3(), user_id="user-1", tenant_id="tenant-1")
+
     def test_tenant_default(self):
         with self.assertRaises(ValueError):
             documents.build_key(None, "u", "d")

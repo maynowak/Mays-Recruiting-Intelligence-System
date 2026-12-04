@@ -54,6 +54,31 @@ retention approval and no implemented deletion ledger was found.
   (`PRIVACY_RECEIPT_JOURNAL_ENABLED=false`) until approved. R08-A1 provides the
   storage repository; no CRUD emission exists yet.
 
+## Source-based retention and data-class reconciliation (2026-12-04)
+
+This addendum records source configuration and code behavior only. It does not
+approve a legal basis or retention period, attest deployed settings, or claim
+that DynamoDB TTL has deleted records. The historical table above remains
+visible; these source corrections take precedence for implementation facts.
+
+| Data class / source | Implemented behavior verified in source | Retention and deletion disposition |
+|---|---|---|
+| UserProfile (`terraform/modules/dynamodb/main.tf` `user_profile`; `jobsearch/partner_profile_contract.py`; handler profile writers) | Table has TTL enabled on `expiresAt`; the canonical profile contract does not establish a universal 2-year policy. | Do not attest the historical “2y” as implemented or approved. Confirm actual writes/epoch format and select an owner/legal period; explicit erasure path exists but does not itself settle retention. |
+| WorkItems (`agents/runtime/work_item.py`, `lambda/handler.py`, `terraform/modules/dynamodb/main.tf`) | Producers set `expiresAt` to an ISO-formatted date 30 days after creation; the table enables DynamoDB TTL on `expiresAt`. DynamoDB TTL expects epoch seconds, so the ISO value does not establish effective TTL cleanup. Nonterminal cancellation and terminal retention are separate behavior. | Historical “90 days” is not source-supported. Correct the producer encoding and retention only after the owner approves the period; until then treat physical expiry as unproven. |
+| Jobsearch history (`terraform/modules/dynamodb/main.tf` `jobsearches`; `jobsearch/`) | Table TTL is enabled on `expiresAt`; source configuration alone does not set the duration for every record or prove expiration processing. | Historical “TTL expiresAt” describes a mechanism, not a duration or legal rule. Owner must attest write format/period and erasure coverage. |
+| User cursor and idempotency records (`jobsearch/` repositories; profile table) | Source implements short-lived cursor handling and time-bounded idempotency logic; TTL cleanup is asynchronous and must not be used as an authorization check. | The 15-minute/24-hour values are operational windows, not approved personal-data retention. Confirm stored payload class and deletion behavior. |
+| S3 CV/document objects (`terraform/modules/documents/main.tf`, document and erasure adapters) | Bucket versioning is enabled. Current-object deletion does not remove noncurrent versions or prove all-version erasure. The legacy helper now fails closed before S3 calls because it cannot establish tenant-scoped, complete version deletion. | No finite lifecycle period is implemented for document versions; retain the G06 owner-bound version-list blocker. No erasure completion may be claimed through the legacy path. |
+| Analysis job objects (`terraform/modules/analysis_runtime/main.tf`, `agents/analysis/job_store.py`) | Application access TTL is 2h by default / 4h maximum; S3 lifecycle backup expiration is configured to 1 day. These are separate controls. | Source values verified, but not a legal approval or deployed-state attestation. Validate content classification and cleanup/backup interaction with the owner. |
+| Application/Lambda logs (`terraform/modules/*`, `terraform/variables.tf`) | Some log groups are configured at 14 days; other groups use `var.lambda_config.log_retention_days`. | Historical 30-day statement is not universally supported. Inventory each deployed log group and confirm whether events contain personal data; owner must approve period. |
+| SQS messages (`terraform/modules/sqs/main.tf`, `terraform/variables.tf`) | Queue retention defaults to 1,209,600 seconds (14 days). | Operational queue expiry only; not a legal retention determination. Confirm payload minimization and DLQ configuration separately. |
+| Privacy receipts, backups/PITR, CloudTrail and Terraform state | Receipt table has no TTL; backup/PITR and audit/state retention are controlled outside subject erasure and need separate source/deployed review. | Keep REVIEW REQUIRED; do not infer a seven-year receipt period, complete backup purge, or subject-erasure capability. |
+
+Data classes remain owner-review items: identity/contact fields, CV/document
+content and metadata, search criteria/history, work payloads, security/audit
+events, and operational identifiers must be classified from actual payloads
+and access paths. No source review here proves actual production records,
+deployed lifecycle configuration, legal basis, or an approved schedule.
+
 ## Evidence levels by source
 
 | Source | Maximum evidence |

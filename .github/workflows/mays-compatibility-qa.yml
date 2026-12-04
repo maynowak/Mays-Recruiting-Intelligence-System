@@ -96,7 +96,8 @@ jobs:
             'moto[s3,dynamodb,sqs]>=5.0.0' \
             'requests>=2.31.0' \
             'boto3>=1.34.0' \
-            'PyYAML>=6.0'
+            'PyYAML>=6.0' \
+            'defusedxml>=0.7.1'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
 
       - name: Run all 39 DynamoDB Local integration tests
@@ -366,6 +367,7 @@ jobs:
           : > "$AWS_CONFIG_FILE"
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           python -m pip install 'pytest>=8.0.0' 'pytest-subtests>=0.11.0' 'moto[s3,dynamodb,sqs]>=5.0.0' 'requests>=2.31.0' 'boto3>=1.34.0' 'PyYAML>=6.0'
+          python -m pip install 'defusedxml>=0.7.1'
           python -m pip freeze > "$RUNNER_TEMP/python-dependencies.txt"
       - name: Confirm loopback DynamoDB Local is ready
         run: |
@@ -472,6 +474,7 @@ jobs:
           : > "$AWS_CONFIG_FILE"
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           python -m pip install 'pytest>=8.0.0' 'pytest-subtests>=0.11.0' 'moto[s3,dynamodb,sqs]>=5.0.0' 'requests>=2.31.0' 'boto3>=1.34.0' 'PyYAML>=6.0'
+          python -m pip install 'defusedxml>=0.7.1'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
 
       - name: Fetch immutable registered candidate Mays source
