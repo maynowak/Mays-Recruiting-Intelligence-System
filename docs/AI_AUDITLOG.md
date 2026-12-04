@@ -1,3 +1,34 @@
+## 2026-12-04 — Final C1A/C1B scope and owner authorization consolidation
+
+- At requested base `5382555`, reviewed existing C1A/C1B-v2 owner criteria,
+  G03 Native/XRepo evidence, G04 closure blockers, source retention inventory,
+  and the G06 owner-bound document deletion path. No new architecture/resource,
+  broad Orders/WorkItem erasure, pin change, deployment, or AWS operation.
+- Owner authorization evidence: existing C1B foreign execution-context test
+  now covers mismatched user, tenant, partner application, and issuer; each
+  proves no metadata mutation or S3 call. Existing adapter tests reject a
+  foreign prefix before an S3 request and stale fences before inventory/delete;
+  C1B rejects unreferenced document keys and delays metadata deletion until
+  version/delete-marker reinventory is empty. Focused selection: **72 passed**.
+  These are synthetic application-path tests, not IAM-independent owner
+  isolation or deployed permission evidence; the shared role remains a stated
+  boundary.
+- G03 jointly assessed under C1A/C1B-v2: hosted Native run `47381458342` at
+  exact `adac2c5` passed 3,472 / failed 0 / skipped 89; profile remains BLOCKED.
+  Candidate 922 provenance VERIFIED; exact XRepo Contract 140 + 4 subtests and
+  E2E 39/39 pass. Focused erasure checks pass locally; skipped Native nodes stay
+  skips, not PASS.
+- G04 remains BLOCKED: 0/17 original Gitleaks owner cases closed; eight Trivy
+  HIGH findings remain open under no-CMK/no-WAF/no-new-paid direction; POSIX
+  checks, owner dispositions and a fresh exact-head security scan remain open.
+  Retention remains REVIEW REQUIRED by data class; the inventory/master now
+  state that Mays-Orders owns Orders/results retrieval, WorkItems can contain
+  opaque personal payload/result data and retain terminal rows for duplicate
+  suppression, and the 30-day TTL is operational only. No blanket deletion.
+- No changes to tests/gates/skip policy, G03/G04 findings, or C1A/C1B-v2
+  criteria beyond the owner-binding negative-test matrix. No AWS mutation,
+  pin activation, deployment, Main merge, or live erasure verification.
+
 ## 2026-12-04 — G06 architecture/scope correction
 
 - Withdrew the earlier Identity Pool recommendation. Preserved the existing
