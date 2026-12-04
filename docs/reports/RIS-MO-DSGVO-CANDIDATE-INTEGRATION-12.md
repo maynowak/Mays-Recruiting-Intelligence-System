@@ -5,7 +5,7 @@
 | Phase | Status | Evidence |
 |---|---|---|
 | Candidate source validation | PASS | wrapper; candidate `mo-ris-dsgvo-integration-05`, HEAD `922e7e9…` |
-| Generated module contract | PASS | wrapper `--check`; 16 inputs, 26 outputs, IAM gate |
+| Generated module contract | PASS | wrapper `--check`; 16 inputs, 26 outputs, eight module addresses and resource/data-address parity, IAM gate |
 | Terraform validation | PASS | module fmt/init/validate; RIS root fmt/init/validate |
 | XRepo contract provenance | BLOCKED | `dsgvo-xrepo-candidate-results.json` |
 | XRepo E2E / acceptance | NOT RUN | exact source-version gate remains unresolved |
