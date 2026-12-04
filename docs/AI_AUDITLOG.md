@@ -43,6 +43,32 @@
   No AWS mutation, pin activation, deployment, paid resource, credential action,
   branch deletion, or Main merge.
 
+## 2026-12-04 — RIS-ORCHESTRA-EXECUTION-02 Bandit adjudication
+
+- Reviewed `AGENTS.md` and this auditlog first. Worktree is isolated at base
+  `8b455646f686d67669d750051fd5490d068a4a05`, on `agent/exec02-bandit`.
+  Used only the supplied Bandit artifact from run `47396407961` (source
+  `9d8b8a0`); the referenced `summary.json` was not present. The JSON reports
+  2,311 findings: 2 HIGH and 2 MEDIUM `B103` on intentional permission-mode
+  test fixtures, and 2,307 LOW findings.
+- Grouped the LOW results by root cause: assertion-based tests (`B101`); test
+  fixtures and non-production examples; and production-code categories
+  including weak-randomness heuristic (`B311`), literal/identifier heuristic
+  (`B105`), broad exception handling (`B110`/`B112`), and subprocess use
+  (`B404`/`B603`/`B607`). Review of the production instances found no
+  demonstrated security defect with a behavior-preserving remediation: random
+  values are retry jitter, development simulation, or transaction jitter;
+  flagged literals are a credential prefix/contract key or sentinel; reviewed
+  subprocess invocations are argument-list tooling calls; and broad exception
+  handlers implement best-effort or fail-closed behavior. These are not
+  represented as scanner clearance.
+- No production source finding qualified for an actual safe fix in this scope.
+  Preserved all negative security fixtures, including `B103`; changed no tests,
+  gates, scanner configuration, or suppressions. No production code changed,
+  so no focused test or changed-file Bandit run applies. All supplied findings
+  remain unresolved; the artifact is historical to `9d8b8a0`, not this base.
+  No broad scan, AWS operation, credential/secret action, or push.
+
 ## 2026-12-04 — Candidate 922 MAYS_MODULE Ubuntu completion
 
 - At requested RIS base `5a893f3252cc29af54eef655bbe93ae5a6b6d75e`, Ubuntu
