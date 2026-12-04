@@ -15517,7 +15517,6 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 
 - Owner authorized a minimal local IAM/execution-contract extension, prioritizing existing roles/resources and forbidding AWS mutation or broad `ListBucketVersions`. The isolated review confirmed that the shared Lambda role has no trusted per-request owner principal context; an application prefix or self-assigned session tag is not an IAM owner boundary. The workstream made no code/policy change and did not add the action; positive IAM-enforced same-owner access therefore remains unproven and erasure stays fail-closed.
 - Exact remaining decision: either retain the deny, or separately authorize a trusted owner-bound IAM identity mechanism (and its infrastructure/security scope). Do not describe adapter-only checks as IAM isolation. No tests/terraform were run in that workstream; do not treat the earlier 19/24 focused tests as proof of owner-bound IAM enforcement.
-
 ## 2026-12-04 — G04 existing RIS credential trust-anchor path hardening
 
 - Read the G04 closure report, security triage, owner decision sheet, DSGVO
@@ -15535,3 +15534,10 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   eight Trivy HIGH findings remain open; owner/data-class attestations remain
   blockers. No secrets emitted, credential action/rotation, AWS or Terraform
   operation, paid resource, pin/deploy/Main action, suppression or allowlist.
+
+## 2026-12-04 — G03 Native QA continuation on candidate 922
+
+- Read `AGENTS.md`, the full audit history, master orchestration status and approved C1A/C1B criteria v2. Reused Orders candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7` XRepo evidence: Contract 140/0/0 + 4 subtests and E2E 39/0/0, provenance VERIFIED. Active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Native diagnostic on Python 3.15/Windows: **3,381 passed / 22 failed / 142 skipped / 459 subtests**, BLOCKED; report JSON retained locally. Pinned Mays checkout absent, provenance BLOCKED. Failures: 2 built-bundle prerequisite, 2 missing package evidence/material, 18 Addition routing/eligibility fixture failures. Built all supported bundles; worker SHA `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` matches recorded baseline. No genuine source fix justified; no test/policy edits.
+- C1A/C1B/public lifecycle focused tests: **22 passed / 0 failed / 0 skipped**. Native skips remain skips, including local DynamoDB unavailable, Mays/XRepo isolated, parser/plan context absent, live AWS credentials absent, and Windows-only capabilities. Criteria v2 excludes parser/ATS/Analysis only while inactive and four saved-plan fixtures from current erasure acceptance; no aggregate gate or skip policy change.
+- No AWS, deployments, active pin changes, architecture, or Main work. Exact checkpoint details and per-category blockers: `docs/reports/RIS-DSGVO-G03-NATIVE-QA-CHECKPOINT-2026-12-04.md`. Overall remains BLOCKED; supported Python 3.14/Linux loopback run and root-cause resolution of 18 local failures remain required.
