@@ -53,6 +53,11 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.14.10"
+      - name: Set up Terraform 1.17.0
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
       - name: Install local test dependencies and create empty AWS files
         run: |
           set -euo pipefail
@@ -66,6 +71,8 @@ jobs:
             'boto3>=1.34.0' \
             'PyYAML>=6.0' \
             'defusedxml>=0.7.1'
+      - name: Build declared RIS bundles
+        run: python lambda/build_zip.py --bundle all
       - name: Fetch and verify exact registered Candidate 922
         id: candidate
         run: |
@@ -89,7 +96,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: candidate-922-mays-module-${{ inputs.ris_source_sha }}
+          name: candidate-922-mays-module-${{ inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e' }}
           path: ${{ runner.temp }}/qa/results/MAYS_MODULE-candidate-922.json
           if-no-files-found: warn
           retention-days: 30
