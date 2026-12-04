@@ -1,5 +1,13 @@
 # Mays XRepo DSGVO Candidate Acceptance 11 — RIS Execution Log
 
+## Candidate 922e7e9 isolated integration continuation (2026-12-04)
+
+- RIS branch `feature/ris-mo-dsgvo-orders-integration-06`; QA-registration source commit `173044fea94bf2116b4b48b0e4b93a450ff2398c`. Candidate `mo-ris-dsgvo-integration-05` / `0.1.0-alpha.2` verified at exact Mays HEAD `922e7e9873550b4e2a08e847230a57d94c03f4e7`; candidate primary Lambda ZIP SHA matches manifest (`26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d`).
+- QA-only `upgrade_candidate` registration was updated through `installer/mays-orders-test-versions.json`; active integrated/runtime pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged. The pre-registration provenance-blocked JSON is preserved byte-for-byte in `dsgvo-xrepo-candidate-provenance-blocked-pre-registration-2026-12-04.json`.
+- First exact-candidate Windows profiles had VERIFIED provenance but failed: contract 137 passed / 3 failed; E2E 24 passed / 15 failed. Diagnosis was local test preparation, not candidate provenance: expected ignored RIS `terraform/lambda.zip` absent and its hash-bound addition-agent test report had Windows CRLF bytes instead of canonical Git-blob LF bytes. Built bundles with `python lambda/build_zip.py --bundle all` (worker SHA matches recorded baseline) and restored the report's exact tracked Git-blob bytes; no semantic source, privacy evidence, or test assertions changed.
+- Official reruns: `XREPO_CONTRACT` **PASS, 140 passed / 0 failed / 0 skipped / 4 subtests**, report `dsgvo-xrepo-contract-922-results-retry.json`; `XREPO_E2E` **PASS, 39 passed / 0 failed / 0 skipped**, report `dsgvo-xrepo-e2e-922-results-retry.json`. Both report provenance VERIFIED and exact candidate SHA.
+- No RIS runtime/code, test logic, active pin, AWS resource, deployment, live profile, or Main target changed. The pass establishes the two requested XRepo technical gates only; no AWS/live acceptance is implied.
+
 ## G03-B Jobsearch parser provenance addendum (2026-12-03; RIS start `d13835e`)
 
 - Exact pinned Jobsearch commit `29d8b730bb0660d48d1ba774c773e88d9aa7142e` was checked out locally and its tracked tree inspected: it has no RIS parser CLI, parser library, or RIS parser Lambda handler. Its `package.json` says version `2.0.0` and declares no license; no tracked license file was found. Thus neither the CLI nor Lambda parser sources are present at the active pin.

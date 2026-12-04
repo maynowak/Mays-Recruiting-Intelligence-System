@@ -1,5 +1,12 @@
 ## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
 
+### Isolated Orders candidate 922e7e9 — final local XRepo checkpoint (2026-12-04)
+
+- Verified exact candidate HEAD `922e7e9873550b4e2a08e847230a57d94c03f4e7`, manifest identity/version and primary Lambda artifact SHA `26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d`. QA-only candidate mapping is at RIS commit `173044fea94bf2116b4b48b0e4b93a450ff2398c`; active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Preserved the pre-registration provenance blocker byte-for-byte. The first XRepo executions after registration had VERIFIED provenance but failed on Windows because ignored RIS test bundles had not been built and the hash-bound addition-agent test report was materialized with CRLF. Prepared bundles using the supported `python lambda/build_zip.py --bundle all`; worker bundle matched its recorded SHA. Restored the report's tracked LF bytes for the verifier. These were local test-environment preparations, not RIS source/test/policy changes.
+- Official exact-candidate reruns passed: Contract **140/0/0 plus 4 subtests** (`dsgvo-xrepo-contract-922-results-retry.json`); E2E **39/0/0** (`dsgvo-xrepo-e2e-922-results-retry.json`). Initial failing JSON reports remain retained separately and are not represented as passes.
+- Result is scoped to XRepo technical gates. No live/AWS validation, candidate deployment, runtime pin change, test relaxation, or Main merge. Controlled reintegration may now be prepared, not executed.
+
 ### RIS-DSGVO-FINAL-BLOCKER-RESOLUTION checkpoint
 
 - Verified branch/expected start `feature/ris-mo-dsgvo-integration-05` / `100fba5a1a8a635d3a50593df692b9bfeda16f51`; fully read `AGENTS.md` and this auditlog. No AWS operation, provider pin change or deployment.

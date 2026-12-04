@@ -7,8 +7,8 @@
 | Candidate source validation | PASS | wrapper; candidate `mo-ris-dsgvo-integration-05`, HEAD `922e7e9…` |
 | Generated module contract | PASS | wrapper `--check`; 16 inputs, 26 outputs, eight module addresses and resource/data-address parity, IAM gate |
 | Terraform validation | PASS | module fmt/init/validate; RIS root fmt/init/validate |
-| XRepo contract provenance | BLOCKED | `dsgvo-xrepo-candidate-results.json` |
-| XRepo E2E / acceptance | NOT RUN | exact source-version gate remains unresolved |
+| XRepo contract provenance | PASS | `dsgvo-xrepo-contract-922-results-retry.json` — 140 passed, 0 failed/skipped; provenance VERIFIED |
+| XRepo E2E / acceptance | PASS | `dsgvo-xrepo-e2e-922-results-retry.json` — 39 passed, 0 failed/skipped; provenance VERIFIED |
 
 ## Ergebnis
 
@@ -19,12 +19,16 @@ keine RIS-Transport-Outputs nachträglich injiziert. Das Erasure-Ledger bleibt
 default-off, die HMAC-ARN leer. Builder-Pin
 `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` blieb unverändert.
 
-Die lokale RIS-XRepo-Contract-Ausführung wurde vom QA-Provenienz-Gate gestoppt:
-`installer/mays-orders-test-versions.json` erwartet Candidate-SHA
-`0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`, der verwendete integrierte
-Candidate steht auf `922e7e9873550b4e2a08e847230a57d94c03f4e7`. Die Gate-Datei
-wurde nicht geändert und kein Ergebnis als PASS gewertet. Der JSON-Report
-enthält den konkreten Fehler.
+Die QA-Registrierung wurde über den bestehenden Vertrag auf den vollständigen
+Candidate-SHA `922e7e9873550b4e2a08e847230a57d94c03f4e7` aktualisiert; der
+vorherige Provenienz-Blocker ist bytegleich separat archiviert. Die ersten
+Windows-XRepo-Läufe verifizierten die Provenienz, scheiterten aber an lokaler
+Testvorbereitung: fehlendes, ignoriertes RIS-Worker-Bundle und CRLF statt der
+im hashgebundenen Addition-Agent-Testreport gespeicherten LF-Bytes. Nach dem
+unterstützten RIS-Bundle-Build und Wiederherstellung der unveränderten
+Git-Blob-Bytes des Reports wurden die offiziellen Profile erneut ausgeführt:
+Contract **140/140 PASS, 4 Subtests, 0 Skips**; E2E **39/39 PASS, 0 Skips**.
+Die anfänglichen Fehlerreports bleiben als historische Diagnose erhalten.
 
 ## Lokale Prüfungen / Grenzen
 
@@ -35,9 +39,16 @@ enthält den konkreten Fehler.
 - `tests.test_build_mays_orders_transport_outputs`: 18 PASS.
 - Kein AWS-Zugriff oder -Mutation, kein Live-Plan/Apply, keine Änderung am
   aktiven Builder-Pin. Der generierte Code ist ausschließlich Wrapper-Ausgabe.
+- Windows XRepo-Erstversuche: Contract 137 PASS / 3 FAIL, E2E 24 PASS / 15 FAIL;
+  sie sind keine Abnahme. Erfolgreiche Wiederholung nach Vorbereitung ist in
+  den beiden `*-retry.json` Reports festgehalten.
+- Die erfolgreiche lokale Paketvorbereitung erzeugte nur ignorierte RIS-Bundles;
+  erwarteter Agent-Bundle-SHA `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f`.
 
 ## Entscheidung
 
-**BLOCKED — NOT READY FOR DSGVO REINTEGRATION.** Erst den Candidate-SHA und die
-QA-Versionbindung kontrolliert aufeinander abstimmen, dann XRepo-Contract und
-XRepo-E2E mit gültiger Provenienz erneut ausführen. Kein Main-Merge.
+**XREPO TECHNICAL GATES — VERIFIED.** Candidate provenance, wrapper/module
+contract, Terraform checks, Linux Builder CI and both exact-candidate XRepo
+profiles are green. This supports preparing controlled DSGVO reintegration;
+it does not authorize or perform a merge, active pin change, deployment, or AWS
+operation.
