@@ -43,6 +43,22 @@
   No AWS mutation, pin activation, deployment, paid resource, credential action,
   branch deletion, or Main merge.
 
+## 2026-12-04 — RIS-ORCHESTRA-EXECUTION-02 CodeQL hygiene fix
+
+- Starting at exact integration base `8b455646f686d67669d750051fd5490d068a4a05`,
+  removed confirmed unused imports only from nine production modules:
+  `agents/agent_body/{context,executor,invocation,monitor}.py`,
+  `agents/orders/development.py`, `agents/reference_agent/service.py`,
+  `installer/state_mirror.py`, `jobsearch/reference_actor.py`, and
+  `lambda/pre_sign_up.py`. No test, API, runtime behavior, dependency, or gate
+  was changed. Integrated as commit `6445778`.
+- Focused verification on the integrated tree:
+  `python -m pytest tests/test_agent_body.py tests/test_reference_agent.py tests/test_state_mirror.py -q`
+  — **72 passed**; targeted `compileall` of all nine changed modules and
+  `git diff --check` passed. No CodeQL rerun was performed; retained SARIF is
+  still bound to source `9d8b8a0`, so the residual alert count at this commit is
+  unverified. No alert suppression or broad test run.
+
 ## 2026-12-04 — RIS-ORCHESTRA-EXECUTION-02 Bandit adjudication
 
 - Reviewed `AGENTS.md` and this auditlog first. Worktree is isolated at base
