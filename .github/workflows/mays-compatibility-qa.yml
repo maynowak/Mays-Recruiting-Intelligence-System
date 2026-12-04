@@ -387,10 +387,22 @@ jobs:
           PY
       - name: Build declared RIS bundles locally
         run: python lambda/build_zip.py --bundle all
+      - name: Fetch exact registered Candidate 922 for provenance only
+        run: |
+          set -euo pipefail
+          candidate_sha="$(python -c 'import json; print(json.load(open("installer/mays-orders-test-versions.json", encoding="utf-8"))["versions"]["upgrade_candidate"]["commit"])')"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-candidate"
+          git -C "$RUNNER_TEMP/mays-candidate" checkout --detach "$candidate_sha"
+          test "$(git -C "$RUNNER_TEMP/mays-candidate" rev-parse HEAD)" = "$candidate_sha"
+          test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
+          echo "$candidate_sha" > "$RUNNER_TEMP/qa/mays-candidate-sha.txt"
       - name: Run exact-source RIS_NATIVE only
         run: |
           mkdir -p "$RUNNER_TEMP/qa/results"
-          python scripts/unified_tests.py RIS_NATIVE --json-report "$RUNNER_TEMP/qa/results/RIS_NATIVE.json"
+          python scripts/unified_tests.py RIS_NATIVE \
+            --mays-version upgrade_candidate \
+            --mays-source "$RUNNER_TEMP/mays-candidate" \
+            --json-report "$RUNNER_TEMP/qa/results/RIS_NATIVE.json"
       - name: Upload Native-only machine-readable evidence
         if: always()
         uses: actions/upload-artifact@v4
