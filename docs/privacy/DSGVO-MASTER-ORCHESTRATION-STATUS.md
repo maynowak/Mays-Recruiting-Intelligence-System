@@ -38,7 +38,7 @@ Proposed starting rules below are decision inputs, not legal advice, configured 
 
 ### R05 — Exact-source Security QA
 
-The full security workflow is required after these documentation changes and must bind to the resulting exact commit. Until a successful run is retained, report **NOT VERIFIED**; existing scanner results at older SHAs are not current-source evidence. Do not suppress findings or label owner risk acceptance as scanner PASS.
+Existing `RIS Security QA` run [`47396407961`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47396407961) scanned exact source `9d8b8a0e85864b89b68c83a06699db19bdd9bc0d`. Aggregate result **FAIL**: CodeQL completed successfully; Gitleaks, Trivy Terraform, and Bandit/dependency-audit jobs failed. Gitleaks reports matches in `.github` and Trivy remains open; findings are not cleared, suppressed, or reproduced here. Treat retained workflow artifacts/summary as the evidence source; do not copy match values. No runtime source changed after this scan; this checkpoint is documentation-only. Exact-source QA therefore exists and is failed, not unverified or PASS.
 
 ### R06 — Consolidated acceptance / DEV2 preparation
 

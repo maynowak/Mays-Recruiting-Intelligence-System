@@ -18,7 +18,11 @@
   master for product/privacy/legal decision only. No proposal is represented as
   approved, deployed, or implemented; Orders remain a separate owner boundary.
 - R05 requires the existing full security workflow on the final exact commit;
-  until run/result is retained, exact-source status is NOT VERIFIED. R06
+  run `47396407961` scanned exact source `9d8b8a0e85864b89b68c83a06699db19bdd9bc0d`
+  and completed **FAIL**: CodeQL succeeded; Gitleaks, Trivy Terraform, and
+  Bandit/dependency-audit failed. Gitleaks reported matches in `.github`; no
+  values were copied. Findings remain open and scanner artifacts are the source
+  of detail. No runtime source changed after this exact-source scan. R06
   preserves Native skips and live-only checks, identifies the Ubuntu profile
   prerequisite, owner/legal decisions and DEV2-prep evidence. No AWS mutation,
   pin activation, deployment, or Main merge.
