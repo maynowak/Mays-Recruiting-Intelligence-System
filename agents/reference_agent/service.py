@@ -14,7 +14,6 @@ Capability: reference.echo
 import logging
 import json
 from typing import Dict, Any, Optional
-from datetime import datetime
 
 import sys
 sys.path.insert(0, '.')

@@ -7,7 +7,6 @@ Provides observability for agent execution.
 import logging
 import time
 from typing import Dict, Any, Optional
-from datetime import datetime
 from functools import wraps
 
 logger = logging.getLogger(__name__)

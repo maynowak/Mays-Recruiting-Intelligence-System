@@ -1,5 +1,3 @@
-import json
-
 def handler(event, context):
     user_attrs = event.get('request', {}).get('userAttributes', {})
     email = user_attrs.get('email')
