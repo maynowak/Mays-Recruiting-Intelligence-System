@@ -152,3 +152,56 @@ No credential rotation, AWS read/mutation, CMK/WAF change, Terraform plan/apply,
 provider pin change, deployment, erasure activation, Main merge, scanner
 suppression, or gate softening was performed. Raw artifacts were not copied
 into the repository or modified.
+
+## Exact workgroup base `3905052977f807871a65a7fe2d049519251c7cca` (2026-12-04)
+
+This continuation reviewed the current trust-anchor implementation,
+`RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md`, security triage, the existing
+credential lifecycle evidence, and the DSGVO master. No secret match was
+printed or copied. The 17 worksheet rows were assessed individually using the
+existing stable IDs, locations, responsible owner/system, and acceptable
+evidence in the worksheet (§§39–63, 88–133, 232–276). The retained reports
+describe lifecycle events for some unrelated controlled records but correlate
+none to these redacted matches: **0/17 closed**. ID 17 still requires source
+revision/path provenance mapping; IDs 12–15 require the Jobsearch owner’s
+issuer check, not Jobsearch administration by this workgroup. No credential was
+tested, queried, contacted, revoked, or rotated. For each row, the only closure
+is owner-authored direct fixture rejection, issuer-confirmed expiry/revocation,
+or owner-controlled revoke/rotate completion evidence, with values kept out of
+the record.
+
+All eight Trivy HIGH findings remain open, individually reconciled to current
+source paths and existing triage: six `AWS-0132` S3 locations (root,
+Analysis, CloudTrail bucket, Documents, Health State, Health Public), one
+`AWS-0015` CloudTrail key finding, and one `AWS-0011` Health Public WAF
+finding. These describe IaC, not deployed AWS state. Existing owner direction
+remains no CMKs, no WAF, and no new paid resources. Data-class distinctions and
+gaps are recorded in the existing worksheet §65–77/135–152: documents/CV,
+Root Data, Analysis jobs, CloudTrail, Health State, and Health Public have
+source evidence for HTTPS, SSE-S3, access controls, or integrity as applicable;
+none establishes application-side PII encryption. Owners still owe actual
+payload classification and relevant retention/deletion attestations. No
+retention completion, legal basis, live configuration, or application-layer
+encryption is inferred from source.
+
+**Trust-anchor verification:** source rejects symlink/non-directory or
+group/other-writable POSIX ancestors (while allowing sticky shared directories)
+and rejects symlink/non-regular authorization files; four dedicated POSIX
+regression tests cover unsafe parent modes and symlinked parent/file paths.
+Windows test result: `python -m pytest tests/test_ris_admin_credentials.py -q`
+— **36 passed, 16 skipped**. This is Windows-only evidence, not POSIX PASS.
+`wsl.exe --list --quiet` reports that no Linux distribution is installed; no
+Docker, Gitleaks, or Trivy executable is available locally.
+
+**Exact-source scan limitation:** the existing `.github/workflows/security.yml`
+is the authorized security workflow. Dispatch was attempted with
+`gh workflow run security.yml --ref agent/dsgvo-g04-final-3905052`; GitHub
+returned HTTP 422, `No ref found`, because this isolated worktree branch is not
+published. No alternate scanner or raw-match output was used, and this branch
+was not pushed. Therefore there is no fresh exact-base scanner result; prior
+run `47110572690` is historical evidence only. The minimal next approval/action
+is for an authorized maintainer to make this exact source SHA available to the
+existing workflow (or run that workflow against the exact SHA); POSIX CI must
+also execute the trust-anchor regressions. Until then, scanner status remains
+unverified for this base and the overall security/DSGVO status remains
+BLOCKED/NO-GO. No source change was needed or made in this continuation.
