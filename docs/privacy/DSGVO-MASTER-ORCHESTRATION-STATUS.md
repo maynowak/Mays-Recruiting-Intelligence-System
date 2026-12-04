@@ -1,5 +1,35 @@
 # DSGVO Master Orchestration Status
 
+## Current acceptance reconciliation — requested base `e76b181`
+
+**Disposition: bounded C1A/C1B-v2 technical evidence is sufficient for the in-scope local path; overall DSGVO/production acceptance remains BLOCKED, not PASS.** This reconciles evidence and decisions only; it does not change architecture, scope, gates, or live state.
+
+### Technically completed
+
+- **G06:** Treat the shared Lambda execution role as the existing service trust boundary. API Gateway/Cognito and the RIS erasure service bind the request to the durable operation/freeze; the operation supplies tenant/user/partner/issuer; C1B selects that owner's `CVDocument` references; per-action fencing precedes version inventory/deletion; concrete versions/delete markers are re-inventoried before metadata release. IAM source is restricted to the Documents bucket and document-key shape. The 72 focused tests include the four-field cross-owner negative matrix, foreign-prefix rejection, stale-fence rejection, unreferenced-key rejection, and incomplete-delete behavior. **No concrete cross-owner bypass is shown by the reviewed source/tests under this service-role threat model.** An IAM-independent per-owner identity would be defense-in-depth, not a demonstrated C1A/C1B defect or current acceptance requirement. No live IAM/S3 proof is implied.
+- **G03 evidence:** hosted `RIS_NATIVE` run `47381458342` at `adac2c5` had **3,472 pass / 0 fail / 89 skip / 459 subtests**, Candidate 922 provenance VERIFIED; its profile remains BLOCKED by the unchanged skip gate. Exact Candidate 922 XRepo Contract **140 pass + 4 subtests / 0 fail / 0 skip** and XRepo E2E **39/39** are VERIFIED. Existing candidate module wrapper evidence verifies the 16-input/26-output/IAM contract and backend-free Terraform fmt/init/validate; it is local contract evidence, not a claim that a hosted Candidate-922 `MAYS_MODULE` profile passed. Current focused C1A/C1B/S3/public lifecycle/G06/document tests: **72 passed**. C1A/C1B-v2 scope remains unchanged: inactive ATS/Analysis/parser and four `if_present` saved-plan cases are excluded only from this erasure acceptance; skips stay skips, ATS/Analysis stay inactive.
+- **G04 POSIX trust-anchor tests:** reuse hosted run `47343966045` at `49b2aa3`: all 52 `tests/test_ris_admin_credentials.py` cases passed on Ubuntu, including POSIX ancestor/symlink tests. The later `e76b181` delta does not modify that trust-anchor code; this evidence remains applicable. Do not list POSIX execution as an open blocker.
+
+### Actual local security / evidence blockers
+
+- **G03 overall Native profile:** still BLOCKED by 89 skips and missing profile prerequisites/context; classify them against C1A/C1B-v2 and resolve only in-scope requirements through their existing owners. No skip can be counted as PASS. The 8 AWS-only nodes remain NOT RUN pending live approval.
+- **G04 exact-source security status:** latest recorded full security run is `47343921662` at `49b2aa3`, not `e76b181`; it reported an overall FAIL (Bandit 2,301 findings, Gitleaks 20 SARIF alerts, Trivy 8 HIGH, CodeQL job success, pip-audit 0 advisories). No fresh exact-`e76b181` scan is recorded, so current aggregate scanner status is unverified. Keep all raw alerts visible; do not infer the 17 owner-sensitive Gitleaks matches are usable credentials or close them without the existing owner/issuer/fixture evidence. The eight Trivy findings remain scanner-open under the binding no-CMK/no-WAF/no-new-paid decision; that risk decision is not scanner clearance. No new source-level defect was identified in this reconciliation.
+
+### Outstanding product / privacy decisions
+
+- Approve lawful basis and class-specific retention/deletion schedules in `RIS_PRIVACY_DATA_INVENTORY_V1.md`. Orders and authorized result retrieval belong to Mays-Orders; RIS WorkItems can contain opaque personal input/results and retain terminal data for duplicate suppression. Their 30-day TTL is operational/asynchronous, not legal approval or immediate erasure. No blanket Orders or WorkItem deletion is proposed.
+- Confirm Mays-Orders/provider-side retention and subject-rights coverage for RIS-originated Orders/results, plus data-owner classification of CV/document, profile/search/application, log/audit, receipt and backup data. No RIS-side provider erasure is established by this task.
+
+### Live-only acceptance
+
+Separate owner/operator authorization and current deployed-state verification are required for installed IAM behavior, S3 version purge/reinventory against real resources, production freeze/cutover/erasure flags, and the eight AWS-only checks. No plan, apply, activation, deletion, or deployment is authorized here.
+
+### Optional future security improvement
+
+Independent per-owner IAM credentials/tags could reduce impact if trusted application code or the shared Lambda role is compromised. Under the existing service-role trust boundary plus verified owner/fence checks, this is additional isolation, not a concrete vulnerability established by the current C1B path; no new authorization architecture is proposed.
+
+## Historical checkpoints retained for audit (not current disposition)
+
 **Final consolidation at requested base `5382555` (2026-12-04): NOT READY / NO-GO.** Existing G06 correction is accepted as source-only: C1B uses the verified erasure operation/freeze and owner-scoped `CVDocument` references; S3 list-version and delete-version IAM grants are restricted to document-key shapes. The 55 earlier focused tests are preserved. Added explicit negative coverage for mismatches in each owner binding (`user`, `tenant`, `partner application`, `issuer`); current focused C1A/C1B/S3/public lifecycle/IAM/document suite: **72 passed**. Existing S3 adapter tests also reject a foreign prefix before any request, stale fences before S3 calls, and incomplete deletes; C1B rejects unreferenced keys. This verifies the application authorization path in local synthetic tests, **not an IAM-independent per-owner boundary**: the shared Lambda role can address any matching document key if application fencing is bypassed. No independent identity architecture is authorized. No live/deployed verification.
 
 **G03 evidence against approved C1A/C1B-v2 scope:** hosted Native run `47381458342` at exact `adac2c5`: **3,472 passed / 0 failed / 89 skipped / 459 subtests**, Candidate 922 provenance VERIFIED; profile remains BLOCKED by the unchanged skip gate. Exact Candidate 922 XRepo evidence: Contract **140 passed + 4 subtests / 0 failed / 0 skipped** and E2E **39/39**, provenance VERIFIED. Scope-relevant focused erasure tests now pass 72/72 locally. Therefore the erasure-specific test evidence is positive, but the aggregate Native/acceptance gate is not PASS. Preserve all skips; C1A/C1B-v2 excludes inactive ATS/Analysis/parser requirements and four `if_present` saved-plan fixtures only. ATS/Analysis must remain inactive; eight AWS-only checks remain for separately authorized Live acceptance.

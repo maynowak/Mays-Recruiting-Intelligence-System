@@ -1,3 +1,28 @@
+## 2026-12-04 — Final acceptance-scope reconciliation at `e76b181`
+
+- Reconciled the current master status to the existing service-role trust
+  boundary. Source and 72 focused tests show verified owner context, durable
+  operation/freeze, per-action fence, CVDocument reference scoping, and
+  cross-owner rejection. No concrete cross-owner bypass was identified under
+  this model; per-owner IAM credentials/tags remain optional defense-in-depth,
+  not a current architecture or acceptance requirement.
+- Joined the recorded G03 evidence: Native run `47381458342` (3,472 pass / 0
+  fail / 89 skip; BLOCKED profile), Candidate 922 XRepo Contract (140 + 4
+  subtests) and E2E (39/39) VERIFIED, plus existing local module-wrapper
+  contract/terraform validation. Skips remain skips and live tests remain open.
+- Reused POSIX evidence from hosted `47343966045` at `49b2aa3`: 52/52 admin
+  authorization tests passed on Ubuntu. The trust-anchor source is unchanged
+  in the later base, so POSIX is no longer listed as an open blocker.
+- G04 remains unresolved only where evidence/decisions actually remain: no
+  full security scan is recorded for exact `e76b181` (latest `47343921662` is
+  at `49b2aa3`); 17 Gitleaks owner dispositions and eight Trivy HIGH findings
+  remain open. No match is assumed valid/invalid; no scanner result is
+  suppressed or cleared. No new source-level flaw was found.
+- Existing privacy inventory remains the source for pending legal/data-owner
+  retention approvals and provider-side Orders/result handling. No global
+  Orders/WorkItem deletion, architecture change, AWS mutation, pin activation,
+  deployment, or Main merge.
+
 ## 2026-12-04 — Final C1A/C1B scope and owner authorization consolidation
 
 - At requested base `5382555`, reviewed existing C1A/C1B-v2 owner criteria,
