@@ -2,7 +2,7 @@
   "agent_id": "orders_function",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "ebab9f4383d152f530154737c6dfbc784247284fc2853208ffe965fc1c6ce5bc",
+  "artifact_sha256": "9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "orders.create",
   "contract_path": "agent-installations/orders-create-agent/privacy-contract.json",
@@ -10,7 +10,7 @@
   "contract_version": "RIS-CAPABILITY-PRIVACY/1",
   "manifest_path": "agent-installations/orders-create-agent/manifest.yaml",
   "required_tests_skipped": false,
-  "source_commit": "7a0b231c7c813c12fe9c69d3a0cedd638f4660af",
+  "source_commit": "e6f28762fa5548a246b09caa0db8f4638fb684a2",
   "source_paths": [
     "agents/orders/function.py",
     "agents/orders/real.py",
@@ -24,7 +24,7 @@
     "agents/agent_body/executor.py",
     "scripts/unified_test_process.py"
   ],
-  "source_sha": "3a1bfe71173fb68c6cdc7eed16700ad812d643394259728d3e1fd900638fac5d",
+  "source_sha": "77c32b9a4287aca4b2cde62389a58483642178ad9d1d49bbf64665683d2f6b61",
   "test_args": [],
   "test_paths": [
     "tests/test_agent_privacy_contracts.py",
@@ -32,7 +32,7 @@
     "tests/test_real_orders_adapter.py"
   ],
   "test_report_path": "agent-installations/orders-create-agent/privacy-test-report.json",
-  "test_report_sha256": "064f860197f1cc3fd88ca59f74960f0c4fb9bc8bb9223a95750442bd1ba380cf",
+  "test_report_sha256": "f8fb75926981215f74760dfb0e5f991201a7d8fd85a3ca15f71205d25fecde38",
   "test_selection_sha256": "86bc90d4761343309a0eaf922d87a0faf207b51647abe0a8991d204ebbdca362",
   "tests_passed": true
 }
