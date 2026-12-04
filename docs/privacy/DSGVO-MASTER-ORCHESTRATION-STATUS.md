@@ -1,5 +1,49 @@
 # DSGVO Master Orchestration Status
 
+## R01–R06 final delivery checkpoint — base `5c920ec` (2026-12-04)
+
+**Overall: BLOCKED for consolidated acceptance; no gates are waived.** G01/G02 and local G06 development remain closed; this checkpoint does not reopen them. No runtime change was needed.
+
+### R01 — Candidate 922 module profile and QA reconciliation
+
+- Exact Mays candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7` was checked out detached and provenance VERIFIED. `MAYS_MODULE` report is retained outside the repository at `%TEMP%\opencode\mays-module-922-r01.json` (RIS source `5c920ec1f40cf9efaa555dd9de7a4f06ecf0bc7d`; candidate ZIP/baseline bundle hash matched).
+- Profile result: Lambda **600/600 PASS**, installer **81/81 PASS**, seed tools **28/28 PASS**, Cognito backup **2/2 PASS**; module builder **148 PASS / 1 FAIL / 0 skip**. Sole failure is `TestApply.test_symlink_rejected`: Windows could not create the symlink (`WinError 1314`, missing privilege), so the assertion did not execute. Profile status remains **BLOCKED**, not PASS; obtain the same profile on Ubuntu to resolve this platform prerequisite. No candidate code change is justified by this result.
+- Reconcile with existing exact-candidate evidence: wrapper contract and backend-free Terraform fmt/init/validate pass; XRepo Contract **140 + 4 subtests**, E2E **39/39** pass; Native hosted `47381458342` is **3,472/0/89** and remains BLOCKED by skips. These are separate groups, not a substitute for the incomplete module profile. Skips/live checks remain unchanged.
+
+### R02 — Gitleaks cases
+
+The retained exact-run worksheet assigns owners/systems for IDs 1–17 (machine credentials; P17 lifecycle; R08; Mays-Orders roundtrip; DEV2 canary/identity; ATS transport; Jobsearch API credential/APIProfiles; P22 product admin; integration-evidence provenance). Existing lifecycle records correlate **0/17** findings to a specific issued credential or fixture; IDs 12–15 require the Jobsearch credential owner, and ID 17 still requires source/path provenance. Thus all 17 remain **UNRESOLVED**—not presumed valid, invalid, expired or revoked. Do not query/test values or rotate without owner/issuer evidence and authority. Existing contextual dispositions for later IDs 18–19 do not close IDs 1–17.
+
+### R03 — Trivy findings
+
+Keep all eight HIGH findings open: six `AWS-0132` (Documents, Root Data, Analysis Jobs, CloudTrail bucket, Health State, Health Public), `AWS-0015` CloudTrail encryption and `AWS-0011` Health Public WAF. Evaluate them against existing SSE-S3, public-access blocks, scoped roles/prefixes, HTTPS/presign, OAC/static allowlisted health projection, CloudTrail delivery restrictions and integrity validation. The owner direction remains no-CMK/no-WAF/no-new-paid resources; it is risk acceptance, not remediation or scanner clearance. Remaining class evidence: document bytes/key/read path and version retention; Root Data payload classes/consumers; Analysis PII presence and failure/version cleanup; CloudTrail identifiers/retention; Health IDs/source and actual public projection. No application-level encryption or deployed-state proof is inferred.
+
+### R04 — Retention proposals for joint product/privacy decision (NOT APPROVED)
+
+Proposed starting rules below are decision inputs, not legal advice, configured TTLs or approvals. Product/privacy/legal must set the lawful purpose/basis, periods, exceptions and owner before implementation. Apply deletion at the end of purpose plus any documented legal hold; keep backups isolated and expire on a separately approved schedule.
+
+| Data store/class | Proposed rule for decision | Existing fact / decision owner |
+|---|---|---|
+| Cognito identity and UserProfile | Keep while account is active; on verified account closure revoke sessions and erase profile promptly, with only a narrowly documented legal-hold record retained. | UserProfile TTL is a mechanism without universal 2-year policy; RIS identity/privacy owner. |
+| CV bytes, metadata, search profiles (DynamoDB/S3 versions) | Keep while user account and matching purpose are active; on withdrawal/closure erase profile and all referenced object versions/delete markers, except explicitly linked active applications/legal hold. Propose review at 12 months inactivity; do not auto-delete until approved. | No finite document-version lifecycle; RIS product/privacy and document owner. |
+| Jobsearch history | Propose 12 months after last activity, then erase; shorter period if not needed for user-facing history. | TTL enabled but duration/write format/coverage need owner confirmation. |
+| WorkItems | Preserve existing 30-day operational TTL proposal for duplicate suppression; erase terminal payload at expiry (not merely rely on async TTL); cancel and minimize non-terminal payload when purpose ends. | Producers write numeric epoch expiry after 30 days; product/privacy must approve content class and interval. |
+| Cursor / idempotency rows | Keep only for operational windows: cursor 15 minutes; idempotency 24 hours; ensure payload is minimized and TTL is not an authorization check. | Source operational windows, not legal approval. |
+| Credentials/APIProfiles, entitlements, partner applications | Revoke immediately at expiry/offboarding; erase secret-bearing material promptly after revocation, retaining only minimal non-secret audit evidence for an approved period. | Issuer/partner owner sets actual lifecycle and legal basis. |
+| Privacy receipts | Propose 1 year for minimal pseudonymous proof, then erase; never store raw personal payload/secret. | No TTL; production journal remains disabled pending owner/legal approval. |
+| CloudWatch logs / SQS | Propose 30-day logs and 14-day queue/DLQ maximum, with PII minimization and shorter periods where feasible. | Some logs 14 days, others variable; queue default 14 days; confirm deployed groups/DLQ. |
+| CloudTrail | Propose 90-day hot retention, then approved archive/expiry only where audit purpose/legal basis requires it; minimize or pseudonymize identifiers where feasible. | 90 days in source/docs; audit owner must attest data class and live config. |
+| Backups/PITR and Terraform state | Propose a documented bounded recovery window (product decision, e.g. 35 days for backups) and scheduled expiry; exclude personal payload from state where feasible, tightly restrict state and reapply erasure after restore. | Current backup/PITR expiry and restore reconciliation not established; platform/privacy owner. |
+| Mays-Orders orders/results | No RIS-side period proposed: Mays-Orders/provider owner must publish its class-specific schedule, subject-rights path and lawful retention; RIS remains a consumer. | Separate service boundary; no provider-side erasure is established. |
+
+### R05 — Exact-source Security QA
+
+The full security workflow is required after these documentation changes and must bind to the resulting exact commit. Until a successful run is retained, report **NOT VERIFIED**; existing scanner results at older SHAs are not current-source evidence. Do not suppress findings or label owner risk acceptance as scanner PASS.
+
+### R06 — Consolidated acceptance / DEV2 preparation
+
+Technically recorded: prior G01/G02; local G06; reusable POSIX trust-anchor evidence 52/52 from Ubuntu run `47343966045` (unchanged trust-anchor source); existing Candidate 922 XRepo and Native evidence; partial Windows MAYS_MODULE evidence above. Local blockers: module-profile Ubuntu rerun, exact-source security workflow, and unresolved 17 credential mappings (owner action). Product/privacy decisions: retention schedule and data-class/Orders-provider coverage. Live-only: installed IAM/S3 version purge/reinventory, deployed data/lifecycle state, and eight AWS-only checks; require separate authorization. Optional IAM-independent per-owner isolation remains defense-in-depth, not a reproduced G06 defect. No AWS mutation, pin activation, deployment, or Main merge.
+
 ## Current acceptance reconciliation — requested base `e76b181`
 
 **Disposition: bounded C1A/C1B-v2 technical evidence is sufficient for the in-scope local path; overall DSGVO/production acceptance remains BLOCKED, not PASS.** This reconciles evidence and decisions only; it does not change architecture, scope, gates, or live state.

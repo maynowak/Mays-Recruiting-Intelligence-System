@@ -1,3 +1,28 @@
+## 2026-12-04 — R01–R06 final delivery at base `5c920ec`
+
+- R01: created a clean detached exact Candidate 922 checkout and ran the
+  registered `MAYS_MODULE` profile from RIS source `5c920ec`. Provenance
+  VERIFIED; Lambda 600/600, installer 81/81, seed tools 28/28, Cognito backup
+  2/2 pass. Module builder 148/149: sole `TestApply.test_symlink_rejected`
+  failed before assertion because Windows denied symlink creation (`WinError
+  1314`). Report retained outside Git at `%TEMP%\opencode\mays-module-922-r01.json`.
+  The profile stays BLOCKED pending Ubuntu execution; no candidate code defect
+  or edit is inferred. Existing wrapper/Terraform, XRepo Contract 140 + 4
+  subtests, XRepo E2E 39/39, and Native 3,472/0/89 remain separately stated.
+- R02: reconciled existing per-row owner/issuer worksheet; lifecycle evidence
+  maps none of IDs 1–17 to an issuer record or fixture (0/17 closed). No secret
+  inspected/tested and no credential action. R03: preserved all eight Trivy
+  HIGH findings as open and listed class-specific evidence gaps against the
+  binding no-CMK/no-WAF/no-new-paid decision.
+- R04: added concise, store-specific proposed periods/actions to the existing
+  master for product/privacy/legal decision only. No proposal is represented as
+  approved, deployed, or implemented; Orders remain a separate owner boundary.
+- R05 requires the existing full security workflow on the final exact commit;
+  until run/result is retained, exact-source status is NOT VERIFIED. R06
+  preserves Native skips and live-only checks, identifies the Ubuntu profile
+  prerequisite, owner/legal decisions and DEV2-prep evidence. No AWS mutation,
+  pin activation, deployment, or Main merge.
+
 ## 2026-12-04 — Final acceptance-scope reconciliation at `e76b181`
 
 - Reconciled the current master status to the existing service-role trust
