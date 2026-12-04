@@ -4248,7 +4248,7 @@ def _create_work(body: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any
         'attempt': 0,
         'payload': body.get('payload', {}),
         'createdAt': utcnow_naive_iso(),
-        'expiresAt': (utcnow() + timedelta(days=30)).replace(tzinfo=None).isoformat()
+        'expiresAt': int((utcnow() + timedelta(days=30)).timestamp())
     }
     
     return {

@@ -13,12 +13,41 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, Dict, Optional
 
 PAYLOAD_VERSION = "1.0"
 DEFAULT_AGENT_VERSION = "1.0.0"
 DEFAULT_EXPIRY_DAYS = 30
 WORK_ITEM_STATUS_QUEUED = "QUEUED"
+
+
+def work_item_expiry_epoch(value: datetime | int | Decimal | str) -> int:
+    """Return DynamoDB TTL epoch seconds, accepting legacy ISO timestamps.
+
+    Work items created before the TTL correction stored ISO strings. Accept
+    those on reads without changing their represented expiry instant; all new
+    writes use integer epoch seconds as required by DynamoDB TTL.
+    """
+    if isinstance(value, bool):
+        raise ValueError("WorkItem expiresAt must be an ISO timestamp or epoch seconds")
+    if isinstance(value, datetime):
+        stamp = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+        return int(stamp.astimezone(timezone.utc).timestamp())
+    if isinstance(value, (int, Decimal)):
+        epoch = int(value)
+        if Decimal(str(value)) != epoch:
+            raise ValueError("WorkItem TTL epoch seconds must be an integer")
+        return epoch
+    if isinstance(value, str):
+        try:
+            stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("WorkItem expiresAt must be an ISO timestamp or epoch seconds") from exc
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        return int(stamp.astimezone(timezone.utc).timestamp())
+    raise ValueError("WorkItem expiresAt must be an ISO timestamp or epoch seconds")
 
 
 def build_work_item(
@@ -79,7 +108,8 @@ def build_work_item(
         "attempt": 0,
         "payload": payload,
         "createdAt": stamp.isoformat(),
-        "expiresAt": (stamp + timedelta(days=DEFAULT_EXPIRY_DAYS)).isoformat(),
+        "expiresAt": work_item_expiry_epoch(
+            stamp + timedelta(days=DEFAULT_EXPIRY_DAYS)),
     }
     if extra:
         item.update(extra)
@@ -90,6 +120,7 @@ __all__ = [
     "PAYLOAD_VERSION",
     "DEFAULT_AGENT_VERSION",
     "DEFAULT_EXPIRY_DAYS",
+    "work_item_expiry_epoch",
     "WORK_ITEM_STATUS_QUEUED",
     "build_work_item",
 ]

@@ -584,6 +584,12 @@ def process_record(
             fehlschlagen; Fehler werden verschluckt.
     """
     work = _parse_record(record)
+    if work.get("expiresAt") is not None:
+        # Older queued messages carry ISO strings. Normalize in memory so any
+        # subsequent persistence writes a numeric DynamoDB TTL attribute; no
+        # table scan or batch migration is performed.
+        from agents.runtime.work_item import work_item_expiry_epoch
+        work["expiresAt"] = work_item_expiry_epoch(work["expiresAt"])
     validated = WorkItem(work)  # wirft bei fehlenden Pflichtfeldern (keine Registrierung)
     work = validated.to_dict()
 
