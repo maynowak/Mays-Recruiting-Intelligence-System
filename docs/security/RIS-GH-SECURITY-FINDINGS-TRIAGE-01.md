@@ -2,6 +2,22 @@
 
 **Status: `PARTIAL`** — triage is a grouped review, not scanner clearance. No findings were dismissed, path-excluded, or suppressed.
 
+## RIS admin authorization-path hardening — local source checkpoint (2026-12-04)
+
+Source review found that `tools/ris_admin/credentials.py::resolve_admin_authorization`
+checked the trust-anchor file's owner and mode, but did not reject symlinked
+files or check parent directories. On POSIX, a group/other-writable directory
+could allow replacement of the file entry while the replacement itself has
+restrictive mode bits. The existing RIS credential-management path now rejects
+symlinked files, symlink/non-directory ancestors and group/other-writable ancestors (except sticky shared directories,
+where another user cannot replace this user's entry). Regression tests cover
+unsafe-parent and symlink cases. Focused Windows result: 36 passed, 16 platform skips;
+the new POSIX-only checks are **not verified on this host** and require POSIX
+CI. This is a local source change, not scanner clearance or live authorization
+evidence; no Jobsearch component, credential operation, AWS change, or policy
+exception was added. Run the required exact-source security workflow before
+claiming scanner deltas; all existing G04 owner and Trivy findings remain open.
+
 ## Exact-head security checkpoint — `8ba8696` / run `46300604314`
 
 The complete consolidated report for source `8ba8696ab3db811b91d85fba64e458469b78be0b` contains **2,433 findings**: Bandit 2,087, CodeQL 338, and Trivy 8. `pip-audit` exited 0; CodeQL and Gitleaks passed; Bandit and Trivy reported findings and the mandatory gate failed. CodeQL removed the unused ATS registry import identified in the preceding report. The changed ATS tests use unittest checks rather than adding Bandit B101 assertions. This is remediation progress, not scanner clearance; no findings were suppressed or dismissed.

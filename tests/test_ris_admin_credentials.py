@@ -163,6 +163,50 @@ class TestAuthorization(Base):
         finally:
             os.chmod(path, 0o600)
 
+    @unittest.skipIf(os.name == "nt",
+                     "Windows st_mode cannot represent ACL bits")
+    def test_group_writable_authorization_parent_is_rejected(self):
+        parent = os.path.join(self.tmp, "shared-auth")
+        os.mkdir(parent, 0o700)
+        path = os.path.join(parent, "auth.json")
+        with open(path, "w") as fh:
+            json.dump({"principals": {
+                PRINCIPAL: {"role": "admin", "tenantId": TENANT}}}, fh)
+        os.chmod(path, 0o600)
+        os.chmod(parent, 0o770)
+        try:
+            with self.assertRaises(ops.AdminAuthorizationError):
+                ops.resolve_admin_authorization(path, PRINCIPAL, "issue")
+        finally:
+            os.chmod(parent, 0o700)
+
+    @unittest.skipIf(os.name == "nt", "Windows symlink privilege unavailable")
+    def test_symlinked_authorization_parent_is_rejected(self):
+        real = os.path.join(self.tmp, "real-auth-dir")
+        os.mkdir(real, 0o700)
+        path = os.path.join(real, "auth.json")
+        with open(path, "w") as fh:
+            json.dump({"principals": {
+                PRINCIPAL: {"role": "admin", "tenantId": TENANT}}}, fh)
+        os.chmod(path, 0o600)
+        link = os.path.join(self.tmp, "auth-dir-link")
+        os.symlink(real, link)
+        with self.assertRaises(ops.AdminAuthorizationError):
+            ops.resolve_admin_authorization(
+                os.path.join(link, "auth.json"), PRINCIPAL, "issue")
+
+    @unittest.skipIf(os.name == "nt", "Windows symlink privilege unavailable")
+    def test_symlinked_authorization_file_is_rejected(self):
+        target = os.path.join(self.tmp, "target-auth.json")
+        with open(target, "w") as fh:
+            json.dump({"principals": {
+                PRINCIPAL: {"role": "admin", "tenantId": TENANT}}}, fh)
+        os.chmod(target, 0o600)
+        link = os.path.join(self.tmp, "auth-file-link.json")
+        os.symlink(target, link)
+        with self.assertRaises(ops.AdminAuthorizationError):
+            ops.resolve_admin_authorization(link, PRINCIPAL, "issue")
+
     def test_aws_identity_alone_does_not_authorize(self):
         """Correct AWS identity, unmapped principal -> still denied."""
         with self.assertRaises(ops.AdminAuthorizationError):

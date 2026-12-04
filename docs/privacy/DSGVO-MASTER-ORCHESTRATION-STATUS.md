@@ -6,6 +6,14 @@ The candidate module was regenerated through the existing RIS candidate wrapper 
 
 **Overall DSGVO remains NOT READY / NO-GO.** These integration results do not close G06's owner-bound version-list permission, G04's 17 unresolved credential findings/eight Trivy HIGH findings and data-class/retention evidence, outstanding live/owner approvals, or the blocked aggregate Native gate. C1A/C1B acceptance criteria v2 remain in force; ATS/Analysis stay inactive and skipped/unrun tests are not PASS. No AWS mutation, credential operation, deployment, erasure activation, active pin change, paid resource, or Main merge occurred. Phase 3 may continue only against the existing master orchestration and actually remaining DSGVO tasks.
 
+**G04 source remediation checkpoint (2026-12-04):** hardened the existing RIS
+admin authorization trust-anchor path against symlinked files/ancestors and
+group/other-writable ancestor directories; focused Windows tests: 36 passed /
+16 platform skips.
+POSIX-specific verification and a fresh exact-source scanner run remain
+pending. This does not resolve any owner-only Gitleaks/Trivy issue or change
+NO-GO; see `RIS-G04-SECURITY-CLOSURE-01.md` and security triage.
+
 ### Historical pre-integration checkpoint (2026-12-03)
 
 **Final recheck at RIS task HEAD `9425dcf`: NOT READY / NO-GO.** G02 fix `f7fd7b0` could not be safely transplanted onto registered candidate `0709a7e`: histories diverge at `9627eb2`, with overlapping order-service/privacy changes. The then-registered candidate remained 15 PASS / 1 ERROR; no new candidate SHA or pin activation. G06 kept `s3:ListBucketVersions` denied because the shared role had no owner-bound IAM context. G04 closed 0/17 original credential findings; eight Trivy HIGH findings and owner data-class/retention evidence remained open. Criteria v2 remained in force; Native remained BLOCKED and excluded/skipped tests were not PASS. Common focused RIS tests: 70 passed; Terraform fmt/init/validate passed with deprecation warnings. Details and exact manual owner asks are in the final section of `RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`. No AWS mutation, credential operation, deployment, erasure, active pin change, or Main merge.

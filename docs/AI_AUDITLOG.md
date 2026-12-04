@@ -15517,3 +15517,21 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 
 - Owner authorized a minimal local IAM/execution-contract extension, prioritizing existing roles/resources and forbidding AWS mutation or broad `ListBucketVersions`. The isolated review confirmed that the shared Lambda role has no trusted per-request owner principal context; an application prefix or self-assigned session tag is not an IAM owner boundary. The workstream made no code/policy change and did not add the action; positive IAM-enforced same-owner access therefore remains unproven and erasure stays fail-closed.
 - Exact remaining decision: either retain the deny, or separately authorize a trusted owner-bound IAM identity mechanism (and its infrastructure/security scope). Do not describe adapter-only checks as IAM isolation. No tests/terraform were run in that workstream; do not treat the earlier 19/24 focused tests as proof of owner-bound IAM enforcement.
+
+## 2026-12-04 — G04 existing RIS credential trust-anchor path hardening
+
+- Read the G04 closure report, security triage, owner decision sheet, DSGVO
+  master and existing audit history before source work. Source review found
+  `resolve_admin_authorization` checked trust-anchor file owner/mode but not
+  ancestor directories; a writable directory could permit replacement of the
+  mapped file. Hardened only the existing RIS credential-management path to
+  reject symlink/non-directory ancestors and group/other-writable ancestor
+  directories, except sticky shared directories. Added regressions for unsafe
+  parents; no Jobsearch admin component was created.
+- `python -m pytest tests/test_ris_admin_credentials.py -q`: **36 passed, 16
+  skipped** on Windows. The POSIX-only parent permission/symlink tests were
+  skipped by platform and require POSIX verification. No scanner was run, so no
+  alert delta or scanner clearance is claimed. All 17 Gitleaks candidates and
+  eight Trivy HIGH findings remain open; owner/data-class attestations remain
+  blockers. No secrets emitted, credential action/rotation, AWS or Terraform
+  operation, paid resource, pin/deploy/Main action, suppression or allowlist.

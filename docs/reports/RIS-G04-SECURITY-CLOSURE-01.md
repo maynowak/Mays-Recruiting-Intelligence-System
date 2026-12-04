@@ -7,6 +7,24 @@
 This is an evidence reconciliation, not a new scan, vulnerability clearance,
 credential disposition, infrastructure approval, or deployment assessment.
 
+## RIS admin authorization-path source remediation (2026-12-04)
+
+Review of the existing RIS credential CLI found a trust-anchor path gap:
+`resolve_admin_authorization` checked the authorization JSON file's owner/mode,
+but not whether an ancestor directory could replace its directory entry. The
+existing implementation now rejects symlink/non-directory ancestors and
+group/other-writable ancestor directories, while allowing sticky shared
+directories such as `/tmp`. Tests were added for writable and symlinked parents.
+Focused local Windows run: `python -m pytest
+tests/test_ris_admin_credentials.py -q` — **36 passed, 16 skipped**. The
+POSIX-specific regression cases were skipped on Windows and remain unverified
+until POSIX CI. No scan was run; scanner status and all historic raw findings
+are unchanged. This remediation does not close any Gitleaks candidate or Trivy
+finding and does not imply owner disposition, deployed-state proof, or live
+authorization. Existing RIS credential management is reused; no Jobsearch
+admin component, secret, credential operation, AWS change, or infrastructure
+work was introduced.
+
 ## Scope and provenance
 
 The requested base was verified as HEAD before work. This report was prepared
