@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-04T12:39:01.581394+00:00",
+  "profile": "XREPO_E2E",
+  "ris_commit": "81acac15e2fd1db59bd87477ec61615125935597",
+  "mays_orders": {
+    "version_key": "upgrade_candidate",
+    "expected_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mo-dsgvo-builder-integration-06",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_expected": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_matches_baseline": true,
+    "mays_test_version_map": "565a96242b24aadfa949d39bb35e44d9510c9c2bb39f553af14a6684ff2ae739"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "xrepo_e2e",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.62,
+      "tests_run": 39,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-integration-05\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_mo_dispatch_handoff.py",
+        "tests/test_agent_order_dispatch_e2e.py",
+        "tests/test_partner_e2e_real.py",
+        "tests/test_lambda_bridge_e2e.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-m4vk8fe1\\pytest-junit.xml"
+      ],
+      "stdout_tail": ".......................................                                  [100%]\n39 passed in 1.62s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_cancelled_order_is_not_dispatched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_consumer_rejects_unsigned_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_duplicate_result_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_foreign_owner_cannot_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_full_round_trip_returns_42_to_the_same_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_send_state_is_recorded_and_repeatable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_stale_attempt_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_tampered_fingerprint_blocks_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_work_id_is_stable_across_repeated_dispatch_attempts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_wrong_work_id_result_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_addition_order_round_trip_and_authorized_read_back",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_rejects_identity_spoof_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_write_derives_mo_privacy_owner_from_verified_identity",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_ats_order_never_executes_or_emits_order_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_foreign_profile_is_rejected_before_persistence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_internal_agent_order_is_mo_compatible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_retail_order_is_never_dispatched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_verified_client_mismatch_fails_closed_before_write",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_cancelled_order_accepts_no_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_dispatch_envelope_uses_the_bound_work_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_duplicate_result_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_foreign_tenant_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_html_contains_no_credentials",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_missing_dispatch_message_never_reports_success",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_missing_identity_reference_blocks_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_no_secret_in_transport_or_response",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_partner_a_gets_42_through_the_real_stack",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_partner_b_cannot_read_a_foreign_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_repeated_dispatch_does_not_duplicate_the_execution",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_stale_attempt_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_tampered_result_signature_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_unsupported_capability_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_work_item_reaches_the_addition_agent_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_wrong_work_id_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_duplicate_result_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_foreign_partner_gets_404",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_full_bridge_returns_42_to_the_owner",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_no_secret_material_anywhere",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_tampered_result_is_rejected_by_the_consumer",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    }
+  ],
+  "profile_status": "PASS",
+  "module_artifact": {
+    "path": "terraform\\modules\\mays_orders",
+    "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+    "manifest_sha256": "73f6198b6a67eb7475572c303241376e12dc620e210bbdb160e890d88f710b39",
+    "status": "VERIFIED",
+    "errors": []
+  }
+}

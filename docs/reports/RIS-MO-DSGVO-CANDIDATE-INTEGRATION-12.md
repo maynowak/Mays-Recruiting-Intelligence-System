@@ -52,3 +52,23 @@ contract, Terraform checks, Linux Builder CI and both exact-candidate XRepo
 profiles are green. This supports preparing controlled DSGVO reintegration;
 it does not authorize or perform a merge, active pin change, deployment, or AWS
 operation.
+
+## Phase 2 — controlled reintegration (2026-12-04)
+
+- Approved target `feature/ris-mo-dsgvo-integration-05` was clean at exact local
+  and remote HEAD `8e87289883e232b64bd1a9df9ee81b47c10d58b0`; verified integration
+  `81acac15e2fd1db59bd87477ec61615125935597` was a descendant. Target was updated
+  by `git merge --ff-only` only. Backup ref `dae1d9c309c14e6e23a30c93c799fd4e5420dd5f`
+  remains unchanged and was not merged.
+- Candidate source and manifest verified; active pin unchanged. The existing
+  candidate wrapper regenerated the ignored module from exact candidate 922;
+  source commit, Lambda artifact SHA, input/output/IAM contract, Terraform fmt,
+  `init -backend=false` and validate passed. No manual module edits.
+- Common regression against resulting RIS HEAD `81acac1`: XREPO_CONTRACT
+  **140 passed / 0 failed / 0 skipped / 4 subtests**; XREPO_E2E
+  **39 passed / 0 failed / 0 skipped**; exact candidate provenance VERIFIED.
+  JSON: `dsgvo-xrepo-contract-922-phase2.json`,
+  `dsgvo-xrepo-e2e-922-phase2.json`.
+- This closes the isolated Orders reintegration step only. DSGVO master remains
+  NO-GO on its distinct G04/G06/live/Native blockers. No runtime pin activation,
+  AWS mutation, deployment, or Main merge.
