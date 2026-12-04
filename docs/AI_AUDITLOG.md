@@ -1,5 +1,11 @@
 ## 2026-12-04 — Controlled Orders reintegration Phase 2
 
+### Hosted Ubuntu Native QA — exact `BASE_HEAD=adac2c5`
+
+- Dispatched existing read-only workflow `RIS Mays Compatibility QA (read-only)` as run `47381458342`, `native_only=true`, on exact RIS commit `adac2c583615b388ee382c46c76bb39937da1ba5`. Candidate 922 provenance is **VERIFIED** at `922e7e9873550b4e2a08e847230a57d94c03f4e7`; Native subprocess `MO_ORDERS_SRC` remains empty. Candidate source was fetched only for provenance, not integrated.
+- Hosted Ubuntu/Python 3.14.10 result: **3,472 passed / 0 failed / 89 skipped / 459 subtests**. Bundle SHA `9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba` matched expected. Profile remains **BLOCKED** by the unchanged skip gate. Skip reasons: 40 `MO_ORDERS_SRC not set`; 11 parser CLI/node not configured; 9 `MO_ORDERS_MODULE not set`; 8 consumer tests require `MO_ORDERS_SRC`; 6 live AWS-contract credentials absent; 5 real-MO-validator tests require `MO_ORDERS_SRC`; 2 mayaws credentials absent; 2 Jobsearch parser CLI unavailable; 2 captured real plan absent; and 4 one-off skips (isolated XRepo profile, cross-repository source out of Native scope, saved plan absent twice).
+- Complete machine-readable workflow report committed at `docs/reports/RIS-NATIVE-HOSTED-47381458342.json`; CI artifact `ris-native-skip-evidence-adac2c583615b388ee382c46c76bb39937da1ba5` retained upstream. No failures or skips were waived. Existing C1A/C1B-v2 criteria and Candidate 922 registration were not modified; no Orders reintegration, AWS mutation, pin activation, deployment, or Main merge.
+
 ### Native bundle and WorkItem TTL correction (2026-12-04)
 
 - Compared hosted Native failure run `47365002293` with the previous passing local baseline: G04 runtime/Lambda edits changed the worker ZIP while the unified runner digest and active package evidence still referenced the old artifact. This invalidated privacy eligibility and cascaded into Addition, worker entitlement, order-result, and manifest-digest failures. Candidate 922 provenance remained verified; Native test processes continue to receive empty `MO_ORDERS_SRC`.
