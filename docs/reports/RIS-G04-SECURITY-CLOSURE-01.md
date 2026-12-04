@@ -212,7 +212,18 @@ This continuation is on RIS branch `feature/ris-mo-dsgvo-integration-05`,
 starting at `2a893444`; the prior G03 commit `b4bfb69` is separate. The
 registered Candidate 922 checkout is clean at
 `922e7e9873550b4e2a08e847230a57d94c03f4e7`. No unchanged full security baseline
-was rerun.
+was rerun. After push, hosted Native-only run `47365002293` verified Candidate
+922 provenance but reported **3,441 passed / 21 failed / 89 skipped / 459
+subtests**. This supersedes the earlier local-only Native result below as the
+latest workflow evidence; the Native gate remains FAIL/BLOCKED. No failures or
+skips were waived. The 21 failures comprise four Addition/agent-body dispatch
+tests, one Terraform bundle-manifest digest test, seven worker profile/
+entitlement tests, one order-transport dispatch test, two privacy package
+evidence tests, and six order-result forwarding tests. Recorded errors include
+rejected agent eligibility, missing response data, missing package evidence,
+and expected-versus-built bundle digest mismatch. This run establishes
+symptoms, not a proven common cause; do not attribute them to the provenance
+change or change test scope without a separate diagnosis.
 
 ### Concrete source changes
 
