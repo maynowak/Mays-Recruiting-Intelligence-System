@@ -1,3 +1,48 @@
+## 2026-12-04 — Final delivery reconciliation at `83eeee3` — BLOCKED / NO-GO
+
+- Confirmed integration `feature/ris-mo-dsgvo-integration-05` at
+  `83eeee3202678509ef079f4b040087a2eb9772ab`, clean before these documentation
+  edits and tracking its origin ref. `origin/main` is `f4e08edabfca38f5c86a72647a18dd963555f1a4`,
+  an ancestor: integration is 332 commits ahead / 0 behind. The existing
+  integration history is fast-forwardable, but this is not merge authorization.
+  PR #19's head is included; PR #21 and the other currently open PRs target Main
+  independently and are not inputs to this integration.
+- Related remote task heads were classified, not merged: Orders integration,
+  owner-subject, and DSGVO-compliance refs are ancestors/already included.
+  Divergent G03/G04/G06 and Linux-builder refs contain older snapshots,
+  superseded evidence or changes outside the accepted scope; no unique change
+  was shown to be a required missing product fix. In particular, do not transplant
+  historical workflow/gate rewrites or IAM deltas. No branch was deleted.
+- Existing hosted evidence remains scoped: Candidate 922 `MAYS_MODULE` PASS
+  (`47402108902`, RIS `5a893f3`); XRepo Contract 140 + 4 subtests and E2E 39/39
+  at their recorded source; G06 focused 72 PASS; Native prior run
+  `47381458342` at `adac2c5` is 3,472 PASS / 0 FAIL / 89 SKIP and BLOCKED.
+  Exact-head Native-only run `47412350223` at `83eeee3` completed BLOCKED:
+  Candidate provenance VERIFIED, RIS_NATIVE 3,475 PASS / 0 FAIL / 89 SKIP /
+  459 subtests / 0 collection errors. The isolated run skipped the other QA and
+  security jobs by design. Skips remain skips. The exact-source security run
+  `47396407961` is at `9d8b8a0`, not this
+  HEAD, and failed overall: CodeQL completed with 346 non-security-severity
+  alerts; Bandit reported 2,311 findings (two HIGH `B103` intentional negative
+  test-fixture cases); pip-audit had no advisories; Gitleaks reported 20 matches;
+  Trivy reported eight HIGHs. No production defect warranting code changes was
+  established by the reviewed CodeQL/Bandit alerts. No exact-`83eeee3` full
+  security scan exists.
+- Gitleaks owner evidence still closes 0/17 original cases. The additional
+  current-scan metadata location at
+  `docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md:318` is a worksheet
+  hit, not issuer/fixture evidence; it closes no case. No matched values were
+  opened, copied, tested, rotated or revoked. All eight Trivy HIGHs remain open
+  under the binding no-CMK/no-WAF/no-new-paid direction; this is not scanner
+  clearance or formal residual-risk acceptance.
+- Corrected the contradictory Candidate 922 sentence in the existing DSGVO
+  master. Pending decisions remain: class-specific privacy/legal retention and
+  data classification; Mays-Orders provider retention/subject-rights coverage;
+  owner/issuer/fixture dispositions for 17 Gitleaks cases; formal residual-risk
+  and class evidence for Trivy; and any separately authorized live acceptance.
+  No AWS mutation, pin activation, deployment, paid resource, credential action,
+  branch deletion, or Main merge.
+
 ## 2026-12-04 — Candidate 922 MAYS_MODULE Ubuntu completion
 
 - At requested RIS base `5a893f3252cc29af54eef655bbe93ae5a6b6d75e`, Ubuntu
