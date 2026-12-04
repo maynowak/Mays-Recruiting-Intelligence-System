@@ -67,7 +67,30 @@ The prior 02B draft overstates **CR-MO-PRIVACY-RIS-SUBJECT-DELEGATION-01** as if
 
 No new global subject map is justified by this source review. Existing RIS tenant/user/profile keys and provider owner/index fields are the applicable local identity mechanisms. No code change or provider/pin request is authorized here.
 
-## 6. Concrete gaps and verification needed
+## 6. RIS erasure reconciliation (2026-12-04)
+
+This addendum narrows implementation scope; it does not erase the gaps below
+or change Mays-Orders ownership. Mays-Orders remains owner of persisted Orders,
+their lifecycle, and authorized result retrieval. RIS WorkItems store opaque
+input payloads and full success results (and minimized failure details),
+including potentially identifying CV-derived attributes; `result_reference`
+is a reference, not anonymization. Existing terminal-work duplicate suppression
+is retained. New WorkItems use a 30-day epoch-second TTL; it is operational,
+asynchronous cleanup, not approved legal retention. No Orders-side or provider
+erasure is claimed or added here.
+
+The only code correction in this scope is the existing Lambda policy for the
+existing C1B path: version inventory requires the document-key prefix, and
+version deletion is limited to document object ARNs under
+`tenant/*/users/*/documents/*`. Runtime owner selection continues to come from
+the verified durable erasure operation/freeze and existing C1B owner-scoped
+`CVDocument` references and fencing. This is not an IAM per-user identity
+assertion and does not authorize an all-agent sweep. G03/G04 evidence and
+C1A/C1B-v2 criteria remain unchanged. The source change is not deployed or
+live-verified; provider-held Orders/results, terminal WorkItems, legal retention,
+and backup behavior remain explicit boundaries/gaps.
+
+## 7. Concrete gaps and verification needed
 
 1. **Payload minimization gap:** no enforced AgentOrder input schema/content allowlist prevents CV, job, or other personal data in `input.data` or `orderDescription`. Set a domain-specific contract and tests before claiming orders contain metadata only.
 2. **Cross-system result boundary:** result envelopes intentionally carry result payloads; provider-side result persistence/retention and exact deployed wiring are not proven at the integrated pin. Verify provider result consumer/storage and retention at the exact pin before asserting result locality.

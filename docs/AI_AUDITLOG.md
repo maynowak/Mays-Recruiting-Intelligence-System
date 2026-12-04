@@ -1,3 +1,21 @@
+## 2026-12-04 — G06 architecture/scope correction
+
+- Withdrew the earlier Identity Pool recommendation. Preserved the existing
+  Mays-Orders ownership boundary, Agent ResultContracts, RIS WorkItem lifecycle,
+  durable erasure operation/freeze, and C1A/C1B-v2 owner-scoped `CVDocument`
+  selection; no second registry, order state machine, worker, or agent added.
+- Narrowed `terraform/modules/lambda/main.tf` version-list permission by the
+  `tenant/*/users/*/documents/*` prefix condition and version deletion by the
+  matching object ARN. The change is source-only; no AWS-backed Terraform
+  command, plan, apply, deployment, pin activation, or Main merge was run.
+- Updated the G06 review and privacy inventory to distinguish provider-owned
+  Orders/results from RIS WorkItem input/result payloads and referenced document
+  bytes. Existing 30-day WorkItem TTL is operational only; no legal retention
+  approval is inferred.
+- Local checks: focused C1B/S3/secure-document/G06 tests **55 passed**;
+  `terraform fmt -check -recursive` passed; `git diff --check` passed.
+  No live S3 deletion or deployed IAM verification is claimed.
+
 ## 2026-12-04 — Controlled Orders reintegration Phase 2
 
 ### Hosted Ubuntu Native QA — exact `BASE_HEAD=adac2c5`

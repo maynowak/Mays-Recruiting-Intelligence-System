@@ -477,7 +477,6 @@ resource "aws_iam_role_policy" "lambda_documents" {
           "s3:PutObject",
           "s3:GetObject",
           "s3:DeleteObject",
-          "s3:DeleteObjectVersion",
           "s3:AbortMultipartUpload",
           "s3:ListMultipartUploadParts"
         ]
@@ -486,12 +485,31 @@ resource "aws_iam_role_policy" "lambda_documents" {
         ]
       },
       {
-        # ListBucket is used by the legacy document deletion path. Version
-        # listing is intentionally not granted: this shared Lambda role has
-        # no IAM context that can bind the dynamic operation owner prefix.
+        # Legacy listing remains separate from the durable erasure action.
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
         Resource = [var.documents_bucket_arn]
+      },
+      {
+        # C1B version inventory is only for referenced CVDocument objects.
+        # The runtime derives the concrete tenant/user prefix from the verified
+        # durable erasure operation and rechecks its freeze/attempt fence before
+        # every request; this IAM scope deliberately excludes other bucket data.
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketVersions"]
+        Resource = [var.documents_bucket_arn]
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["tenant/*/users/*/documents/*"]
+          }
+        }
+      },
+      {
+        # Physical version deletion is limited to the document object path;
+        # ordinary tenant objects do not receive DeleteObjectVersion here.
+        Effect   = "Allow"
+        Action   = ["s3:DeleteObjectVersion"]
+        Resource = ["${var.documents_bucket_arn}/tenant/*/users/*/documents/*"]
       },
       {
         Effect   = "Allow"
