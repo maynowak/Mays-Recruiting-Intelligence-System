@@ -1,3 +1,23 @@
+## 2026-12-04 — Candidate 922 MAYS_MODULE Ubuntu completion
+
+- At requested RIS base `5a893f3252cc29af54eef655bbe93ae5a6b6d75e`, Ubuntu
+  workflow [`47402108902`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47402108902)
+  executed only the registered `MAYS_MODULE` profile using Python 3.14.10 and
+  exact detached Candidate 922 `922e7e9873550b4e2a08e847230a57d94c03f4e7`.
+- Provenance VERIFIED, worker bundle hash matched baseline; **profile PASS, no
+  failures or skips**: Mays Lambda 600/600, module builder 149/149, installer
+  81/81, seed tools 28/28, Cognito backup 2/2. The module-builder suite
+  includes and passed the symlink-rejection case. No test/code workaround.
+- Machine-readable report retained in CI artifact
+  `candidate-922-mays-module-5a893f3252cc29af54eef655bbe93ae5a6b6d75e`
+  (30-day retention). An initial Ubuntu attempt was blocked by omitted runner
+  prerequisites (Terraform CLI and generated RIS bundle); after provisioning
+  Terraform 1.17.0 and building the declared bundle, the unchanged profile
+  passed. The earlier Windows symlink permission failure is thereby resolved
+  as platform-only; no candidate source was changed.
+- Updated the existing DSGVO master only. No other profiles, security scans,
+  AWS operations, pin activation, deployment, or Main merge were performed.
+
 ## 2026-12-04 — R01–R06 final delivery at base `5c920ec`
 
 - R01: created a clean detached exact Candidate 922 checkout and ran the
