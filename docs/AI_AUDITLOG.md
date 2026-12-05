@@ -21,6 +21,13 @@
 - Added negative tests for approval binding to baseline version, exact finding
   set, named owner and approval-record commit. Existing security findings remain
   visible and block under policy. No AWS mutation, Main merge, or gate bypass.
+- Full Security CI run
+  [47506908855](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47506908855)
+  completed on exact code commit `5567c718397006d7425117d4a7177b4a7cb45028`;
+  evidence was complete and the F01 reviewer-approval blocker cleared. Gate
+  result remains **FAIL** for `new` findings and
+  `unresolved_high_or_critical_findings`, as required by policy. No Security
+  PASS is claimed.
 
 ## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-03 — F01/F02 approved; F03 pending
 
