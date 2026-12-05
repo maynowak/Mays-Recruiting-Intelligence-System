@@ -1,3 +1,37 @@
+## 2026-12-05 — RIS-REMOTE-BRANCH-CLEANUP-02 — approved cleanup executed
+
+- Executed only the 15 refs explicitly authorized in the approval packet at
+  `205648b5d810c6b5f7addc9f0553aa8aa5045be8`. Immediately before deletion,
+  each live remote HEAD matched its approved SHA; each was an ancestor of the
+  integration HEAD with zero commits unique to the candidate; none had an open
+  PR, registered worktree, branch protection/ruleset, or deployment record.
+  Each deletion used
+  `git push --force-with-lease=<full-ref>:<approved-SHA> origin :<full-ref>`.
+- **Deleted and verified absent from origin:**
+  `docs/ris-consent-release-05` (`72e5a3e`), `feature/integration`
+  (`a3bae15`), `feature/mays-xrepo-orchestration-01` (`afc8103`),
+  `feature/mays-xrepo-shared-state-reconciliation-02` (`0e59f67`),
+  `feature/mo-module-installer-ris-dev2-2026` (`73965e3`),
+  `feature/ris-agent-analysis-orchestration-04` (`b05d78a`),
+  `feature/ris-analysis-integration-07` (`09a6a50`),
+  `feature/ris-application-persistence-v1` (`b001cbd`),
+  `feature/ris-consent-deployment-unblock-03` (`d3b4de8`),
+  `feature/ris-dev2-ats-agent-pinned-core-01` (`cae9b36`),
+  `feature/ris-jm-agent-standardization-01` (`ca40749`),
+  `feature/ris-jobsearch-application-ext-01` (`d27f0c3`),
+  `feature/ris-mo-addition-agent-e2e-01` (`ff24281`),
+  `feature/ris-privacy-r08-gate-b-orchestration-01` (`8124b6a`), and
+  `feature/xrepo-ris-consent-recovery-01` (`e215da5`). **Skipped: none.**
+- Verified retained: `main`, active integration refs, open PR heads #21/#19/#14/#11,
+  all local branches and registered worktrees. In particular, the newer local
+  `feature/ris-dev2-ats-agent-pinned-core-01` remains at
+  `e35fc282d55664ecdf8959d9fc624f99722e40e6`. No unapproved remote ref was
+  targeted. Worktree is clean and local integration HEAD matched origin at
+  `205648b` during verification.
+- No content was force-pushed, no history was rewritten, and no local files or
+  refs were deleted. No AWS mutation, gate/pin activation, deployment, or Main
+  merge was performed. Stop after this cleanup and auditlog push.
+
 ## 2026-12-04 — Final delivery reconciliation at `83eeee3` — BLOCKED / NO-GO
 
 - Confirmed integration `feature/ris-mo-dsgvo-integration-05` at
