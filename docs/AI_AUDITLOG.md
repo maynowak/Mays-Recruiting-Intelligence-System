@@ -16060,3 +16060,32 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   any mapped credential is usable, its authorized owner must approve and
   complete rotation/revocation. No source/code change was justified; no tests
   were applicable. Existing 2,120 fixture classifications were left untouched.
+
+## 2026-12-05 — Orchestra Task B: Trivy HIGH evidence reuse at `9570bc4`
+
+- Reused exactly the eight Trivy HIGH rows and raw-artifact provenance already
+  recorded in Security QA run `47414424714` / source
+  `0e8d2262bb1e637da1ab9617b41796c3dffb299e`; no scanner rerun or new finding
+  was introduced. Reviewed the referenced Terraform source and existing
+  security review only.
+- Added a grouped owner decision packet in
+  `docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md`, correlating all eight
+  IDs with their resource, actual/design data class, evidenced protections,
+  and required owner attestation: root data, analysis job artifacts, CloudTrail
+  log bucket/trail, user documents, private health state, and public static
+  health presentation/distribution. Explicit SSE-S3 is already configured on
+  the six buckets; CloudTrail has no configured customer key. Documents are
+  treated as potentially sensitive; health projection is described as coarse
+  operational status with code-level payload/PII exclusions. Source alone
+  does not prove live account configuration, every stored object's class, or
+  app-layer encryption.
+- No technical fix was evidenced as warranted: preserve SSE-S3/SSE-SQS; no
+  CMK, additional WAF for the static non-PII health projection, new paid
+  resource, suppression, risk acceptance, or status closure. All eight remain
+  visible OPEN/HIGH; baseline and inactive gate policy are unchanged.
+- Pending approvals are explicit per-owner attestations on actual data class,
+  retention/access boundary and deployed controls, plus residual-risk
+  decisions for SSE-S3/CloudTrail managed encryption and the public health
+  exposure. If an owner rejects the profile, separate scoped approval is
+  required before technical/cost/architecture changes. Documentation-only;
+  no tests applicable, no AWS/Terraform operation, no deploy or Main merge.

@@ -99,12 +99,43 @@ explicitly noted, items remain `OPEN`, visible, and in the full scanner report.
 | CodeQL Python correctness/flow | 23 | Ineffectual statements 7, imprecise assertions 6, multiple definitions 2, procedure return use 1, unexpected raise in special method 1, uninitialized local 1, unnecessary lambda 2, unreachable statement 1, implicit list concatenation 2. Review exact call/data flow before changes. In particular `required_profile` is read only after `argparse.ArgumentParser.error()` on the exceptional branch; this appears unreachable, but remains open pending independent review/test evidence. |
 | CodeQL Python resource/local hygiene | 49 | Unused locals 46 and test file-not-closed 3. Correctness/resource hygiene, not automatically exploitable. Open. |
 | Gitleaks generic-api-key | 20 | All remain individually `OPEN` and treated as HIGH. No issuer/owner proof or direct fixture rejection is established here. No values, hashes of values, suppressions, or allowlists added. |
-| Trivy Terraform HIGH | 8 | Six S3 and one CloudTrail customer-managed-key findings; one public static-health CloudFront/WAF finding. Existing architecture retains SSE-S3/SSE-SQS and no additional WAF for the static health page; formal accountable-owner residual-risk acceptance is still pending. These findings remain HIGH/OPEN and block under the proposal. No Terraform/AWS change or added resource. |
+| Trivy Terraform HIGH | 8 | Six S3 and one CloudTrail customer-managed-key findings; one public static-health CloudFront/WAF finding. Existing source confirms server-side AES256 (SSE-S3) on each identified bucket, private access protections on private buckets, and OAC/HTTPS/static-only access for the health projection. This is evidence of at-rest encryption and exposure boundaries, not proof that payloads/PII are application-encrypted or that each data class is legally approved. SSE-S3/SSE-SQS remain; no CMK or additional WAF is proposed. All eight remain HIGH/OPEN pending the owner decisions below. No Terraform/AWS change or added resource. |
 | **Total open after eight evidence-backed test classifications** | **564** | **20 Gitleaks + 8 Trivy + 536 Bandit/CodeQL rows.** All remain visible and are not represented as risk-accepted. |
 
 The 2,112 pre-existing test-fixture decisions are preserved. No other finding
 was changed to `FALSE_POSITIVE`, `FIXED`, `BACKLOG`, or `ACCEPTED_RISK`; no
 scanner finding was deleted, suppressed, or excluded.
+
+### Trivy HIGH owner decision packet (8 findings; proposed, not accepted)
+
+Reused the exact-source Trivy artifact and normalized rows above; no scan was
+rerun and no scanner row was removed. Source review at the scanned revision
+confirms explicit `AES256` SSE-S3 configuration on the six named buckets and
+the CloudTrail log-encryption setting is managed by AWS using its default
+encryption absent a customer key. These are storage encryption controls, not
+application-side encryption. The existing queue contract retains SQS-managed
+encryption (SSE-SQS); no CMK/KMS key introduction is within this decision
+packet. Source review is not an account-state verification.
+
+| Finding ID | Resource / current source evidence | Actual data class and boundary | Required accountable-owner decision |
+|---|---|---|---|
+| `5261350d58dbfdcca375-1` | Root `aws_s3_bucket.data`; versioned, explicit SSE-S3, public-access-blocked | General RIS data bucket; actual object inventory/content classification is not established by this Terraform evidence. | RIS data/bucket owner attests permitted data classes and retention, confirms deployed SSE-S3/access configuration, and either approves this control profile or requests separately scoped remediation. |
+| `389e58fb46a71bb0b786-1` | `modules/analysis_runtime` jobs bucket; explicit SSE-S3, public-access-blocked, lifecycle expiry | Temporary analysis/job artifacts; code comments describe backup-only and bounded app access, but do not establish all deployed payload contents or PII absence. | Analysis-runtime/data owner attests actual payload classes, lifecycle/retention and access controls; confirms SSE-S3 sufficiency or returns an explicit architecture decision. |
+| `b962d4ae37e422c8752b-1` | CloudTrail trail `kms_key_id` not configured | AWS management-event audit records, which may contain account/resource/identity metadata; do not assume they contain no personal data. | Security/audit-log owner classifies fields, access and retention and decides whether AWS-managed encryption is acceptable. Any change to CMK architecture/cost requires separate approval. |
+| `59d69d893c1a94a9d0b0-1` | CloudTrail S3 log bucket; explicit SSE-S3, private-access block, CloudTrail integrity validation | Same AWS management-event audit log class; CloudTrail service writes to a dedicated bucket. | Same security/audit-log owner confirms deployed bucket policy/encryption, retention, and residual-risk decision for SSE-S3. |
+| `ff9071c7dee0faff80a2-1` | Documents bucket; explicit SSE-S3, versioning, private-access block; keys are tenant/user/document IDs with no PII in keys | User-uploaded documents: treat contents as potentially personal/sensitive; key schema does not establish content classification or application-layer encryption. | Documents/privacy owner attests supported content classes, retention/deletion controls, and whether SSE-S3 plus existing IAM/presigned-URL controls is adequate; no app-encryption claim is made. |
+| `964a91a0a18f47d4fe1a-1` | Private health-state bucket; explicit SSE-S3 and public-access block | Health events/state are described by implementation as minimal operational metadata, with PII/payload exclusions enforced in code; actual deployed object set still requires owner verification. | Health-plane owner confirms schema/data class, no prohibited payload, retention/access boundary and deployed SSE-S3; provide evidence for any contrary content. |
+| `7bf32f50ef7064d6f059-1` | Public-health presentation bucket; explicit SSE-S3, bucket public-access-blocked; CloudFront OAC is the intended read path | Static `health.html` projection plus publisher-written `public-status.json`; intended coarse component health only, no user payload/PII. Public delivery is through CloudFront OAC; not a private data store. | Health-plane/product owner confirms projection is static/coarse and contains no PII/secrets, verifies OAC-only origin access, and decides whether the no-CMK control profile is acceptable. |
+| `2e62d7a8c2889a71dc29-1` | Public-health CloudFront distribution has no WAF association; GET/HEAD only, HTTPS redirect, no query strings/cookies, zero cache TTL, S3 OAC origin | Public static coarse health projection, not an authenticated user/API or PII-bearing surface per source design. No evidence warrants adding WAF or a paid resource for this projection. | Health-plane/security owner confirms content is non-PII static status and accepts the documented public exposure boundary, or identifies concrete sensitive content/abuse requirements for separate scope. |
+
+These are grouped owner decisions, not accepted risks: finding IDs remain
+`OPEN`/HIGH and visible, baseline dispositions remain unchanged, and the
+proposed comparison policy remains inactive. Required evidence is an owner
+attestation tied to the exact resource/configuration and data class, including
+retention/access and an explicit residual-risk choice where applicable. If an
+owner does not approve the current profile, pause for a separately authorized
+technical/cost/architecture decision; do not infer consent to CMKs, WAF, or
+paid resources. No finding is marked fixed, false positive, or accepted risk.
 
 ## Gate proposal completeness and technical corrections
 
