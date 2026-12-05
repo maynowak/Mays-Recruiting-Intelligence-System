@@ -1,6 +1,7 @@
 # RIS security gate activation — approval packet
 
 **Implementation base:** `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`  
+**Implementation commit:** `0cca773ae4fbac9bd6f956c0c977a179178018bb`  
 **Repository owner:** `maynowak`  
 **Technical gate:** workflow-enforced; its result is independent of Security PASS.  
 **Security PASS:** not asserted. Open HIGH/CRITICAL findings remain blockers.
@@ -35,6 +36,10 @@ no per-finding re-analysis is requested.
   report is redacted and retains for 30 days. Do not retain raw Gitleaks data
   in this public repository; private 30-day raw retention needs an owner
   decision using an existing private GitHub repository/storage capability.
+- The exact implementation CI run `47501387631` completed with complete
+  scanner evidence. Its gate correctly returned **FAIL** due to pending batch
+  reviewer approval, new findings, and unresolved HIGH/CRITICAL findings; this
+  is not a Security PASS.
 
 ## Minimal `main` branch-protection proposal (not applied)
 

@@ -26,12 +26,16 @@
   30 days. No other artifact was deleted. Private retention of raw Gitleaks
   evidence remains a pending owner decision; the workflow must fail closed if
   required evidence is unavailable.
-- **Technical gate activation is not a Security PASS.** This implementation is
-  expected to fail until the 2,120-finding batch approval is valid and required
-  scanner evidence is complete. The 20 Gitleaks and eight Trivy HIGH findings
-  remain open and blocking; no security scan result is claimed by this entry.
-  Pending approvals are consolidated in the activation packet. No Main merge,
-  ruleset activation, AWS/credential mutation, deployment or pin activation.
+- **Technical gate activation is not a Security PASS.** Full Security CI run
+  [47501387631](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47501387631)
+  completed on exact implementation commit
+  `0cca773ae4fbac9bd6f956c0c977a179178018bb`: scanner evidence was complete;
+  the required **Security baseline gate correctly FAILED** with blockers
+  `classified_findings_missing_valid_batch_reviewer_approval`, `new`, and
+  `unresolved_high_or_critical_findings`. No PASS is claimed. The 20 Gitleaks
+  and eight Trivy HIGH findings remain open under baseline policy. Pending
+  approvals are consolidated in the activation packet. No Main merge, ruleset
+  activation, AWS/credential mutation, deployment or pin activation.
 
 ## 2026-12-05 — RIS-REMOTE-BRANCH-CLEANUP-02 — approved cleanup executed
 
