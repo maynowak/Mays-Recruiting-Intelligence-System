@@ -15850,3 +15850,42 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Replayed the existing normalizer/comparator over the original raw artifacts with the exact source SHA: 2,684 findings, complete reports, zero new/changed/severity-worsened/expired/reopened/missing IDs, 564 open/unreviewed IDs. The archived consolidated SARIF severity for Gitleaks was WARNING; current normalization and baseline conservatively treat all 20 as HIGH. Raw evidence is unchanged.
 - Hardened comparison-only checker: duplicate/missing current finding IDs now fail closed; unresolved HIGH/CRITICAL or UNKNOWN `BACKLOG` items remain blockers. Added regressions. Updated policy to require named reviewer identity for reviewed dispositions and access-controlled raw-artifact retention. Active `security.yml` and branch protection are unchanged; reviewer/owner approval and a fresh exact-HEAD full scan remain prerequisites, so activation is not ready.
 - Focused tests: `tests/test_security_qa_report.py` **16 passed**; Addition privacy test module **2 passed**; `git diff --check` passed. No source runtime vulnerability correction was evidenced/needed in this review; technical changes are gate-comparison correctness and evidence-backed baseline classification only. Stop before activation.
+
+## 2026-12-05 — Orchestra remote branch cleanup 01 — approval packet only
+
+- Reused the completed consolidation inventory. Verified exact `BASE_HEAD=9572913289662c06a24f700c6979ae7b1141c94d`, clean and equal to origin. Queried only the previously identified integrated candidate refs and verified each current GitHub remote SHA against its tracking ref; no full inventory refresh, remote deletion, or code consolidation.
+- The following 15 remote tips are exact ancestors of BASE_HEAD (zero commits in `BASE_HEAD..remote-tip`), not current open-PR heads, and not checked out in a registered worktree. These are **approval candidates only**; full branch HEADs are in the table for exact review.
+
+| Remote branch | Remote HEAD | Proof |
+|---|---|---|
+| `docs/ris-consent-release-05` | `72e5a3efdfd463b5698e6d2310b69c4a2827cf3c` | ancestor; 0 unique commits |
+| `feature/integration` | `a3bae15b822e3d6e196c0f7acd667954d883d213` | ancestor; 0 unique commits |
+| `feature/mays-xrepo-orchestration-01` | `afc81039c426e581636ceaa13c77b151a22c8f40` | ancestor; 0 unique commits |
+| `feature/mays-xrepo-shared-state-reconciliation-02` | `0e59f67ddcce400dff92cd4dcf63756b98f09e2d` | ancestor; 0 unique commits |
+| `feature/mo-module-installer-ris-dev2-2026` | `73965e3964ec86fe265a0cce5670e58bf77ceacf` | ancestor; 0 unique commits |
+| `feature/ris-agent-analysis-orchestration-04` | `b05d78a609cab0c1ddc842bc920c4f9718e016be` | ancestor; 0 unique commits |
+| `feature/ris-analysis-integration-07` | `09a6a502d8b0b810d4e97aafb96241411f592a33` | ancestor; 0 unique commits |
+| `feature/ris-application-persistence-v1` | `b001cbd68ee491244ed792eb2a3ae248d2425cbc` | ancestor; 0 unique commits |
+| `feature/ris-consent-deployment-unblock-03` | `d3b4de818648467409a9838ec7ea450329a242f5` | ancestor; 0 unique commits |
+| `feature/ris-dev2-ats-agent-pinned-core-01` | `cae9b3647fcf90032fee576a6ac3c2a0544fd48b` | ancestor; 0 unique commits; newer local ref retained |
+| `feature/ris-jm-agent-standardization-01` | `ca407494fe829ea8407866a91fcb7b45b913e3ca` | ancestor; 0 unique commits |
+| `feature/ris-jobsearch-application-ext-01` | `d27f0c3f1740bfd34eaecc169db63f3c7d3afa7d` | ancestor; 0 unique commits |
+| `feature/ris-mo-addition-agent-e2e-01` | `ff242810ee3945789f62cc16e4ed06075399d0b1` | ancestor; 0 unique commits |
+| `feature/ris-privacy-r08-gate-b-orchestration-01` | `8124b6abc7b0553cbcebc44b1634ded5450bf46c` | ancestor; 0 unique commits |
+| `feature/xrepo-ris-consent-recovery-01` | `e215da5fb83c9600f67871d55e82ea4dc9cf8a3f` | ancestor; 0 unique commits |
+
+- Other exact-ancestor remotes are integrated but **not deletion candidates** because they remain checked out in registered worktrees or are active/protected:
+
+| Remote branch | Remote HEAD | Retention reason |
+|---|---|---|
+| `feature/ris-partner-profile-persistence-v1` | `ef5d884fd7502112b3b25f848c6b0f454bd2bff5` | protected dirty worktree |
+| `docs/ris-mays-orders-integration-dossier-01` | `cd6a88b0805aa24cbf69307dd1f5870d8de0d5c2` | registered worktree |
+| `feature/ris-dsgvo-compliance-01` | `ed17bf6b712ff58c8722eb92f11fa79bb839c764` | protected dirty worktree; open PR #19 |
+| `integration/ris-mays-orders-consolidation-01` | `047144e3555f176ad6d29aba0793d67586146cf9` | registered integration worktree |
+| `feature/ris-mo-dsgvo-integration-05` | `9572913289662c06a24f700c6979ae7b1141c94d` | active integration branch/worktree |
+| `feature/ris-mo-dsgvo-orders-integration-06` | `81acac15e2fd1db59bd87477ec61615125935597` | active integration worktree |
+| `feature/ris-mo-dsgvo-owner-subject-03` | `dbf8c3410c9860694b6d98e12d43abb638fa1052` | active integration worktree |
+
+- **Patch-equivalent/superseded but not deletion candidates:** divergent G03/G04/G06 evidence/security refs, CodeQL/Bandit QA refs, and the older Linux module-builder task ref remain outside the ancestry-proven candidate set. Prior audit classifies relevant portions as represented by newer implementation or as stale/blocked evidence, but those refs still contain non-ancestor commits and/or are checked out in worktrees; preserve until a separate per-ref unique-commit/owner review.
+- **Explicitly retained:** `main`; active integration refs `feature/ris-mo-dsgvo-integration-05`, `feature/ris-mo-dsgvo-orders-integration-06`, `feature/ris-mo-dsgvo-owner-subject-03`, and `integration/ris-mays-orders-consolidation-01`; all current open-PR heads (#21, #19, #14, #11); every branch checked out in a registered worktree, including the four protected dirty worktrees. The pre-existing directory `ris-mo-addition-e2e` remains untouched even though its stale worktree registration was pruned earlier.
+- No branch was deleted. A bundled remote-delete approval must explicitly authorize the 15 names above; retain their local refs (including the newer local `feature/ris-dev2-ats-agent-pinned-core-01`) and all local commits. No force-delete/history rewrite, Main merge, gate activation, or AWS operation.
