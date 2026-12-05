@@ -1,3 +1,54 @@
+## 2026-12-05 — RIS-ORCHESTRA-DEV2-FULL-LIFECYCLE-01 — Phase A blocked at destroy approval
+
+- Began at exact branch `feature/ris-mo-dsgvo-integration-05`, HEAD
+  `1839258f6bb17916481da3e58eb052625a2c862a` (remote matched). Read the
+  repository instructions, lifecycle guard and existing DEV2 destroy/readiness
+  evidence. AWS read-only identity: profile `default`, account `262370457690`,
+  principal `devnemo`, region `eu-central-1`. No managed-resource change or
+  Terraform state write; the plan used the normal transient backend lock.
+- Installer state list/discovery verified workspace `ris-dev2`, backend
+  `ris-dev2-tf-state-dev` / `env:/ris-dev2/dev/terraform.tfstate`, lock table
+  `ris-dev2-tf-lock`, lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial
+  **79**, 274 managed resources. The current state supersedes old destroy
+  evidence (serial 36); no separate Orders component state was found. The
+  project state includes the embedded Mays-Orders module.
+- Created a read-only Terraform destroy plan through the existing
+  `TerraformRunner.plan(destroy=True)` contract. Saved outside the repository
+  at `%TEMP%\opencode\ris-dev2-destroy-phaseA-20261205.tfplan`; SHA-256
+  `73bad7ec4cdfce25ab4ee67b82313b87664f7ff5eaa8d244eca743eda25a29f2`,
+  256,766 bytes. Shape: **0 add / 0 change / 274 destroy / 0 replace**. This
+  plan is **not approved or applicable**: existing `is_plan_safe` refuses the
+  DEV2 Cognito resource-server deletion (and CloudFront deletion is also in the
+  plan); shared-infrastructure guard refuses `aws_s3_bucket.data` pending a
+  separate purpose/content/deployed-consumer review. No guard was bypassed.
+- Secret-/content-free data inventory: root data bucket has versioning enabled
+  and 0 object versions; Documents and Analysis Jobs each have 0 versions;
+  Health State has 0; Health Public has 2; active CloudTrail bucket has 11,825
+  versions and the trail is logging with a recent successful delivery. The
+  Terraform plan deletes the CloudTrail resources but does not enumerate those
+  object versions. Root Data is wired to IAM/Lambda S3 permissions; object
+  emptiness does not prove its deployed consumer/purpose contract.
+- DynamoDB `ItemCount` estimates (not item reads) found 29 items across the 19
+  RIS DEV2 tables and 13 in the Mays-Orders table; nonzero tables include
+  APIProfiles, entitlements, offers, partner applications, work items, agent
+  catalog, and orders. DEV2 Cognito pool estimate is 1 user; Mays-Orders pool
+  estimate is 0. One message is visible in the DEV2 DLQ; no message body or
+  table/user content was read. Synthetic-only classification and safe disposal
+  of these records are not evidenced. Other DEV2 queues showed zero visible,
+  in-flight, and delayed messages.
+- Required before any destroy apply: data-owner confirmation/disposition for
+  the nonempty DEV2 records, DLQ message, Health Public versions, and 11,825
+  CloudTrail versions (archive to an already-approved destination or explicit
+  deletion authorization); evidence-backed root Data purpose/consumer review;
+  and resolution of the installer's unconditional Cognito/CloudFront safety
+  refusal through an already-approved supported lifecycle path. No new gate,
+  pin change, object/log cleanup, stop-logging, apply, or cleanup occurred.
+  Candidate 922 remains QA-only; active Mays-Orders pin remains unchanged.
+- Phase A is stopped at the requested concrete plan approval/safety gate.
+  Phases B–D, all live tests, candidate activation, and final cleanup remain
+  NOT RUN. `RIS-DEV` was not targeted. See
+  `docs/reports/RIS-ORCHESTRA-DEV2-FULL-LIFECYCLE-01-PHASE-A-PLAN.md`.
+
 ## 2026-12-05 — RIS-GITLEAKS-ISSUER-VERIFICATION-01 (GL-12–15)
 
 - Reused exact scanner source `502ba42b7d6ce0e09f8886333fb94f1e719fb81a`
