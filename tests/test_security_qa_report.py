@@ -259,14 +259,69 @@ def test_gate_allows_evidence_backed_low_backlog_only_after_batch_approval():
     ]}
     ids_hash = hashlib.sha256(b"fixture").hexdigest()
     baseline["reviewer_approval"] = {
-        "status": "APPROVED", "reviewer": "@maynowak",
-        "approval_reference": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/1",
+        "status": "APPROVED", "reviewer": "maynowak",
+        "approval_reference": "RIS-SECURITY-GATE-ACTIVATION-03",
+        "approval_commit": "e774b023f1d031d60c67c9797fbcc4171b6b40e1",
+        "baseline_version": "1.0.0",
         "decision_date": "2026-12-05",
         "finding_count": 1, "finding_ids_sha256": ids_hash,
     }
+    baseline["baseline_version"] = "1.0.0"
     comparison = compare_baseline(findings, baseline)
 
     assert evaluate_gate(findings, baseline, comparison, reports_complete=True) == {
+        "status": "PASS", "blockers": [],
+    }
+
+
+def test_batch_approval_is_bound_to_version_ids_reviewer_and_commit():
+    import copy
+    import hashlib
+
+    findings = [{"finding_id": "fixture", "severity": "LOW"}]
+    baseline = {"baseline_version": "1.0.0", "schema_version": 1, "findings": [{
+        "finding_id": "fixture", "severity": "LOW",
+        "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"],
+    }], "reviewer_approval": {
+        "status": "APPROVED", "reviewer": "maynowak",
+        "approval_reference": "RIS-SECURITY-GATE-ACTIVATION-03",
+        "approval_commit": "e774b023f1d031d60c67c9797fbcc4171b6b40e1",
+        "baseline_version": "1.0.0", "decision_date": "2026-12-05",
+        "finding_count": 1,
+        "finding_ids_sha256": hashlib.sha256(b"fixture").hexdigest(),
+    }}
+    comparison = compare_baseline(findings, baseline)
+    for field, value in (("baseline_version", "2.0.0"),
+                         ("finding_ids_sha256", "0" * 64),
+                         ("reviewer", "unknown"),
+                         ("approval_commit", "not-a-commit")):
+        candidate = copy.deepcopy(baseline)
+        candidate["reviewer_approval"][field] = value
+        result = evaluate_gate(findings, candidate, comparison, reports_complete=True)
+        assert result["status"] == "FAIL"
+        assert "classified_findings_missing_valid_batch_reviewer_approval" in result["blockers"]
+
+
+def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
+    import hashlib
+    from pathlib import Path
+
+    baseline_path = (
+        Path(__file__).parents[1]
+        / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json"
+    )
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    reviewed_ids = sorted(
+        row["finding_id"] for row in baseline["findings"]
+        if row.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+    )
+
+    assert len(reviewed_ids) == 2120
+    assert baseline["reviewer_approval"]["finding_count"] == len(reviewed_ids)
+    assert baseline["reviewer_approval"]["finding_ids_sha256"] == hashlib.sha256(
+        "\n".join(reviewed_ids).encode()
+    ).hexdigest()
+    assert evaluate_gate([], baseline, compare_baseline([], baseline), True) == {
         "status": "PASS", "blockers": [],
     }
 

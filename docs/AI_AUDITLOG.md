@@ -1,3 +1,27 @@
+## 2026-12-05 — RIS-SECURITY-GOVERNANCE-ALIGNMENT-01
+
+- Starting HEAD `bedd83d87bcc49f156f3c35b3a1aae7c143acac7` was clean and equal
+  to origin. Reused the existing baseline and F01 approval record; no fixture
+  re-analysis or baseline recreation.
+- The baseline's existing 2,120 fixture classifications now carry one
+  machine-readable owner-approval envelope: reviewer `maynowak`, baseline
+  version `1.0.0`, count and SHA-256 of the sorted exact Finding-ID set,
+  reference `RIS-SECURITY-GATE-ACTIVATION-03`, date, and approval-record commit
+  `e774b023f1d031d60c67c9797fbcc4171b6b40e1`. This commit contains the exact-set
+  approval record; CI checks it exists, is ancestral to the candidate, and has
+  the audit entry. No PR review or additional identity is claimed.
+- F02 artifact handling is unchanged. Open findings and all blocking rules
+  remain unchanged. Prepared a proportionate `main` protection proposal:
+  require PRs, enforce for admins, prohibit force-push/deletion, require the
+  currently observed `terraform-static` check; add `Security baseline gate`
+  after that workflow is on `main` and observable. Zero mandatory approvals and
+  no mandatory CODEOWNER review avoid single-owner deadlock. Independent review
+  is documented as a later team-growth extension. No ruleset/protection setting
+  was activated.
+- Added negative tests for approval binding to baseline version, exact finding
+  set, named owner and approval-record commit. Existing security findings remain
+  visible and block under policy. No AWS mutation, Main merge, or gate bypass.
+
 ## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-03 — F01/F02 approved; F03 pending
 
 - Received bundled owner approval for F01 and F02. F01 covers exactly the

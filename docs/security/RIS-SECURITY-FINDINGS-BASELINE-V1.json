@@ -8,6 +8,16 @@
   },
   "baseline_version": "1.0.0",
   "decision_policy": "Unreviewed entries default to OPEN. No scanner finding is hidden or removed by a disposition. Gitleaks matched values are never stored. Accepted-risk decisions require owner, evidence, approval, decision date and expiry.",
+  "reviewer_approval": {
+    "approval_commit": "e774b023f1d031d60c67c9797fbcc4171b6b40e1",
+    "approval_reference": "RIS-SECURITY-GATE-ACTIVATION-03",
+    "baseline_version": "1.0.0",
+    "decision_date": "2026-12-05",
+    "finding_count": 2120,
+    "finding_ids_sha256": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+    "reviewer": "maynowak",
+    "status": "APPROVED"
+  },
   "disposition_vocabulary": [
     "FIXED",
     "FALSE_POSITIVE",

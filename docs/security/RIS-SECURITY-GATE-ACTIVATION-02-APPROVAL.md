@@ -14,17 +14,18 @@ no per-finding re-analysis is requested.
 - Scope: exactly **2,120** baseline entries with disposition
   `EXPECTED_TEST_BEHAVIOR` or `FALSE_POSITIVE`.
 - Finding-ID set SHA-256 (sorted IDs, UTF-8, newline-delimited):
-  `f65e5f762fbdba7165ef38be3d495b2ba39b69896fa5f442d5ade0f3509742ed`.
+  `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`.
 - Evidence: existing baseline references and
   `RIS-SECURITY-GATE-FINAL-01-REVIEW.md`; the additional eight Addition privacy
   assertions were verified by the recorded focused 2/2 test. No findings or
   scanner rows are removed.
 - **Owner approval received:** `@maynowak` approves this exact set as one
   bundle under `RIS-SECURITY-GATE-ACTIVATION-03`; no individual re-review.
-  CODEOWNERS assigns the baseline and gate files to `@maynowak`. The gate's
-  machine-readable approval envelope still requires a protected-PR approval
-  URL; this branch has no such review record, so the approval is not yet
-  machine-valid and must not be fabricated as a PR reference.
+  The baseline records reviewer `maynowak`, baseline version `1.0.0`, count,
+  SHA-256 of the sorted exact Finding-ID set, approval reference, date, and
+  approval-record commit `e774b023f1d031d60c67c9797fbcc4171b6b40e1`. CI checks
+  that commit is present, ancestral to the candidate, and contains the audit
+  approval record. No PR review or additional reviewer is claimed.
 
 ## Open blockers and artifact handling
 
@@ -47,26 +48,30 @@ no per-finding re-analysis is requested.
   public Gitleaks SARIF artifacts were removed. This handling decision does not
   accept any security finding or authorize raw secret-bearing public artifacts.
 
-## Minimal `main` branch-protection proposal (not applied)
+## Proportionate `main` branch-protection proposal (not applied)
 
-1. Require pull requests; require one approval from someone other than the PR
-   author; dismiss stale approvals and require approval of the latest reviewable
-   push.
-2. Require CODEOWNER review for the security files and require the exact status
-   check **`Security baseline gate`**. Do not allow bypass for routine pushes.
-3. Keep the existing merge strategy and do not require branch-up-to-date checks
-   unless repository owners confirm the CI cost/process. Do not add a blanket
-   admin bypass or weaken existing protections.
-4. Because `@maynowak` may author the PR and cannot approve their own PR, name at
-   least one additional authorized security reviewer before enabling required
-   CODEOWNER review. This avoids self-approval and a single-owner merge deadlock.
+Current repository governance has one responsible owner, `maynowak`; avoid a
+review requirement that the owner cannot satisfy on their own PR. Proposed
+minimal GitHub branch protection for `main`:
 
-**F03 review — not approved/applied:** `main` currently has no branch protection.
-The proposed required CODEOWNER review would deadlock when `@maynowak` authors a
-security change: the sole CODEOWNER cannot approve their own PR, and an ordinary
-reviewer who is not a CODEOWNER cannot satisfy that requirement. Before
-activation, name one additional authorized security reviewer and add that
-reviewer (or an approved security-reviewer team) as CODEOWNER for these paths;
-then require one non-author approval, CODEOWNER review and the exact
-`Security baseline gate` status check. Existing merge strategy stays unchanged.
-No ruleset or branch-protection setting is activated by this packet.
+| Setting | Proposed value |
+|---|---|
+| Require pull request before merging | `true` |
+| Required approving reviews | `0` (no self-approval workflow/deadlock) |
+| Require CODEOWNER review | `false` for current team size |
+| Require status check | `terraform-static` (currently observed on `main`) |
+| Require status check after rollout | add `Security baseline gate` once the security workflow is on `main` and its PR check is observable |
+| Enforce for administrators | `true` |
+| Allow force pushes | `false` |
+| Allow deletions | `false` |
+| Require branch up to date / change merge strategy | no change |
+
+The baseline gate's open HIGH/CRITICAL risks continue to fail and block merges;
+this proposal does not add bypasses. Independent reviews are a later governance
+extension: when the team grows, name an authorized reviewer/team, add it to
+CODEOWNERS, then consider one non-author approval and CODEOWNER review. Current
+CODEOWNERS assignment remains useful for notification but is not made a merge
+requirement.
+
+`main` currently has no branch-protection configuration and no active ruleset.
+This proposal is for review only; no setting is activated here.

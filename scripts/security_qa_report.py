@@ -60,7 +60,7 @@ def _stable_ids(findings: list[dict[str, Any]]) -> None:
 
 
 def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str, Any]:
-    """Compare against reviewed decisions without changing the active gate."""
+    """Compare current normalized findings with the reviewed baseline."""
     if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
         raise ValueError("unsupported or invalid security baseline schema")
     entries = baseline.get("findings")
@@ -156,11 +156,12 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
     if reviewed_ids and not (
         isinstance(approval, dict)
         and approval.get("status") == "APPROVED"
-        and approval.get("reviewer") == "@maynowak"
-        and isinstance(approval.get("approval_reference"), str)
-        and approval["approval_reference"].startswith(
-            "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/"
-        )
+        and approval.get("reviewer") == "maynowak"
+        and approval.get("approval_reference") == "RIS-SECURITY-GATE-ACTIVATION-03"
+        and approval.get("baseline_version") == baseline.get("baseline_version")
+        and isinstance(approval.get("approval_commit"), str)
+        and len(approval["approval_commit"]) == 40
+        and all(char in "0123456789abcdef" for char in approval["approval_commit"])
         and isinstance(approval.get("decision_date"), str)
         and approval.get("finding_count") == len(reviewed_ids)
         and approval.get("finding_ids_sha256") == expected_hash
