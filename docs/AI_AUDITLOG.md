@@ -16617,3 +16617,34 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. No AWS
   mutation, Terraform plan/apply, pin activation, or Main merge. Waiting at the
   combined data/Audit Owner mutation approval gate.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-05 — partial data cleanup; S3/CloudTrail gated
+
+- Confirmed clean branch at `f25bda618a9e3a80f976405f4fb38fccd7a61c30`, AWS
+  account `262370457690`, principal `devnemo`, region `eu-central-1`, reported
+  workspace name `ris-dev2`.
+- Owner explicitly approved 29 RIS DynamoDB test items, 13 Orders test items,
+  the confirmed DEV2 Cognito test identity, one DEV2 DLQ test message, and both
+  DEV2 Health Public versions. Root Data approval is conditional on exclusive
+  DEV2 ownership, non-use and empty state. CloudTrail source deletion requires
+  successful archive verification and a separate explicit approval.
+- Executed only the approved DynamoDB deletes (29 + 13), exact Cognito user
+  delete (1), and DEV2 DLQ purge (preflight visible=1 / not-visible=0). Strongly
+  consistent post-scans verified all seven tables empty; Cognito list verified
+  0 users and DLQ approximate counts were 0/0. No identifiers or record values
+  were added to Git.
+- S3 preflight differed from historical evidence: Health Public has two current
+  null-version objects plus one delete marker; Root Data has one null-version
+  object plus one delete marker (not empty). No S3 version/marker mutation.
+  Direct Terraform state commands from repo root had no local state; the
+  prescribed installer state pull with documented backend parameters then
+  verified lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79, 288
+  resource blocks, and exact DEV2 state addresses for both buckets. Root Data
+  fails its required empty-state condition; no Destroy plan created.
+- Updated the existing approval package with execution evidence, blockers and
+  same-account private S3 Standard CloudTrail archive proposal, integrity and
+  recovery procedure, retention decision and explicitly rough cost assumptions.
+  No CloudTrail destination created, no source changes, no paid resources, no
+  tests rerun, no pin activation and no Main merge.
+- Report: `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`.
+  Lifecycle remains gated on resolving unexpected S3 contents and approving the archive target,
+  retention, costs, and subsequent CloudTrail source disposition.
