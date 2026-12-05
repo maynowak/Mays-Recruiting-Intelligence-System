@@ -1,3 +1,26 @@
+## 2026-12-05 — RIS-MAIN-PROTECTION-01 — applied and verified
+
+- Starting feature HEAD was the authorized
+  `9fa62c06c6c79d2aee992b017a71d09a7bc8a85b`, clean and equal to origin. Before
+  applying protection, `main` had no branch-protection object and no active
+  rulesets. Verified reliable PR execution of `terraform-static`: successful
+  `pull_request` runs `46576135289` and `46575293451`, each reporting that job
+  successful; the latest observed `main` check-run for `terraform-static` was
+  also successful (`46305857241`).
+- Applied GitHub branch protection directly to `main`: PR required through the
+  review-protection object with **0 required approvals**; CODEOWNER review off;
+  required status context only `terraform-static` (`strict=false`); admin
+  enforcement on; force pushes and branch deletion off. Existing merge strategy
+  and up-to-date behavior unchanged. `Security baseline gate` is not a required
+  context; no ruleset was created.
+- Read-only GET verification confirmed the exact configuration, including
+  `required_status_checks.contexts=["terraform-static"]`,
+  `required_approving_review_count=0`, `require_code_owner_reviews=false`,
+  `enforce_admins=true`, `allow_force_pushes=false`, and `allow_deletions=false`.
+  `main` remains at `f4e08edabfca38f5c86a72647a18dd963555f1a4`; no Main merge,
+  AWS mutation, or security analysis was performed. Audit entry committed and
+  pushed only to the feature branch.
+
 ## 2026-12-05 — RIS-SECURITY-GOVERNANCE-ALIGNMENT-01
 
 - Starting HEAD `bedd83d87bcc49f156f3c35b3a1aae7c143acac7` was clean and equal
