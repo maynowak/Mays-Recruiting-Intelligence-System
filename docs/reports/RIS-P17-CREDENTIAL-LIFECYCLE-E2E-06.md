@@ -55,7 +55,7 @@ Keine Direct-DDB-Writes. Die automatische Provisionierung (`_provision_user_prof
 
 | Schritt | Ergebnis |
 |---|---|
-| `POST /v1/apiprofiles` (Owner) | **201**, `apiProfileId=aprof_1148e3e280eb40e6`, `status=PENDING` ✅ |
+| `POST /v1/apiprofiles` (Owner) | **201**, `[REDACTED]`, `status=PENDING` ✅ |
 | `ownerUserId` | `b3647862-…` = JWT-`sub` → **korrekt** ✅ |
 | `tenantId` | `p17-1791206079` = JWT-`custom:tenant_id` → **korrekt** ✅ |
 | `POST /v1/apiprofiles/{id}/status` (Admin) `ACTIVE` | **200**, `status=ACTIVE` ✅ |

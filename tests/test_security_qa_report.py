@@ -314,8 +314,14 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
     reviewed_ids = sorted(
         row["finding_id"] for row in baseline["findings"]
         if row.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+        and row.get("reviewer_approval_scope") != "SEPARATE_DECISION"
     )
 
+    separate_ids = {
+        row["finding_id"] for row in baseline["findings"]
+        if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
+    }
+    assert separate_ids == {"8e1acb290d32ba48d408-1", "526f86e9538cc9986b7a-1"}
     assert len(reviewed_ids) == 2120
     assert baseline["reviewer_approval"]["finding_count"] == len(reviewed_ids)
     assert baseline["reviewer_approval"]["finding_ids_sha256"] == hashlib.sha256(
