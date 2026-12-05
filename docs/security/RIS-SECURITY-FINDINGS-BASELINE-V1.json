@@ -36413,7 +36413,12 @@
     },
     {
       "code_area": "(root)",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/main.tf:432-460",
+        "terraform/main.tf:115-122",
+        "terraform/modules/iam/main.tf:32-43",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "5261350d58dbfdcca375-1",
       "group_key": "9e0574778aad6533",
@@ -36422,11 +36427,19 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-01: retain the existing SSE-S3 profile; no CMK. Source shows a general RIS data bucket, versioning and public-access block. Terraform supplies its ARN to the RIS Lambda role policy, which grants object Put/Get/Delete; code/config reviewed does not establish concrete object categories, actual callers, or deployed contents.",
+      "controls": "SSE-S3 (AES256), versioning enabled, all four S3 public-access-block settings enabled; IAM object actions are scoped to this bucket ARN/* in terraform/modules/iam/main.tf. No application encryption or deployed-state assertion.",
+      "residual_risk": "CMK-specific key control/audit is absent. Bucket purpose is only partially established: general RIS data plus role-level object CRUD; actual payload classes, runtime use, retention/deletion basis and deployed contents are unknown.",
+      "review_trigger": "Before placing personal/sensitive data or materially changing consumers, have the data owner enumerate permitted classes, actual consumers, retention/deletion, and validate deployed access/encryption; reopen if policy requires CMK."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/analysis_runtime/main.tf:61-100",
+        "docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "389e58fb46a71bb0b786-1",
       "group_key": "06384184ae0369c4",
@@ -36435,11 +36448,19 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-02: Analysis Jobs are for internal processing; results are time-limited and authenticated. Keep the existing opt-in/gated processing and current storage controls; no CMK.",
+      "controls": "SSE-S3, public-access block, scoped analysis role/prefixes, one-day lifecycle default; application access expiry is 2h by default and 4h maximum, with authenticated results, per existing implementation/configuration.",
+      "residual_risk": "A customer-managed-key control is absent. Source does not by itself prove whether real CV/PII is copied into jobs, coverage of any application-side protection, or cleanup of all object versions on failure/retry paths.",
+      "review_trigger": "Before real-data activation or changes to processing/result access, establish payload classes and protection mapping, verify failed/retry/version cleanup and deployed role/lifecycle behavior; reopen on scope or retention change."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/cloudtrail/main.tf:19-130",
+        "terraform/modules/cloudtrail/main.tf:134-149",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "b962d4ae37e422c8752b-1",
       "group_key": "fd09dde84c531c64",
@@ -36448,11 +36469,18 @@
       "root_cause": "CloudTrail does not use a customer managed key to encrypt the logs.",
       "rule": "AWS-0015",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-03: retain existing CloudTrail encryption and delivery configuration; no CMK.",
+      "controls": "CloudTrail multi-region management-event logging and log-file validation; destination bucket uses SSE-S3, BucketOwnerEnforced ownership, public-access blocks and CloudTrail/account/log-prefix/trail-ARN-restricted delivery policy.",
+      "residual_risk": "The finding concerns absence of customer-managed-key encryption, not absence of encryption. Actual delivered identifiers, live delivery/integrity and retention/deletion basis are not verified.",
+      "review_trigger": "Audit/security owner to verify delivered event classes/identifiers, retention/deletion basis, and deployed delivery/integrity before retention changes or audit-scope expansion; reopen if policy mandates CMK."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/cloudtrail/main.tf:19-130",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "59d69d893c1a94a9d0b0-1",
       "group_key": "06384184ae0369c4",
@@ -36461,11 +36489,19 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-04: retain the existing CloudTrail destination bucket encryption; no CMK.",
+      "controls": "SSE-S3, BucketOwnerEnforced, public-access blocks, and restricted CloudTrail delivery policy.",
+      "residual_risk": "Customer-managed-key control is absent; the retained event content, identifiers, deployed delivery and retention/deletion basis remain unverified.",
+      "review_trigger": "Review with TR-03 if audit event scope, retention, delivery configuration changes or policy requires CMK; document data-class and deletion basis."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/documents/main.tf:7-52",
+        "docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "ff9071c7dee0faff80a2-1",
       "group_key": "06384184ae0369c4",
@@ -36474,11 +36510,20 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-05: retain existing Documents/CV controls; object access remains subject to tenant/user scoping and Owner authorization. No CMK.",
+      "controls": "SSE-S3, versioning, all four public-access-block settings, tenant/user/document key convention, short-lived presigned access, scoped authorization and CORS controls as implemented.",
+      "residual_risk": "Customer-managed-key control is absent. Existing evidence does not establish encryption routine-to-document-byte/key/read-path coverage or version-aware retention/deletion completion; source controls do not prove deployed policy.",
+      "review_trigger": "Before changing document access or retention, verify tenant/user and Owner authorization at the actual read/write paths, document bytes/key/read path protection, presign lifetime and version-aware deletion; reopen for policy-driven CMK."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/health_plane/main.tf:6-33",
+        "agents/health/writer.py:11-50",
+        "agents/health/publisher.py:18-94",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "964a91a0a18f47d4fe1a-1",
       "group_key": "06384184ae0369c4",
@@ -36487,11 +36532,19 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-06: distinguish private Health State from the public health bucket. Private Health State remains private and SSE-S3; no CMK. Code demonstrates writer fields componentId (from alarmName), componentType, status, timestamps and source; this does not establish deployed object contents or whether identifiers/source encode personal or tenant-linked data.",
+      "controls": "Private bucket SSE-S3, versioning and public-access block; writer writes alarm-derived component state, publisher reads private components and only projects allowlisted aggregate fields to a separate public bucket.",
+      "residual_risk": "CMK-specific control is absent. Actual private stored values, identifier sensitivity and version retention are unverified; code-defined schema is not deployed-content evidence.",
+      "review_trigger": "Health/data owner to assess actual component ID/source values for personal or tenant linkage and confirm version retention; reassess if schema, writer source or private/public flow changes."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/health_public/main.tf:31-96",
+        "agents/health/publisher.py:60-94",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "2e62d7a8c2889a71dc29-1",
       "group_key": "881adf8c791acffe",
@@ -36500,11 +36553,20 @@
       "root_cause": "Distribution does not utilize a WAF.",
       "rule": "AWS-0011",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-08: no WAF for the static, non-PII public health presentation; retain existing controls. The direction is not formal ACCEPTED_RISK because named acceptance metadata/date/expiry are not supplied.",
+      "controls": "HTTPS redirect, GET/HEAD only, no query/cookie forwarding, zero TTL, private SSE-S3 origin, OAC/SigV4 and distribution-restricted bucket policy; public response is code-defined aggregate status only.",
+      "residual_risk": "Request-volume abuse and resulting CloudFront/origin cost; unintended disclosure if public output expands beyond static non-PII health status. No WAF is present per decision.",
+      "review_trigger": "Reassess before expanding public routes, methods, audience or fields; content owner validates non-PII output and platform owner monitors request volume/cost."
     },
     {
       "code_area": "modules",
-      "decision_evidence": [],
+      "decision_evidence": [
+        "terraform/modules/health_public/main.tf:1-57",
+        "terraform/modules/health_public/main.tf:59-96",
+        "agents/health/publisher.py:60-94",
+        "docs/AI_AUDITLOG.md"
+      ],
       "disposition": "OPEN",
       "finding_id": "7bf32f50ef7064d6f059-1",
       "group_key": "06384184ae0369c4",
@@ -36513,7 +36575,11 @@
       "root_cause": "Bucket does not encrypt data with a customer managed key.",
       "rule": "AWS-0132",
       "severity": "HIGH",
-      "tool": "Trivy"
+      "tool": "Trivy",
+      "owner_decision": "TR-07: Health Public is static, aggregate, non-PII public health output; retain existing SSE-S3 and no-WAF architecture. This describes the code-defined projection, not verified deployed content.",
+      "controls": "SSE-S3, public-access blocks, CloudFront OAC/SigV4, distribution-scoped bucket read, HTTPS redirect, GET/HEAD only, no query/cookie forwarding and static status projection. Publisher emits component type/status and aggregate timestamps, not private IDs/source.",
+      "residual_risk": "Public availability permits request-volume/cost abuse; inadvertent disclosure remains possible if actual output or future projection exceeds the bounded non-PII scope. CMK is not selected; encryption does not make intentionally public data private.",
+      "review_trigger": "Content owner verifies published output remains static and non-PII; reassess before expanding fields, routes, methods, audience or functionality, and monitor request volume/cost."
     },
     {
       "code_area": ".github",
