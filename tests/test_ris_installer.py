@@ -619,6 +619,79 @@ def test_destroy_refuses_dry_run():
     assert ris._cmd_destroy(ctx) == 1
 
 
+def test_destroy_plan_only_is_dev2_workspace_bound_and_never_applies(tmp_path):
+    from types import SimpleNamespace
+
+    plan_path = tmp_path / "ris-dev2-destroy.tfplan"
+    plan_path.write_bytes(b"mock saved plan")
+    destroy_plan = {"resource_changes": [{
+        "address": "aws_security_group.dev2_test",
+        "type": "aws_security_group",
+        "change": {
+            "actions": ["delete"],
+            "before": {"id": "sg-dev2-test", "tags": {"Project": "ris-dev2"}},
+            "after": None,
+        },
+    }, {
+        "address": "module.cognito[0].aws_cognito_resource_server.api",
+        "type": "aws_cognito_resource_server",
+        "change": {"actions": ["delete"], "before": {}, "after": None},
+    }, {
+        "address": "module.health_public.aws_cloudfront_distribution.health_public",
+        "type": "aws_cloudfront_distribution",
+        "change": {"actions": ["delete"], "before": {}, "after": None},
+    }]}
+    seen = []
+
+    class FakeRunner:
+        def init(self, **kwargs):
+            return SimpleNamespace(command=["terraform", "init"], returncode=0,
+                                   stdout="", stderr="")
+
+        def plan(self, **kwargs):
+            seen.append(("plan", kwargs))
+            return SimpleNamespace(command=["terraform", "plan", "-destroy"],
+                                   returncode=0, stdout="", stderr="")
+
+        def show_json(self, path):
+            return destroy_plan
+
+        def run_and_get_result(self, args, **kwargs):
+            seen.append(("run", args))
+            return SimpleNamespace(command=["terraform", *args], returncode=0,
+                                   stdout="", stderr="")
+
+    with patch.dict(os.environ, _clean_env(), clear=True):
+        ctx = RisInstallContext(
+            project_name="ris-dev2", environment="dev", dry_run=True,
+            composite=False, backend_bucket="b", backend_region="eu-central-1",
+            backend_lock_table="locks", aws_profile="default",
+            shared_teardown_intent="CHG-DEV2-TEARDOWN-01",
+        )
+    ctx.make_runner = lambda: FakeRunner()
+    dev2_aws_ctx = AwsExecutionContext(
+        region="eu-central-1", account_id="262370457690",
+        identity_arn="arn:aws:iam::262370457690:user/tester", profile="default",
+    )
+    with patch.object(ris, "validate_aws_context", return_value=dev2_aws_ctx), \
+         patch.object(ris, "_resolve_plan_path", return_value=plan_path):
+        rc = ris._cmd_destroy(ctx, out_file=str(plan_path), plan_only=True)
+
+    assert rc == 0
+    assert any(item[0] == "plan" for item in seen)
+    assert not any(item[0] == "run" and item[1][0] == "apply" for item in seen)
+
+
+def test_destroy_plan_only_refuses_wrong_workspace_before_aws_validation():
+    with patch.dict(os.environ, _clean_env(), clear=True):
+        ctx = RisInstallContext(
+            project_name="ris-dev", environment="dev", composite=False,
+        )
+    with patch.object(ris, "validate_aws_context") as validate:
+        assert ris._cmd_destroy(ctx, plan_only=True) == 1
+    validate.assert_not_called()
+
+
 def test_destroy_plans_and_applies_scope():
     seen = {}
 
@@ -657,6 +730,11 @@ def test_destroy_in_commands():
     assert "destroy" in ris.COMMANDS
     parsed = build_parser().parse_args(["destroy", "--yes"])
     assert parsed.command == "destroy" and parsed.yes is True
+    plan_only = build_parser().parse_args([
+        "--project-name", "ris-dev2", "--no-composite", "--plan-only",
+        "destroy",
+    ])
+    assert plan_only.command == "destroy" and plan_only.plan_only is True
 
 
 def test_package_runs_bundle_script():

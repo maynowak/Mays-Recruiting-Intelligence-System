@@ -116,6 +116,63 @@ def test_cognito_dns_and_acm_remain_forbidden():
         assert "Protected resource action" in message
 
 
+def test_explicit_dev2_destroy_only_allows_managed_cognito_and_health_deletes():
+    teardown = plan(
+        change(
+            "module.cognito[0].aws_cognito_resource_server.api",
+            "aws_cognito_resource_server",
+            ["delete"],
+        ),
+        change(
+            "module.health_public.aws_cloudfront_distribution.health_public",
+            "aws_cloudfront_distribution",
+            ["delete"],
+        ),
+    )
+    safe, message = is_plan_safe(
+        teardown, "ris-dev2", "dev", allow_dev2_teardown=True,
+    )
+    assert safe, message
+
+    unsafe_cases = [
+        ("ris-dev", "dev", True),
+        ("ris-dev2", "test", True),
+        ("ris-dev2", "dev", False),
+    ]
+    for project, environment, authorized in unsafe_cases:
+        safe, message = is_plan_safe(
+            teardown, project, environment,
+            allow_dev2_teardown=authorized,
+        )
+        assert not safe
+        assert "Protected" in message
+
+    for action in (["create"], ["update"], ["delete", "create"]):
+        safe, message = is_plan_safe(
+            plan(change(
+                "module.cognito[0].aws_cognito_resource_server.api",
+                "aws_cognito_resource_server", action,
+            )),
+            "ris-dev2", "dev", allow_dev2_teardown=True,
+        )
+        assert not safe
+        assert "Protected" in message
+
+
+def test_dev2_destroy_exception_does_not_cover_other_cloudfront_or_dns():
+    for item in (
+        change("module.other.aws_cloudfront_distribution.other",
+               "aws_cloudfront_distribution", ["delete"]),
+        change("module.cognito[0].aws_route53_record.custom",
+               "aws_route53_record", ["delete"]),
+    ):
+        safe, message = is_plan_safe(
+            plan(item), "ris-dev2", "dev", allow_dev2_teardown=True,
+        )
+        assert not safe
+        assert "Protected" in message
+
+
 def test_health_public_isolated_configuration_has_no_custom_domain_bindings():
     source = (ROOT / "terraform/modules/health_public/main.tf").read_text(
         encoding="utf-8"

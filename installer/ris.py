@@ -981,7 +981,8 @@ def validate_orders_binding(
         raise RuntimeError("Orders binding validation failed:\n  " + "\n  ".join(errors))
 
 
-def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[bool, str]:
+def is_plan_safe(plan_json: dict, project_name: str, environment: str,
+                 *, allow_dev2_teardown: bool = False) -> tuple[bool, str]:
     """
     Inspect a Terraform plan JSON and reject if it targets production resources.
     
@@ -1007,14 +1008,17 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
         if not actions or actions in (["no-op"], ["read"]):
             continue
 
-        # CloudFront is forbidden by default. The only exception is the two
-        # isolated ris-dev2 health resources, and only for exactly ["create"].
+        # CloudFront is forbidden by default. The isolated DEV2 health
+        # resources also permit exact deletes on the authorized destroy path.
         if resource_type.startswith("aws_cloudfront_"):
             if (
                 project_name == "ris-dev2"
                 and environment == "dev"
                 and address in HEALTH_CLOUDFRONT_CREATE_ALLOWLIST
-                and actions == ["create"]
+                and (
+                    actions == ["create"]
+                    or (allow_dev2_teardown and actions == ["delete"])
+                )
             ):
                 continue
             return False, (
@@ -1022,7 +1026,20 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
                 f"{address} (type: {resource_type}, actions: {actions})"
             )
 
-        # Cognito, DNS and ACM remain strictly zero-action scopes.
+        # Explicit DEV2 destroy authorization is limited to delete actions on
+        # the managed Cognito module. DNS/ACM and other Cognito actions remain
+        # protected.
+        if (
+            allow_dev2_teardown
+            and project_name == "ris-dev2"
+            and environment == "dev"
+            and address.startswith("module.cognito[0].")
+            and resource_type.startswith("aws_cognito_")
+            and actions == ["delete"]
+        ):
+            continue
+
+        # Cognito, DNS and ACM remain zero-action scopes outside that path.
         if resource_type in PROTECTED_PLAN_RESOURCE_TYPES and actions:
             return False, (
                 f"Protected resource action is forbidden: {address} "
@@ -1941,15 +1958,30 @@ def _cmd_package(ctx: RisInstallContext, bundle: str = "all") -> int:
     return proc.returncode
 
 
-def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
+def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None,
+                 plan_only: bool = False) -> int:
     """Destroy exactly one composite project (RIS first, then Orders component).
 
     Order: RIS foundation -> project-specific Orders component instance.
     The protected standalone Mays-Orders installation is never touched
     (orders_component_project_name() raises on the 'mays-orders' namespace).
-    Requires --yes. Returns 0 only if both plans/apply succeed.
+    Apply requires --yes. DEV2 plan-only mode stops after all RIS plan guards;
+    it never implies or executes the separate Orders component teardown.
     """
-    if ctx.dry_run:
+    if plan_only and (
+        ctx.project_name != "ris-dev2"
+        or ctx.environment != "dev"
+        or ctx.workspace != "ris-dev2"
+    ):
+        print("error: plan-only destroy is restricted to the ris-dev2 dev "
+              "workspace", file=sys.stderr)
+        return 1
+    if plan_only and ctx.composite:
+        print("error: plan-only destroy supports RIS workspace only; "
+              "pass --no-composite so no separate Orders teardown is implied",
+              file=sys.stderr)
+        return 1
+    if ctx.dry_run and not plan_only:
         print("error: refusing destroy in dry-run mode (pass --yes)",
               file=sys.stderr)
         return 1
@@ -1987,7 +2019,18 @@ def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
                + str(plan_json["_guardError"]))
         print(f"error: {msg}", file=sys.stderr)
         return 1
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    allow_dev2_teardown = (
+        ctx.project_name == "ris-dev2"
+        and ctx.environment == "dev"
+        and ctx.workspace == "ris-dev2"
+        and aws_ctx.account_id == "262370457690"
+        and aws_ctx.region == "eu-central-1"
+        and bool((ctx.shared_teardown_intent or "").strip())
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev2_teardown=allow_dev2_teardown,
+    )
     print(f"RIS destroy safety gate: {msg}")
     if not safe:
         print(f"error: RIS destroy plan unsafe: {msg}", file=sys.stderr)
@@ -2004,6 +2047,18 @@ def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
     if changed:
         print(f"error: {changed}", file=sys.stderr)
         return 1
+
+    if plan_only:
+        path = _resolve_plan_path(runner, plan_file)
+        if not path.is_file():
+            print("error: guarded destroy plan is missing; refusing to "
+                  "report a reviewable plan", file=sys.stderr)
+            return 1
+        digest = _sha256_file(path)
+        print(f"DESTROY PLAN ONLY: no resources changed")
+        print(f"  plan: {path}")
+        print(f"  sha256: {digest}")
+        return 0
 
     apply_res = runner.run_and_get_result(["apply", plan_file],
                                           ensure_workspace=True)
@@ -2989,14 +3044,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--plan-only",
+        action="store_true",
+        help=("For destroy: create and run all installer plan guards, then "
+              "stop before apply (requires --no-composite)."),
+    )
+    parser.add_argument(
         "--diagnostic-no-lock",
         action="store_true",
         help="Disable state locking for diagnostic plan only. WARNING: disables Terraform state locking. Use only for debugging stale locks. Never use for deployment planning.",
     )
     # GLUE-01: composite lifecycle toggle (default on; OFF for pure-RIS).
     parser.add_argument(
-        "--composite/--no-composite",
-        dest="composite",
+        "--composite",
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="Enable composite Orders-component lifecycle (default: on). "
              "Use --no-composite to operate on RIS foundation only.",
@@ -3099,7 +3160,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif parsed.command == "plan":
             results = _cmd_plan(ctx, out_file=parsed.out, diagnostic_no_lock=parsed.diagnostic_no_lock)
         elif parsed.command == "destroy":
-            return _cmd_destroy(ctx, out_file=parsed.out)
+            return _cmd_destroy(ctx, out_file=parsed.out,
+                                plan_only=parsed.plan_only)
         elif parsed.command == "package":
             return _cmd_package(ctx, bundle=parsed.bundle)
         elif parsed.command == "apply":

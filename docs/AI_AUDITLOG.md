@@ -1,3 +1,47 @@
+## 2026-12-05 — RIS-DEV2-EPHEMERAL-LIFECYCLE-ALIGNMENT-01 — installer alignment
+
+- Confirmed base `4e3e1a8c603bb0c16244f099d4346a53242402ba`. Searched installer,
+  tests, reports and documentation for a named Ephemeral-Lifecycle-Policy:
+  none is present. `RIS-AGENT-LIFECYCLE-12` defines a plan-hash-bound shared
+  teardown intent, but is an agent/shared-transport lifecycle contract, not a
+  DEV2 environment lifecycle policy.
+- Concrete integration defects: the `destroy` CLI immediately applied after
+  gates and had no plan-only stop; its shared teardown intent reached only the
+  shared-infrastructure guard, while `is_plan_safe` unconditionally rejected
+  Cognito and CloudFront destroys. The parser also declared the composite
+  Boolean option as the invalid literal `--composite/--no-composite`, so the
+  documented `--no-composite` scope selection could not be used.
+- Added `destroy --plan-only --no-composite`, restricted to project/workspace
+  `ris-dev2`, environment `dev`. It validates AWS account/region, runs the
+  ordinary destroy plan and all existing guards, prints the saved-plan path and
+  digest only after success, and returns before apply. It refuses to imply a
+  separate Orders teardown. The existing Terraform workspace/state remains
+  the ownership boundary.
+- The protected-action exception is only active inside `destroy`, only for
+  exact account `262370457690` / region `eu-central-1` / project and workspace
+  `ris-dev2` / environment `dev`, and only with a non-empty explicit teardown
+  reference. It permits exact deletes of resources in the managed Cognito
+  module and the two allowlisted DEV2 Health CloudFront resources; create,
+  update, replacement, DNS/ACM, other CloudFront addresses, other projects and
+  normal upgrade/apply guards remain protected. The intent remains validated
+  and plan-hash-bound by `shared_infra_guard`.
+- Root Data `aws_s3_bucket.data` safeguard was intentionally not changed.
+  Existing data inventory still lacks sufficient purpose/deployed-consumer
+  disposition; `shared_infra_guard` must refuse even with teardown intent.
+  Therefore a complete valid destroy plan cannot yet pass all gates.
+- Data disposition preparation remains metadata-only: prior read-only
+  inventory found 11,825 active CloudTrail object versions; estimated 29 items
+  across RIS DynamoDB tables and 13 in the Orders table; one estimated DEV2
+  Cognito user; one visible DEV2 DLQ message; two Health Public object
+  versions; Root Data has zero object versions but unresolved purpose/consumer
+  evidence. No usernames, item contents, object keys/bodies, or DLQ body were
+  read. Required owner decisions are itemized in the alignment report.
+- Tests: `python -m pytest tests/test_ris_installer.py
+  tests/test_ris_plan_guard.py tests/test_shared_infra_guard.py -q` — **81
+  passed**. No AWS resource/state/data mutation, no plan apply, Main merge, or
+  pin activation. See
+  `docs/reports/RIS-DEV2-EPHEMERAL-LIFECYCLE-ALIGNMENT-01.md`.
+
 ## 2026-12-05 — RIS-ORCHESTRA-DEV2-FULL-LIFECYCLE-01 — Phase A blocked at destroy approval
 
 - Began at exact branch `feature/ris-mo-dsgvo-integration-05`, HEAD
