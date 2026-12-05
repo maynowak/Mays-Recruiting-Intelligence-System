@@ -16676,3 +16676,27 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   Waiting for final archive creation/Trail-stop approval, the Root Data
   non-use evidence/owner acceptance, and the later separate CloudTrail source
   delete approval before fresh Destroy planning.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — approved archive staged; verification running
+
+- Resumed from exact `BASE_HEAD=011639c01611b5cf369869f90d8eed0dd47d1297`;
+  branch was clean and matched origin. Verified AWS account `262370457690`,
+  principal `devnemo`, region `eu-central-1`, installer workspace/state lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / serial 79.
+- Confirmed `ris-dev2-trail` is the state-owned, non-organization DEV2 trail
+  writing to `ris-dev2-cloudtrail-262370457690`; shared `ris-agent-trail` was
+  not modified. Before stop: 11,913 versions / 23,887,387 bytes / 0 markers.
+- Following owner approval `RIS-DEV2-LIFECYCLE-EXECUTION-07`, created
+  `ris-dev2-cloudtrail-archive-262370457690` in the same account/region and
+  verified SSE-S3, Block Public Access all enabled, Bucket Owner Enforced,
+  account-bound and TLS-only bucket policy. No versioning, lifecycle,
+  scheduler, monitoring resource, Git copy or cross-account transfer.
+- Stopped only `ris-dev2-trail`; management event time `2026-12-05T18:22:23Z`;
+  `IsLogging=false`. First post-stop inventory: 11,914 versions /
+  23,891,260 bytes / 0 markers; waiting for late final log/digest delivery.
+- Version-specific copy + SHA-256 verification, final stable inventory,
+  retention manifest and restore sample are running in a background process.
+  No source version/marker deletion, no Destroy/Apply plan, no production or
+  shared-trail change. Archive verification is not yet claimed.
+- Updated report:
+  `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. Source
+  cleanup remains a separate owner-approval gate after archive verification.

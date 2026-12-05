@@ -1,6 +1,6 @@
 # RIS-DEV2-LIFECYCLE-EXECUTION-04 — gemeinsames Freigabepaket
 
-## Status: DEV2-Testdaten teilweise bereinigt; CloudTrail-/S3-/Destroy-Gates offen
+## Status: DEV2-Testdaten bereinigt; CloudTrail-Archivprüfung läuft; Quelllöschung/Destroy gated
 
 Dieses Paket setzt auf `BASE_HEAD=9d006d721a09a3e75aa340cbb9bc05ea6e176ca7`
 auf. Es übernimmt die Lifecycle-Korrektur und die **88 bestandenen Tests** aus
@@ -204,7 +204,10 @@ Bis diese Blocker und Freigaben geklärt sind: keine CloudTrail-Archivierung
 oder Trail-Änderung, kein Destroy/Apply, keine Pin-Aktivierung und kein
 Main-Merge.
 
-## H. Ergänzung RIS-DEV2-LIFECYCLE-EXECUTION-06
+## H. Ergänzung RIS-DEV2-LIFECYCLE-EXECUTION-06 — vorläufiger Freigabestand
+
+Die damalige CloudTrail-Abschlussfreigabe in §H wurde durch die Owner-Entscheidung
+und Ausführung in §I ersetzt. §I ist der aktuelle Status.
 
 **Health Public:** erneute read-only Prüfung in Konto `262370457690`, Region
 `eu-central-1`, bestätigte Bucket-Tags `Project=ris-dev2`, `Environment=dev`
@@ -230,7 +233,7 @@ beweisbar. Keine Root-Data-Version/Marker- oder Bucket-Mutation; ein Destroy-
 Plan darf diese Löschung nicht als freigegeben voraussetzen, bis Data Owner die
 Rest-Evidenzgrenze akzeptiert oder belastbarer Nichtnutzungsnachweis vorliegt.
 
-**CloudTrail — kompakte Abschlussfreigabe erbeten (keine Operation ausgeführt):**
+**CloudTrail-Vorschlag (später in §I genehmigt und gestartet):**
 
 - Zielvorschlag: neuer dedizierter Bucket
   `ris-dev2-cloudtrail-archive-262370457690`, ausschließlich im DEV2-Konto
@@ -269,11 +272,9 @@ Rest-Evidenzgrenze akzeptiert oder belastbarer Nichtnutzungsnachweis vorliegt.
   bleiben danach bis zu einer weiteren ausdrücklichen Löschfreigabe erhalten.**
   Diese Freigabe erteilt auch keine Destroy-/Apply-Freigabe.
 
-Bitte final bestätigen: Bucket-Erstellung/Zielname, 90-Tage-Regel und
-Retention-Manifest, Operator-Zugriff, Kostenobergrenze `$0.102` sowie
-kontrolliertes Stoppen des DEV2-Trails und Kopieren nach finaler Zustellung.
-Quellversionen-Löschung bleibt nach erfolgreicher Verifikation separat
-freigabepflichtig.
+Die finale Bestätigung für Ziel, 90-Tage-Regel, Zugriff, Kostenobergrenze
+`$0.102` und kontrollierten Trail-Stopp erfolgte in §I. Quellversionen-Löschung
+bleibt nach erfolgreicher Verifikation separat freigabepflichtig.
 
 **Lifecycle-Testumfang:** Der spätere DEV2-Live-Test nach Apply enthält zusätzlich
 den angeforderten Upgrade-Test und eine synthetische Partnerdaten-Migration mit
@@ -283,3 +284,38 @@ Jobsearch-Daten. Dafür werden keine Installer-Änderungen vorgenommen. Bereits
 abgeschlossene 88 Tests werden nicht wiederholt; weitere Tests nur, wenn sie
 Teil dieses neuen Upgrade-/Migrations-Abnahmeschritts sind. DESTROY/APPLY und
 abschließender DESTROY behalten ihre separaten Plan-/Mutationsfreigaben.
+
+## I. RIS-DEV2-LIFECYCLE-EXECUTION-07 — genehmigte Archivierung in Arbeit
+
+Der Owner erteilte am 2026-12-05 unter `RIS-DEV2-LIFECYCLE-EXECUTION-07` die
+gebündelte Freigabe zur Erstellung des Archivziels, zur 90-Tage-Retention und
+zum Stopp des ausschließlich DEV2-eigenen Trails. Die spätere Quellbereinigung
+bleibt separat freigabepflichtig.
+
+Read-only Kontextbestätigung: AWS Konto `262370457690`, principal `devnemo`,
+Region `eu-central-1`; Installer-State Workspace `ris-dev2`, Lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, Serial 79. `ris-dev2-trail` ist
+Multi-Region, nicht organisationsweit, im DEV2-State verwaltet und schreibt in
+`ris-dev2-cloudtrail-262370457690`. Der gemeinsam genutzte `ris-agent-trail`
+wurde nicht verändert.
+
+Unmittelbar vor dem Stopp waren im Quellbucket 11.913 Versionen / 23.887.387
+Bytes, 0 Marker. Nach den durch die Archivvorbereitung entstandenen finalen
+Management-Events und dem kontrollierten Trail-Stopp (`StopLogging` Event
+2026-12-05T18:22:23Z) zeigte die erste Post-Stop-Inventur 11.914 Versionen /
+23.891.260 Bytes, 0 Marker. Es wird auf finale verzögerte Log-/Digest-Zustellung
+gewartet; die Inventur danach ist maßgeblich.
+
+Das genehmigte Archiv `ris-dev2-cloudtrail-archive-262370457690` wurde im selben
+Konto/Region angelegt. Verifiziert: SSE-S3 (`AES256`), vier Public-Access-Block
+Flags aktiv, Bucket Owner Enforced, TLS-only/Account-bound Bucket Policy. Das
+Archiv ist ohne Versionierung und Lifecycle-Regel angelegt; Versionsidentität
+kommt über eindeutige Archiv-Keys plus Manifest, und die genehmigte
+90-Tage-Frist wird später über das Manifest termingesteuert umgesetzt. Eine
+weitere Scheduler-/Monitoring-Ressource wurde nicht erstellt.
+
+Der vollständige versionsgebundene Kopier-/SHA-256-Abgleich einschließlich
+Manifest und Wiederherstellungstest läuft. Ergebniszahlen und Manifest-Hash
+werden nach Abschluss ergänzt. Bis dahin gelten Archivierung und Integrität
+nicht als verifiziert. Keine Quellversion/kein Delete Marker wurde gelöscht,
+kein Destroy-Plan erstellt; Quellbereinigung wartet auf separate Owner-Freigabe.
