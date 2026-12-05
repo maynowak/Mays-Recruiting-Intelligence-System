@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +28,7 @@ def _load(path: Path) -> Any:
 
 
 def _finding(tool: str, severity: str, rule: str, path: str,
-             line: Any, cause: str) -> dict[str, Any]:
+             line: Any, cause: str, fingerprint: str = "") -> dict[str, Any]:
     return {
         "tool": tool,
         "severity": (severity or "UNKNOWN").upper(),
@@ -34,6 +36,95 @@ def _finding(tool: str, severity: str, rule: str, path: str,
         "path": path or "",
         "line": line,
         "root_cause": (cause or "No scanner explanation supplied.")[:500],
+        "_scanner_fingerprint": fingerprint,
+    }
+
+
+def _stable_ids(findings: list[dict[str, Any]]) -> None:
+    """Assign location-line-independent IDs; retain multiplicity for duplicates."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for finding in findings:
+        fingerprint = finding.pop("_scanner_fingerprint", "")
+        identity = "\0".join((
+            finding["tool"].casefold(), finding["rule"],
+            finding["path"].replace("\\", "/").casefold(),
+            fingerprint or finding["root_cause"].casefold().strip(),
+        ))
+        digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+        groups.setdefault(digest, []).append(finding)
+    for digest, rows in groups.items():
+        # Identical findings have no distinguishing scanner identity. A stable
+        # ordinal preserves their count without depending on source line numbers.
+        for occurrence, finding in enumerate(rows, start=1):
+            finding["finding_id"] = f"{digest}-{occurrence}"
+
+
+def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str, Any]:
+    """Compare against reviewed decisions without changing the active gate."""
+    if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
+        raise ValueError("unsupported or invalid security baseline schema")
+    entries = baseline.get("findings")
+    if not isinstance(entries, list):
+        raise ValueError("security baseline findings must be a list")
+    known: dict[str, dict[str, Any]] = {}
+    allowed = {"FIXED", "FALSE_POSITIVE", "EXPECTED_TEST_BEHAVIOR",
+               "ACCEPTED_RISK", "BACKLOG", "OPEN"}
+    for entry in entries:
+        if not isinstance(entry, dict) or not entry.get("finding_id"):
+            raise ValueError("baseline entry missing finding_id")
+        if entry.get("disposition", "OPEN") not in allowed:
+            raise ValueError("baseline entry has invalid disposition")
+        disposition = entry.get("disposition", "OPEN")
+        evidence = entry.get("decision_evidence", [])
+        if disposition in {"FIXED", "FALSE_POSITIVE", "EXPECTED_TEST_BEHAVIOR"} \
+                and (not isinstance(evidence, list) or not evidence):
+            raise ValueError("reviewed baseline decision requires evidence")
+        if disposition == "ACCEPTED_RISK":
+            required = ("owner", "approval_reference", "decision_date", "expires_at")
+            if any(not entry.get(field) for field in required) \
+                    or not isinstance(evidence, list) or not evidence:
+                raise ValueError("accepted risk requires owner, evidence, approval and expiry")
+            try:
+                date.fromisoformat(entry["decision_date"])
+                date.fromisoformat(entry["expires_at"])
+            except (TypeError, ValueError):
+                raise ValueError("accepted-risk dates must use ISO YYYY-MM-DD") from None
+        if entry["finding_id"] in known:
+            raise ValueError("duplicate finding_id in baseline")
+        known[entry["finding_id"]] = entry
+    current = {row["finding_id"]: row for row in findings}
+    current_ids = set(current)
+    severity_rank = {"UNKNOWN": -1, "LOW": 0, "WARNING": 0,
+                     "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
+    common = current_ids & known.keys()
+    changed = sorted(finding_id for finding_id in common
+                     if current[finding_id].get("severity")
+                     != known[finding_id].get("severity"))
+    worsened = sorted(finding_id for finding_id in common
+                      if severity_rank.get(current[finding_id].get("severity", "UNKNOWN"), -1)
+                      > severity_rank.get(known[finding_id].get("severity", "UNKNOWN"), -1))
+    expired = sorted(finding_id for finding_id in common
+                     if known[finding_id].get("disposition") == "ACCEPTED_RISK"
+                     and known[finding_id].get("expires_at", "") < date.today().isoformat())
+    reopened = sorted(finding_id for finding_id in common
+                      if known[finding_id].get("disposition") == "FIXED")
+    return {
+        "status": "COMPARISON_ONLY_NOT_GATE_ENFORCED",
+        "new": sorted(current_ids - known.keys()),
+        "changed": changed,
+        "severity_worsened": worsened,
+        "expired_decisions": expired,
+        "reopened_fixed": reopened,
+        "present": sorted(current_ids & known.keys()),
+        "no_longer_present": sorted(known.keys() - current_ids),
+        "open_or_unreviewed": sorted(
+            finding_id for finding_id in current_ids
+            if finding_id not in known
+            or known[finding_id].get("disposition", "OPEN") == "OPEN"
+            or finding_id in expired or finding_id in worsened
+            or finding_id in changed or finding_id in reopened),
+        "decisions": {finding_id: known[finding_id].get("disposition", "OPEN")
+                      for finding_id in sorted(current_ids & known.keys())},
     }
 
 
@@ -79,7 +170,7 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                 findings.append(_finding(
                     "Gitleaks", "HIGH", row.get("RuleID", ""),
                     row.get("File", ""), row.get("StartLine"),
-                    row.get("Description", "Potential secret detected; value redacted.")))
+                    "Potential secret detected; matched value redacted."))
 
     for path in root.rglob("*.sarif"):
         data = _load(path)
@@ -107,7 +198,9 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                 message = row.get("message", {}).get("text", "")
                 properties = rule.get("properties", {})
                 severity_value = properties.get("security-severity")
-                if severity_value is not None:
+                if tool == "Gitleaks":
+                    severity = "HIGH"
+                elif severity_value is not None:
                     try:
                         score = float(severity_value)
                         severity = ("CRITICAL" if score >= 9 else
@@ -122,12 +215,17 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                     artifact, region.get("startLine"),
                     ("Potential secret detected; value redacted."
                      if tool == "Gitleaks" else
-                     message or rule.get("shortDescription", {}).get("text", ""))))
+                     message or rule.get("shortDescription", {}).get("text", "")),
+                    fingerprint=(
+                        "" if tool == "Gitleaks" else
+                        json.dumps(row.get("partialFingerprints", {}), sort_keys=True))))
 
+    _stable_ids(findings)
     return findings, statuses
 
 
-def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any]:
+def write_report(artifacts: Path, output: Path, candidate: str,
+                 baseline_path: Path | None = None) -> dict[str, Any]:
     findings, report_status = collect(artifacts)
     statuses = {
         scanner: os.environ.get(env_key, "UNKNOWN")
@@ -179,6 +277,9 @@ def write_report(artifacts: Path, output: Path, candidate: str) -> dict[str, Any
         "npm_applicability": npm_status,
         "npm_manifests": npm_data.get("manifests", []) if isinstance(npm_data, dict) else [],
     }
+    if baseline_path is not None:
+        baseline = _load(baseline_path)
+        summary["baseline_comparison"] = compare_baseline(findings, baseline)
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -214,9 +315,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--baseline", type=Path,
+                        help="Optional versioned baseline for comparison only; never changes the gate")
     args = parser.parse_args()
     summary = write_report(args.artifacts, args.output,
-                           os.environ.get("CANDIDATE_SHA", ""))
+                           os.environ.get("CANDIDATE_SHA", ""), args.baseline)
     print(json.dumps({"candidate_sha": summary["candidate_sha"],
                       "finding_count": summary["finding_count"],
                       "scan_coverage": summary["scan_coverage"]}, sort_keys=True))

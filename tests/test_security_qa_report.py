@@ -1,6 +1,8 @@
 import json
 
-from scripts.security_qa_report import collect, write_report
+from scripts.security_qa_report import (
+    _finding, _stable_ids, collect, compare_baseline, write_report,
+)
 
 
 def test_report_normalizes_findings_without_secret_values(tmp_path):
@@ -102,3 +104,92 @@ def test_gitleaks_sarif_message_is_redacted(tmp_path):
     assert statuses["gitleaks"] == "REPORT_FOUND"
     assert secret not in json.dumps(findings)
     assert "redacted" in findings[0]["root_cause"]
+
+
+def test_stable_finding_id_ignores_line_shifts():
+    first = [_finding("Bandit", "LOW", "B101", "tests/test_x.py", 10,
+                      "assert used")]
+    shifted = [_finding("Bandit", "LOW", "B101", "tests/test_x.py", 900,
+                        "assert used")]
+    _stable_ids(first)
+    _stable_ids(shifted)
+    assert first[0]["finding_id"] == shifted[0]["finding_id"]
+
+
+def test_codeql_fingerprint_keeps_identity_across_line_shift():
+    first = [_finding("CodeQL", "warning", "py/unused-import", "a.py", 10,
+                      "unused import", '{"primaryLocationLineHash":"abc"}')]
+    shifted = [_finding("CodeQL", "warning", "py/unused-import", "a.py", 99,
+                        "unused import", '{"primaryLocationLineHash":"abc"}')]
+    _stable_ids(first)
+    _stable_ids(shifted)
+    assert first[0]["finding_id"] == shifted[0]["finding_id"]
+
+
+def test_baseline_comparison_defaults_unknown_to_open_and_flags_new():
+    current = [{"finding_id": "known"}, {"finding_id": "new"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "known", "disposition": "BACKLOG"},
+    ]}
+    result = compare_baseline(current, baseline)
+    assert result["new"] == ["new"]
+    assert result["open_or_unreviewed"] == ["new"]
+    assert result["decisions"] == {"known": "BACKLOG"}
+    assert result["status"] == "COMPARISON_ONLY_NOT_GATE_ENFORCED"
+
+
+def test_baseline_comparison_rejects_invalid_decisions_and_duplicates():
+    import pytest
+
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [
+            {"finding_id": "x", "disposition": "ACCEPT_EVERYTHING"},
+        ]})
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [
+            {"finding_id": "x"}, {"finding_id": "x"},
+        ]})
+
+
+def test_baseline_expired_risk_and_severity_change_require_review():
+    current = [{"finding_id": "risk", "severity": "CRITICAL"}]
+    baseline = {"schema_version": 1, "findings": [{
+        "finding_id": "risk", "severity": "HIGH", "disposition": "ACCEPTED_RISK",
+        "owner": "security owner", "approval_reference": "APPROVAL-1",
+        "decision_date": "2020-01-01", "expires_at": "2020-02-01",
+        "decision_evidence": ["evidence reference"],
+    }]}
+    result = compare_baseline(current, baseline)
+    assert result["changed"] == ["risk"]
+    assert result["severity_worsened"] == ["risk"]
+    assert result["expired_decisions"] == ["risk"]
+    assert result["open_or_unreviewed"] == ["risk"]
+
+
+def test_accepted_risk_requires_expiry_and_approval():
+    import pytest
+
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [{
+            "finding_id": "risk", "disposition": "ACCEPTED_RISK",
+        }]})
+
+
+def test_finding_reappearing_after_fixed_decision_is_reopened():
+    result = compare_baseline(
+        [{"finding_id": "fixed-again", "severity": "LOW"}],
+        {"schema_version": 1, "findings": [{
+            "finding_id": "fixed-again", "severity": "LOW",
+            "disposition": "FIXED", "decision_evidence": ["clean scan ref"],
+        }]},
+    )
+    assert result["reopened_fixed"] == ["fixed-again"]
+    assert result["open_or_unreviewed"] == ["fixed-again"]
+
+
+def test_missing_baseline_file_fails_comparison_closed(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError):
+        write_report(tmp_path, tmp_path / "out", "candidate",
+                     tmp_path / "missing-baseline.json")
