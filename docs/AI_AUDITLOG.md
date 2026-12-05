@@ -16648,3 +16648,31 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Report: `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`.
   Lifecycle remains gated on resolving unexpected S3 contents and approving the archive target,
   retention, costs, and subsequent CloudTrail source disposition.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-06 — Health cleaned; final archive approval pending
+
+- Resumed from exact `BASE_HEAD=25ae6abc41b7a188a93c895a727544be1707b077`,
+  clean branch/remote. Reused the verified installer state (AWS account
+  `262370457690`, workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79); no installer changes or
+  tests rerun.
+- Targeted S3 preflight verified Health Public bucket DEV2 tags and same-state
+  CloudFront ownership. The previously observed Delete Marker was already
+  absent; the two approved Null versions (`health.html`, `public-status.json`)
+  were deleted and verified absent (0 versions / 0 markers).
+- Root Data recheck: 0 versions / 0 markers and DEV2 tags/state ownership.
+  No external bucket policy, replication, notifications, access logging or S3
+  access points found; source search found no runtime reference to this exact
+  bucket. A DEV2 Lambda IAM S3 permission remains, and the active trail selector
+  has `DataResources=[]`, so runtime non-use is not conclusively auditable.
+  No Root Data mutation; conditional deletion remains unproven/gated.
+- Updated report with a same-account private archive proposal bounded to the
+  requested 90-day event retention, candidate bucket name
+  `ris-dev2-cloudtrail-archive-262370457690`, integrity/recovery process and
+  estimated $0.102 cap (pricing assumption, not live verified). No archive
+  resource, Trail change, CloudTrail copy/delete, Destroy/Apply, or Main merge.
+- Added post-Apply synthetic DEV2 upgrade and partner-data migration checks to
+  the future live acceptance scope; no production partner pages are in scope.
+- Report: `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`.
+  Waiting for final archive creation/Trail-stop approval, the Root Data
+  non-use evidence/owner acceptance, and the later separate CloudTrail source
+  delete approval before fresh Destroy planning.

@@ -151,7 +151,11 @@ Leerstandsbedingung aktuell nicht und bleibt geschützt. Ein frischer
 plan-only Destroy ist zusätzlich bis zur CloudTrail-Archivierung und
 Source-empty-Verifikation gesperrt.
 
-## G. CloudTrail-Archivierungsvorschlag — noch nicht genehmigt
+## G. CloudTrail-Archivierungsvorschlag — durch §H aktualisiert
+
+Dieser Abschnitt dokumentiert die ursprüngliche Skizze. Für Zielname,
+90-Tage-Retention und Kostengrenze ist ausschließlich die aktualisierte
+Abschlussvorlage in §H maßgeblich; die frühere 7-Jahre-Option ist verworfen.
 
 **Vorgeschlagener Weg:** neuer, ausschließlich für diesen DEV2-Archivlauf
 bestimmter S3-Bucket im selben Konto `262370457690` und derselben Region
@@ -177,12 +181,8 @@ Rücklese-/Hash-Test in einen temporären lokalen Prüfpfad. Danach erfolgt ein
 separater, expliziter Owner-Auftrag für Quellversionen; bis dahin bleibt der
 DEV2-Quellbucket unverändert.
 
-**Retention/Freigaben:** konkrete Dauer und ggf. regulatorische Sperrfrist sind
-nicht bekannt. Owner/Audit Owner müssen Retention (Vorschlag zur Entscheidung:
-7 Jahre, nicht vorab gesetzt), Bucket-Name/Schutz, Zugriffskreis und spätere
-Löschung bzw. Lifecycle-Transition ausdrücklich festlegen. S3 Object Lock ist
-nicht vorgeschlagen, weil die notwendige Dauer/Compliance-Mode-Entscheidung
-fehlt und Object Lock die Bucket-Erstellung beeinflusst.
+**Retention/Freigaben:** siehe die maßgebliche 90-Tage-Regel und
+Abschlussfreigabe in §H. Es wird keine längere Aufbewahrung vorgeschlagen.
 
 **Grobe Kostenannahme:** 23,675,123 Bytes entsprechen ca. 0.022 GiB. Bei
 angenommenen, nicht live verifizierten S3-Standard-Richtwerten von
@@ -200,6 +200,86 @@ aufbewahrt wird. Keine Ressourcen wurden angelegt.
 Zugriffskreis und Kostenlimit; separate Freigabe für Trail-Stop; und erst nach
 vollständiger Archivprüfung eine weitere ausdrückliche Quelllöschfreigabe.
 
-Bis diese Blocker und Freigaben geklärt sind: keine S3-Mutation, keine
-CloudTrail-Archivierung oder Trail-Änderung, kein Destroy/Apply, keine
-Pin-Aktivierung und kein Main-Merge.
+Bis diese Blocker und Freigaben geklärt sind: keine CloudTrail-Archivierung
+oder Trail-Änderung, kein Destroy/Apply, keine Pin-Aktivierung und kein
+Main-Merge.
+
+## H. Ergänzung RIS-DEV2-LIFECYCLE-EXECUTION-06
+
+**Health Public:** erneute read-only Prüfung in Konto `262370457690`, Region
+`eu-central-1`, bestätigte Bucket-Tags `Project=ris-dev2`, `Environment=dev`
+und den DEV2-State-Eintrag für `module.health_public.aws_s3_bucket.public_presentation`.
+Die Bucket-Policy beschränkt `GetObject` auf die CloudFront-Distribution, die
+ebenfalls im selben DEV2-State verwaltet wird; Public Access Block ist aktiv.
+Der frühere Delete Marker war bei dieser aktuellen Prüfung nicht mehr vorhanden.
+Die zwei noch vorhandenen Null-Versionen `health.html` (865 Bytes) und
+`public-status.json` (139 Bytes) wurden gemäß Owner-Freigabe exakt gelöscht;
+Nachprüfung: 0 Versionen, 0 Delete Marker. Keine weiteren Objekte oder
+CloudFront-Konfiguration wurden verändert.
+
+**Root Data:** erneute Prüfung ergab 0 Versionen und 0 Delete Marker; die zuvor
+beobachtete Null-Version/Marker-Kombination war vor dieser Ausführung bereits
+nicht mehr vorhanden. Der Bucket trägt DEV2-Tags und ist im gleichen DEV2-State
+verwaltet. Keine Bucket-Policy, Replication, Notifications, Server Access
+Logging oder S3 Access Points gefunden; Repository-Suche fand keinen Caller für
+`ris-dev2-dev-data`/`DOCUMENTS_BUCKET` als Root Data Bucket. Jedoch existiert
+eine DEV2-Lambda-IAM-Berechtigung für S3 auf diesem Bucket, und der aktive
+CloudTrail hat keine S3 Data-Event-Selector (`DataResources=[]`). Historische
+oder aktuelle Nichtnutzung ist dadurch nicht vollständig aus Laufzeit-Audit
+beweisbar. Keine Root-Data-Version/Marker- oder Bucket-Mutation; ein Destroy-
+Plan darf diese Löschung nicht als freigegeben voraussetzen, bis Data Owner die
+Rest-Evidenzgrenze akzeptiert oder belastbarer Nichtnutzungsnachweis vorliegt.
+
+**CloudTrail — kompakte Abschlussfreigabe erbeten (keine Operation ausgeführt):**
+
+- Zielvorschlag: neuer dedizierter Bucket
+  `ris-dev2-cloudtrail-archive-262370457690`, ausschließlich im DEV2-Konto
+  `262370457690`, Region `eu-central-1`; keine Git-Ablage, kein Fremdkonto,
+  keine Änderung an `ris-agent-cloudtrail`. Kandidat wird vor Erstellung auf
+  Namensverfügbarkeit geprüft. SSE-S3, vier S3 Block Public Access Flags,
+  Bucket-Owner-Enforced und HTTPS-only; Zugriff nur für den genehmigten
+  DEV2/Audit-Operator. Kein Object Lock und keine weitere Dauerinfrastruktur.
+- Umfangs-/Kostenbasis aus der vorhandenen Erhebung: bis zu 11.853 Versionen /
+  23.675.123 Bytes. Alle Quellversionen inkl. Digest-Dateien in eindeutige
+  Key-Pfade mit Quell-Version-ID kopieren; ein außerhalb Git abgelegtes
+  Manifest bindet Quelle/Ziel/Bytes/Retentionsfrist/SHA-256. Nach vollständigem
+  SHA-256-Abgleich von Quelle und Archiv sowie vollständigem Rücklese-Test wird
+  ein Restore-Sample separat geprüft. Public-Access, Verschlüsselung, TLS-Policy
+  und Operator-Zugriff werden vor der Quell-Disposition verifiziert.
+- Retention-Vorschlag: **nicht 7 Jahre**; jedes Log bis 90 Tage nach dem
+  jüngsten enthaltenen `eventTime` erhalten (Digest bis 90 Tage nach Ende des
+  abgedeckten Zeitfensters), danach löschen. So wird die angegebene
+  90-Tage-Aufbewahrung eingehalten, ohne bewusst darüber hinaus zu verlängern.
+  Ein außerhalb AWS/Git gehaltenes Retention-Manifest und einmaliger
+  termingesteuerter Batch-Löschlauf vermeiden dauerhafte Scheduler-/Lifecycle-
+  Infrastruktur; Archivbucket nach Ablauf/Leerstand löschen. Audit Owner muss
+  bestätigen, dass dies die maßgebliche 90-Tage-Frist abbildet.
+- Kostenobergrenze zur Freigabe (grobe, tariflich noch nicht live verifizierte
+  Richtwerte): maximal **$0.10 einmalige Requests/Checks** (11.853 COPY/PUT
+  plus Quell-/Ziel-GET für SHA-256, List-Requests gerundet), ca. **$0.00055
+  pro Monat** Speicherung bzw. **$0.0016 für 90 Tage** bei 0.022 GiB. Damit
+  etwa **$0.102 Gesamtkosten für den Archivlauf und 90 Tage**, ohne
+  Trail-/Management-Event-Gebühren und vorbehaltlich tatsächlicher
+  `eu-central-1`-Preise; bei Überschreitung der Limits stoppen. Ein leerer
+  S3-Bucket hat keine pauschale Bereitstellungsgebühr. Keine Ressource wurde
+  angelegt.
+- Ablauf: nach Freigabe Bucket erstellen und Sicherheitseinstellungen prüfen;
+  DEV2-Trail kontrolliert stoppen, finale Zustellung abwarten, dann Snapshot
+  aller Quellversionen kopieren und vollständig verifizieren. **Quellversionen
+  bleiben danach bis zu einer weiteren ausdrücklichen Löschfreigabe erhalten.**
+  Diese Freigabe erteilt auch keine Destroy-/Apply-Freigabe.
+
+Bitte final bestätigen: Bucket-Erstellung/Zielname, 90-Tage-Regel und
+Retention-Manifest, Operator-Zugriff, Kostenobergrenze `$0.102` sowie
+kontrolliertes Stoppen des DEV2-Trails und Kopieren nach finaler Zustellung.
+Quellversionen-Löschung bleibt nach erfolgreicher Verifikation separat
+freigabepflichtig.
+
+**Lifecycle-Testumfang:** Der spätere DEV2-Live-Test nach Apply enthält zusätzlich
+den angeforderten Upgrade-Test und eine synthetische Partnerdaten-Migration mit
+Vorher/Nachher-Counts und Integritätsprüfung. Ausschließlich DEV2-Testdaten und
+synthetische Partneridentität; keine produktiven Partnerseiten, RIS-DEV oder
+Jobsearch-Daten. Dafür werden keine Installer-Änderungen vorgenommen. Bereits
+abgeschlossene 88 Tests werden nicht wiederholt; weitere Tests nur, wenn sie
+Teil dieses neuen Upgrade-/Migrations-Abnahmeschritts sind. DESTROY/APPLY und
+abschließender DESTROY behalten ihre separaten Plan-/Mutationsfreigaben.
