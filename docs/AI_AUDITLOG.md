@@ -16328,7 +16328,6 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   accepted the updated schema/dispositions; all 20 Gitleaks rows remain present
   (18 OPEN, one FALSE_POSITIVE, one EXPECTED_TEST_BEHAVIOR). `git diff --check`
   passed.
-
 ## 2026-12-05 — Orchestra Task A: GL-02/17/20 evidence-only follow-up
 
 - Confirmed GL-02's current documentation line is masked in the checked-in
@@ -16343,3 +16342,21 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   credential test, credential mutation, or AWS operation was performed. No
   focused test applies to this audit-only clarification; `git diff --check`
   passed.
+## 2026-12-05 — Agent B: Gitleaks GL-01, GL-03–11 evidence review
+
+- Reused the retained exact-source Gitleaks/owner evidence and existing
+  producer/issuer worksheet; no scanner rerun, credential authentication,
+  secret-value handling, owner contact, or AWS operation was performed.
+- Reviewed exact baseline mappings and per-case producer context in
+  `docs/security/RIS-GITLEAKS-OWNER-RECONCILIATION-01.md`, the owner decision
+  sheet, and `docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md`. Producer
+  reports describe synthetic R08 records, canary/readiness fixtures, controlled
+  lifecycle actions, and transport setup, but retained evidence does not
+  correlate any specific matched row to an exact fixture or issuer record.
+  Synthetic context and unrelated cleanup/revocation therefore do not establish
+  that a match is non-authenticating or revoked.
+- GL-01 and GL-03–11 remain individually OPEN/HIGH. No implementation defect or
+  safe code remediation is evidenced. Owner blockers remain per-row match-to-
+  producer/issuer mapping followed by direct fixture rejection or issuer-side
+  status; any rotation/revocation is for the authorized credential owner.
+  Existing upgrade safeguard evidence was not repeated or re-reviewed.
