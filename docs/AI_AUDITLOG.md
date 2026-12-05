@@ -16040,3 +16040,23 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - **Patch-equivalent/superseded but not deletion candidates:** divergent G03/G04/G06 evidence/security refs, CodeQL/Bandit QA refs, and the older Linux module-builder task ref remain outside the ancestry-proven candidate set. Prior audit classifies relevant portions as represented by newer implementation or as stale/blocked evidence, but those refs still contain non-ancestor commits and/or are checked out in worktrees; preserve until a separate per-ref unique-commit/owner review.
 - **Explicitly retained:** `main`; active integration refs `feature/ris-mo-dsgvo-integration-05`, `feature/ris-mo-dsgvo-orders-integration-06`, `feature/ris-mo-dsgvo-owner-subject-03`, and `integration/ris-mays-orders-consolidation-01`; all current open-PR heads (#21, #19, #14, #11); every branch checked out in a registered worktree, including the four protected dirty worktrees. The pre-existing directory `ris-mo-addition-e2e` remains untouched even though its stale worktree registration was pruned earlier.
 - No branch was deleted. A bundled remote-delete approval must explicitly authorize the 15 names above; retain their local refs (including the newer local `feature/ris-dev2-ats-agent-pinned-core-01`) and all local commits. No force-delete/history rewrite, Main merge, gate activation, or AWS operation.
+## 2026-12-05 — Orchestra Task A: Gitleaks evidence reuse at `9570bc4`
+
+- Starting HEAD was the requested exact base
+  `9570bc466f0827dbfcf6cc5576baef6b5b01ebfd`, clean on the task worktree.
+  Reused the complete retained 20-hit Gitleaks evidence for exact source
+  `0e8d2262bb1e637da1ab9617b41796c3dffb299e` / run `47414424714`; no scanner,
+  secret inspection, or approved-fixture re-analysis was performed.
+- Updated the existing security review with cautious producer/issuer/fixture
+  groupings and concrete owner evidence/action requests. Existing 17-case owner
+  worksheet and contextual evidence do not establish safe exact-match mapping
+  to these 20 alerts; its documentation location is not issuer proof. All 20
+  remain individually OPEN/HIGH. No valid/synthetic/revoked claim, risk
+  acceptance, suppression, or credential action is made.
+- Outstanding approvals: per-alert producer/issuer or direct fixture-rejection
+  evidence from RIS machine-credential/P17/R08/DEV2/ATS/P22 owners; Mays-Orders
+  producer/issuer mapping; separate Jobsearch issuer/profile status; and
+  security evidence-provenance mapping for the stale worksheet location. If
+  any mapped credential is usable, its authorized owner must approve and
+  complete rotation/revocation. No source/code change was justified; no tests
+  were applicable. Existing 2,120 fixture classifications were left untouched.

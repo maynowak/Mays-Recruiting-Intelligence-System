@@ -6,6 +6,45 @@ claim a scan of the current branch head.
 
 ## Evidence and accounting
 
+### Gitleaks producer/issuer/fixture evidence and required owner decisions
+
+Reused the complete Gitleaks evidence from exact source
+`0e8d2262bb1e637da1ab9617b41796c3dffb299e` (run `47414424714`); no scan or
+fixture re-analysis was performed. The retained count is 20
+`generic-api-key` alerts. The existing per-case sheet and audit history identify
+the original 17 producer/issuer boundaries and two later contextual cases, but
+do not provide a safe exact-match mapping from those cases to this scan's 20
+alerts. A worksheet/documentation location noted in the existing audit is not
+issuer or fixture evidence. Therefore no prior case disposition is transferred
+to these 20: all remain individually **OPEN / HIGH**, with no risk acceptance.
+No matched values or derived fingerprints are recorded.
+
+Required approvals/evidence, grouped only where the existing producer evidence
+supports the same owner boundary:
+
+- RIS machine-credential, P17 lifecycle, R08 partner-collision, DEV2 canary /
+  test-identity, ATS result-transport, and P22 product-admin owners: for each
+  mapped alert, identify the producer/issuer or exact fixture and provide
+  issuer status or direct fixture rejection evidence. If confirmed usable,
+  that credential's authorized owner must approve and perform rotation or
+  revocation, then provide a secret-free completion reference.
+- Mays-Orders evidence owner: map the round-trip alert to its producer/issuer
+  or fixture and obtain the corresponding issuer/rejection evidence; any
+  credential action belongs to that issuer's owner.
+- Jobsearch API credential/APIProfile owner: independently map the alerts to
+  the Jobsearch issuer/profile (separate ownership boundary), verify current
+  issuer status, and owner-authorize rotation/revocation if usable.
+- Security evidence-provenance owner: resolve the stale integration-status /
+  worksheet-location mapping to the exact scanned source before assigning an
+  issuer; no credential disposition can precede that mapping.
+
+These are requests for evidence and, conditionally, owner-approved credential
+actions—not approvals already granted. Until exact alert-to-producer mapping
+and required owner decisions exist, no genuinely necessary safe product/code
+change is established. Do not test candidate material or contact issuers using
+it. Existing approved fixture classifications (2,120) are untouched and were
+not re-analyzed.
+
 - Baseline source: `0e8d2262bb1e637da1ab9617b41796c3dffb299e`; workflow run
   [47414424714](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47414424714).
   Run metadata confirms the exact SHA and `completed / failure`.
