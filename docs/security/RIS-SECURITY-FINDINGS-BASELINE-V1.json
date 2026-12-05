@@ -36440,9 +36440,10 @@
       "decision_evidence": [
         "terraform/modules/analysis_runtime/main.tf:61-100",
         "docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "389e58fb46a71bb0b786-1",
       "group_key": "06384184ae0369c4",
       "line": 76,
@@ -36456,16 +36457,21 @@
       "decision_date": "2026-12-05",
       "controls": "SSE-S3, public-access block, scoped analysis role/prefixes, one-day lifecycle default; application access expiry is 2h by default and 4h maximum, with authenticated results, per existing implementation/configuration.",
       "residual_risk": "A customer-managed-key control is absent. Source does not by itself prove whether real CV/PII is copied into jobs, coverage of any application-side protection, or cleanup of all object versions on failure/retry paths.",
-      "review_trigger": "Before real-data activation or changes to processing/result access, establish payload classes and protection mapping, verify failed/retry/version cleanup and deployed role/lifecycle behavior; reopen on scope or retention change."
+      "review_trigger": "Before real-data activation or changes to processing/result access, establish payload classes and protection mapping, verify failed/retry/version cleanup and deployed role/lifecycle behavior; reopen on scope or retention change.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.analysis_runtime.aws_s3_bucket.jobs",
+      "justification": "TR-02 (maynowak, 2026-12-05): Analysis Jobs are for internal processing; results are time-limited and authenticated. Keep the existing opt-in/gated processing and current storage controls; no CMK."
     },
     {
       "code_area": "modules",
       "decision_evidence": [
         "terraform/modules/cloudtrail/main.tf:19-130",
         "terraform/modules/cloudtrail/main.tf:134-149",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "b962d4ae37e422c8752b-1",
       "group_key": "fd09dde84c531c64",
       "line": 134,
@@ -36479,15 +36485,20 @@
       "decision_date": "2026-12-05",
       "controls": "CloudTrail multi-region management-event logging and log-file validation; destination bucket uses SSE-S3, BucketOwnerEnforced ownership, public-access blocks and CloudTrail/account/log-prefix/trail-ARN-restricted delivery policy.",
       "residual_risk": "The finding concerns absence of customer-managed-key encryption, not absence of encryption. Actual delivered identifiers, live delivery/integrity and retention/deletion basis are not verified.",
-      "review_trigger": "Audit/security owner to verify delivered event classes/identifiers, retention/deletion basis, and deployed delivery/integrity before retention changes or audit-scope expansion; reopen if policy mandates CMK."
+      "review_trigger": "Audit/security owner to verify delivered event classes/identifiers, retention/deletion basis, and deployed delivery/integrity before retention changes or audit-scope expansion; reopen if policy mandates CMK.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.cloudtrail.aws_cloudtrail.trail",
+      "justification": "TR-03 (maynowak, 2026-12-05): retain existing CloudTrail encryption and delivery configuration; no CMK."
     },
     {
       "code_area": "modules",
       "decision_evidence": [
         "terraform/modules/cloudtrail/main.tf:19-130",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "59d69d893c1a94a9d0b0-1",
       "group_key": "06384184ae0369c4",
       "line": 48,
@@ -36501,16 +36512,21 @@
       "decision_date": "2026-12-05",
       "controls": "SSE-S3, BucketOwnerEnforced, public-access blocks, and restricted CloudTrail delivery policy.",
       "residual_risk": "Customer-managed-key control is absent; the retained event content, identifiers, deployed delivery and retention/deletion basis remain unverified.",
-      "review_trigger": "Review with TR-03 if audit event scope, retention, delivery configuration changes or policy requires CMK; document data-class and deletion basis."
+      "review_trigger": "Review with TR-03 if audit event scope, retention, delivery configuration changes or policy requires CMK; document data-class and deletion basis.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.cloudtrail.aws_s3_bucket.trail",
+      "justification": "TR-04 (maynowak, 2026-12-05): retain the existing CloudTrail destination bucket encryption; no CMK."
     },
     {
       "code_area": "modules",
       "decision_evidence": [
         "terraform/modules/documents/main.tf:7-52",
         "docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "ff9071c7dee0faff80a2-1",
       "group_key": "06384184ae0369c4",
       "line": 41,
@@ -36524,7 +36540,11 @@
       "decision_date": "2026-12-05",
       "controls": "SSE-S3, versioning, all four public-access-block settings, tenant/user/document key convention, short-lived presigned access, scoped authorization and CORS controls as implemented.",
       "residual_risk": "Customer-managed-key control is absent. Existing evidence does not establish encryption routine-to-document-byte/key/read-path coverage or version-aware retention/deletion completion; source controls do not prove deployed policy.",
-      "review_trigger": "Before changing document access or retention, verify tenant/user and Owner authorization at the actual read/write paths, document bytes/key/read path protection, presign lifetime and version-aware deletion; reopen for policy-driven CMK."
+      "review_trigger": "Before changing document access or retention, verify tenant/user and Owner authorization at the actual read/write paths, document bytes/key/read path protection, presign lifetime and version-aware deletion; reopen for policy-driven CMK.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.documents.aws_s3_bucket.documents",
+      "justification": "TR-05 (maynowak, 2026-12-05): retain existing Documents/CV controls; object access remains subject to tenant/user scoping and Owner authorization. No CMK."
     },
     {
       "code_area": "modules",
@@ -36534,9 +36554,10 @@
         "agents/health/publisher.py:18-94",
         "tests/test_health_security.py::test_health_state_writer_output_minimal",
         "tests/test_health_publisher.py::test_publisher_ok",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "964a91a0a18f47d4fe1a-1",
       "group_key": "06384184ae0369c4",
       "line": 19,
@@ -36550,16 +36571,21 @@
       "decision_date": "2026-12-05",
       "controls": "Private bucket SSE-S3, versioning and public-access block; writer writes alarm-derived component state, publisher reads private components and only projects allowlisted aggregate fields to a separate public bucket.",
       "residual_risk": "CMK-specific control is absent. Actual private stored values, identifier sensitivity and version retention are unverified; code-defined schema is not deployed-content evidence.",
-      "review_trigger": "Health/data owner to assess actual component ID/source values for personal or tenant linkage and confirm version retention; reassess if schema, writer source or private/public flow changes."
+      "review_trigger": "Health/data owner to assess actual component ID/source values for personal or tenant linkage and confirm version retention; reassess if schema, writer source or private/public flow changes.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.health_plane.aws_s3_bucket.health_state",
+      "justification": "TR-06 (maynowak, 2026-12-05): Health State is the separate private SSE-S3 bucket, not Health Public; no CMK. Writer/test evidence defines private fields componentId (alarmName-derived), componentType, status, observedAt, validUntil and source. Publisher tests verify source/internal fields are stripped from the public projection. This confirms only code/test content, not deployed objects or whether identifiers/source encode personal or tenant-linked data."
     },
     {
       "code_area": "modules",
       "decision_evidence": [
         "terraform/modules/health_public/main.tf:31-96",
         "agents/health/publisher.py:60-94",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "2e62d7a8c2889a71dc29-1",
       "group_key": "881adf8c791acffe",
       "line": 59,
@@ -36568,12 +36594,16 @@
       "rule": "AWS-0011",
       "severity": "HIGH",
       "tool": "Trivy",
-      "owner_decision": "TR-08 (maynowak, 2026-12-05): no WAF for static, non-PII public health presentation; retain existing controls. This direction does not classify the finding as formally ACCEPTED_RISK.",
+      "owner_decision": "TR-08 (maynowak, 2026-12-05): formally accept the residual risk of no WAF for the static, non-PII public health presentation; retain existing controls.",
       "decision_owner": "maynowak",
       "decision_date": "2026-12-05",
       "controls": "HTTPS redirect, GET/HEAD only, no query/cookie forwarding, zero TTL, private SSE-S3 origin, OAC/SigV4 and distribution-restricted bucket policy; public response is code-defined aggregate status only.",
       "residual_risk": "Request-volume abuse and resulting CloudFront/origin cost; unintended disclosure if public output expands beyond static non-PII health status. No WAF is present per decision.",
-      "review_trigger": "Reassess before expanding public routes, methods, audience or fields; content owner validates non-PII output and platform owner monitors request volume/cost."
+      "review_trigger": "Reassess before expanding public routes, methods, audience or fields; content owner validates non-PII output and platform owner monitors request volume/cost.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.health_public.aws_cloudfront_distribution.health_public",
+      "justification": "TR-08 (maynowak, 2026-12-05): formally accept the residual risk of no WAF for the static, non-PII public health presentation; retain existing controls."
     },
     {
       "code_area": "modules",
@@ -36581,9 +36611,10 @@
         "terraform/modules/health_public/main.tf:1-57",
         "terraform/modules/health_public/main.tf:59-96",
         "agents/health/publisher.py:60-94",
-        "docs/AI_AUDITLOG.md"
+        "docs/AI_AUDITLOG.md",
+        "RIS-ORCHESTRA-TRIVY-CLOSURE-01 (owner decision recorded 2026-12-05)"
       ],
-      "disposition": "OPEN",
+      "disposition": "ACCEPTED_RISK",
       "finding_id": "7bf32f50ef7064d6f059-1",
       "group_key": "06384184ae0369c4",
       "line": 22,
@@ -36597,7 +36628,11 @@
       "decision_date": "2026-12-05",
       "controls": "SSE-S3, public-access blocks, CloudFront OAC/SigV4, distribution-scoped bucket read, HTTPS redirect, GET/HEAD only, no query/cookie forwarding and static status projection. Publisher emits component type/status and aggregate timestamps, not private IDs/source.",
       "residual_risk": "Public availability permits request-volume/cost abuse; inadvertent disclosure remains possible if actual output or future projection exceeds the bounded non-PII scope. CMK is not selected; encryption does not make intentionally public data private.",
-      "review_trigger": "Content owner verifies published output remains static and non-PII; reassess before expanding fields, routes, methods, audience or functionality, and monitor request volume/cost."
+      "review_trigger": "Content owner verifies published output remains static and non-PII; reassess before expanding fields, routes, methods, audience or functionality, and monitor request volume/cost.",
+      "owner": "maynowak",
+      "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+      "resource": "module.health_public.aws_s3_bucket.public_presentation",
+      "justification": "TR-07 (maynowak, 2026-12-05): Health Public is static, aggregate, non-PII public health output; retain existing SSE-S3 and no-WAF architecture. This describes the code-defined projection, not verified deployed content."
     },
     {
       "code_area": ".github",

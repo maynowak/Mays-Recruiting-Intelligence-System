@@ -67,6 +67,7 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
     if not isinstance(entries, list):
         raise ValueError("security baseline findings must be a list")
     known: dict[str, dict[str, Any]] = {}
+    accepted_risk_missing_expiry: list[str] = []
     allowed = {"FIXED", "FALSE_POSITIVE", "EXPECTED_TEST_BEHAVIOR",
                "ACCEPTED_RISK", "BACKLOG", "OPEN"}
     for entry in entries:
@@ -80,15 +81,18 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
                 and (not isinstance(evidence, list) or not evidence):
             raise ValueError("reviewed baseline decision requires evidence")
         if disposition == "ACCEPTED_RISK":
-            required = ("owner", "approval_reference", "decision_date", "expires_at")
+            required = ("owner", "approval_reference", "decision_date")
             if any(not entry.get(field) for field in required) \
                     or not isinstance(evidence, list) or not evidence:
                 raise ValueError("accepted risk requires owner, evidence, approval and expiry")
             try:
                 date.fromisoformat(entry["decision_date"])
-                date.fromisoformat(entry["expires_at"])
+                if entry.get("expires_at"):
+                    date.fromisoformat(entry["expires_at"])
             except (TypeError, ValueError):
                 raise ValueError("accepted-risk dates must use ISO YYYY-MM-DD") from None
+            if not entry.get("expires_at"):
+                accepted_risk_missing_expiry.append(entry["finding_id"])
         if entry["finding_id"] in known:
             raise ValueError("duplicate finding_id in baseline")
         known[entry["finding_id"]] = entry
@@ -112,7 +116,8 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
                       > severity_rank.get(known[finding_id].get("severity", "UNKNOWN"), -1))
     expired = sorted(finding_id for finding_id in common
                      if known[finding_id].get("disposition") == "ACCEPTED_RISK"
-                     and known[finding_id].get("expires_at", "") < date.today().isoformat())
+                     and known[finding_id].get("expires_at")
+                     and known[finding_id]["expires_at"] < date.today().isoformat())
     reopened = sorted(finding_id for finding_id in common
                       if known[finding_id].get("disposition") == "FIXED")
     return {
@@ -121,6 +126,9 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
         "changed": changed,
         "severity_worsened": worsened,
         "expired_decisions": expired,
+        "accepted_risk_missing_expiry": sorted(
+            finding_id for finding_id in accepted_risk_missing_expiry
+            if finding_id in current),
         "reopened_fixed": reopened,
         "present": sorted(current_ids & known.keys()),
         "no_longer_present": sorted(known.keys() - current_ids),
@@ -135,6 +143,7 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
             or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
                 and current[finding_id].get("severity", "UNKNOWN") == "UNKNOWN")
             or finding_id in expired or finding_id in worsened
+            or finding_id in accepted_risk_missing_expiry
             or finding_id in changed or finding_id in reopened),
         "decisions": {finding_id: known[finding_id].get("disposition", "OPEN")
                       for finding_id in sorted(current_ids & known.keys())},
@@ -175,6 +184,7 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
             blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
 
     for key in ("new", "changed", "severity_worsened", "expired_decisions",
+                "accepted_risk_missing_expiry",
                 "reopened_fixed"):
         if comparison.get(key):
             blockers.append(key)

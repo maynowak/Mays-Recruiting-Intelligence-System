@@ -207,6 +207,21 @@ def test_accepted_risk_requires_expiry_and_approval():
         }]})
 
 
+def test_accepted_risk_without_policy_defined_expiry_is_explicit_blocker():
+    current = [{"finding_id": "risk", "severity": "HIGH"}]
+    baseline = {"schema_version": 1, "findings": [{
+        "finding_id": "risk", "severity": "HIGH", "disposition": "ACCEPTED_RISK",
+        "owner": "maynowak", "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+        "decision_date": "2026-12-05", "decision_evidence": ["owner decision"],
+    }]}
+    comparison = compare_baseline(current, baseline)
+    gate = evaluate_gate(current, baseline, comparison, reports_complete=True)
+    assert comparison["accepted_risk_missing_expiry"] == ["risk"]
+    assert comparison["open_or_unreviewed"] == ["risk"]
+    assert "accepted_risk_missing_expiry" in gate["blockers"]
+    assert "unresolved_high_or_critical_findings" in gate["blockers"]
+
+
 def test_finding_reappearing_after_fixed_decision_is_reopened():
     result = compare_baseline(
         [{"finding_id": "fixed-again", "severity": "LOW"}],

@@ -34,6 +34,27 @@
   bucket contents/versions and consumers, plus owner authorization and a
   reviewed migration/retention/disposition plan before changing this block or
   removing the resource/permissions.
+## 2026-12-05 — RIS-ORCHESTRA-TRIVY-CLOSURE-01
+
+- At exact detached base `ba3d366f0af941825427d47a1cee68ffce64ce01`, recorded
+  maynowak's explicit 2026-12-05 `ACCEPTED_RISK` decision on the seven exact
+  existing Trivy rows TR-02 through TR-08, using approval reference
+  `RIS-ORCHESTRA-TRIVY-CLOSURE-01`. TR-01 remains `OPEN`; no Gitleaks row,
+  scanner row visibility, or F01 2,120-ID set/hash was changed. Each row retains
+  resource, controls, justification/residual risk, evidence references, and its
+  architecture/data/configuration review triggers. Existing SSE-S3/SSE-SQS is
+  preserved; no CMK, WAF, resource, deployment, or live-state assertion.
+- The enforced policy in `RIS-SECURITY-GATE-POLICY-PROPOSAL-V1.md` requires an
+  expiry date for `ACCEPTED_RISK` but defines no validity period or expiry
+  derivation. No expiry was fabricated. The seven owner decisions therefore
+  have no `expires_at`; a narrowly scoped validator change reports
+  `accepted_risk_missing_expiry`, keeps those HIGH rows open/unreviewed, and
+  fails the gate until an expiry policy/date is provided. This is a genuine
+  policy blocker, not a request for another owner approval. No later deployed
+  config/live evidence was treated as a prerequisite to recording the
+  architecture-level decision.
+- Targeted `tests/test_security_qa_report.py`, baseline JSON/hash verification,
+  and `git diff --check` results are recorded with the task commit.
 
 ## 2026-12-05 — Gitleaks GL-12–16 owner-evidence follow-up (Agent C)
 
