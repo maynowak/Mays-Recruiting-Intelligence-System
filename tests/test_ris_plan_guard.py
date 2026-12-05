@@ -134,6 +134,17 @@ def test_explicit_dev2_destroy_only_allows_managed_cognito_and_health_deletes():
     )
     assert safe, message
 
+    # Generated Mays-Orders resources inside this exact RIS state/workspace
+    # are included, but only for pure deletes under the module-owned pool.
+    nested = plan(change(
+        "module.mays_orders[0].module.cognito[0].aws_cognito_user_group.staff",
+        "aws_cognito_user_group", ["delete"],
+    ))
+    safe, message = is_plan_safe(
+        nested, "ris-dev2", "dev", allow_dev2_teardown=True,
+    )
+    assert safe, message
+
     unsafe_cases = [
         ("ris-dev", "dev", True),
         ("ris-dev2", "test", True),
@@ -171,6 +182,31 @@ def test_dev2_destroy_exception_does_not_cover_other_cloudfront_or_dns():
         )
         assert not safe
         assert "Protected" in message
+
+
+def test_nested_cognito_teardown_does_not_allow_create_update_or_replacement():
+    for action in (["create"], ["update"], ["delete", "create"]):
+        safe, message = is_plan_safe(
+            plan(change(
+                "module.mays_orders[0].module.cognito[0].aws_cognito_user_group.staff",
+                "aws_cognito_user_group", action,
+            )),
+            "ris-dev2", "dev", allow_dev2_teardown=True,
+        )
+        assert not safe
+        assert "Protected" in message
+
+
+def test_plan_safety_aggregates_all_incompatible_deletes():
+    safe, message = is_plan_safe(plan(
+        change("module.other.aws_cloudfront_distribution.other",
+               "aws_cloudfront_distribution", ["delete"]),
+        change("module.cognito[0].aws_route53_record.custom",
+               "aws_route53_record", ["delete"]),
+    ), "ris-dev2", "dev", allow_dev2_teardown=True)
+    assert not safe
+    assert "CloudFront" in message
+    assert "aws_route53_record" in message
 
 
 def test_health_public_isolated_configuration_has_no_custom_domain_bindings():

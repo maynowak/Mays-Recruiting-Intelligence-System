@@ -16552,3 +16552,47 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   producer/issuer mapping followed by direct fixture rejection or issuer-side
   status; any rotation/revocation is for the authorized credential owner.
   Existing upgrade safeguard evidence was not repeated or re-reviewed.
+## 2026-12-05 — RIS-DEV2-TEARDOWN-PREPARATION-02 — blocked review
+
+- Preparation/review reference only; not Destroy or data-deletion approval.
+  Reverified base HEAD `4495925aef82fb5b58963db233ddcc8cc7194b5a`, account
+  `262370457690`, region `eu-central-1`, workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79.
+- Ran the existing installer `destroy --plan-only --no-composite` path with
+  the explicit reference. Plan shape 0 add / 0 change / 274 delete / 0 replace;
+  SHA-256 `3fe1db02b8e3b901848cd427975b038e4de3f5f9b597fde7d505d60eb6aaee73`.
+  Plan-only stopped at `is_plan_safe` on the embedded Mays-Orders Cognito user
+  group delete; no shared guard pass or approval-ready plan is claimed.
+- Targeted read-only metadata review: 42 DynamoDB rows; 13 Orders rows (11
+  PENDING, 2 CONFIRMED; three post-Nov-18 rows lack the historical
+  synthetic-only coverage); one enabled/confirmed DEV2 Cognito user; one
+  visible DLQ message; two Health Public versions; 11,853 DEV2 CloudTrail
+  versions. Proposed interim CloudTrail disposition is preserve in place with
+  no expiry/deletion until owner decision. Root Data remains empty but its
+  IAM wiring and unconditional guard remain; no external/shared dependency was
+  found in reviewed configuration.
+- No AWS resource/data mutation, plan apply, pin activation, or Main merge.
+  Exact evidence, delete-scope counts, and genuinely missing dispositions are
+  in `docs/reports/RIS-DEV2-TEARDOWN-PREPARATION-02.md`.
+## 2026-12-05 — RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03 — guarded lifecycle
+
+- Completed the DEV2-only destroy lifecycle contract in the existing installer;
+  no blanket delete permission or bypass. Exact account/region/project/workspace,
+  explicit overall/data/CloudTrail references, existing workspace, state
+  lineage/serial/address stability, and plan-address membership in that state
+  are required. Nested generated Mays-Orders Cognito pure deletes are now
+  covered only in the same DEV2 destroy scope. Root Data is allowed only for a
+  pure delete of exact bucket `ris-dev2-dev-data` when all lifecycle references
+  are present; ordinary upgrades and other projects remain protected.
+- One post-correction plan-only run verified account `262370457690`, region
+  `eu-central-1`, workspace `ris-dev2`, state lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79 before/after, 291 state
+  addresses, and all 274 planned deletes as state-owned. Shape 0/0/274/0;
+  SHA-256 `8007c801c5ab5c66fab9371c088ead8e2ae0afe3c508d17d4a228d8cc55311ae`.
+  It is diagnostic only and BLOCKED: current-data owner reference and explicit
+  CloudTrail disposition/source-empty evidence are absent. CloudTrail history
+  remains protected. All guards reported together; no Apply/Destroy.
+- Tests: focused installer/plan/shared guards **88 passed**. No AWS resource or
+  data mutation, no pin activation and no Main merge. Consolidated remaining
+  data decisions and exact guard semantics:
+  `docs/reports/RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03.md`.

@@ -648,6 +648,25 @@ def test_destroy_plan_only_is_dev2_workspace_bound_and_never_applies(tmp_path):
             return SimpleNamespace(command=["terraform", "init"], returncode=0,
                                    stdout="", stderr="")
 
+        def workspace_list(self):
+            return SimpleNamespace(returncode=0, stdout="  default\n* ris-dev2\n",
+                                   stderr="")
+
+        def state_pull(self):
+            return SimpleNamespace(
+                returncode=0,
+                stdout='{"lineage":"test-lineage","serial":7}', stderr="",
+            )
+
+        def state_list(self):
+            return SimpleNamespace(
+                returncode=0,
+                stdout="aws_security_group.dev2_test\n"
+                       "module.cognito[0].aws_cognito_resource_server.api\n"
+                       "module.health_public.aws_cloudfront_distribution.health_public\n",
+                stderr="",
+            )
+
         def plan(self, **kwargs):
             seen.append(("plan", kwargs))
             return SimpleNamespace(command=["terraform", "plan", "-destroy"],
@@ -667,6 +686,9 @@ def test_destroy_plan_only_is_dev2_workspace_bound_and_never_applies(tmp_path):
             composite=False, backend_bucket="b", backend_region="eu-central-1",
             backend_lock_table="locks", aws_profile="default",
             shared_teardown_intent="CHG-DEV2-TEARDOWN-01",
+            dev2_data_disposition_ref="DATA-DEV2-APPROVED-01",
+            dev2_cloudtrail_disposition="delete-approved-and-source-emptied",
+            dev2_cloudtrail_disposition_ref="CT-DEV2-APPROVED-01",
         )
     ctx.make_runner = lambda: FakeRunner()
     dev2_aws_ctx = AwsExecutionContext(
@@ -735,6 +757,126 @@ def test_destroy_in_commands():
         "destroy",
     ])
     assert plan_only.command == "destroy" and plan_only.plan_only is True
+
+
+def test_destroy_cli_exposes_explicit_dev2_data_and_cloudtrail_dispositions():
+    parsed = build_parser().parse_args([
+        "--project-name", "ris-dev2", "--no-composite", "--plan-only",
+        "--shared-teardown-intent", "RIS-DEV2-TEARDOWN-03",
+        "--dev2-data-disposition-ref", "DATA-DEV2-01",
+        "--dev2-cloudtrail-disposition", "archive-and-source-emptied",
+        "--dev2-cloudtrail-disposition-ref", "CT-DEV2-01",
+        "destroy",
+    ])
+    assert parsed.dev2_data_disposition_ref == "DATA-DEV2-01"
+    assert parsed.dev2_cloudtrail_disposition == "archive-and-source-emptied"
+    assert parsed.dev2_cloudtrail_disposition_ref == "CT-DEV2-01"
+
+
+def test_dev2_plan_only_never_creates_a_missing_workspace(tmp_path):
+    from types import SimpleNamespace
+
+    class MissingWorkspaceRunner:
+        plans = 0
+
+        def init(self, **kwargs):
+            return SimpleNamespace(returncode=0, command=["terraform", "init"],
+                                   stdout="", stderr="")
+
+        def workspace_list(self):
+            return SimpleNamespace(returncode=0, stdout="  default\n",
+                                   stderr="")
+
+        def plan(self, **kwargs):
+            self.plans += 1
+            raise AssertionError("must not plan/create a missing workspace")
+
+    with patch.dict(os.environ, _clean_env(), clear=True):
+        ctx = RisInstallContext(
+            project_name="ris-dev2", environment="dev", dry_run=True,
+            composite=False, backend_bucket="b", backend_region="eu-central-1",
+            backend_lock_table="locks", aws_profile="default",
+        )
+    runner = MissingWorkspaceRunner()
+    ctx.make_runner = lambda: runner
+    aws_ctx = AwsExecutionContext(
+        region="eu-central-1", account_id="262370457690",
+        identity_arn="arn:aws:iam::262370457690:user/tester", profile="default",
+    )
+    with patch.object(ris, "validate_aws_context", return_value=aws_ctx):
+        assert ris._cmd_destroy(ctx, plan_only=True) == 1
+    assert runner.plans == 0
+
+
+def test_dev2_plan_only_blocks_if_state_serial_changes_during_plan(tmp_path):
+    from types import SimpleNamespace
+
+    plan_path = tmp_path / "dev2.tfplan"
+    plan_json = {"resource_changes": [{
+        "address": "aws_security_group.dev2_test",
+        "type": "aws_security_group",
+        "change": {"actions": ["delete"],
+                    "before": {"tags": {"Project": "ris-dev2"}},
+                    "after": None},
+    }]}
+
+    class ChangingStateRunner:
+        pulls = 0
+        applies = 0
+
+        def init(self, **kwargs):
+            return SimpleNamespace(returncode=0, command=["terraform", "init"],
+                                   stdout="", stderr="")
+
+        def workspace_list(self):
+            return SimpleNamespace(returncode=0, stdout="* ris-dev2\n",
+                                   stderr="")
+
+        def state_pull(self):
+            self.pulls += 1
+            serial = 7 if self.pulls == 1 else 8
+            return SimpleNamespace(returncode=0,
+                                   stdout='{"lineage":"L","serial":%d}' % serial,
+                                   stderr="")
+
+        def state_list(self):
+            return SimpleNamespace(returncode=0,
+                                   stdout="aws_security_group.dev2_test\n",
+                                   stderr="")
+
+        def plan(self, **kwargs):
+            plan_path.write_bytes(b"mock plan")
+            return SimpleNamespace(returncode=0, command=["terraform", "plan"],
+                                   stdout="", stderr="")
+
+        def show_json(self, path):
+            return plan_json
+
+        def run_and_get_result(self, args, **kwargs):
+            if args and args[0] == "apply":
+                self.applies += 1
+            return SimpleNamespace(returncode=0, command=args, stdout="", stderr="")
+
+    with patch.dict(os.environ, _clean_env(), clear=True):
+        ctx = RisInstallContext(
+            project_name="ris-dev2", environment="dev", dry_run=True,
+            composite=False, backend_bucket="b", backend_region="eu-central-1",
+            backend_lock_table="locks", aws_profile="default",
+            shared_teardown_intent="RIS-DEV2-TEARDOWN-03",
+            dev2_data_disposition_ref="DATA-DEV2-03",
+            dev2_cloudtrail_disposition="archive-and-source-emptied",
+            dev2_cloudtrail_disposition_ref="CT-DEV2-03",
+        )
+    runner = ChangingStateRunner()
+    ctx.make_runner = lambda: runner
+    aws_ctx = AwsExecutionContext(
+        region="eu-central-1", account_id="262370457690",
+        identity_arn="arn:aws:iam::262370457690:user/tester", profile="default",
+    )
+    with patch.object(ris, "validate_aws_context", return_value=aws_ctx), \
+         patch.object(ris, "_resolve_plan_path", return_value=plan_path):
+        assert ris._cmd_destroy(ctx, out_file=str(plan_path), plan_only=True) == 1
+    assert runner.applies == 0
 
 
 def test_package_runs_bundle_script():

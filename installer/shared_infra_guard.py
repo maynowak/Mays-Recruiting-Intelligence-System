@@ -287,6 +287,7 @@ def evaluate_plan(
     *,
     protected_names: Optional[List[str]] = None,
     plan_sha256: Optional[str] = None,
+    allow_dev2_root_data_teardown: bool = False,
 ) -> GuardDecision:
     """Decide whether a plan may proceed (fail closed on doubt)."""
     shape_error = validate_plan_shape(plan_json)
@@ -306,25 +307,35 @@ def evaluate_plan(
         )
 
     findings = collect_findings(plan_json)
-    # This root bucket has no evidenced runtime consumer or data inventory.
-    # A generic teardown intent is not sufficient evidence to destroy it.
+    # Root Data is only included in the exact DEV2 lifecycle when the current
+    # plan shows the verified DEV2 bucket name and a pure delete. Replacements,
+    # other projects/buckets, and ordinary shared teardown remain blocked.
     root_data_bucket_changes = [
         change for change in plan_json.get("resource_changes") or []
         if str(change.get("address") or "") == "aws_s3_bucket.data"
         and any(action in DESTRUCTIVE_ACTIONS
                 for action in ((change.get("change") or {}).get("actions") or []))
     ]
-    if root_data_bucket_changes:
-        addresses = ", ".join("aws_s3_bucket.data" for _ in root_data_bucket_changes)
+    root_data_blockers = []
+    for change in root_data_bucket_changes:
+        payload = change.get("change") or {}
+        before = payload.get("before") or {}
+        actions = payload.get("actions") or []
+        if not (allow_dev2_root_data_teardown
+                and change.get("type") == "aws_s3_bucket"
+                and actions == ["delete"]
+                and before.get("bucket") == "ris-dev2-dev-data"):
+            root_data_blockers.append("aws_s3_bucket.data")
+    if root_data_blockers:
+        addresses = ", ".join(root_data_blockers)
         return GuardDecision(
             safe=False, code="ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
             message=(
-                "refusing to delete/replace aws_s3_bucket.data: its purpose, "
-                "contents, and deployed consumers are not evidenced; a separate "
-                "data-owner/state review is required. Blocked: " + addresses
+                "refusing Root Data deletion outside the exact verified DEV2 "
+                "bucket-only teardown contract. Blocked: " + addresses
             ),
             findings=tuple(f for f in findings
-                           if f.address == "aws_s3_bucket.data"),
+                           if f.address in root_data_blockers),
             plan_sha256=plan_sha256,
         )
     if protected_names:

@@ -108,7 +108,8 @@ class TestSharedInfraGuard(unittest.TestCase):
         )
         self.assertFalse(decision.safe)
         self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
-        self.assertIn("purpose, contents", decision.message)
+        self.assertIn("exact verified DEV2 bucket-only teardown contract",
+                      decision.message)
         self.assertFalse(decision.authorized_teardown)
 
     def test_root_data_bucket_replacement_is_blocked_even_with_intent(self):
@@ -119,6 +120,34 @@ class TestSharedInfraGuard(unittest.TestCase):
         )
         self.assertFalse(decision.safe)
         self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+
+    def test_exact_empty_dev2_root_data_bucket_delete_is_in_lifecycle_scope(self):
+        decision = evaluate_plan(
+            plan(change(
+                "aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
+                before={"bucket": "ris-dev2-dev-data"},
+            )),
+            "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+            allow_dev2_root_data_teardown=True,
+            plan_sha256="a" * 64,
+        )
+        self.assertTrue(decision.safe, decision.message)
+        self.assertEqual("SHARED_TEARDOWN_AUTHORIZED", decision.code)
+
+    def test_root_data_lifecycle_scope_rejects_other_bucket_and_replacement(self):
+        for item in (
+            change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
+                   before={"bucket": "ris-dev-data"}),
+            change("aws_s3_bucket.data", ["delete", "create"],
+                   "aws_s3_bucket", before={"bucket": "ris-dev2-dev-data"}),
+        ):
+            decision = evaluate_plan(
+                plan(item), "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+                allow_dev2_root_data_teardown=True,
+            )
+            self.assertFalse(decision.safe)
+            self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
+                             decision.code)
 
     def test_protected_names_catch_renamed_resources(self):
         decision = evaluate_plan(
