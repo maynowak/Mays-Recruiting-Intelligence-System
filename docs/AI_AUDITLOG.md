@@ -1,3 +1,38 @@
+## 2026-12-05 — Installer/Upgrader protection review (Task C)
+
+- Reviewed installer plan/apply and saved-plan paths without AWS calls or
+  state/pin/deployment changes. No code change: existing guards cover the
+  in-scope Terraform-level destructive actions. `installer/ris.py:is_plan_safe`
+  refuses every action to Cognito pools/clients/domains/providers/groups and
+  resource servers (and DNS/ACM); it also rejects deletion/replacement of
+  resources whose prior values or Terraform address match the configured
+  production prefixes. `installer/shared_infra_guard.py:evaluate_plan` fails
+  closed on malformed/incomplete plans and requires explicit
+  `teardown_intent` for destructive/forget actions on shared resources,
+  including DynamoDB tables and S3 buckets, including replacements; the
+  installer plan/apply and saved-plan apply paths invoke these guards before
+  apply. The plan digest is recorded with teardown intent. Owner bindings,
+  profiles, and applications are application data in DynamoDB, not separate
+  Terraform resources protected by owner-record inspection. CV objects are not
+  enumerated by the installer plan; bucket deletion is guarded, but an
+  explicitly-managed `aws_s3_object` delete is not classified as shared by
+  default (the existing test treats an unrelated object delete as safe).
+- Reused regression evidence: `python -m pytest
+  tests/test_shared_infra_guard.py -q` — **31 passed** (including shared table
+  delete, shared queue replacement, create-before-destroy replacement,
+  malformed-plan refusal, missing teardown intent, and apply blocked before
+  invocation); `python -m pytest tests/test_ris_plan_guard.py
+  tests/test_ris_saved_plan_apply.py -q` — **23 passed** (including strict
+  Cognito action refusal, production-plan guards, saved-plan checks).
+- Remaining concern/limit: this is plan-level protection for installer-managed
+  infrastructure. It does not prevent direct AWS/API data deletion, inspect
+  individual CV objects, or prove that application-level owner/profile/
+  application records remain intact. Although a generic Terraform S3-object
+  delete is not explicitly treated as shared, no in-scope user CV object is
+  represented as such by the installer configuration examined.
+  `teardown_intent` is an explicit operator-provided rationale, not an
+  independently verified approval. No live production state was inspected.
+
 ## 2026-12-05 — RIS-ORCHESTRA-FINAL-BLOCKER-RESOLUTION-01 — BLOCKED
 
 - Began at requested `9570bc4`; no completed DSGVO/G06, Candidate 922, Git,
