@@ -35,6 +35,44 @@
   outside this read-only review.
 - No AWS/Credential mutation, pin activation, deployment, or Main merge.
 
+## 2026-12-05 — RIS-TRIVY-OWNER-DECISION-RECONCILIATION-02
+
+- Reused the eight exact Trivy HIGH rows and maynowak's TR-01..08 decisions;
+  no scanner or AWS operation. TR-01 implementation review confirms the root
+  `aws_s3_bucket.data` is passed to the Lambda role policy, which grants only
+  object Put/Get/Delete (`terraform/modules/iam/main.tf:32-43`). A targeted
+  runtime-source search found no caller for this bucket. Its actual purpose,
+  consumers, content classes, and retention are not evidenced; the report's
+  former shorthand “General RIS data bucket” is corrected. Owner must provide
+  those details and deployed access/encryption evidence.
+- TR-06 contract from `agents/health/writer.py:14-50`: `componentId` equals
+  incoming CloudWatch `alarmName` (not constrained to a non-identifying
+  vocabulary); `componentType=cloudwatch_alarm`; `status` is mapped to
+  `ALIVE`/`DOWN`/`UNKNOWN`; `observedAt` and five-minute `validUntil` are
+  timestamps; `source=eventbridge`. Tests verify publisher omission of private
+  identifiers/source from public projection. Acceptability of alarm-name
+  identifiers requires health/data-owner evidence that actual names do not
+  embed personal or tenant-linked identifiers and confirmation of version
+  retention/deployed contents; neither is inferred from tests.
+- Other six baseline rows remain `OPEN`: TR-02 `389e58fb46a71bb0b786-1`
+  needs actual Analysis payload-class/protection and failure/retry/version
+  cleanup evidence; TR-03 `b962d4ae37e422c8752b-1` needs delivered CloudTrail
+  identifier classes, retention/deletion and deployed delivery/integrity
+  evidence; TR-04 `59d69d893c1a94a9d0b0-1` needs deployed delivery/bucket
+  policy/encryption plus event retention/deletion evidence; TR-05
+  `ff9071c7dee0faff80a2-1` needs content-class, bytes/key/read-path protection,
+  and version-aware retention/deletion evidence; TR-07
+  `7bf32f50ef7064d6f059-1` needs deployed public-content non-PII and OAC-only
+  verification; TR-08 `2e62d7a8c2889a71dc29-1` needs owner confirmation of
+  non-PII static content and exposure boundary plus abuse/cost monitoring
+  evidence. Source-backed controls and a no-CMK/no-WAF direction are not the
+  schema's formal `ACCEPTED_RISK` (which requires approval reference and expiry)
+  and do not justify `FIXED`/`FALSE_POSITIVE`. All eight remain visible/open;
+  no suppression, gate change, or F01 approval-set/hash change.
+- Preserved SSE-S3/SSE-SQS. No CMKs, WAF, resources, architecture, or deployed
+  data claims added. Focused baseline/security tests and commit details follow
+  in the task report; no credential action or Main merge.
+
 ## 2026-12-05 — Installer/Upgrader protection review (Task C)
 
 - Reviewed installer plan/apply and saved-plan paths without AWS calls or
