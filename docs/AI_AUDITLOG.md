@@ -1,3 +1,28 @@
+## 2026-12-05 — RIS-GITLEAKS-ISSUER-VERIFICATION-01 (GL-12–15)
+
+- Reused exact scanner source `502ba42b7d6ce0e09f8886333fb94f1e719fb81a`
+  and SARIF result location metadata for results 12–15 only; no matched text,
+  candidate value, or fingerprint was read out or recorded. All four ranges
+  point to non-secret APIProfile ID metadata `aprof_6dcfd2a3097b460d`, not a
+  credential field. GL-15 line 224 is `apiProfileId`; adjacent linked
+  `credentialId` metadata is `cred_a3bfb5c470ec416f` on line 223, outside the
+  SARIF range.
+- Existing source/API contract separates APIProfile identifiers from bearer
+  credentials and treats the profile selection hint as untrusted. A 2026-10-21
+  historical report records linked credential metadata ACTIVE with expiry
+  `2027-12-31T23:59:59Z`; this is not current issuer status or revocation
+  evidence. GL-12–15 remain OPEN.
+- No current status query was made: the process has no configured
+  `RIS_ADMIN_AUTHORIZATION_FILE`, API profile/credential store variables, AWS
+  profile/region, or RIS project/environment. The existing CLI requires its
+  pre-authorized principal/tenant trust anchor. No principal, authorization,
+  table, or AWS context was inferred or created. Concrete missing evidence is
+  an existing owner-approved local mapping for the executing principal/tenant
+  and the intended existing RIS store context. No AWS request, credential
+  authentication, secret output, or credential mutation occurred.
+- `git diff --check` passed; this evidence-only update does not alter Trivy or
+  F01.
+
 ## 2026-12-05 — RIS-TRIVY-RISK-VALIDITY-01
 
 - Recorded the owner-supplied validity for the seven existing TR-02..TR-08
