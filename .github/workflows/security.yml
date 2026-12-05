@@ -2,7 +2,7 @@ name: RIS Security QA
 
 on:
   push:
-    branches: [main, feature/ris-dsgvo-compliance-01]
+    branches: [main, feature/ris-dsgvo-compliance-01, feature/ris-mo-dsgvo-integration-05]
   pull_request:
     branches: [main, feature/ris-dsgvo-compliance-01]
   workflow_dispatch:
@@ -115,7 +115,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_ENABLE_SUMMARY: "true"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
+          # This repository is public; raw Gitleaks artifacts may contain matches.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
   terraform-security:
     name: Trivy Terraform misconfiguration scan
@@ -151,6 +152,8 @@ jobs:
     outputs:
       findings: ${{ steps.report.outputs.findings }}
       reports_complete: ${{ steps.report.outputs.reports_complete }}
+      gate_status: ${{ steps.report.outputs.gate_status }}
+      gate_blockers: ${{ steps.report.outputs.gate_blockers }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -176,10 +179,13 @@ jobs:
           mkdir -p "${{ runner.temp }}/security-artifacts"
           python scripts/security_qa_report.py \
             --artifacts "${{ runner.temp }}/security-artifacts" \
-            --output "${{ runner.temp }}/security-report"
+            --output "${{ runner.temp }}/security-report" \
+            --baseline docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json
           cat "${{ runner.temp }}/security-report/summary.json"
           echo "findings=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["finding_count"])' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
           echo "reports_complete=$(python -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["reports_complete"]).lower())' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
+          echo "gate_status=$(python -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gate",{}).get("status","FAIL"))' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
+          echo "gate_blockers=$(python -c 'import json,sys; print(",".join(json.load(open(sys.argv[1])).get("gate",{}).get("blockers",["missing_gate_result"])))' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -189,29 +195,22 @@ jobs:
           retention-days: 30
 
   security-gate:
-    name: Security scan gate
+    name: Security baseline gate
     if: always()
     needs: [codeql, python-security, gitleaks, terraform-security, security-report]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Require every mandatory scanner
+      - name: Enforce complete evidence and baseline policy
         env:
-          CODEQL_RESULT: ${{ needs.codeql.result }}
-          PYTHON_RESULT: ${{ needs.python-security.result }}
-          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
-          TERRAFORM_RESULT: ${{ needs.terraform-security.result }}
           REPORT_RESULT: ${{ needs.security-report.result }}
           REPORTS_COMPLETE: ${{ needs.security-report.outputs.reports_complete }}
-          FINDINGS: ${{ needs.security-report.outputs.findings }}
+          GATE_STATUS: ${{ needs.security-report.outputs.gate_status }}
+          GATE_BLOCKERS: ${{ needs.security-report.outputs.gate_blockers }}
         run: |
-          printf 'CodeQL=%s Bandit/pip-audit=%s Gitleaks=%s Trivy=%s report=%s\n' \
-            "$CODEQL_RESULT" "$PYTHON_RESULT" "$GITLEAKS_RESULT" "$TERRAFORM_RESULT" "$REPORT_RESULT"
-          test "$CODEQL_RESULT" = success
-          test "$PYTHON_RESULT" = success
-          test "$GITLEAKS_RESULT" = success
-          test "$TERRAFORM_RESULT" = success
+          printf 'report=%s complete=%s baseline_gate=%s blockers=%s\n' \
+            "$REPORT_RESULT" "$REPORTS_COMPLETE" "$GATE_STATUS" "$GATE_BLOCKERS"
           test "$REPORT_RESULT" = success
           test "$REPORTS_COMPLETE" = true
-          test "$FINDINGS" = 0
+          test "$GATE_STATUS" = PASS

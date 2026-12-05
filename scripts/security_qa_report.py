@@ -141,6 +141,53 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
     }
 
 
+def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
+                  comparison: dict[str, Any], reports_complete: bool) -> dict[str, Any]:
+    """Fail closed on evidence gaps and policy blockers; never suppress findings."""
+    blockers: list[str] = []
+    if not reports_complete:
+        blockers.append("mandatory_scanner_evidence_incomplete")
+    reviewed_ids = sorted(
+        entry["finding_id"] for entry in baseline["findings"]
+        if entry.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+    )
+    approval = baseline.get("reviewer_approval")
+    expected_hash = hashlib.sha256("\n".join(reviewed_ids).encode()).hexdigest()
+    if reviewed_ids and not (
+        isinstance(approval, dict)
+        and approval.get("status") == "APPROVED"
+        and approval.get("reviewer") == "@maynowak"
+        and isinstance(approval.get("approval_reference"), str)
+        and approval["approval_reference"].startswith(
+            "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/"
+        )
+        and isinstance(approval.get("decision_date"), str)
+        and approval.get("finding_count") == len(reviewed_ids)
+        and approval.get("finding_ids_sha256") == expected_hash
+    ):
+        blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
+    elif reviewed_ids:
+        try:
+            date.fromisoformat(approval["decision_date"])
+        except (TypeError, ValueError):
+            blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
+
+    for key in ("new", "changed", "severity_worsened", "expired_decisions",
+                "reopened_fixed"):
+        if comparison.get(key):
+            blockers.append(key)
+    by_id = {row["finding_id"]: row for row in findings}
+    if any(row.get("severity", "UNKNOWN").upper() == "UNKNOWN" for row in findings):
+        blockers.append("unknown_severity")
+    if any(by_id[finding_id].get("severity", "UNKNOWN").upper()
+           in {"HIGH", "CRITICAL"}
+           for finding_id in comparison.get("open_or_unreviewed", [])
+           if finding_id in by_id):
+        blockers.append("unresolved_high_or_critical_findings")
+    return {"status": "PASS" if not blockers else "FAIL",
+            "blockers": sorted(set(blockers))}
+
+
 def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
     findings: list[dict[str, Any]] = []
     statuses = {name: "BLOCKED_MISSING_REPORT" for name in JOB_ENV}
@@ -293,6 +340,8 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     if baseline_path is not None:
         baseline = _load(baseline_path)
         summary["baseline_comparison"] = compare_baseline(findings, baseline)
+        summary["gate"] = evaluate_gate(
+            findings, baseline, summary["baseline_comparison"], reports_complete)
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -329,13 +378,14 @@ def main() -> int:
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--baseline", type=Path,
-                        help="Optional versioned baseline for comparison only; never changes the gate")
+                        help="Versioned reviewed baseline used by the enforced security gate")
     args = parser.parse_args()
     summary = write_report(args.artifacts, args.output,
                            os.environ.get("CANDIDATE_SHA", ""), args.baseline)
     print(json.dumps({"candidate_sha": summary["candidate_sha"],
                       "finding_count": summary["finding_count"],
-                      "scan_coverage": summary["scan_coverage"]}, sort_keys=True))
+                      "scan_coverage": summary["scan_coverage"],
+                      "gate": summary.get("gate")}, sort_keys=True))
     return 0
 
 

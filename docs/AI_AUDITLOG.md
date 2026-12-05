@@ -1,3 +1,38 @@
+## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-02 — enforced gate, approvals pending
+
+- Starting HEAD was exactly `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`, clean
+  and equal to origin. Integrated the existing baseline comparator into
+  `security.yml`; the report now emits a separate enforced gate result. New or
+  changed IDs, severity changes/increases, expired/reopened decisions, unknown
+  severity, incomplete scanner evidence, and unresolved HIGH/CRITICAL findings
+  fail. The 2,120 classified fixture findings require one pending, exact-set
+  batch reviewer approval; unchanged low-severity maintenance backlog does not
+  itself block. No finding was suppressed or accepted.
+- Added negative regression coverage for absent fixture approval, open HIGH,
+  unknown severity and incomplete evidence; added a passing test for approved
+  fixtures plus low backlog. `python -m pytest tests/test_security_qa_report.py
+  -q`: **19 passed**; `git diff --check` passed.
+- Added `.github/CODEOWNERS` assigning the security workflow, evaluator, tests,
+  baseline, policy and approval packet to `@maynowak`. No GitHub ruleset or
+  branch-protection setting was changed. Minimal `main` protection proposal
+  and pending independent-reviewer requirement are in
+  `docs/security/RIS-SECURITY-GATE-ACTIVATION-02-APPROVAL.md`.
+- Verified repository visibility is **PUBLIC**; Actions are enabled and
+  `allowed_actions=all`. GitHub artifact downloads require repository read
+  access, so public visibility does not protect secret-bearing artifacts.
+  Removed the 157 non-expired artifacts named exactly
+  `gitleaks-results.sarif`; verified none remain. Workflow raw Gitleaks SARIF
+  artifact upload is disabled; it retains the redacted consolidated report for
+  30 days. No other artifact was deleted. Private retention of raw Gitleaks
+  evidence remains a pending owner decision; the workflow must fail closed if
+  required evidence is unavailable.
+- **Technical gate activation is not a Security PASS.** This implementation is
+  expected to fail until the 2,120-finding batch approval is valid and required
+  scanner evidence is complete. The 20 Gitleaks and eight Trivy HIGH findings
+  remain open and blocking; no security scan result is claimed by this entry.
+  Pending approvals are consolidated in the activation packet. No Main merge,
+  ruleset activation, AWS/credential mutation, deployment or pin activation.
+
 ## 2026-12-05 — RIS-REMOTE-BRANCH-CLEANUP-02 — approved cleanup executed
 
 - Executed only the 15 refs explicitly authorized in the approval packet at

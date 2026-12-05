@@ -1,0 +1,8 @@
+# Security policy and baseline changes require repository-owner review.
+/.github/CODEOWNERS @maynowak
+/.github/workflows/security.yml @maynowak
+/scripts/security_qa_report.py @maynowak
+/tests/test_security_qa_report.py @maynowak
+/docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json @maynowak
+/docs/security/RIS-SECURITY-GATE-POLICY-PROPOSAL-V1.md @maynowak
+/docs/security/RIS-SECURITY-GATE-ACTIVATION-02-APPROVAL.md @maynowak

@@ -1,7 +1,7 @@
 import json
 
 from scripts.security_qa_report import (
-    _finding, _stable_ids, collect, compare_baseline, write_report,
+    _finding, _stable_ids, collect, compare_baseline, evaluate_gate, write_report,
 )
 
 
@@ -225,3 +225,60 @@ def test_missing_baseline_file_fails_comparison_closed(tmp_path):
     with pytest.raises(ValueError):
         write_report(tmp_path, tmp_path / "out", "candidate",
                      tmp_path / "missing-baseline.json")
+
+
+def test_gate_fails_closed_for_missing_batch_approval_and_open_high():
+    findings = [
+        {"finding_id": "fixture", "severity": "LOW"},
+        {"finding_id": "secret", "severity": "HIGH"},
+    ]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "fixture", "severity": "LOW",
+         "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"]},
+        {"finding_id": "secret", "severity": "HIGH", "disposition": "OPEN"},
+    ]}
+    comparison = compare_baseline(findings, baseline)
+
+    result = evaluate_gate(findings, baseline, comparison, reports_complete=True)
+
+    assert result == {"status": "FAIL", "blockers": [
+        "classified_findings_missing_valid_batch_reviewer_approval",
+        "unresolved_high_or_critical_findings",
+    ]}
+
+
+def test_gate_allows_evidence_backed_low_backlog_only_after_batch_approval():
+    import hashlib
+
+    findings = [{"finding_id": "fixture", "severity": "LOW"},
+                {"finding_id": "maintenance", "severity": "LOW"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "fixture", "severity": "LOW",
+         "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"]},
+        {"finding_id": "maintenance", "severity": "LOW", "disposition": "BACKLOG"},
+    ]}
+    ids_hash = hashlib.sha256(b"fixture").hexdigest()
+    baseline["reviewer_approval"] = {
+        "status": "APPROVED", "reviewer": "@maynowak",
+        "approval_reference": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/1",
+        "decision_date": "2026-12-05",
+        "finding_count": 1, "finding_ids_sha256": ids_hash,
+    }
+    comparison = compare_baseline(findings, baseline)
+
+    assert evaluate_gate(findings, baseline, comparison, reports_complete=True) == {
+        "status": "PASS", "blockers": [],
+    }
+
+
+def test_gate_blocks_unknown_severity_and_incomplete_evidence():
+    findings = [{"finding_id": "unknown", "severity": "UNKNOWN"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "unknown", "severity": "UNKNOWN", "disposition": "OPEN"},
+    ]}
+    result = evaluate_gate(findings, baseline,
+                           compare_baseline(findings, baseline), reports_complete=False)
+
+    assert result["status"] == "FAIL"
+    assert "unknown_severity" in result["blockers"]
+    assert "mandatory_scanner_evidence_incomplete" in result["blockers"]

@@ -1,9 +1,9 @@
 # RIS security findings gate policy — proposal v1
 
-**Status: PROPOSED / NOT ACTIVE.** Owner approval is required before changing
-`.github/workflows/security.yml`. The active gate remains the existing strict
-policy: every mandatory scanner and report must succeed/be present and the
-finding count must be zero.
+**Status: Enforced by CI (technical activation); Security PASS is separate.**
+The workflow evaluates the baseline and fails closed on incomplete evidence,
+unapproved classifications, new/changed findings, expired decisions, or open
+HIGH/CRITICAL findings. A failed gate is expected while these blockers remain.
 
 ## Baseline and identity
 
@@ -55,12 +55,14 @@ credential or residual-risk acceptance.
    fixture-rejection evidence is attached. Never accept unresolved secret
    findings wholesale or retain matched values in the baseline.
 
-The reporting tool currently supports optional comparison only and labels it
-`COMPARISON_ONLY_NOT_GATE_ENFORCED`. It does not change the active workflow
-gate. Activation requires explicit security and repository-owner approval,
-review of this policy and baseline, and tests for invalid/expired evidence and
-severity/fingerprint changes. Before activation, reviewed dispositions must
-also carry a named reviewer identity; baseline v1 currently contains evidence
-references but no per-entry reviewer field. Raw Gitleaks artifacts contain
-secret-sensitive scanner data and must remain in access-controlled artifact
-storage rather than being copied into source control.
+The report retains the comparison result and separately emits an enforced
+`gate` status. The bundled fixture classifications require a single
+reviewer-approval envelope covering the exact sorted finding-ID set (count and
+SHA-256); until this signed-off metadata is committed under CODEOWNERS review,
+those findings remain gate blockers. Raw Gitleaks SARIF artifact upload is
+disabled because this repository is public. GitHub artifacts require repository
+read access, so public-repository artifacts are not an access-controlled place
+for secret-bearing raw data. The redacted consolidated report remains subject
+to the configured 30-day retention. Private retention of raw Gitleaks evidence
+requires a separate owner-approved storage decision; no new paid service is
+introduced here.
