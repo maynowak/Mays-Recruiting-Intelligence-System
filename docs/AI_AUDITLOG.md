@@ -16676,7 +16676,7 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   Waiting for final archive creation/Trail-stop approval, the Root Data
   non-use evidence/owner acceptance, and the later separate CloudTrail source
   delete approval before fresh Destroy planning.
-## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — approved archive staged; verification running
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — archive verified; source cleanup approval pending
 
 - Resumed from exact `BASE_HEAD=011639c01611b5cf369869f90d8eed0dd47d1297`;
   branch was clean and matched origin. Verified AWS account `262370457690`,
@@ -16693,10 +16693,26 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Stopped only `ris-dev2-trail`; management event time `2026-12-05T18:22:23Z`;
   `IsLogging=false`. First post-stop inventory: 11,914 versions /
   23,891,260 bytes / 0 markers; waiting for late final log/digest delivery.
-- Version-specific copy + SHA-256 verification, final stable inventory,
-  retention manifest and restore sample are running in a background process.
-  No source version/marker deletion, no Destroy/Apply plan, no production or
-  shared-trail change. Archive verification is not yet claimed.
-- Updated report:
-  `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. Source
-  cleanup remains a separate owner-approval gate after archive verification.
+- Final stable source inventory: **11,950 versions, 0 markers, 23,921,424
+  bytes**. All versions copied at version-specific keys; every source/archive
+  byte stream matched SHA-256. Archive prefix count/bytes matched source.
+  Seventeen active-region digest intervals cover the stop time (latest end
+  `2026-12-05T19:18:50Z`). Trail remains stopped.
+- Stored manifest and SHA sidecar readback verified; manifest SHA-256
+  `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`.
+  Restored one log and one digest sample outside Git and verified their hashes.
+  11,948 entries use event/digest time for 90-day expiry; the two flagged
+  LastModified fallbacks are empty 0-byte directory placeholders.
+- Manifest cost field `$0.070971` omits destination HEAD and repeated final
+  LIST/digest polling requests. Conservative post-run request reconciliation
+  (11,950 copies, source GETs, destination HEAD+GET, control/restore and final
+  polling) is approximately `$0.083` including 90-day storage, below owner cap
+  `$0.102` using the same assumed unit rates; not an invoice. No
+  monitoring/scheduler infrastructure. No source versions or
+  markers deleted. No Destroy/Apply plan, production/shared-trail changes.
+- Report:
+  `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. Asking
+  separate owner approval to permanently delete the exact 11,950 source
+  versions from `ris-dev2-cloudtrail-262370457690`; after approval verify
+  source-empty, then create fresh plan-only Destroy and retain its separate
+  execution approval.

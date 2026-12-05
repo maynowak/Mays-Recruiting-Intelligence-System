@@ -314,8 +314,45 @@ kommt über eindeutige Archiv-Keys plus Manifest, und die genehmigte
 90-Tage-Frist wird später über das Manifest termingesteuert umgesetzt. Eine
 weitere Scheduler-/Monitoring-Ressource wurde nicht erstellt.
 
-Der vollständige versionsgebundene Kopier-/SHA-256-Abgleich einschließlich
-Manifest und Wiederherstellungstest läuft. Ergebniszahlen und Manifest-Hash
-werden nach Abschluss ergänzt. Bis dahin gelten Archivierung und Integrität
-nicht als verifiziert. Keine Quellversion/kein Delete Marker wurde gelöscht,
-kein Destroy-Plan erstellt; Quellbereinigung wartet auf separate Owner-Freigabe.
+## J. Archivverifikation abgeschlossen; Quellbereinigung separat offen
+
+Finale, nach Digest-/Log-Zustellung stabile Inventur: **11.950 Quellversionen,
+0 Delete Marker, 23.921.424 Bytes**. Die Archiv-Prefix-Inventur stimmt exakt
+mit Versionenzahl und Gesamtbytes überein. Alle 11.950 Quellversionen wurden
+versionsgebunden kopiert und jede Quelle/Ziel-Bytefolge per SHA-256 verglichen.
+Die 17 aktiven Digest-Regionen decken den Stop-Zeitpunkt ab; neueste
+Digest-Abdeckung endete `2026-12-05T19:18:50Z`. `ris-dev2-trail` bleibt gestoppt.
+
+Der private Bucket enthält zusätzlich `control/MANIFEST.json` und
+`control/MANIFEST.sha256`. Der erneute Readback bestätigte Sidecar-/Manifest-
+Hash **`b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`**
+und konsistente Bucket-/Quellzahlen. Zwei repräsentative Wiederherstellungen
+(ein Log, ein Digest) in einem temporären Verzeichnis außerhalb Git wurden
+erfolgreich hash-verifiziert. Das Manifest enthält für 11.948 Dateien die
+Retention-Basis aus `eventTime` bzw. `digestEndTime`; die zwei markierten
+LastModified-Fallbacks sind leere 0-Byte-Verzeichnis-Platzhalter ohne Events.
+Alle Event-/Digest-Fristen sind 90 Tage ab jüngstem enthaltenen Event bzw.
+Digest-Ende. Keine Auditdaten oder das Manifest wurden in Git abgelegt.
+
+Aktualisierte, angenommene Kostenprojektion: **ca. $0.083**, unter der
+freigegebenen Obergrenze von `$0.102`; die vorsichtige Nachrechnung berücksichtigt
+11.950 COPY/PUTs, Quell-GETs, Ziel-HEAD- und Ziel-GET-Prüfungen, Manifest,
+Restore-Samples, finale LIST-/Digest-Poll-Requests und 90 Tage Speicherung.
+Sie verwendet dieselben nicht live abgerechneten Richtwert-Annahmen und ist
+keine Rechnung. Das im Archivmanifest eingetragene `$0.070971` berücksichtigt
+nicht sämtliche HEAD-/Poll-Requests und ist durch diese konservativere
+Nachrechnung superseded. AWS S3-Preisseite:
+https://aws.amazon.com/s3/pricing/ . Keine zusätzliche Überwachungs-/Scheduler-
+Infrastruktur.
+
+**Separat vorzulegende Quelllöschung:** Owner-Freigabe wird erbeten für das
+permanente Löschen von exakt **11.950 Versionen** einschließlich der zwei
+0-Byte-Verzeichnis-Platzhalter aus `ris-dev2-cloudtrail-262370457690` in
+Konto `262370457690` / `eu-central-1`; aktueller Marker-Count **0**. Die Quelle
+ist noch vollständig vorhanden. Keine Trail-Wiederaufnahme, keine Bucket-
+Löschung in diesem Schritt. Nach dieser Freigabe: gezielte Version-Löschung,
+0 Versionen/Marker read-only verifizieren und anschließend frischen Installer-
+Destroy-Plan erstellen. Destroy-Ausführung bleibt erneut separat freigabepflichtig.
+
+Bis zur expliziten Quelllöschfreigabe bleiben alle 11.950 Quellversionen
+unangetastet. Es wurde kein Destroy-Plan erstellt.
