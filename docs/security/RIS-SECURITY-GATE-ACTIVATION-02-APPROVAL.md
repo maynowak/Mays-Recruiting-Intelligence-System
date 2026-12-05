@@ -1,7 +1,7 @@
 # RIS security gate activation — approval packet
 
-**Implementation base:** `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`  
-**Implementation commit:** `0cca773ae4fbac9bd6f956c0c977a179178018bb`  
+**Implementation base:** `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`
+**Implementation commit:** `0cca773ae4fbac9bd6f956c0c977a179178018bb`
 **Repository owner:** `maynowak`  
 **Technical gate:** workflow-enforced; its result is independent of Security PASS.  
 **Security PASS:** not asserted. Open HIGH/CRITICAL findings remain blockers.
