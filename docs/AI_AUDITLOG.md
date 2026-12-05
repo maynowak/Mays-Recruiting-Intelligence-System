@@ -26,9 +26,12 @@
   approvals are listed. Existing technical TTL/lifecycle and transport behavior
   remain unchanged.
 - **E:** exact 89 skip IDs/reasons were mapped to intended profiles. Existing
-  MAYS_MODULE/XRepo reports are source/profile scoped, not implied Native
-  results. Parser and saved-plan evidence remains unproven; eight AWS checks are
-  LIVE-only / NOT RUN. Skips are not PASS and Native is not cleared.
+  XRepo result files prove exact node-ID PASS for 39/39 E2E and 16/16 Contract
+  nodes (55 distinct) at source `41a2ae4`; those remain Native skips because the
+  profiles/source differ. The retained MAYS_MODULE report has 0/9 exact overlap
+  with RIS generated-module artifact skip IDs; those nine remain NOT PROVEN.
+  Parser and saved-plan evidence remains unproven; eight AWS checks are LIVE-only
+  / NOT RUN. Skips are not PASS and Native is not cleared.
 - No runtime/product code changed, so no unchanged full scanners or broad QA
   were repeated. Focused security comparator regression tests: **21 passed**;
   stored run 47506908855 remains the latest security evidence (its source is

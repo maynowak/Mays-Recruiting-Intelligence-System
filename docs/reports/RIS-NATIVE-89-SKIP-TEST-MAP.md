@@ -7,6 +7,18 @@
 - **MAYS_MODULE:** Candidate 922 Ubuntu run `47402108902` (RIS source `5a893f3252cc29af54eef655bbe93ae5a6b6d75e`, Candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7`): provenance VERIFIED; module builder 149/149, Lambda 600/600, installer 81/81, seed tools 28/28, Cognito backup 2/2. Evidence is source/profile scoped, not Native execution.
 - **XREPO_CONTRACT:** exact Candidate 922 evidence is 140 passed + 4 subtests, 0 failed/skipped; provenance VERIFIED. **XREPO_E2E:** 39/39 passed, 0 failed/skipped; provenance VERIFIED. These prove only node coverage in their own reports, not every similar Native skip.
 - Existing evidence is recorded in `docs/AI_AUDITLOG.md` and `docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md`. Historical artifacts are source-bound; no exact-`adac2c5` rerun is implied.
+- Exact node-ID cross-check against the retained Candidate 922 profile reports:
+  **39/39** Native-skipped node IDs are PASS in
+  `docs/reports/dsgvo-xrepo-e2e-922-final-remediation.json`, and **16/16** are
+  PASS in `docs/reports/dsgvo-xrepo-contract-922-final-remediation.json`
+  (55 distinct contextual nodes total; reports bind to RIS source
+  `41a2ae484c3c8b76f4fc6059f5d96087c12efc09`, not Native source `adac2c5`).
+  This is evidence for those exact nodes only in the XRepo profiles; they remain
+  skips in Native, and neither aggregate profile is substituted for another.
+- The nine `tests.test_generated_module_artifact` IDs have **0 exact node-ID
+  overlap** with the retained MAYS_MODULE report. MAYS_MODULE PASS is not proof
+  for those RIS-specific nodes. Their evidence remains unproven pending exact
+  node execution in the intended profile.
 - **LIVE:** eight credential-gated checks were not run. Parser CLI/node and saved-plan fixture absence remain unproven prerequisites, not passes.
 
 ## Exact skipped node IDs
@@ -124,7 +136,7 @@ Every node and reason below is copied from the JSON `skipped_tests`; profile lab
 
 - Consumer/dispatch/partner bridge nodes require isolated XRepo execution. Reuse E2E/contract reports only where their exact node IDs occur; do not infer node coverage from aggregate counts.
 - Real-MO-validator and transport-compat nodes require `XREPO_CONTRACT` with exact Candidate 922. Never set `MO_ORDERS_SRC` in RIS_NATIVE.
-- Generated-module-artifact nodes route to `MAYS_MODULE`; verify exact node-ID overlap and source binding in its report before claiming proof. Aggregate 149/149 alone is not per-node proof.
+- Generated-module-artifact nodes route to `MAYS_MODULE`; retained report has 0/9 exact node-ID overlap, so all nine are NOT PROVEN. Aggregate 149/149 alone is not per-node proof.
 - Parser nodes require the declared parser CLI/node/artifact and exact node execution. Four plan-fixture nodes require the exact captured plans. Neither input was fabricated.
 - Eight AWS checks remain LIVE-only / NOT RUN. They require a separately authorized task, verified account/profile/region/workspace/backend/resource baseline, and exact node results.
 - Reproduction inventory source: `docs/reports/RIS-NATIVE-HOSTED-47381458342.json`. Intended focused commands: `python scripts/unified_tests.py XREPO_CONTRACT`, `python scripts/unified_tests.py XREPO_E2E`, and `python scripts/unified_tests.py MAYS_MODULE`, with the exact source/provenance and isolated processes required by `AGENTS.md`.
