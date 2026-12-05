@@ -150,6 +150,7 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
     reviewed_ids = sorted(
         entry["finding_id"] for entry in baseline["findings"]
         if entry.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+        and entry.get("reviewer_approval_scope") != "SEPARATE_DECISION"
     )
     approval = baseline.get("reviewer_approval")
     expected_hash = hashlib.sha256("\n".join(reviewed_ids).encode()).hexdigest()

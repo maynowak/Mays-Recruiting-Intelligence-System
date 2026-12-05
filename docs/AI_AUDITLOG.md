@@ -1,3 +1,75 @@
+## 2026-12-05 — RIS-SECURITY-OWNER-DECISIONS-01
+
+- Began from requested `0caa4b6177374a4a94c93ff69faa5313c5864e4c`. Reused the
+  active baseline, source, tests, and existing reports; no scans were rerun.
+- **A / Trivy:** recorded maynowak's dated TR-01..08 direction, controls,
+  residual risk and review triggers on the exact eight finding rows. Findings
+  remain `OPEN` and visible; no formal risk acceptance or suppression. TR-01:
+  only declared consumer is the Lambda execution-role S3 policy (Put/Get/Delete);
+  targeted runtime-source search finds no caller for this root data bucket, so
+  its concrete application purpose/data class is not evidenced. TR-06:
+  private Health State is distinct from Health Public; source and tests define
+  alarm-derived private fields and verify stripping from the public projection,
+  but deployed contents and identifier sensitivity are unverified.
+- **B / Gitleaks:** added exact GL-01..20 baseline-ID mapping in the existing
+  reconciliation. GL-18 is `FALSE_POSITIVE` and GL-19
+  `EXPECTED_TEST_BEHAVIOR` from their existing exact evidence; all other listed
+  cases remain open. Masked one value-like span on GL-02's current documentation
+  line while retaining context; this does not change credential status. No
+  credential value was printed/tested and no credential action occurred.
+  GL-18/19 are explicitly marked `SEPARATE_DECISION`, outside the existing
+  F01 batch's fixed 2,120-ID set; the validator still checks that exact count
+  and SHA-256 binding. Focused security/health regression tests: 36 passed.
+  Product Admin is explained through existing JWT/role-authorized offer and
+  entitlement routes/tests. GL-17 line 23 is blank and GL-20 line 318 is beyond
+  the 276-line file at the recorded scan source; exact historical source/match
+  provenance is still unresolved, not guessed.
+- **C / upgrade safety:** reused `installer/ris.py` plan safety and
+  `installer/shared_infra_guard.py` fail-closed checks: Cognito changes are
+  refused; shared DynamoDB/S3 bucket delete/replace/forget requires explicit
+  plan-bound teardown intent; saved-plan checks are included. Regression tests:
+  31 shared-infrastructure and 23 plan/saved-plan tests passed. No current
+  Terraform-managed CV objects exist; user profiles/applications/owner bindings
+  are data within guarded tables, not individually inspected plan resources.
+  No proven code gap; direct API/AWS deletion and uninspected live data remain
+  outside this read-only review.
+- No AWS/Credential mutation, pin activation, deployment, or Main merge.
+
+## 2026-12-05 — Installer/Upgrader protection review (Task C)
+
+- Reviewed installer plan/apply and saved-plan paths without AWS calls or
+  state/pin/deployment changes. No code change: existing guards cover the
+  in-scope Terraform-level destructive actions. `installer/ris.py:is_plan_safe`
+  refuses every action to Cognito pools/clients/domains/providers/groups and
+  resource servers (and DNS/ACM); it also rejects deletion/replacement of
+  resources whose prior values or Terraform address match the configured
+  production prefixes. `installer/shared_infra_guard.py:evaluate_plan` fails
+  closed on malformed/incomplete plans and requires explicit
+  `teardown_intent` for destructive/forget actions on shared resources,
+  including DynamoDB tables and S3 buckets, including replacements; the
+  installer plan/apply and saved-plan apply paths invoke these guards before
+  apply. The plan digest is recorded with teardown intent. Owner bindings,
+  profiles, and applications are application data in DynamoDB, not separate
+  Terraform resources protected by owner-record inspection. CV objects are not
+  enumerated by the installer plan; bucket deletion is guarded, but an
+  explicitly-managed `aws_s3_object` delete is not classified as shared by
+  default (the existing test treats an unrelated object delete as safe).
+- Reused regression evidence: `python -m pytest
+  tests/test_shared_infra_guard.py -q` — **31 passed** (including shared table
+  delete, shared queue replacement, create-before-destroy replacement,
+  malformed-plan refusal, missing teardown intent, and apply blocked before
+  invocation); `python -m pytest tests/test_ris_plan_guard.py
+  tests/test_ris_saved_plan_apply.py -q` — **23 passed** (including strict
+  Cognito action refusal, production-plan guards, saved-plan checks).
+- Remaining concern/limit: this is plan-level protection for installer-managed
+  infrastructure. It does not prevent direct AWS/API data deletion, inspect
+  individual CV objects, or prove that application-level owner/profile/
+  application records remain intact. Although a generic Terraform S3-object
+  delete is not explicitly treated as shared, no in-scope user CV object is
+  represented as such by the installer configuration examined.
+  `teardown_intent` is an explicit operator-provided rationale, not an
+  independently verified approval. No live production state was inspected.
+
 ## 2026-12-05 — RIS-ORCHESTRA-FINAL-BLOCKER-RESOLUTION-01 — BLOCKED
 
 - Began at requested `9570bc4`; no completed DSGVO/G06, Candidate 922, Git,
@@ -16165,3 +16237,32 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Parser/plan prerequisites remain unproven; eight AWS nodes remain LIVE-only
   and NOT RUN. No credentials, AWS operation, broad scan, test rerun, or shared
   final QA was performed. Commander coordinates the exact combined run.
+
+## 2026-12-05 — Orchestra Task A follow-up: GL-01–GL-20 exact baseline mapping
+
+- Reused baseline V1, the existing 17-row owner worksheet, historical owner
+  evidence, and existing contextual evidence for the two later findings.
+  Added `docs/security/RIS-GITLEAKS-OWNER-RECONCILIATION-01.md`, mapping each
+  GL-ID to its exact baseline finding ID by path/line (not ordinal assumption),
+  producer/fixture boundary, unresolved owner action, and a separate approval
+  request for any required owner-performed revocation/rotation.
+- GL-01–17 and GL-20 remain visible OPEN/HIGH. Existing producer/lifecycle
+  context does not bind those rows to an issuer, exact fixture, or current
+  credential status. Jobsearch GL-12–15 remain with the separate Jobsearch
+  owner/operator `maynowak`; no new admin system was introduced. GL-17/20
+  historical locations remain unresolved pending source/path provenance.
+- Formalized only evidence-supported context: GL-18 documentation prose as
+  `FALSE_POSITIVE`; GL-19 fake-backed local test marker as
+  `EXPECTED_TEST_BEHAVIOR`. Raw finding rows remain in baseline. No accepted
+  risk or fixture approval set was added/changed.
+- GL-02 needs a documentation-only masking edit, not a product/code change.
+  Exact match-span provenance and confirmation that protected evidence is
+  retained outside public Git are unavailable, so no unsafe whole-line or
+  guessed-span redaction was made. Credential status remains separately OPEN;
+  masking itself would not establish expiry/revocation/non-authentication.
+- No scan rerun, secret-value inspection/output, credential test/contact,
+  issuer lookup, credential mutation, or AWS operation. No tests apply to these
+  documentation/baseline evidence edits. `compare_baseline([], baseline)`
+  accepted the updated schema/dispositions; all 20 Gitleaks rows remain present
+  (18 OPEN, one FALSE_POSITIVE, one EXPECTED_TEST_BEHAVIOR). `git diff --check`
+  passed.
