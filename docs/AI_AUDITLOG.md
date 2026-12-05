@@ -16089,3 +16089,20 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   exposure. If an owner rejects the profile, separate scoped approval is
   required before technical/cost/architecture changes. Documentation-only;
   no tests applicable, no AWS/Terraform operation, no deploy or Main merge.
+## 2026-12-05 — RIS-MO-DSGVO-INTEGRATION-05 Task D — retention decision bundle
+
+- Reused the existing R04 retention proposals and source-based inventory; did
+  not invent periods or characterize existing operational TTLs as legal
+  retention approvals. Narrowed the open items to actual missing decisions:
+  RIS class/purpose/basis/period/exception/deletion-owner approval and payload/
+  TTL coverage attestations; provider-owned Mays-Orders/results retention and
+  subject-rights evidence; CloudTrail identifier/retention classification; and
+  backup/PITR/state bounds plus restore reconciliation.
+- Explicitly distinguished existing operational controls (cursor/idempotency,
+  WorkItem, Analysis, queue and log periods) from ungoverned legal schedules.
+  Preserved TMP-S3, technical lifecycle, WorkItem/idempotency behavior, transport
+  deadlines and all lifecycle flags. No code, architecture, flags, AWS state,
+  provider data or retention configuration changed. No product/legal decision
+  was made on behalf of an owner.
+- Documentation-only review; no focused test applies. `git diff --check` passed.
+  No AWS/provider operation, lifecycle change, Main merge, or gate change.

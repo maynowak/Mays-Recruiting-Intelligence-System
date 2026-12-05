@@ -91,6 +91,40 @@ The candidate module was regenerated through the existing RIS candidate wrapper 
 
 **Overall DSGVO remains NOT READY / NO-GO.** These integration results do not close G06's owner-bound version-list permission, G04's 17 unresolved credential findings/eight Trivy HIGH findings and data-class/retention evidence, outstanding live/owner approvals, or the blocked aggregate Native gate. C1A/C1B acceptance criteria v2 remain in force; ATS/Analysis stay inactive and skipped/unrun tests are not PASS. No AWS mutation, credential operation, deployment, erasure activation, active pin change, paid resource, or Main merge occurred. Phase 3 may continue only against the existing master orchestration and actually remaining DSGVO tasks.
 
+## Task D — retention proposals and remaining product decisions (2026-12-05)
+
+Reuse the store-specific proposals in R04 and the source reconciliation in
+`RIS_PRIVACY_DATA_INVENTORY_V1.md`; do not create a second retention schedule.
+The outstanding decisions are approvals/classifications, not evidence that
+existing mechanisms or already-proposed periods are absent:
+
+- RIS product/privacy/legal owner: approve or amend each applicable R04 purpose,
+  lawful basis, period, exception/legal-hold rule, and deletion owner for
+  identity/UserProfile, documents and profiles, Jobsearch history, WorkItems,
+  credentials/entitlements, receipts, logs/queues, CloudTrail, and
+  backups/PITR/state. Specifically attest actual payload classes and write/TTL
+  coverage for UserProfile, Jobsearch, WorkItems and operational rows; document
+  versions have no finite lifecycle period, receipts have no TTL, and backup
+  restore reconciliation is not established. These are the remaining RIS-side
+  ungoverned retention details; do not infer approval from operational TTL or
+  configured source values.
+- Mays-Orders/provider owner: supply the provider-side Orders/results purpose,
+  class-specific retention/deletion schedule, subject-rights route and evidence
+  for RIS-originated data. RIS has no provider-side erasure authority or
+  established provider deletion evidence.
+- Data/audit owners: classify identifiers and approve the proposed CloudTrail
+  hot-retention/archive rule; platform/privacy owner to approve bounded
+  backup/PITR and Terraform-state handling and restore-time reapplication of
+  erasure. Confirm deployed configuration separately where the proposal relies
+  on it.
+
+Existing 15-minute cursor, 24-hour idempotency, 30-day WorkItem, two-hour
+Analysis application TTL/one-day backup lifecycle, 14-day queue default, and
+configured log periods describe operational controls only; they are not new
+retention gaps or legal approvals. Preserve lifecycle flags, TMP-S3, idempotency,
+WorkItem behavior, and transport deadlines. No new architecture or lifecycle
+change is authorized by this decision bundle.
+
 **Phase 3 / G05 local acceptance precheck (2026-12-04; base `79fe394`): NOT READY / NO-GO.** G03 Native rerun after supported bundle generation: **3,386 passed / 20 failed / 139 skipped / 459 subtests**, provenance BLOCKED because exact pinned Mays checkout/context is absent. Report binds isolated runner source `7fcca5bb2164ccf0123016318f38011cfcfc08d7`, documentation-only relative to `79fe394` (runtime/test sources unchanged). Two evidence failures plus 18 dependent Addition/worker/order execution failures remain; current Addition package evidence is stale/missing and the fail-closed privacy gate rejects execution. Existing audit documents the bootstrap cycle; no unapproved test-only permit or evidence fabrication is acceptable. Exact JSON: `docs/reports/dsgvo-ris-native-7fcca5b-diagnostic.json`; focused C1A/C1B/public-lifecycle tests 22/22 pass. G04 made bounded source progress in the existing RIS credential authorization path, but POSIX checks (16 Windows skips), exact-source scanner run, all 17 Gitleaks owner decisions, eight Trivy HIGH findings, and data-class/retention approvals remain open. G06 is **not integrated**: review of `e0f57a1` found its shared Lambda role can self-assume while supplying arbitrary owner session tags; those application-supplied tags do not establish an independently trusted IAM owner boundary. Existing deny/fail-closed behavior is retained. Root Terraform `fmt -check -recursive` and `validate` pass locally with existing provider deprecation warnings; this does not establish G06 authorization. Candidate 922 XRepo evidence remains valid and reused. G05 is prepared only as this local precheck; acceptance criteria are unmet. Details: `RIS-DSGVO-G03-NATIVE-QA-CHECKPOINT-2026-12-04.md`, `RIS-G04-SECURITY-CLOSURE-01.md`, and `RIS-DSGVO-CONTROLLED-ORDERS-REINTEGRATION-02-EXECUTION_LOG.md`.
 
 **G04 source remediation checkpoint (2026-12-04):** hardened the existing RIS
