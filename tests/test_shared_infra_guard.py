@@ -100,6 +100,26 @@ class TestSharedInfraGuard(unittest.TestCase):
                    "aws_dynamodb_table")))
         self.assertFalse(decision.safe)
 
+    def test_root_data_bucket_delete_is_blocked_even_with_teardown_intent(self):
+        decision = evaluate_plan(
+            plan(change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket")),
+            "CHG-reviewed teardown",
+            plan_sha256="a" * 64,
+        )
+        self.assertFalse(decision.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+        self.assertIn("purpose, contents", decision.message)
+        self.assertFalse(decision.authorized_teardown)
+
+    def test_root_data_bucket_replacement_is_blocked_even_with_intent(self):
+        decision = evaluate_plan(
+            plan(change("aws_s3_bucket.data", ["delete", "create"],
+                        "aws_s3_bucket")),
+            "CHG-reviewed replacement",
+        )
+        self.assertFalse(decision.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+
     def test_protected_names_catch_renamed_resources(self):
         decision = evaluate_plan(
             plan(change("module.custom.aws_sqs_queue.queue", ["delete"],

@@ -306,6 +306,27 @@ def evaluate_plan(
         )
 
     findings = collect_findings(plan_json)
+    # This root bucket has no evidenced runtime consumer or data inventory.
+    # A generic teardown intent is not sufficient evidence to destroy it.
+    root_data_bucket_changes = [
+        change for change in plan_json.get("resource_changes") or []
+        if str(change.get("address") or "") == "aws_s3_bucket.data"
+        and any(action in DESTRUCTIVE_ACTIONS
+                for action in ((change.get("change") or {}).get("actions") or []))
+    ]
+    if root_data_bucket_changes:
+        addresses = ", ".join("aws_s3_bucket.data" for _ in root_data_bucket_changes)
+        return GuardDecision(
+            safe=False, code="ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
+            message=(
+                "refusing to delete/replace aws_s3_bucket.data: its purpose, "
+                "contents, and deployed consumers are not evidenced; a separate "
+                "data-owner/state review is required. Blocked: " + addresses
+            ),
+            findings=tuple(f for f in findings
+                           if f.address == "aws_s3_bucket.data"),
+            plan_sha256=plan_sha256,
+        )
     if protected_names:
         lowered = {n.lower() for n in protected_names}
         for change in plan_json.get("resource_changes") or []:

@@ -1,3 +1,40 @@
+## 2026-12-05 — TR-01 root data bucket upgrade safeguard (Agent A)
+
+- Began at exact detached base
+  `ba3d366f0af941825427d47a1cee68ffce64ce01`; read `AGENTS.md`, this auditlog,
+  `docs/architecture/SYSTEM-ARCHITECTURE.md`, `RUNTIME-PATH.md`, and
+  `AGENT-DEVELOPMENT-RULES.md`. No AWS/data inventory, state read, plan, apply,
+  or deployment was performed.
+- Reference search at this source: `aws_s3_bucket.data` occurs in root
+  `terraform/main.tf` only as the input to the IAM module and Lambda module
+  (`s3_bucket_arn`) and as the target of its versioning, SSE-S3, and
+  public-access-block controls. IAM Terraform references `var.s3_bucket_arn`
+  in the inline `lambda_policy` and `lambda_s3` role policy; both grant
+  Put/Get/Delete object actions. No bucket name/ARN environment variable,
+  Terraform output, installer dependency, or runtime caller for this root
+  bucket was found. Other named buckets (Documents, Analysis, CloudTrail,
+  Health) are distinct and were not changed. The actual purpose/content/consumer
+  inventory and deployed state remain unknown; no inference of empty bucket or
+  safe deletion is made.
+- Terraform root requires `>= 1.6, < 2.0`; its existing `moved` blocks show no
+  `removed`-resource pattern. Because no deployed-state/data evidence exists,
+  removal (including a Terraform `removed` block) is not safe to prepare here.
+  Existing `shared_infra_guard.evaluate_plan` allowed destructive shared
+  resources when generic teardown intent was supplied. Added an exact-address,
+  fail-closed block for delete or replacement of `aws_s3_bucket.data`, even
+  with teardown intent, with a specific state/data-owner-review reason. The
+  existing plan/apply and saved-plan paths invoke this guard. This is a
+  Terraform-plan upgrade safeguard, not protection from direct AWS/API
+  deletion and not a live-state claim.
+- Regression coverage exercises both delete and delete/create replacement
+  with teardown intent. `python -m pytest tests/test_shared_infra_guard.py -q`
+  and `git diff --check` results are recorded in the task delivery; no
+  security baseline or validator was changed. Cleanup requires separate
+  deployed-state evidence proving Terraform address/workspace ownership,
+  bucket contents/versions and consumers, plus owner authorization and a
+  reviewed migration/retention/disposition plan before changing this block or
+  removing the resource/permissions.
+
 ## 2026-12-05 — Gitleaks GL-12–16 owner-evidence follow-up (Agent C)
 
 - Began at exact detached base `3bd9b1b0a93829705e1723e793846be453f53dda`;
