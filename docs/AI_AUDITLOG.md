@@ -1,3 +1,17 @@
+## 2026-12-05 — RIS-TRIVY-RISK-VALIDITY-01
+
+- Recorded the owner-supplied validity for the seven existing TR-02..TR-08
+  `ACCEPTED_RISK` rows: owner `maynowak`, approval `RIS-ORCHESTRA-TRIVY-CLOSURE-01`,
+  decision date `2026-12-05`, expiry `2027-12-05`. Each row includes early
+  reassessment for relevant data-class, architecture, access-control or
+  public-exposure changes alongside its resource-specific review triggers.
+  TR-01 stays `OPEN`; no scan, architecture, G06, deployment, or AWS change
+  was made.
+- Verified the existing gate validator recognizes all seven decisions as
+  unexpired and reviewed. F01 remains bound to exactly 2,120 IDs with its
+  existing SHA-256. Focused test and direct validator checks passed; see the
+  task commit for the test record.
+
 ## 2026-12-05 — TR-01 root data bucket upgrade safeguard (Agent A)
 
 - Began at exact detached base
