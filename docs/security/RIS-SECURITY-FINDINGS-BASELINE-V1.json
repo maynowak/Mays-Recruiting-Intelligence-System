@@ -41274,6 +41274,366 @@
       "rule": "generic-api-key",
       "severity": "HIGH",
       "tool": "Gitleaks"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-24",
+      "line": 116,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-25",
+      "line": 126,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-26",
+      "line": 136,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-27",
+      "line": 137,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-28",
+      "line": 138,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-29",
+      "line": 139,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-30",
+      "line": 170,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-31",
+      "line": 195,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-32",
+      "line": 196,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-33",
+      "line": 197,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-34",
+      "line": 198,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-35",
+      "line": 218,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-36",
+      "line": 219,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-37",
+      "line": 244,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-38",
+      "line": 272,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-39",
+      "line": 301,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-40",
+      "line": 302,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-41",
+      "line": 319,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-42",
+      "line": 320,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-43",
+      "line": 321,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-44",
+      "line": 324,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-45",
+      "line": 337,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-46",
+      "line": 338,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
+    },
+    {
+      "finding_id": "324a05866cd70866996e-47",
+      "line": 339,
+      "path": "tests/test_security_qa_report.py",
+      "root_cause": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "rule": "B101",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "code_area": "security-gate-tests",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#run-47506908855-delta",
+        "tests/test_security_qa_report.py (pytest assertions are test checks; Bandit B101 only; no production code)"
+      ],
+      "disposition": "BACKLOG"
     }
   ],
   "schema_version": 1,

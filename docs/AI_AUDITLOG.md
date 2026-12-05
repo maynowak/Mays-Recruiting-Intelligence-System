@@ -1,3 +1,41 @@
+## 2026-12-05 — RIS-ORCHESTRA-FINAL-BLOCKER-RESOLUTION-01 — BLOCKED
+
+- Began at requested `9570bc4`; no completed DSGVO/G06, Candidate 922, Git,
+  baseline/gate, F01/F02/F03, or branch-protection work was reopened. A/B/D/E
+  evidence is recorded in the existing security review, privacy status, and
+  exact 89-node skip map. No credential, AWS, pin, deployment, or Main action.
+- **A:** reused source-bound Gitleaks evidence. All 20 historic alerts stay
+  OPEN/HIGH; no safe per-alert issuer/fixture mapping was proven. Grouped
+  owner evidence and conditional, owner-authorized rotation/revocation requests
+  are prepared; no secrets were exposed or used.
+- **B:** all eight Trivy HIGHs remain OPEN. Existing source/data-bound evidence
+  and owner attestations are recorded. SSE-S3/SSE-SQS remain; no CMK, public
+  health WAF, paid resource, or risk acceptance.
+- **C:** downloaded and reused artifacts for run `47506908855`, exact scanned
+  source `5567c718397006d7425117d4a7177b4a7cb45028`. It contains 2,688 rows;
+  the 24 new IDs are all LOW Bandit B101 assertions in the security QA test
+  module. Added only these exact rows to the existing V1 baseline as
+  evidence-backed `BACKLOG`; no baseline recreation and no change to the
+  F01-approved 2,120-ID set/hash. Stored comparator re-evaluation now returns
+  0 new, 0 changed, 20 no-longer-present, 544 open/unreviewed. Gitleaks reported
+  `CLEAN_NO_SARIF_EMITTED` for this scan, which does not resolve the historic 20
+  owner-mapping cases. Gate remains **FAIL** for
+  `unresolved_high_or_critical_findings`; eight Trivy HIGH remain open.
+- **D:** reused the existing retention proposals; only outstanding per-class
+  RIS product/privacy/legal, Mays-Orders provider, data/audit and platform
+  approvals are listed. Existing technical TTL/lifecycle and transport behavior
+  remain unchanged.
+- **E:** exact 89 skip IDs/reasons were mapped to intended profiles. Existing
+  MAYS_MODULE/XRepo reports are source/profile scoped, not implied Native
+  results. Parser and saved-plan evidence remains unproven; eight AWS checks are
+  LIVE-only / NOT RUN. Skips are not PASS and Native is not cleared.
+- No runtime/product code changed, so no unchanged full scanners or broad QA
+  were repeated. Focused security comparator regression tests: **21 passed**;
+  stored run 47506908855 remains the latest security evidence (its source is
+  earlier than the documentation/baseline-only candidate updates). No exact-head
+  combined final Native/security PASS exists. Main-merge readiness: **NO-GO**
+  pending owner decisions and Native/profile evidence; stop before Main merge.
+
 ## 2026-12-05 — RIS-MAIN-PROTECTION-01 — applied and verified
 
 - Starting feature HEAD was the authorized

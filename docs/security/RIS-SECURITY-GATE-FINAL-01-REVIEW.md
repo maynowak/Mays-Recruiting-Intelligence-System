@@ -135,7 +135,33 @@ attestation tied to the exact resource/configuration and data class, including
 retention/access and an explicit residual-risk choice where applicable. If an
 owner does not approve the current profile, pause for a separately authorized
 technical/cost/architecture decision; do not infer consent to CMKs, WAF, or
-paid resources. No finding is marked fixed, false positive, or accepted risk.
+  paid resources. No finding is marked fixed, false positive, or accepted risk.
+
+### Existing-run delta — 47506908855 (exact scanned source `5567c718`)
+
+Reused the retained consolidated report and scanner artifacts; no scanner was
+rerun. The report contains 2,688 rows. Against the then-active baseline the
+comparator reported 24 new rows: all are LOW Bandit B101 assertion detections
+in `tests/test_security_qa_report.py`, not production code. Exact test-only
+locations and test semantics were inspected; these assertions implement the
+security gate's regression tests. They are non-security test-maintenance
+hygiene, not a vulnerability or evidence that the gate is bypassable. The 24
+rows were individually retained in baseline V1 as `BACKLOG` with the exact
+source/test evidence; none was suppressed or deleted. Baseline version remains
+`1.0.0` and the separate F01 approved-ID envelope still binds exactly 2,120
+fixture classifications.
+
+The stored artifacts also show 20 baseline IDs no longer present in this run;
+this is not evidence that the previously observed Gitleaks material was
+revoked, rotated, or otherwise resolved. The 20 alerts remain OPEN in the
+existing owner-evidence packet until issuer/fixture evidence and owner action
+are supplied. The retained current-run scanner coverage records Gitleaks
+`CLEAN_NO_SARIF_EMITTED`; it does not retroactively close those unresolved
+credential cases. After the targeted BACKLOG classification, recomparing the
+same stored findings yields 0 new, 0 changed, 20 no-longer-present, and 544
+open/unreviewed findings. The enforced gate remains **FAIL** solely on
+`unresolved_high_or_critical_findings`; the eight Trivy HIGHs remain open. No
+Security PASS or risk acceptance is claimed.
 
 ## Gate proposal completeness and technical corrections
 
