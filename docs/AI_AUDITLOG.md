@@ -1,3 +1,26 @@
+## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-03 — F01/F02 approved; F03 pending
+
+- Received bundled owner approval for F01 and F02. F01 covers exactly the
+  2,120 previously evidence-classified fixture IDs with SHA-256
+  `f65e5f762fbdba7165ef38be3d495b2ba39b69896fa5f442d5ade0f3509742ed`; no
+  re-analysis or per-finding review was performed. F02 approves the existing
+  safe handling: no raw Gitleaks SARIF in the public repository, redacted report
+  retained 30 days, and the 157 historical public Gitleaks SARIF artifacts
+  removed. Neither approval accepts findings or changes the 20 Gitleaks / eight
+  Trivy HIGH dispositions.
+- The gate's existing approval validator requires a protected GitHub PR URL in
+  the baseline `reviewer_approval` envelope. No such PR review exists on this
+  feature branch; the owner instruction is recorded here but is not represented
+  as a fabricated PR approval, and the baseline JSON/code remain unchanged.
+  Therefore F01 is approved by owner but not yet machine-valid to the current
+  gate. No gate or baseline development/recreation was done.
+- F03 was reviewed against the concrete proposal and remains unapplied. The
+  sole CODEOWNER is `@maynowak`; requiring CODEOWNER approval plus a non-author
+  review deadlocks for owner-authored security changes unless a second
+  authorized security reviewer/team is named and added as CODEOWNER. `main`
+  remains unprotected; no rulesets were changed. Updated the single approval
+  packet with this specific blocker and the approved F01/F02 decisions.
+
 ## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-02 — enforced gate, approvals pending
 
 - Starting HEAD was exactly `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`, clean

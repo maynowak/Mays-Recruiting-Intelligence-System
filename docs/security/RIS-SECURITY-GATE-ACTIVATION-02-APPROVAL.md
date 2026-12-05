@@ -19,10 +19,12 @@ no per-finding re-analysis is requested.
   `RIS-SECURITY-GATE-FINAL-01-REVIEW.md`; the additional eight Addition privacy
   assertions were verified by the recorded focused 2/2 test. No findings or
   scanner rows are removed.
-- **Pending:** reviewer `@maynowak` to approve this exact set in a protected PR;
-  record the PR/approval reference and date in the baseline's batch
-  `reviewer_approval` envelope. Until then all 2,120 remain unapproved gate
-  dispositions. CODEOWNERS assigns the baseline and gate files to `@maynowak`.
+- **Owner approval received:** `@maynowak` approves this exact set as one
+  bundle under `RIS-SECURITY-GATE-ACTIVATION-03`; no individual re-review.
+  CODEOWNERS assigns the baseline and gate files to `@maynowak`. The gate's
+  machine-readable approval envelope still requires a protected-PR approval
+  URL; this branch has no such review record, so the approval is not yet
+  machine-valid and must not be fabricated as a PR reference.
 
 ## Open blockers and artifact handling
 
@@ -40,6 +42,10 @@ no per-finding re-analysis is requested.
   scanner evidence. Its gate correctly returned **FAIL** due to pending batch
   reviewer approval, new findings, and unresolved HIGH/CRITICAL findings; this
   is not a Security PASS.
+- **F02 approved:** keep raw Gitleaks SARIF out of this public repository and
+  retain only the redacted consolidated report for 30 days. The 157 historical
+  public Gitleaks SARIF artifacts were removed. This handling decision does not
+  accept any security finding or authorize raw secret-bearing public artifacts.
 
 ## Minimal `main` branch-protection proposal (not applied)
 
@@ -55,8 +61,12 @@ no per-finding re-analysis is requested.
    least one additional authorized security reviewer before enabling required
    CODEOWNER review. This avoids self-approval and a single-owner merge deadlock.
 
-**Pending approvals before ruleset activation:** `@maynowak` approves the batch
-fixture set and policy/baseline revision; repository owner approves the 30-day
-raw-artifact handling decision; repository owner names the independent security
-reviewer and approves the proposed `main` required-check rules. No ruleset or
-branch protection is activated by this packet.
+**F03 review — not approved/applied:** `main` currently has no branch protection.
+The proposed required CODEOWNER review would deadlock when `@maynowak` authors a
+security change: the sole CODEOWNER cannot approve their own PR, and an ordinary
+reviewer who is not a CODEOWNER cannot satisfy that requirement. Before
+activation, name one additional authorized security reviewer and add that
+reviewer (or an approved security-reviewer team) as CODEOWNER for these paths;
+then require one non-author approval, CODEOWNER review and the exact
+`Security baseline gate` status check. Existing merge strategy stays unchanged.
+No ruleset or branch-protection setting is activated by this packet.
