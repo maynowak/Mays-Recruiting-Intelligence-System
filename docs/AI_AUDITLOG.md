@@ -1,3 +1,27 @@
+## 2026-12-05 — Gitleaks GL-12–16 owner-evidence follow-up (Agent C)
+
+- Began at exact detached base `3bd9b1b0a93829705e1723e793846be453f53dda`;
+  reused the existing Gitleaks baseline mapping, reconciliation, producer
+  reports, P22 execution log, and Product Admin regression tests. No scan or
+  secret inspection was performed.
+- GL-12–15 remain **OPEN**: existing Jobsearch producer/APIProfile reports
+  do not bind any exact scanner match to a profile, issuer, or fixture. Added
+  an approval-pending request for owner/operator `maynowak` to correlate each
+  row from protected evidence, obtain issuer-only status/rejection evidence,
+  and seek separate approval for owner-performed revocation/rotation if
+  warranted. No contact, issuer lookup, test/authentication, or mutation.
+- GL-16 remains **OPEN**: historical P22 evidence is a negative cross-user
+  profile probe and does not identify the scanner match or prove fixture or
+  issuer status. Documented existing Product Admin architecture (JWT group
+  authorization via existing routes/domain and P23 tests for plain-user,
+  unauthenticated, and role-spoof denial). Evidence supports no Product Admin
+  code change or new admin component. Match-to-issuer/fixture and current
+  status remain unresolved pending owner evidence.
+- GL-18/19 were not changed and remain out of scope. No AWS, deployment, pin,
+  credential, or issuer operation. `python -m pytest
+  tests/test_p23_offer_product_admin.py -q` — **55 passed, 86 subtests passed**;
+  `git diff --check` passed.
+
 ## 2026-12-05 — RIS-SECURITY-OWNER-DECISIONS-01
 
 - Began from requested `0caa4b6177374a4a94c93ff69faa5313c5864e4c`. Reused the

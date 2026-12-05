@@ -49,6 +49,42 @@ The requested public-document masking is a **documentation-only hygiene edit**, 
 | RIS Product Admin | GL-16; RIS product-admin/security owner | Confirm architecture/issuer or fixture mapping; status/rejection evidence. |
 | Security evidence provenance | GL-17 and GL-20; security scan/evidence owner | Resolve exact historical source/path provenance first, then identify the responsible owner. |
 
+### Agent C scope: GL-12–16
+
+**GL-12–15 — Jobsearch issuer-side request (approval pending).** The existing
+producer evidence is limited to the Jobsearch API-key consolidation report
+(GL-12) and APIProfile provisioning report (GL-13–15). Those reports describe
+Jobsearch APIProfile/credential production, but do not establish that any
+specific Gitleaks match is a particular profile, issued credential, or fixture.
+The separate Jobsearch owner/operator, `maynowak`, is asked to correlate each
+GL ID to its issuer/profile using protected scan evidence, then perform an
+issuer-only status/rejection check without trying the candidate credential.
+For any match confirmed usable, or whose validity cannot promptly be ruled out,
+request owner approval for a separate issuer-side revoke/rotate operation.
+Record the approval, affected GL IDs, issuer, service-impact/rollback owner,
+and secret-free completion evidence. **No issuer was contacted or queried and
+no credential was tested, revealed, or changed here.** Until that evidence is
+returned, all four findings remain OPEN.
+
+**GL-16 — Product Admin architecture and boundary.** Its exact baseline row
+points to the historical P22 execution-log line documenting a negative
+cross-user `X-Api-Profile` probe. That evidence establishes only that the probe
+returned no profiles; it does not identify the scanner match or prove fixture
+status, issuer, or admin capability. The current RIS Product Admin described
+by `tests/test_p23_offer_product_admin.py` is existing offer/entitlement
+management: authenticated routes consume Gateway-authorized JWT claims,
+management authorization derives from `actor["groups"]`, and domain
+operations enforce it. Focused tests cover unauthenticated/plain-user/Staff
+denial and rejection of role spoofing via headers or request body. This is
+technical architectural context, not a match-to-issuer determination. No new
+Jobsearch or RIS admin component and no product-code change are warranted by
+the available exact-match evidence. Keep GL-16 OPEN pending protected
+match-to-issuer-or-fixture correlation and owner-only status/rejection
+evidence; request owner approval for issuer-side revoke/rotate only if
+correlation and status warrant it.
+
+**GL-18/19 remain out of scope for this task and unchanged.**
+
 For each approved revocation/rotation request, the owner must record affected GL IDs, issuer/system, source/run correlation, reason, action, service-impact/rollback owner, approval reference, and secret-free verification evidence. **Approval status: pending.**
 
 ## Evidence boundary
