@@ -16165,3 +16165,32 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - Parser/plan prerequisites remain unproven; eight AWS nodes remain LIVE-only
   and NOT RUN. No credentials, AWS operation, broad scan, test rerun, or shared
   final QA was performed. Commander coordinates the exact combined run.
+
+## 2026-12-05 — Orchestra Task A follow-up: GL-01–GL-20 exact baseline mapping
+
+- Reused baseline V1, the existing 17-row owner worksheet, historical owner
+  evidence, and existing contextual evidence for the two later findings.
+  Added `docs/security/RIS-GITLEAKS-OWNER-RECONCILIATION-01.md`, mapping each
+  GL-ID to its exact baseline finding ID by path/line (not ordinal assumption),
+  producer/fixture boundary, unresolved owner action, and a separate approval
+  request for any required owner-performed revocation/rotation.
+- GL-01–17 and GL-20 remain visible OPEN/HIGH. Existing producer/lifecycle
+  context does not bind those rows to an issuer, exact fixture, or current
+  credential status. Jobsearch GL-12–15 remain with the separate Jobsearch
+  owner/operator `maynowak`; no new admin system was introduced. GL-17/20
+  historical locations remain unresolved pending source/path provenance.
+- Formalized only evidence-supported context: GL-18 documentation prose as
+  `FALSE_POSITIVE`; GL-19 fake-backed local test marker as
+  `EXPECTED_TEST_BEHAVIOR`. Raw finding rows remain in baseline. No accepted
+  risk or fixture approval set was added/changed.
+- GL-02 needs a documentation-only masking edit, not a product/code change.
+  Exact match-span provenance and confirmation that protected evidence is
+  retained outside public Git are unavailable, so no unsafe whole-line or
+  guessed-span redaction was made. Credential status remains separately OPEN;
+  masking itself would not establish expiry/revocation/non-authentication.
+- No scan rerun, secret-value inspection/output, credential test/contact,
+  issuer lookup, credential mutation, or AWS operation. No tests apply to these
+  documentation/baseline evidence edits. `compare_baseline([], baseline)`
+  accepted the updated schema/dispositions; all 20 Gitleaks rows remain present
+  (18 OPEN, one FALSE_POSITIVE, one EXPECTED_TEST_BEHAVIOR). `git diff --check`
+  passed.

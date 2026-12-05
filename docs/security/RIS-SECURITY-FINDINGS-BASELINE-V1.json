@@ -41096,8 +41096,11 @@
     },
     {
       "code_area": "docs",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md#18",
+        "docs/AI_AUDITLOG.md#2026-12-03--mays-xrepo-dsgvo-candidate-acceptance-11-continuation"
+      ],
+      "disposition": "FALSE_POSITIVE",
       "finding_id": "8e1acb290d32ba48d408-1",
       "group_key": "2edf4e338692c66f",
       "line": 8,
@@ -41109,8 +41112,11 @@
     },
     {
       "code_area": "tests",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md#19",
+        "tests/test_public_erasure_lifecycle.py::test_public_preview_execute_interrupt_resume_and_inspect (existing targeted run: 1 passed)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "526f86e9538cc9986b7a-1",
       "group_key": "c7d7ee1308305b9b",
       "line": 182,
