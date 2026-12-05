@@ -2,7 +2,8 @@
 
 - Received bundled owner approval for F01 and F02. F01 covers exactly the
   2,120 previously evidence-classified fixture IDs with SHA-256
-  `f65e5f762fbdba7165ef38be3d495b2ba39b69896fa5f442d5ade0f3509742ed`; no
+  `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`
+  (sorted Finding IDs, UTF-8, newline-delimited, no trailing newline); no
   re-analysis or per-finding review was performed. F02 approves the existing
   safe handling: no raw Gitleaks SARIF in the public repository, redacted report
   retained 30 days, and the 157 historical public Gitleaks SARIF artifacts
