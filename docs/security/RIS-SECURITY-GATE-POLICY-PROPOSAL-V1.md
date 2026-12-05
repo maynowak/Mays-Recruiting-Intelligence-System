@@ -38,6 +38,8 @@ credential or residual-risk acceptance.
 3. An unchanged finding may cease to be an *unreviewed blocker* only when its
    stable ID matches a valid, unexpired, evidence-backed baseline decision.
    `OPEN` and `BACKLOG` remain visible; unresolved HIGH/CRITICAL entries block.
+   A `BACKLOG` item with `UNKNOWN` severity also blocks until its severity is
+   established; unknown severity must not be used to bypass review.
    `FIXED` requires a fresh scan proving absence. `FALSE_POSITIVE` and
    `EXPECTED_TEST_BEHAVIOR` require specific reproducible evidence and reviewer
    identity. No bulk rule-level exception is permitted.
@@ -57,4 +59,8 @@ The reporting tool currently supports optional comparison only and labels it
 `COMPARISON_ONLY_NOT_GATE_ENFORCED`. It does not change the active workflow
 gate. Activation requires explicit security and repository-owner approval,
 review of this policy and baseline, and tests for invalid/expired evidence and
-severity/fingerprint changes.
+severity/fingerprint changes. Before activation, reviewed dispositions must
+also carry a named reviewer identity; baseline v1 currently contains evidence
+references but no per-entry reviewer field. Raw Gitleaks artifacts contain
+secret-sensitive scanner data and must remain in access-controlled artifact
+storage rather than being copied into source control.

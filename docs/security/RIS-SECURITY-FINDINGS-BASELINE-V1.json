@@ -19,8 +19,11 @@
   "findings": [
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-1",
       "group_key": "764ed984ba394f0f",
       "line": 15,
@@ -32,8 +35,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-2",
       "group_key": "764ed984ba394f0f",
       "line": 16,
@@ -45,8 +51,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-3",
       "group_key": "764ed984ba394f0f",
       "line": 17,
@@ -58,8 +67,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-4",
       "group_key": "764ed984ba394f0f",
       "line": 18,
@@ -71,8 +83,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-5",
       "group_key": "764ed984ba394f0f",
       "line": 26,
@@ -84,8 +99,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-6",
       "group_key": "764ed984ba394f0f",
       "line": 27,
@@ -97,8 +115,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-7",
       "group_key": "764ed984ba394f0f",
       "line": 28,
@@ -110,8 +131,11 @@
     },
     {
       "code_area": "agent-installations",
-      "decision_evidence": [],
-      "disposition": "OPEN",
+      "decision_evidence": [
+        "docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md#additional-test-fixture-classification",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py (pytest test functions; assertions validate the privacy contract and result shape)"
+      ],
+      "disposition": "EXPECTED_TEST_BEHAVIOR",
       "finding_id": "35d9cdc9a12e10ab5591-8",
       "group_key": "764ed984ba394f0f",
       "line": 29,

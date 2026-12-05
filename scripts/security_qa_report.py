@@ -92,7 +92,14 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
         if entry["finding_id"] in known:
             raise ValueError("duplicate finding_id in baseline")
         known[entry["finding_id"]] = entry
-    current = {row["finding_id"]: row for row in findings}
+    current: dict[str, dict[str, Any]] = {}
+    for row in findings:
+        finding_id = row.get("finding_id")
+        if not isinstance(finding_id, str) or not finding_id:
+            raise ValueError("current finding missing a valid finding_id")
+        if finding_id in current:
+            raise ValueError("duplicate finding_id in current scan")
+        current[finding_id] = row
     current_ids = set(current)
     severity_rank = {"UNKNOWN": -1, "LOW": 0, "WARNING": 0,
                      "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
@@ -121,6 +128,12 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
             finding_id for finding_id in current_ids
             if finding_id not in known
             or known[finding_id].get("disposition", "OPEN") == "OPEN"
+            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
+                and severity_rank.get(
+                    current[finding_id].get("severity", "UNKNOWN"), -1
+                ) >= severity_rank["HIGH"])
+            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
+                and current[finding_id].get("severity", "UNKNOWN") == "UNKNOWN")
             or finding_id in expired or finding_id in worsened
             or finding_id in changed or finding_id in reopened),
         "decisions": {finding_id: known[finding_id].get("disposition", "OPEN")

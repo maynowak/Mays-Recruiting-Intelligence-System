@@ -127,15 +127,47 @@ def test_codeql_fingerprint_keeps_identity_across_line_shift():
 
 
 def test_baseline_comparison_defaults_unknown_to_open_and_flags_new():
-    current = [{"finding_id": "known"}, {"finding_id": "new"}]
+    current = [{"finding_id": "known", "severity": "LOW"},
+               {"finding_id": "new", "severity": "LOW"}]
     baseline = {"schema_version": 1, "findings": [
-        {"finding_id": "known", "disposition": "BACKLOG"},
+        {"finding_id": "known", "severity": "LOW", "disposition": "BACKLOG"},
     ]}
     result = compare_baseline(current, baseline)
     assert result["new"] == ["new"]
     assert result["open_or_unreviewed"] == ["new"]
     assert result["decisions"] == {"known": "BACKLOG"}
     assert result["status"] == "COMPARISON_ONLY_NOT_GATE_ENFORCED"
+
+
+def test_baseline_comparison_rejects_duplicate_current_finding_ids():
+    import pytest
+
+    with pytest.raises(ValueError, match="duplicate finding_id in current scan"):
+        compare_baseline(
+            [{"finding_id": "same", "severity": "LOW"},
+             {"finding_id": "same", "severity": "HIGH"}],
+            {"schema_version": 1, "findings": [
+                {"finding_id": "same", "disposition": "EXPECTED_TEST_BEHAVIOR",
+                 "decision_evidence": ["reviewed fixture"]},
+            ]},
+        )
+
+
+def test_high_or_unknown_backlog_remains_a_blocker():
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "high", "severity": "HIGH", "disposition": "BACKLOG"},
+        {"finding_id": "unknown", "severity": "UNKNOWN", "disposition": "BACKLOG"},
+        {"finding_id": "low", "severity": "LOW", "disposition": "BACKLOG"},
+    ]}
+
+    result = compare_baseline(
+        [{"finding_id": "high", "severity": "HIGH"},
+         {"finding_id": "unknown", "severity": "UNKNOWN"},
+         {"finding_id": "low", "severity": "LOW"}],
+        baseline,
+    )
+
+    assert result["open_or_unreviewed"] == ["high", "unknown"]
 
 
 def test_baseline_comparison_rejects_invalid_decisions_and_duplicates():

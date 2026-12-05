@@ -1,0 +1,116 @@
+# RIS-ORCHESTRA-SECURITY-GATE-FINAL-01 review
+
+**Status: REVIEW COMPLETE / GATE NOT ACTIVATED.** This review uses the existing
+Security Findings Baseline V1 and its complete exact-source scan; it does not
+claim a scan of the current branch head.
+
+## Evidence and accounting
+
+- Baseline source: `0e8d2262bb1e637da1ab9617b41796c3dffb299e`; workflow run
+  [47414424714](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47414424714).
+  Run metadata confirms the exact SHA and `completed / failure`.
+- All five referenced artifacts were available and unexpired during review:
+  consolidated report `15881999823`, CodeQL `15882692755`, Gitleaks SARIF
+  `15883279249`, Python/Bandit/pip-audit `15883685944`, and Trivy
+  `15883434032`. Full raw artifacts were retained for analysis outside the
+  repository; no matched Gitleaks values were printed or committed. Workflow
+  artifact retention is 30 days, so long-term access-controlled retention is an
+  owner decision. Do not copy raw Gitleaks data into Git.
+- Complete report: **2,684 rows**; CodeQL, Bandit, Gitleaks, Trivy, pip-audit,
+  and Git-index mode evidence were present. Scanner results: Bandit 2,311,
+  CodeQL 345, Gitleaks 20, Trivy 8. The required strict gate correctly failed:
+  Bandit, Gitleaks, and Trivy reported findings. pip-audit reported zero
+  advisories; this is not a clean security gate.
+- Existing baseline decisions: **2,112 `EXPECTED_TEST_BEHAVIOR`, 572 `OPEN`**.
+  Eight additional open Bandit B101 rows are in
+  `agent-installations/addition-agent/tests/test_addition_privacy_contract.py`;
+  inspection confirms they are ordinary pytest assertions about the privacy
+  declaration/result shape. The focused file passes **2/2**. These eight rows
+  are now individually evidence-linked as test behavior, not removed from scan
+  results. Revised disposition totals: **2,120 `EXPECTED_TEST_BEHAVIOR`, 564
+  `OPEN`**. The baseline still contains all 2,684 findings.
+- Re-running the current normalizer/comparator over the original raw artifacts
+  reproduced **2,684 findings**, complete coverage, and zero new/changed/
+  severity-worsened/expired/reopened/missing IDs against the baseline. Its
+  remaining `open_or_unreviewed` count is **564**. The archived consolidated
+  JSON labeled Gitleaks SARIF severity `WARNING`; current normalization and the
+  baseline conservatively treat all 20 Gitleaks detections as **HIGH**. The raw
+  scanner artifacts are unchanged.
+- Location accounting: 2,651 unique file/line locations; multiple scanner
+  rows at a location are not independent vulnerabilities. The 18 Bandit
+  B603/B607 same-location pairs are retained as separate raw alerts but triaged
+  as one underlying subprocess call site each.
+
+## Review of the remaining 572 baseline findings
+
+The following is a causal/risk classification, not a bulk dismissal. Unless
+explicitly noted, items remain `OPEN`, visible, and in the full scanner report.
+
+| Source / rule family | Rows | Causal assessment and disposition |
+|---|---:|---|
+| Bandit B101 | 8 | Test assertions in the Addition privacy-contract pytest file. Evidence-linked `EXPECTED_TEST_BEHAVIOR`; assertions and raw findings retained. |
+| Bandit B105/B106/B107 | 76 | Password-like literal heuristics. The prior source/context review found no demonstrated credential in reviewed non-test strings, but the per-row inventory is still `OPEN`; no values are reproduced here. Verify any newly changed or non-synthetic context before disposition. |
+| Bandit B110/B112 | 16 | Empty exception/continue handlers. Context dependent, especially around cleanup and external operations. The reviewed privacy-profile conflict handler re-raises the conflict after best-effort checkpoint repair; S3 unknown-result handling raises a fail-closed error after a best-effort retry record. These paths do not establish silent success, but all rows remain open pending reviewer disposition. |
+| Bandit B311 | 3 | Non-cryptographic randomness heuristics. No bearer-secret use was evidenced in the reviewed triage; remain open until each use is confirmed non-security-sensitive. |
+| Bandit B404/B603/B607 | 101 | Subprocess imports, calls, and executable lookup; 18 B603/B607 pairs overlap. Pattern matches do not prove injection. Review each distinct caller for untrusted arguments, shell use, executable resolution, and PATH control; no bulk exemption. |
+| CodeQL Actions cache-poisoning / untrusted-checkout | 9 | Seven cache-poisoning and two untrusted-checkout alerts across two exact-source QA workflows. The scanned workflows use read-only repository permissions, disable checkout credential persistence, and do not contain `actions/cache`; the QA jobs intentionally execute the requested exact source on ephemeral runners. No demonstrated persistent-cache poisoning or secret/write-token exposure was found. Still `OPEN`: workflow owners must confirm dispatch authorization, exact-SHA trust boundary, artifact provenance, and runner isolation before any disposition. |
+| CodeQL Python empty-except | 25 | Error-handling/correctness findings, including the two fail-closed erasure paths above; test and tooling handlers also occur. No demonstrated security bypass from the review; all remain open. |
+| CodeQL Python call/wrong-arguments | 2 | Test-helper call-contract findings only; inspect/fix test expectations if confirmed. Open. |
+| CodeQL Python import/dependency hygiene | 232 | Cycles 16, mixed import forms 32, repeated imports 9, unused imports 162, unused globals 13. Primarily maintainability/initialization risk; no mass cleanup because plugin/dynamic import use must be checked. Open. |
+| CodeQL Python correctness/flow | 23 | Ineffectual statements 7, imprecise assertions 6, multiple definitions 2, procedure return use 1, unexpected raise in special method 1, uninitialized local 1, unnecessary lambda 2, unreachable statement 1, implicit list concatenation 2. Review exact call/data flow before changes. In particular `required_profile` is read only after `argparse.ArgumentParser.error()` on the exceptional branch; this appears unreachable, but remains open pending independent review/test evidence. |
+| CodeQL Python resource/local hygiene | 49 | Unused locals 46 and test file-not-closed 3. Correctness/resource hygiene, not automatically exploitable. Open. |
+| Gitleaks generic-api-key | 20 | All remain individually `OPEN` and treated as HIGH. No issuer/owner proof or direct fixture rejection is established here. No values, hashes of values, suppressions, or allowlists added. |
+| Trivy Terraform HIGH | 8 | Six S3 and one CloudTrail customer-managed-key findings; one public static-health CloudFront/WAF finding. Existing architecture retains SSE-S3/SSE-SQS and no additional WAF for the static health page; formal accountable-owner residual-risk acceptance is still pending. These findings remain HIGH/OPEN and block under the proposal. No Terraform/AWS change or added resource. |
+| **Total open after eight evidence-backed test classifications** | **564** | **20 Gitleaks + 8 Trivy + 536 Bandit/CodeQL rows.** All remain visible and are not represented as risk-accepted. |
+
+The 2,112 pre-existing test-fixture decisions are preserved. No other finding
+was changed to `FALSE_POSITIVE`, `FIXED`, `BACKLOG`, or `ACCEPTED_RISK`; no
+scanner finding was deleted, suppressed, or excluded.
+
+## Gate proposal completeness and technical corrections
+
+The proposal has the right blocking dimensions: missing/incomplete evidence,
+new identities, severity increases, expired decisions, changed fingerprints,
+and material changes requiring re-review. Stable IDs omit source lines and use
+CodeQL fingerprints where available; Gitleaks IDs intentionally avoid matched
+values. Full original findings and scanner artifacts remain separately
+available.
+
+Two comparator gaps were corrected without changing the active workflow:
+
+1. Duplicate IDs in a current report were silently overwritten in the
+   comparison map. Comparison now fails closed on missing/duplicate current
+   IDs.
+2. `BACKLOG` was visible but did not block an unresolved HIGH/CRITICAL item;
+   unknown-severity backlog could also slip through. Such entries now remain
+   blockers. Regression tests cover both cases.
+
+The current comparison remains explicitly
+`COMPARISON_ONLY_NOT_GATE_ENFORCED`. The existing strict zero-finding workflow
+gate is unchanged. Before activation, the policy/baseline still require:
+
+- a fresh complete exact-HEAD scan after any source/workflow correction, with
+  all artifacts bound to that run/SHA;
+- a named reviewer identity for each `EXPECTED_TEST_BEHAVIOR` or
+  `FALSE_POSITIVE` decision (baseline V1 currently records evidence references
+  but has no per-entry reviewer identity);
+- accountable owner/security decisions for the 20 Gitleaks and eight Trivy
+  HIGH findings; the current 564 open rows mean the proposed policy would
+  intentionally **block**;
+- explicit repository/security-owner approval of policy semantics, branch
+  protection required-check configuration, and the exact implementation SHA;
+- an access-controlled raw-artifact retention decision, because raw Gitleaks
+  artifacts may contain sensitive match data and workflow artifacts currently
+  expire after 30 days.
+
+## Activation approval request — prepared, not executed
+
+Request the repository owner and security owner to review and explicitly
+approve the policy, baseline revision, handling of the eight newly classified
+test assertions, named-reviewer evidence process, owner dispositions, artifact
+retention, and exact required branch-protection check. Then run the complete
+scanner suite against the proposed implementation HEAD and verify the reports
+are complete and source-bound. **Do not activate while unresolved HIGH or
+CRITICAL findings remain under this policy.** No workflow/branch-protection
+change, credential operation, AWS mutation, pin activation, deployment, or Main
+merge was performed in this review.
