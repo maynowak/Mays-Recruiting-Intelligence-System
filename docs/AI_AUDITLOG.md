@@ -16317,14 +16317,29 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   `FALSE_POSITIVE`; GL-19 fake-backed local test marker as
   `EXPECTED_TEST_BEHAVIOR`. Raw finding rows remain in baseline. No accepted
   risk or fixture approval set was added/changed.
-- GL-02 needs a documentation-only masking edit, not a product/code change.
-  Exact match-span provenance and confirmation that protected evidence is
-  retained outside public Git are unavailable, so no unsafe whole-line or
-  guessed-span redaction was made. Credential status remains separately OPEN;
-  masking itself would not establish expiry/revocation/non-authentication.
+- GL-02's current documentation line is already masked with `[REDACTED]` at
+  this worktree's BASE_HEAD. This follow-up made no further masking edit because
+  the checked-in evidence does not establish a distinct remaining span.
+  Credential status remains separately OPEN; masking itself does not establish
+  expiry, revocation, or non-authentication.
 - No scan rerun, secret-value inspection/output, credential test/contact,
   issuer lookup, credential mutation, or AWS operation. No tests apply to these
   documentation/baseline evidence edits. `compare_baseline([], baseline)`
   accepted the updated schema/dispositions; all 20 Gitleaks rows remain present
   (18 OPEN, one FALSE_POSITIVE, one EXPECTED_TEST_BEHAVIOR). `git diff --check`
+  passed.
+
+## 2026-12-05 — Orchestra Task A: GL-02/17/20 evidence-only follow-up
+
+- Confirmed GL-02's current documentation line is masked in the checked-in
+  source. No additional redaction was supportable from the retained evidence;
+  no value or match was inspected or emitted.
+- Reused the checked-in baseline and reconciliation only. They bind GL-17 and
+  GL-20 to historical path/line metadata, but the available source-bound record
+  does not recover the exact historical match or establish whether either
+  finding is non-authenticating documentation. Both remain visible OPEN/HIGH;
+  no issuer, fixture, or credential-status claim is made.
+- GL-18/19 are CLOSED separately and were not reopened or edited. No scan,
+  credential test, credential mutation, or AWS operation was performed. No
+  focused test applies to this audit-only clarification; `git diff --check`
   passed.
