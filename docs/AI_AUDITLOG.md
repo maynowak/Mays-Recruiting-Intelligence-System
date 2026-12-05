@@ -16106,3 +16106,21 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   was made on behalf of an owner.
 - Documentation-only review; no focused test applies. `git diff --check` passed.
   No AWS/provider operation, lifecycle change, Main merge, or gate change.
+## 2026-12-05 — Task E: map the 89 RIS_NATIVE skips
+
+- Reused the complete `skipped_tests` inventory from hosted report
+  `docs/reports/RIS-NATIVE-HOSTED-47381458342.json`; added a node-ID-level map
+  at `docs/reports/RIS-NATIVE-89-SKIP-TEST-MAP.md`. Exactly 89 unique nodes are
+  classified: 55 XRepo-context nodes, 9 Mays module-artifact nodes, 13 parser
+  prerequisite nodes, 8 credential-gated live checks, and 4 absent optional
+  plan-fixture nodes. Every ID retains its recorded skip reason.
+- Reused existing Candidate 922 evidence without rerunning broad suites:
+  MAYS_MODULE Ubuntu run `47402108902` (builder 149/149; provenance VERIFIED),
+  XREPO_CONTRACT (140 + 4 subtests; provenance VERIFIED), and XREPO_E2E 39/39.
+  The map warns that aggregate profile counts do not prove per-node coverage;
+  exact node-ID overlap and source binding must be checked before saying any
+  skipped node is evidenced. No contextual profile result is relabeled as
+  Native PASS. Native remains 3,472/0/89 and BLOCKED.
+- Parser/plan prerequisites remain unproven; eight AWS nodes remain LIVE-only
+  and NOT RUN. No credentials, AWS operation, broad scan, test rerun, or shared
+  final QA was performed. Commander coordinates the exact combined run.
