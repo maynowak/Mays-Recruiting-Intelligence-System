@@ -16749,7 +16749,17 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   `LastModified=2026-12-06T06:53:29Z`, and no tags; deleted only that version.
   Read-only postcheck: 0 versions / 0 markers for this key. No other Health
   Public objects changed.
-- Started a fresh guarded installer `destroy --plan-only --no-composite`
-  (`exec08`) with existing explicit DEV2 disposition references. No apply or
-  Destroy execution. New plan hash/scope/change summary remain to be verified
-  before requesting separate Destroy approval.
+- Fresh guarded installer `destroy --plan-only --no-composite` (`exec08`)
+  completed with explicit DEV2 disposition references. Plan SHA-256
+  `6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`; JSON
+  summary 0 add / 0 change / 269 delete / 0 replace. RIS `ris-dev2` workspace
+  including embedded `module.mays_orders[0]`; no separate Orders state; archive
+  bucket absent from changes. No Apply/Destroy.
+- Boundary conflict found: plan includes
+  `module.dynamodb.aws_dynamodb_table.jobsearches` delete. Live DescribeTable
+  for `ris-dev2-dev-jobsearches` returned ACTIVE, deletion protection false,
+  ItemCount 0 and TableSizeBytes 0. ItemCount is approximate; no scan/data
+  access was done. Since Jobsearch data must remain untouched, plan is not
+  eligible for apply approval until owner disposition clarifies whether this
+  exact DEV2 table may be deleted as empty or must be retained. No bypass or
+  target plan was created.

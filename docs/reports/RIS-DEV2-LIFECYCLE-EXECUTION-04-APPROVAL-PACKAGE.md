@@ -378,6 +378,22 @@ gelöscht. Das muss im frischen Plan und seinen Änderungen nochmals kontrollier
 werden.
 
 Ein weiterer frischer `destroy --plan-only --no-composite` Lauf (`exec08`)
-wurde gestartet. Es erfolgte weiterhin keine Plan-Ausführung. Scope, Hash und
-Änderungsanzahl werden erst nach Abschluss der Planprüfung ergänzt und separat
-zur Destroy-Freigabe vorgelegt.
+wurde abgeschlossen. Plan: `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-destroy-exec08.tfplan`, SHA-256
+`6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`.
+Read-only JSON-Auswertung: **0 add / 0 change / 269 delete / 0 replace**;
+Installer-Safety- und Shared-Infrastructure-Gates bestanden. RIS `ris-dev2`
+Workspace und eingebettetes `module.mays_orders[0]` sind im Umfang; separate
+Orders-Komponenten-State nicht. Archiv-Bucket ist nicht im Plan. Es erfolgte
+keine Plan-Ausführung.
+
+**Blocker vor Destroy-Freigabe:** Der Plan enthält
+`module.dynamodb.aws_dynamodb_table.jobsearches` als Delete. Live `DescribeTable`
+bestätigt Tabelle `ris-dev2-dev-jobsearches` in Konto `262370457690` /
+`eu-central-1`, Status ACTIVE, DeletionProtection=false, `ItemCount=0` und
+`TableSizeBytes=0`. DynamoDB `ItemCount` ist ein approximativer Kontrollwert,
+kein beweiskräftiger Nachweis leerer Items. Wegen der bindenden Anforderung,
+Jobsearch-Daten unangetastet zu lassen, ist der Plan derzeit **nicht zur
+Anwendung freigegeben**. Keine vollständige Datenauslesung/Scan wurde
+ausgeführt. Vor einem neuen Plan muss geklärt werden, ob diese konkrete DEV2-
+Tabelle als leer und löschbar bestätigt wird oder außerhalb des Teardowns
+erhalten bleiben muss. Alle übrigen Mutationsfreigaben bleiben separat.
