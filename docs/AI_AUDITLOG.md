@@ -17025,3 +17025,23 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   fixture, cleanup, Main merge, CodePipeline, or GitHub Actions deployment.
   A05/GA1/A06–GA2 not reached. Details:
   `docs/reports/O-RIS-UPGRADER-A-CONTINUATION-02.md`.
+## 2026-12-06 — O-RIS-UPGRADER-A REUSE-FIRST-03
+
+- Reuse-first audit identified `7888634` and its result-transport report
+  `5eafc88`; `7888634` is an ancestor of OLD f4. db4 Mays source already
+  exports all three result outputs, so historical Builder output injection was
+  not copied. The DEV2-only correction `4c48f4c` was adapted narrowly for the
+  OLD workspace rather than copied as a DEV2 exception.
+- Targeted f4-based patch committed/pushed on separate branch
+  `feature/ris-upgrader-old-f4-reuse` at `9cbaeb9650f5552e449966500e9ccad04fa5c79c`.
+  It wires managed Mays outputs behind a plan-known default-off flag, preserves
+  least-privilege IAM, isolates OLD document CORS with empty default origins,
+  and requires empty state + create-only exact Cognito addresses before the
+  OLD apply guard admits initial Cognito creates.
+- E05: focused tests **25 passed / 9 skipped**; Terraform fmt and backend-free
+  validate passed (27 deprecation warnings); Builder `--check` and
+  `git diff --check` passed.
+- E06/A05 remain blocked: no approved OLD backend, test window/budget, named
+  operator, cleanup owner/deadline, or final project overlay. No remote init,
+  plan, Apply, runtime test, identity, test data, Main merge, or pipeline
+  deployment. Details: `docs/reports/O-RIS-UPGRADER-A-REUSE-FIRST-03.md`.
