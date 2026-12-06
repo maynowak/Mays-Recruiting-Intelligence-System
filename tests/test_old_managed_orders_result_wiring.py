@@ -22,6 +22,13 @@ def test_root_reads_managed_result_references_from_pinned_module_outputs():
     assert "ris_result_producer_role_arns = local.orders_agent_result_enabled ? [module.lambda.lambda_role_arn]" in root
 
 
+def test_dispatch_queue_uses_managed_handler_role_and_queue_output():
+    root = read("terraform/main.tf")
+    assert "orders_producer_role_arns       = local.orders_managed ? [module.mays_orders[0].iam_handler_role_arn]" in root
+    assert "ORDER_DISPATCH_QUEUE_URL = local.agent_dispatch_queue_url" in root
+    assert "local.agent_dispatch_enabled ? {" in root
+
+
 def test_result_iam_counts_use_plan_known_flag_not_apply_time_arns():
     source = read("terraform/modules/lambda/main.tf")
     variables = read("terraform/modules/lambda/variables.tf")

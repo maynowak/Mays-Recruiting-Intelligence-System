@@ -259,9 +259,11 @@ module "mays_orders" {
   ris_result_producer_role_arns = local.orders_agent_result_enabled ? [module.lambda.lambda_role_arn] : var.ris_result_producer_role_arns
   # Dispatch env is passed through the module's generic extension point, not
   # by patching generated files.
-  additional_environment = var.order_dispatch_queue_url == "" ? {} : {
-    ORDER_DISPATCH_QUEUE_URL = var.order_dispatch_queue_url
-  }
+  additional_environment = local.agent_dispatch_enabled ? {
+    ORDER_DISPATCH_QUEUE_URL = local.agent_dispatch_queue_url
+    } : (var.order_dispatch_queue_url == "" ? {} : {
+      ORDER_DISPATCH_QUEUE_URL = var.order_dispatch_queue_url
+  })
   # external_cognito = null  # MANAGED (Default) oder EXTERNAL
 }
 # Preserve the legacy Orders-handler -> RIS dispatch queue permission. It
@@ -537,7 +539,7 @@ module "agent_transport" {
   environment  = var.environment
   tags         = var.tags
 
-  orders_producer_role_arns       = var.orders_producer_role_arns
+  orders_producer_role_arns       = local.orders_managed ? [module.mays_orders[0].iam_handler_role_arn] : var.orders_producer_role_arns
   order_result_queue_url          = var.order_result_queue_url
   order_result_queue_arn          = var.order_result_queue_arn
   order_result_secret_arn         = var.order_result_secret_arn

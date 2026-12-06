@@ -1,0 +1,17 @@
+{
+  "_comment": "Isolated ris-dev-old plan-preparation overlay. No secrets, external resource IDs, production domains, static transport ARNs, or queue URLs. Managed result queue/HMAC and RIS dispatch queue are wired through the pinned module outputs. AWS plan/apply still requires G00 approval.",
+  "_schema": {
+    "project_name": "must equal the directory/file name",
+    "terraform_vars": "non-secret site-specific Terraform values forwarded by the installer"
+  },
+  "project_name": "ris-dev-old",
+  "terraform_vars": {
+    "identity_mode": "managed",
+    "identity_oauth_enabled": "false",
+    "identity_custom_domain_enabled": "false",
+    "orders_lifecycle": "managed",
+    "enable_agent_transport": "true",
+    "orders_agent_result_enabled": "true",
+    "ris_dev_old_documents_test_origins": "[]"
+  }
+}
