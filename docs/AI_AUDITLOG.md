@@ -16992,3 +16992,36 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   No overlay, remote Terraform init/plan, Apply, synthetic data, cleanup, pin
   activation, or Main merge. GA1/GA2 not reached. Details:
   `docs/reports/O-RIS-UPGRADER-A-01.md`.
+## 2026-12-06 — O-RIS-UPGRADER-A-CONTINUATION-02
+
+- Continued only Orchestra A on `feature/ris-upgrader-01` at base
+  `9dca64ffee1238f1241dd44e9f9942a8ab9ad80c`. OLD source is the exact current
+  `origin/main` commit `f4e08edabfca38f5c86a72647a18dd963555f1a4`; the separate
+  V2/task branch remains based on `b6e309ec`. OLD Mays pin is
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Created isolated detached OLD source worktree at
+  `C:\Users\DCI-Student\.ris-workdirs\ris-dev-old-src-f4e08eda`. Official
+  Builder force-build and `--check` passed: patch-free db4 contract, 23 outputs,
+  component `ris-dev-old-mays-orders`, module Lambda ZIP SHA-256
+  `aa70eaaa1cb6e01b972dba05893573559e8aa0d945eb5691ce31e079e2521c89`.
+- Built agent/analysis/reader bundles (SHA-256s in
+  `docs/reports/O-RIS-UPGRADER-A-CONTINUATION-02.md`). Root `fmt -check`,
+  backend-free init and validate passed; provider deprecation warnings remain.
+- Focused tests `tests/test_build_mays_orders_transport_outputs.py`
+  `tests/test_generated_module_artifact.py`: **13 passed / 9 skipped**.
+- Focused review of f4 configuration found A03.3 blockers: root RIS passes
+  static `order_result_*` variables instead of the newly managed Mays module's
+  result queue/secret outputs; the result secret ARN is apply-time. Documents
+  CORS defaults to the production web origin and is not exposed as a root
+  project-overlay setting. No project overlay or guessed/reused ARN was made.
+  Broader ARN/report consolidation deferred per owner preference.
+- Read-only AWS preflight: default account `262370457690`, `eu-central-1`;
+  queried `ris-dev-old` names absent. Shared `ris-agent-dev-*`, state/data/
+  documents/health and CloudTrail resources remain. No OLD backend/state was
+  selected. Cost data is estimated and not OLD-attributable; window, budget,
+  test owner and cleanup owner/deadline remain unprovided.
+- f4 installer guard refuses new managed Cognito creates outside its existing
+  DEV2 path. No guard bypass, remote Terraform plan, Apply, identity, smoke,
+  fixture, cleanup, Main merge, CodePipeline, or GitHub Actions deployment.
+  A05/GA1/A06–GA2 not reached. Details:
+  `docs/reports/O-RIS-UPGRADER-A-CONTINUATION-02.md`.
