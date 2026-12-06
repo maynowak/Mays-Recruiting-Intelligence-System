@@ -465,3 +465,25 @@ Bucket-Inventur: 0 Versionen / 0 Marker. Der Publisher-Zeitplan bleibt
 `DISABLED`; keine produktive/shared Regel wurde geändert. Ein frischer
 plan-only Destroy (`exec10`) wurde gestartet; die bisherige `exec08`-Freigabe
 deckt diesen neuen Plan nicht.
+
+## M. RIS-DEV2-LIFECYCLE-EXECUTION-09 — exec10 abschließend zur Freigabe
+
+Der frische Installer-Plan `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-destroy-exec10.tfplan`
+wurde unverändert geprüft. SHA-256:
+`a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`.
+Terraform-JSON: **0 add / 0 change / 269 delete / 0 replace**; Installer-
+Safety- und Shared-Infrastructure-Gates bestanden. State unverändert:
+Lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, Serial 79, Workspace `ris-dev2`.
+
+Aktuelle S3-Nachprüfung unmittelbar nach Erstellung: Health Public 0 Versionen/
+0 Marker; Root Data 0/0; CloudTrail-Quellbucket 0/0. DEV2-Trail gestoppt,
+gemeinsamer `ris-agent-trail` weiterhin aktiv. Archiv-Bucket bleibt außerhalb
+des Plans; SSE-S3 und alle Public-Access-Block-Flags aktiv. Keine Planänderung
+an der getrennten `ris-agent`-Installation oder deren Jobsearch-Tabelle. Die
+genehmigte Tabelle `ris-dev2-dev-jobsearches` ist als DEV2-State-Ressource im
+Plan enthalten. Der Health-Publisher-Zeitplan ist als DEV2-Ressource im Plan
+zur Löschung enthalten und bleibt bis zum Teardown deaktiviert.
+
+**Freigabe:** `exec10` ist zur neuen, separaten Destroy-Ausführungsfreigabe
+vorgelegt. Die vorangegangene Freigabe für `exec08` wird nicht übertragen.
+Bis zur Freigabe von exakt diesem Hash erfolgt kein Apply/Destroy.

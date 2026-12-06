@@ -16816,3 +16816,20 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   `exec10` with `RIS-DEV2-LIFECYCLE-EXECUTION-09` references. No Apply/Destroy.
   `exec08` approval is not transferable; exec10 hash, scope and shape must be
   validated and separately presented for final Destroy approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — exec10 final plan review
+
+- Confirmed after the approved 6-minute stabilization and exact Health Public
+  version deletion: full Health Public inventory 0 versions / 0 markers. Rule
+  `ris-dev2-dev-health-publisher-schedule` remains DISABLED.
+- Fresh installer plan exec10 SHA-256
+  `a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`;
+  Terraform JSON 0 add / 0 change / 269 delete / 0 replace; installer
+  destruction and shared-infrastructure gates pass. State lineage and serial
+  remain `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / 79, workspace `ris-dev2`.
+- Reconfirmed account, Health Public/Root Data/CloudTrail-source buckets empty,
+  DEV2 trail stopped, shared `ris-agent-trail` logging, and archive SSE-S3/BPA
+  intact. Archive and separate `ris-agent` table/install are absent from plan.
+  Approved exact DEV2 Jobsearch table is included. Health publisher schedule
+  deletion is included and rule remains disabled pending teardown.
+- Presenting only exec10 hash for separate final Destroy execution approval;
+  prior exec08 approval is not carried forward. No Apply/Destroy executed.
