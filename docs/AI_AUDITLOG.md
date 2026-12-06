@@ -16716,3 +16716,23 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   versions from `ris-dev2-cloudtrail-262370457690`; after approval verify
   source-empty, then create fresh plan-only Destroy and retain its separate
   execution approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — source archive-cleanup approved and executed
+
+- The user separately approved permanent deletion of exactly 11,950 source
+  object versions (including two empty 0-byte prefix placeholders), with 0
+  delete markers, from `ris-dev2-cloudtrail-262370457690`. Approval was
+  obtained after archive verification; the DEV2 trail remains stopped.
+- Immediately before deletion, account, stopped trail, archive security,
+  manifest SHA-256 `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`,
+  source key/version set, count (11,950), and bytes (23,921,424) matched the
+  verified archive manifest. Deleted only those exact key/version pairs in
+  batches. Postcheck: **0 versions / 0 delete markers**; archive retained.
+- Reconfirmed AWS account `262370457690`, principal `devnemo`, region
+  `eu-central-1`, installer workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79. Owner accepted the Root
+  Data evidence limitation and authorized the empty exclusive DEV2 bucket's
+  inclusion in the guarded teardown; no extra instrumentation added.
+- Fresh installer `destroy --plan-only --no-composite` is running with explicit
+  shared-teardown, data-disposition, and `archive-and-source-emptied` references.
+  No plan apply/Destroy execution. Plan hash/scope will be recorded after the
+  read-only plan guard completes and presented for separate approval.

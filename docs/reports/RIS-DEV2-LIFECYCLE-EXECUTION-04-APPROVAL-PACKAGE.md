@@ -289,8 +289,11 @@ abschließender DESTROY behalten ihre separaten Plan-/Mutationsfreigaben.
 
 Der Owner erteilte am 2026-12-05 unter `RIS-DEV2-LIFECYCLE-EXECUTION-07` die
 gebündelte Freigabe zur Erstellung des Archivziels, zur 90-Tage-Retention und
-zum Stopp des ausschließlich DEV2-eigenen Trails. Die spätere Quellbereinigung
-bleibt separat freigabepflichtig.
+zum Stopp des ausschließlich DEV2-eigenen Trails. Er akzeptierte außerdem die
+Root-Data-Evidenzgrenze und genehmigte die Entfernung des leeren Buckets bei
+bestätigter exklusiver DEV2-State-Zuordnung und fehlenden externen
+Abhängigkeiten; die verbliebene IAM-Berechtigung allein gilt dabei nicht als
+Nutzungsnachweis. Die Quellbereinigung blieb separat freigabepflichtig.
 
 Read-only Kontextbestätigung: AWS Konto `262370457690`, principal `devnemo`,
 Region `eu-central-1`; Installer-State Workspace `ris-dev2`, Lineage
@@ -345,14 +348,13 @@ Nachrechnung superseded. AWS S3-Preisseite:
 https://aws.amazon.com/s3/pricing/ . Keine zusätzliche Überwachungs-/Scheduler-
 Infrastruktur.
 
-**Separat vorzulegende Quelllöschung:** Owner-Freigabe wird erbeten für das
-permanente Löschen von exakt **11.950 Versionen** einschließlich der zwei
-0-Byte-Verzeichnis-Platzhalter aus `ris-dev2-cloudtrail-262370457690` in
-Konto `262370457690` / `eu-central-1`; aktueller Marker-Count **0**. Die Quelle
-ist noch vollständig vorhanden. Keine Trail-Wiederaufnahme, keine Bucket-
-Löschung in diesem Schritt. Nach dieser Freigabe: gezielte Version-Löschung,
-0 Versionen/Marker read-only verifizieren und anschließend frischen Installer-
-Destroy-Plan erstellen. Destroy-Ausführung bleibt erneut separat freigabepflichtig.
-
-Bis zur expliziten Quelllöschfreigabe bleiben alle 11.950 Quellversionen
-unangetastet. Es wurde kein Destroy-Plan erstellt.
+**Separat vorzulegende Quelllöschung:** die nach erfolgreicher Archivverifikation
+eingeholte Owner-Freigabe gilt exakt für **11.950 Versionen** einschließlich
+der zwei 0-Byte-Verzeichnis-Platzhalter aus
+`ris-dev2-cloudtrail-262370457690` in Konto `262370457690` /
+`eu-central-1`; Marker-Count vor Mutation 0. Die exakten Version-IDs wurden
+gegen das verifizierte Manifest gebunden und gelöscht; danach wurden 0
+Versionen/Marker read-only bestätigt. Kein Trail wurde wieder aufgenommen und
+der Quellbucket in diesem Schritt nicht gelöscht. Ein frischer Installer-
+plan-only Destroy wird unter derselben DEV2-Gate-Referenz erstellt; seine
+Ausführung bleibt separat freigabepflichtig.
