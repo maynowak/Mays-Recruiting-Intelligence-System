@@ -96,10 +96,11 @@ module "cognito" {
 module "sqs" {
   source = "./modules/sqs"
 
-  project_name = var.project_name
-  environment  = var.environment
-  queue_config = var.queue_config
-  tags         = var.tags
+  project_name            = var.project_name
+  environment             = var.environment
+  queue_config            = var.queue_config
+  sqs_managed_sse_enabled = var.sqs_managed_sse_enabled
+  tags                    = var.tags
 }
 
 module "dynamodb" {

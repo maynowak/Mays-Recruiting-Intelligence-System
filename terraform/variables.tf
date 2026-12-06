@@ -602,6 +602,12 @@ variable "enable_agent_transport" {
   default     = false
 }
 
+variable "sqs_managed_sse_enabled" {
+  description = "Use SQS-managed SSE-SQS instead of the AWS-managed KMS key for the five core RIS queues."
+  type        = bool
+  default     = false
+}
+
 variable "enable_analysis_runtime" {
   description = "Create the dedicated Node parser Lambda for the internal analysis partner. Off by default so the reviewed plan baseline is unchanged."
   type        = bool

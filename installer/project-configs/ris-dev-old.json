@@ -12,6 +12,7 @@
     "orders_lifecycle": "managed",
     "enable_agent_transport": "true",
     "orders_agent_result_enabled": "true",
+    "sqs_managed_sse_enabled": "true",
     "ris_dev_old_documents_test_origins": "[]"
   }
 }
