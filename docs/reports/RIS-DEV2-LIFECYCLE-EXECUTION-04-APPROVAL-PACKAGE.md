@@ -487,3 +487,29 @@ zur Löschung enthalten und bleibt bis zum Teardown deaktiviert.
 **Freigabe:** `exec10` ist zur neuen, separaten Destroy-Ausführungsfreigabe
 vorgelegt. Die vorangegangene Freigabe für `exec08` wird nicht übertragen.
 Bis zur Freigabe von exakt diesem Hash erfolgt kein Apply/Destroy.
+
+## N. RIS-DEV2-LIFECYCLE-EXECUTION-09 — genehmigter initialer Destroy abgeschlossen
+
+Owner genehmigte separat die Ausführung exakt des `exec10`-Plans mit SHA-256
+`a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`.
+Unmittelbare Prechecks bestätigten Hash, AWS-Konto/Region, Workspace, State
+Lineage/Serial, Form `0/0/269/0`, Health-Public-Stabilität, sechs leere
+DEV2-S3-Ziele und Archive-/Shared-Trail-Schutz. Der gespeicherte Plan wurde
+ohne Neuberechnung angewendet: Terraform-Ergebnis **0 added / 0 changed /
+269 destroyed**.
+
+Postcheck: RIS-DEV2-Workspace leer, Lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`,
+Serial 88, 0 Managed Addresses. DEV2 CloudTrail-Trail, Health-Public-Bucket,
+Root-Data-Bucket, Analyse-/Dokumenten-/Health-State-Buckets und
+Health-Publisher-Regel sind entfernt. Das externe Archiv bleibt privat,
+SSE-S3-verschlüsselt; Public Access Block vollständig aktiv; Manifest-Hash
+`b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`,
+11.950 Archivobjekte/23.921.424 Bytes stimmen weiter mit dem Manifest überein.
+Der gemeinsame `ris-agent-trail` loggt weiter; separate `ris-agent`-Installation
+und Tabelle `ris-agent-dev-jobsearches` bleiben vorhanden. Kein Apply der
+Wiederherstellungsphase und keine Live-Tests wurden im initialen Destroy-Schritt
+ausgeführt.
+
+Nächster Lifecycle-Schritt ist ein neuer, rein planender APPLY-Plan für
+`ris-dev2` mit dem vereinbarten Testumfang. Seine konkrete Form/Hash werden
+separat geprüft; APPLY bleibt bis zu einer eigenen Mutationsfreigabe gesperrt.

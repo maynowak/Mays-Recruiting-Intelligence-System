@@ -16833,3 +16833,21 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   deletion is included and rule remains disabled pending teardown.
 - Presenting only exec10 hash for separate final Destroy execution approval;
   prior exec08 approval is not carried forward. No Apply/Destroy executed.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — approved exec10 Destroy completed
+
+- Owner separately approved exact saved plan exec10 SHA-256
+  `a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`.
+  Immediate prechecks passed for account, region, workspace, state lineage/serial,
+  exact plan hash/shape, empty six S3 targets, and archive/shared-trail baseline.
+  Applied saved plan without recomputing: Terraform `0 added, 0 changed,
+  269 destroyed`.
+- Postcheck: workspace `ris-dev2` has 0 managed addresses, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88. DEV2 CloudTrail source,
+  Health Public, Root Data, analysis jobs, documents, health-state buckets and
+  Health publisher rule are absent. Archive remains SSE-S3/private with all BPA
+  flags and manifest hash `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`;
+  11,950 objects / 23,921,424 bytes. Shared `ris-agent-trail` remains logging;
+  separate `ris-agent` stack and jobsearch table are active/preserved.
+- No apply/recreate phase or live tests in this step. Next generate and review a
+  fresh read-only RIS-DEV2 APPLY plan; require separate Apply approval before
+  any resource creation.
