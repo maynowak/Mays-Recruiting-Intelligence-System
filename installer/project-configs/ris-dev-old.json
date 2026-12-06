@@ -13,6 +13,7 @@
     "enable_agent_transport": "true",
     "orders_agent_result_enabled": "true",
     "sqs_managed_sse_enabled": "true",
+    "health_public_cdn_enabled": "false",
     "ris_dev_old_documents_test_origins": "[]"
   }
 }

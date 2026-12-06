@@ -465,6 +465,7 @@ module "health_public" {
 
   project_name = var.project_name
   environment  = var.environment
+  cdn_enabled  = var.health_public_cdn_enabled
   tags         = var.tags
 }
 

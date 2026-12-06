@@ -608,6 +608,12 @@ variable "sqs_managed_sse_enabled" {
   default     = false
 }
 
+variable "health_public_cdn_enabled" {
+  description = "Publish the optional static health presentation through CloudFront/OAC."
+  type        = bool
+  default     = true
+}
+
 variable "enable_analysis_runtime" {
   description = "Create the dedicated Node parser Lambda for the internal analysis partner. Off by default so the reviewed plan baseline is unchanged."
   type        = bool

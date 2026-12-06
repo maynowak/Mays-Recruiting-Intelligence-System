@@ -29,6 +29,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "public_presentati
 }
 
 resource "aws_s3_bucket_policy" "public_presentation" {
+  count  = var.cdn_enabled ? 1 : 0
   bucket = aws_s3_bucket.public_presentation.id
   policy = jsonencode({
     Version = "2012-10-17"
@@ -41,7 +42,7 @@ resource "aws_s3_bucket_policy" "public_presentation" {
       Resource = "${aws_s3_bucket.public_presentation.arn}/*"
       Condition = {
         StringEquals = {
-          "AWS:SourceArn" = aws_cloudfront_distribution.health_public.arn
+          "AWS:SourceArn" = aws_cloudfront_distribution.health_public[0].arn
         }
       }
     }]
@@ -49,6 +50,7 @@ resource "aws_s3_bucket_policy" "public_presentation" {
 }
 
 resource "aws_cloudfront_origin_access_control" "health_public" {
+  count                             = var.cdn_enabled ? 1 : 0
   name                              = "${var.project_name}-${var.environment}-health-oac"
   description                       = "OAC for public health presentation"
   origin_access_control_origin_type = "s3"
@@ -57,13 +59,14 @@ resource "aws_cloudfront_origin_access_control" "health_public" {
 }
 
 resource "aws_cloudfront_distribution" "health_public" {
+  count               = var.cdn_enabled ? 1 : 0
   enabled             = true
   default_root_object = "health.html"
 
   origin {
     domain_name              = aws_s3_bucket.public_presentation.bucket_regional_domain_name
     origin_id                = "S3-health-public"
-    origin_access_control_id = aws_cloudfront_origin_access_control.health_public.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.health_public[0].id
   }
 
   default_cache_behavior {
