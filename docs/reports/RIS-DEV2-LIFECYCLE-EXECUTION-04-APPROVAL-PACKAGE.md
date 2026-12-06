@@ -358,3 +358,26 @@ Versionen/Marker read-only bestätigt. Kein Trail wurde wieder aufgenommen und
 der Quellbucket in diesem Schritt nicht gelöscht. Ein frischer Installer-
 plan-only Destroy wird unter derselben DEV2-Gate-Referenz erstellt; seine
 Ausführung bleibt separat freigabepflichtig.
+
+## K. Health-Public-Nachfund und eng begrenzte Disposition
+
+Bei der nachfolgenden Destroy-Vorprüfung wurde `public-status.json` erneut als
+Null-Version mit 139 Bytes, ohne Tags, gefunden. Der `exec07`-Plan (SHA-256
+`185bbb8eb20a005970b531021e6746049492670e1b42c50a3e98b91e3280ae07`)
+ist Review-only und wurde nicht angewendet. Da das Objekt nach damaliger
+Freigabegrenze als neue Version galt, wurde es zunächst erhalten.
+
+Der Owner genehmigte danach die gezielte Löschung der aktuellen Null-Version.
+Die erste unmittelbare Prüfung stellte fest, dass sich `LastModified` gegenüber
+der beschriebenen Version geändert hatte; wegen dieser Abweichung wurde der
+Delete abgebrochen. Nach erneuter Owner-Bestätigung wurde exakt die weiterhin
+139 Byte große, ungetaggte Null-Version mit
+`LastModified=2026-12-06T06:53:29Z` gelöscht. Read-only Nachprüfung für genau
+diesen Key: 0 Versionen, 0 Marker. Keine anderen Health-Public-Objekte wurden
+gelöscht. Das muss im frischen Plan und seinen Änderungen nochmals kontrolliert
+werden.
+
+Ein weiterer frischer `destroy --plan-only --no-composite` Lauf (`exec08`)
+wurde gestartet. Es erfolgte weiterhin keine Plan-Ausführung. Scope, Hash und
+Änderungsanzahl werden erst nach Abschluss der Planprüfung ergänzt und separat
+zur Destroy-Freigabe vorgelegt.

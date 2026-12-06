@@ -16736,3 +16736,20 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   shared-teardown, data-disposition, and `archive-and-source-emptied` references.
   No plan apply/Destroy execution. Plan hash/scope will be recorded after the
   read-only plan guard completes and presented for separate approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — Health Public exact version disposition
+
+- During teardown preflight, `public-status.json` in
+  `ris-dev2-dev-health-public` reappeared as a 139-byte untagged null version.
+  The earlier `exec07` plan (`185bbb8e...`) was not applied and is review-only.
+- Owner authorized deletion of the exact current object. Immediate pre-delete
+  check found `LastModified` had changed from reported `06:48:29Z` to
+  `06:53:29Z`; mutation correctly stopped. Owner then separately confirmed
+  deletion of the currently observed version.
+- Rechecked account `262370457690`, exact key, null VersionId, 139 bytes,
+  `LastModified=2026-12-06T06:53:29Z`, and no tags; deleted only that version.
+  Read-only postcheck: 0 versions / 0 markers for this key. No other Health
+  Public objects changed.
+- Started a fresh guarded installer `destroy --plan-only --no-composite`
+  (`exec08`) with existing explicit DEV2 disposition references. No apply or
+  Destroy execution. New plan hash/scope/change summary remain to be verified
+  before requesting separate Destroy approval.
