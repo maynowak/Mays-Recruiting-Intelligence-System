@@ -223,6 +223,12 @@ variable "order_result_queue_url" {
   default     = ""
 }
 
+variable "order_result_enabled" {
+  description = "Plan-known enable gate for result transport IAM policies; never inferred from apply-time ARNs."
+  type        = bool
+  default     = false
+}
+
 variable "order_result_queue_arn" {
   description = "Existing Mays-Orders result queue ARN for the agent result IAM policy."
   type        = string

@@ -709,6 +709,28 @@ variable "order_result_secret_arn" {
   default     = ""
 }
 
+variable "orders_agent_result_enabled" {
+  description = "Enable managed Mays-Orders result transport. Plan-known gate; independent of RIS dispatch transport."
+  type        = bool
+  default     = false
+}
+
+variable "ris_dev_old_documents_test_origins" {
+  description = "Explicit browser origins for the isolated ris-dev-old documents bucket; empty denies browser CORS access."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for origin in var.ris_dev_old_documents_test_origins :
+      !can(regex("[*]", origin)) &&
+      !endswith(lower(origin), "mays-job-matcher.app") &&
+      can(regex("^https?://[^/]+$", origin))
+    ])
+    error_message = "ris-dev-old document test origins must be explicit HTTP(S) origins without paths, wildcards, or production Mays domains."
+  }
+}
+
 variable "ats_api_base_url" {
   description = "ATS analysis endpoint for the ATS agent. Must never be empty; the default is the verified contract host."
   type        = string

@@ -20,11 +20,15 @@ terraform {
 }
 
 locals {
-  maker            = "mays-ris"
-  prefix           = "${var.project_name}-${var.environment}"
-  identity_managed = var.identity_mode == "managed"
-  orders_managed   = var.orders_lifecycle == "managed"
-  orders_enabled   = var.orders_lifecycle != "disabled"
+  maker                       = "mays-ris"
+  prefix                      = "${var.project_name}-${var.environment}"
+  identity_managed            = var.identity_mode == "managed"
+  orders_managed              = var.orders_lifecycle == "managed"
+  orders_enabled              = var.orders_lifecycle != "disabled"
+  orders_agent_result_enabled = local.orders_managed && var.orders_agent_result_enabled
+  agent_result_queue_url      = local.orders_agent_result_enabled ? try(module.mays_orders[0].results_queue_url, "") : var.order_result_queue_url
+  agent_result_queue_arn      = local.orders_agent_result_enabled ? try(module.mays_orders[0].results_queue_arn, "") : var.order_result_queue_arn
+  agent_result_secret_arn     = local.orders_agent_result_enabled ? try(module.mays_orders[0].result_hmac_secret_arn, "") : var.order_result_secret_arn
   # Keep the local filename identities stable for the RIS-DEV2 preserved
   # bundles. Relative artifact inputs are rooted at this Terraform root; the
   # reader keeps the Windows separator form recorded in the existing state,
@@ -197,9 +201,10 @@ module "lambda" {
   work_queue_url                      = module.sqs.work_queue_url
   # Existing RIS -> Mays-Orders result transport. Empty values preserve the
   # previous absence of these variables for installations without the link.
-  order_result_queue_url          = var.order_result_queue_url
-  order_result_queue_arn          = var.order_result_queue_arn
-  order_result_secret_arn         = var.order_result_secret_arn
+  order_result_enabled            = local.orders_agent_result_enabled || (var.order_result_queue_url != "" && var.order_result_queue_arn != "" && var.order_result_secret_arn != "")
+  order_result_queue_url          = local.agent_result_queue_url
+  order_result_queue_arn          = local.agent_result_queue_arn
+  order_result_secret_arn         = local.agent_result_secret_arn
   orders_base_url                 = module.api.api_endpoint
   ats_api_base_url                = var.ats_api_base_url
   timeout_seconds                 = var.agent_execution_timeout_seconds
@@ -250,8 +255,8 @@ module "mays_orders" {
   monitoring_enabled = var.monitoring_enabled
   log_retention_days = var.lambda_config.log_retention_days
   # Preserve the existing RIS -> Orders result/dispatch transport when enabled.
-  enable_agent_transport        = var.enable_agent_transport
-  ris_result_producer_role_arns = var.ris_result_producer_role_arns
+  enable_agent_transport        = var.enable_agent_transport || local.orders_agent_result_enabled
+  ris_result_producer_role_arns = local.orders_agent_result_enabled ? [module.lambda.lambda_role_arn] : var.ris_result_producer_role_arns
   # Dispatch env is passed through the module's generic extension point, not
   # by patching generated files.
   additional_environment = var.order_dispatch_queue_url == "" ? {} : {
@@ -355,9 +360,10 @@ module "cloudtrail" {
 module "documents" {
   source = "./modules/documents"
 
-  project_name = var.project_name
-  environment  = var.environment
-  tags         = var.tags
+  project_name            = var.project_name
+  environment             = var.environment
+  browser_allowed_origins = var.project_name == "ris-dev-old" ? var.ris_dev_old_documents_test_origins : ["https://www.mays-job-matcher.app"]
+  tags                    = var.tags
 }
 
 # Dedicated analysis runtime identity + private temporary job storage

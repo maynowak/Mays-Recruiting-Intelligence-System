@@ -309,7 +309,7 @@ resource "aws_iam_role_policy" "lambda_cursor_secret" {
 resource "aws_iam_role_policy" "lambda_order_result_send" {
   # Legacy address retained so the live policy is not replaced. The new
   # order_result_transport policy covers the same grant during migration.
-  count = var.order_result_queue_arn != "" ? 1 : 0
+  count = var.order_result_enabled ? 1 : 0
   name  = "${var.project_name}-${var.environment}-lambda-order-result-send"
   role  = aws_iam_role.lambda_execution.id
 
@@ -324,7 +324,7 @@ resource "aws_iam_role_policy" "lambda_order_result_send" {
 }
 
 resource "aws_iam_role_policy" "lambda_order_result_secret" {
-  count = var.order_result_secret_arn != "" ? 1 : 0
+  count = var.order_result_enabled ? 1 : 0
   name  = "${var.project_name}-${var.environment}-lambda-order-result-secret"
   role  = aws_iam_role.lambda_execution.id
 
@@ -623,7 +623,7 @@ resource "aws_iam_role_policy" "lambda_logs" {
 }
 
 resource "aws_iam_role_policy" "order_result_transport" {
-  count = var.order_result_queue_arn != "" && var.order_result_secret_arn != "" ? 1 : 0
+  count = var.order_result_enabled ? 1 : 0
 
   name = "${local.lambda_name}-order-result"
   role = aws_iam_role.lambda_execution.id
@@ -716,10 +716,10 @@ resource "aws_lambda_function" "agent" {
       ORDERS_BASE_URL  = var.orders_base_url
       ATS_API_BASE_URL = var.ats_api_base_url
       },
-      var.order_result_queue_url != "" ? {
+      var.order_result_enabled ? {
         ORDER_RESULT_QUEUE_URL = var.order_result_queue_url
       } : {},
-      var.order_result_secret_arn != "" ? {
+      var.order_result_enabled ? {
         ORDER_RESULT_SECRET_ARN = var.order_result_secret_arn
       } : {},
       var.analysis_function_name != "" ? {

@@ -515,6 +515,8 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "order_result_queue_url",
     "order_result_queue_arn",
     "order_result_secret_arn",
+    "orders_agent_result_enabled",
+    "ris_dev_old_documents_test_origins",
     "ats_api_base_url",
     "agent_execution_timeout_seconds",
 })
@@ -982,7 +984,8 @@ def validate_orders_binding(
         raise RuntimeError("Orders binding validation failed:\n  " + "\n  ".join(errors))
 
 
-def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[bool, str]:
+def is_plan_safe(plan_json: dict, project_name: str, environment: str,
+                 *, allow_dev_old_initial_create: bool = False) -> tuple[bool, str]:
     """
     Inspect a Terraform plan JSON and reject if it targets production resources.
     
@@ -1023,7 +1026,23 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
                 f"{address} (type: {resource_type}, actions: {actions})"
             )
 
-        # Cognito, DNS and ACM remain strictly zero-action scopes.
+        # A first install into a proven-empty OLD workspace may create only
+        # project-owned RIS or embedded Orders Cognito resources. The caller
+        # must verify state emptiness; updates/replacements/deletes remain blocked.
+        if (
+            allow_dev_old_initial_create
+            and project_name == "ris-dev-old"
+            and environment == "dev"
+            and resource_type.startswith("aws_cognito_")
+            and actions == ["create"]
+            and (
+                address.startswith("module.cognito[0].")
+                or address.startswith("module.mays_orders[0].module.cognito[0].")
+            )
+        ):
+            continue
+
+        # Cognito, DNS and ACM remain strictly zero-action scopes otherwise.
         if resource_type in PROTECTED_PLAN_RESOURCE_TYPES and actions:
             return False, (
                 f"Protected resource action is forbidden: {address} "
@@ -1062,6 +1081,38 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
                     )
     
     return True, "Plan is safe"
+
+
+def _dev_old_empty_workspace_initial_plan(runner, plan_json: dict,
+                                          ctx: "RisInstallContext") -> bool:
+    """Allow the narrow initial Cognito create gate only for an empty OLD state."""
+    if (ctx.project_name, ctx.environment, ctx.workspace) != (
+        "ris-dev-old", "dev", "ris-dev-old"
+    ):
+        return False
+    changes = plan_json.get("resource_changes")
+    if not isinstance(changes, list) or not any(
+        item.get("type", "").startswith("aws_cognito_")
+        and item.get("change", {}).get("actions") == ["create"]
+        for item in changes
+    ):
+        return False
+    state_list = getattr(runner, "state_list", None)
+    if state_list is None:
+        return False
+    state = state_list()
+    if state.returncode != 0 or state.stdout.strip():
+        return False
+    has_owned_create = False
+    for item in changes:
+        actions = item.get("change", {}).get("actions", [])
+        if actions in ([], ["no-op"], ["read"]):
+            continue
+        if actions != ["create"]:
+            return False
+        if item.get("type", "").startswith("aws_cognito_"):
+            has_owned_create = True
+    return has_owned_create
 
 
 def load_plan_json(plan_file: str) -> dict:
@@ -1664,7 +1715,13 @@ def _cmd_apply_saved_plan(
             command=["saved-plan-guard"], returncode=1, stderr=msg)]
     _verify_plan_shape(plan_json, expected_plan_shape)
     _verify_plan_bundles(plan_json, Path(__file__).resolve().parent.parent)
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev_old = _dev_old_empty_workspace_initial_plan(
+        runner, plan_json, ctx
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev_old_initial_create=initial_dev_old,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
@@ -1766,7 +1823,13 @@ def _cmd_apply(ctx: RisInstallContext, out_file: Optional[str] = None) -> List[T
         print(f"error: {msg}", file=sys.stderr)
         return [init_res, TerraformResult(
             command=["shared-infra-guard"], returncode=1, stderr=msg)]
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev_old = _dev_old_empty_workspace_initial_plan(
+        runner, plan_json, ctx
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev_old_initial_create=initial_dev_old,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
