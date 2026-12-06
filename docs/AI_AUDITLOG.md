@@ -16851,3 +16851,25 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
 - No apply/recreate phase or live tests in this step. Next generate and review a
   fresh read-only RIS-DEV2 APPLY plan; require separate Apply approval before
   any resource creation.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — APPLY exec11 blocked at review
+
+- Built deterministic Lambda bundles per repository workflow and verified the
+  existing generated Mays-Orders module contract with `--check` (no module or
+  installer code changes). Ran installer `plan --no-composite`; no apply.
+- Saved plan exec11 SHA-256
+  `72a046644169ecb04464f7ca54117c4848609a90e3642f7a6c5602fb48a3fed8`;
+  shape 263 creates / 0 updates / 0 deletes / 0 replacements + 6 data-source
+  reads. Workspace ris-dev2, lineage unchanged, serial 88. No AWS resources
+  created.
+- Applying `is_plan_safe` to the saved plan rejects 15 Cognito creates: DEV2
+  user pool/groups/clients/domain/resource server and embedded Mays-Orders
+  Cognito pool/group/client resources. The plan command's shared-infrastructure
+  gate only reports no shared deletes/replacements; it is not Apply approval.
+- Found plan CORS for `module.documents...cors_configuration.documents` allows
+  `https://www.mays-job-matcher.app` on the DEV2 documents bucket, inherited
+  from module default `terraform/modules/documents/variables.tf`. No production
+  AWS resource is directly targeted, but this is production-origin-to-DEV2
+  cross-environment wiring. No Apply, guard bypass, Terraform direct apply, or
+  installer development. Apply and upgrade/synthetic partner migration tests
+  remain blocked pending safe Owner disposition; do not request apply approval
+  for exec11.

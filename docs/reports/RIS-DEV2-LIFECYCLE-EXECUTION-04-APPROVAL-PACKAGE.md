@@ -513,3 +513,39 @@ ausgeführt.
 Nächster Lifecycle-Schritt ist ein neuer, rein planender APPLY-Plan für
 `ris-dev2` mit dem vereinbarten Testumfang. Seine konkrete Form/Hash werden
 separat geprüft; APPLY bleibt bis zu einer eigenen Mutationsfreigabe gesperrt.
+
+## O. APPLY-Plan exec11 — Review-only, wegen Schutzblockern nicht freigabefähig
+
+Nach dem initialen Destroy wurden die vorgeschriebenen Lambda-Bundles gebaut
+und der vorhandene Mays-Orders-Modulvertrag read-only geprüft. Der Installer
+erstellte `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-apply-exec11.tfplan`
+als reine Planung. SHA-256:
+`72a046644169ecb04464f7ca54117c4848609a90e3642f7a6c5602fb48a3fed8`.
+Terraform-JSON: **263 create / 0 update / 0 delete / 0 replace** plus 6
+Data-Source-Reads. Workspace `ris-dev2`, State-Lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, Serial 88. Keine Ressourcen wurden
+angelegt.
+
+**Blocker 1 — Installer-Sicherheitsgate:** Der apply-path `is_plan_safe` lehnt
+15 Cognito-Erstellungen ab (DEV2 User Pool, Clients, Domain, Resource Server,
+Groups sowie eingebettete Mays-Orders-Pool-/Client-/Group-Ressourcen). Die
+reine `plan`-Ausführung meldete nur, dass keine Shared-Infrastructure gelöscht
+oder ersetzt wird; sie ist keine Bestätigung des Apply-Safety-Gates. Keine
+direkte Terraform-Ausführung und kein Guard-Bypass.
+
+**Blocker 2 — produktiver CORS-Origin in DEV2-Plan:** Die geplante
+`module.documents.aws_s3_bucket_cors_configuration.documents` enthält als
+`allowed_origins` `https://www.mays-job-matcher.app`, weil
+`terraform/modules/documents/variables.tf` diesen Produktions-Origin als
+Moduldefault setzt. Das würde eine CORS-Freigabe vom produktiven Jobsearch-Web-
+Origin zum neu erstellten DEV2-Dokumentenbucket konfigurieren. Obwohl keine
+Produktionsressource selbst im Plan steht, ist diese Cross-Environment-Wiring-
+Konfiguration mit „produktive Partnerseiten unangetastet“ nicht vereinbar,
+ohne eine ausdrückliche Owner-Disposition und DEV2-spezifische Konfiguration.
+
+**Disposition:** Kein Apply, keine Apply-Freigabe erbeten. Der Plan bleibt
+Review-only. Unter der Vorgabe „keine Installer-Neuentwicklung“ wird kein
+Guard-Bypass oder Installer-Code geändert. Der Lifecycle ist bis zur
+Disposition des PROD-CORS-Origins und einer zulässigen Behandlung des
+Cognito-Safety-Gates blockiert. Der Upgrade-/synthetische Partnerdaten-Test
+wurde nicht ausgeführt.
