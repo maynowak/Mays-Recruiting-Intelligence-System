@@ -443,3 +443,16 @@ DEV2-Queue; kein gemeinsamer Trail oder produktives Partnerziel ist enthalten.
 abschließenden Destroy-Ausführungsfreigabe vorgelegt. Es wurde kein Apply/
 Destroy ausgeführt. Jede Planänderung oder ein neuer Plan erfordert erneute
 Hash-/Scope-Prüfung und Freigabe.
+
+Nach Erteilung dieser Freigabe ergab die unmittelbar-vorher-Prüfung jedoch
+erneut eine neue `public-status.json`-Null-Version (139 Bytes, keine Tags,
+`LastModified=2026-12-06T07:33:28Z`). Deshalb wurde `exec08` nicht angewendet;
+der Zustand ist gegenüber dem Plan erneut abgewichen und die Planfreigabe kann
+nicht auf einen anderen Zustand/Plan übertragen werden. Der Owner genehmigte
+anschließend ausschließlich die vorübergehende Deaktivierung der DEV2-Regel
+`ris-dev2-dev-health-publisher-schedule` (ARN
+`arn:aws:events:eu-central-1:262370457690:rule/ris-dev2-dev-health-publisher-schedule`,
+ursprünglich `rate(5 minutes)`). Der Regelstatus ist nun `DISABLED`. Keine
+Objektversion wurde für diese neueste Wiederkehr gelöscht. Es ist eine
+stabile Leerprüfung, separate Disposition der aktuellen Version und danach ein
+frischer Destroy-Plan mit erneuter Hash-/Ausführungsfreigabe erforderlich.

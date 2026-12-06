@@ -16790,3 +16790,14 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   installation not in plan. Plan-listed Lambda permissions/Orders dispatch
   policy reference DEV2 roles/functions/queue only. No Apply/Destroy performed.
   Unchanged exec08 is ready for its separate final Destroy execution approval.
+- After the owner approved the exact exec08 plan, immediate pre-apply S3 check
+  found `public-status.json` had been recreated (null version, 139 bytes,
+  untagged, `LastModified=2026-12-06T07:33:28Z`). The plan was not applied; its
+  approved hash cannot be reused after state drift.
+- Owner separately approved disabling only EventBridge rule
+  `ris-dev2-dev-health-publisher-schedule` in account `262370457690` /
+  `eu-central-1` to stop recurring writes. Verified exact ARN and prior state
+  ENABLED / `rate(5 minutes)` before the mutation; disabled it and confirmed
+  State=DISABLED. Did not delete the new object version. Wait for stable empty
+  bucket, obtain separate object disposition, then create and reapprove a fresh
+  plan. Shared trail/archive untouched.
