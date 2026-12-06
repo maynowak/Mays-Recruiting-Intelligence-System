@@ -516,6 +516,9 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "order_result_queue_arn",
     "order_result_secret_arn",
     "orders_agent_result_enabled",
+    # OLD-only plan corrections; defaults preserve existing installations.
+    "sqs_managed_sse_enabled",
+    "health_public_cdn_enabled",
     "ris_dev_old_documents_test_origins",
     "ats_api_base_url",
     "agent_execution_timeout_seconds",
