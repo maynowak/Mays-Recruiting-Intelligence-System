@@ -16972,3 +16972,23 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   read-only RIS-DEV deployment evidence, document lifecycle owners/window,
   resolve exact historical Mays artifact mapping and generated optional-output
   safety, then review a new DEV2-only plan. No Apply without separate approval.
+## 2026-12-06 — O-RIS-UPGRADER-A-01
+
+- Started only Orchestra A. Created isolated `feature/ris-upgrader-01`
+  worktree at base `b6e309ec7cf136d5ed8c2dfcb41d4a01c66e2340`; no existing
+  worktree modified.
+- Selected older OLD baseline `00363977ede1417c4992933b2639ac442a70a4b0`
+  with its tracked Mays Builder pin `122ec65ac7ab5a044d2b2576ae6b7e4c325246b8`.
+  This selection uses historical applied-release/build evidence and does not
+  claim to reconstruct currently deployed RIS-DEV.
+- A03/A04 blocked before any AWS preflight or remote plan: `ris-dev-old` is
+  accepted as a local workspace name, but `installer/ris.py` permits the
+  empty-workspace Cognito-create exception only for `ris-dev2`. A local
+  `is_plan_safe` probe for a managed Cognito create under `ris-dev-old` refused
+  the action. Guard was not altered or bypassed. Test window, budget, test
+  owner, cleanup owner/deadline, backend ownership, and collision baseline are
+  also not established.
+- Test `python -m pytest tests/test_ris_plan_guard.py -q`: **15 passed**.
+  No overlay, remote Terraform init/plan, Apply, synthetic data, cleanup, pin
+  activation, or Main merge. GA1/GA2 not reached. Details:
+  `docs/reports/O-RIS-UPGRADER-A-01.md`.
