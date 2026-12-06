@@ -16801,3 +16801,18 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   State=DISABLED. Did not delete the new object version. Wait for stable empty
   bucket, obtain separate object disposition, then create and reapprove a fresh
   plan. Shared trail/archive untouched.
+
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — Health Public stabilized; exec10 planned
+
+- The user conditionally approved deletion only if the current
+  `public-status.json` null version (139 bytes, `LastModified=2026-12-06T07:33:28Z`)
+  remained unchanged and the publisher rule remained disabled after a 6-minute
+  stability window. All 12 checks passed; exact version/size/time/tags and
+  disabled rule were rechecked immediately before deletion.
+- Deleted only that version ID `null`; full bucket inventory then showed 0
+  versions / 0 delete markers. The DEV2 publisher schedule remains disabled.
+  No shared or production scheduler/object changed.
+- Started a fresh guarded installer `destroy --plan-only --no-composite` as
+  `exec10` with `RIS-DEV2-LIFECYCLE-EXECUTION-09` references. No Apply/Destroy.
+  `exec08` approval is not transferable; exec10 hash, scope and shape must be
+  validated and separately presented for final Destroy approval.

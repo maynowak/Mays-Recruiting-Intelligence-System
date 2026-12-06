@@ -456,3 +456,12 @@ ursprünglich `rate(5 minutes)`). Der Regelstatus ist nun `DISABLED`. Keine
 Objektversion wurde für diese neueste Wiederkehr gelöscht. Es ist eine
 stabile Leerprüfung, separate Disposition der aktuellen Version und danach ein
 frischer Destroy-Plan mit erneuter Hash-/Ausführungsfreigabe erforderlich.
+
+Nach Owner-Freigabe genau der Null-Version `public-status.json` mit 139 Bytes
+und `LastModified=2026-12-06T07:33:28Z` blieb die Publisher-Regel während einer
+sechsminütigen Beobachtung deaktiviert und die Version unverändert. Genau diese
+Version wurde versionspezifisch gelöscht; anschließende vollständige
+Bucket-Inventur: 0 Versionen / 0 Marker. Der Publisher-Zeitplan bleibt
+`DISABLED`; keine produktive/shared Regel wurde geändert. Ein frischer
+plan-only Destroy (`exec10`) wurde gestartet; die bisherige `exec08`-Freigabe
+deckt diesen neuen Plan nicht.
