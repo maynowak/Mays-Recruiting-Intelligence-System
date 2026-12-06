@@ -590,3 +590,31 @@ pass. Full-suite status is **3,420 passed / 142 skipped / 38 failed**; remaining
 failures cluster in agent/worker eligibility behavior and bundle/privacy
 manifest consistency, outside this change set. They remain visible as a release
 quality caveat; no unrelated runtime changes were made.
+
+## Q. Mays-Orders module recovery blocker — no plan approval
+
+The latest plan attempt (`exec17`) is **not a reviewable apply plan**. The
+deterministic Builder force-build selected the immutable integrated source
+`db4f9e7`, but the generated contract check reports 23/25 outputs and lacks
+`erasure_ledger_table_name` and `erasure_ledger_table_arn`. The source has no
+erasure-ledger module/resources to back those outputs. The exact candidate
+source is registered as QA-only and remains unaccepted; no candidate checkout
+or active-pin change is authorized by this recovery task.
+
+The Builder also replaced the tracked generated `variables.tf` during the force
+build. That tracked file was restored to HEAD; no other tracked module file was
+changed by that incident. The generated module is ignored, but its contract is
+still not accepted as matching the active RIS contract. `exec17` was produced
+against that inconsistent generated artifact and is stale/unusable. Do not
+apply it, and do not manually add outputs to the ignored module. The optional
+log-group output compatibility patch is deterministic and its focused unit
+tests pass, but cannot be considered end-to-end validated until a generated
+source matching the active contract is available.
+
+Read-only handoff check: account `262370457690`, workspace `ris-dev2`, lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero managed resources. No
+AWS resources were created by this work. A live-test window remains
+unconfirmed; no cleanup owner/deadline has been assigned because no DEV2
+resources are currently managed. The upgrade baseline/synthetic dataset remain
+unavailable. The task is blocked pending a source/contract disposition; no
+apply, pin activation, or Main merge.

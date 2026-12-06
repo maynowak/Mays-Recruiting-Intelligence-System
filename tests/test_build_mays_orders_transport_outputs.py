@@ -158,6 +158,31 @@ class PatchFreeContractDetectionTest(unittest.TestCase):
     def test_incomplete_module_falls_back_to_legacy(self):
         self.assertFalse(builder.is_patch_free_contract(self.root / "absent"))
 
+    def test_optional_lambda_log_output_is_safe_when_monitoring_disabled(self):
+        module = self._module()
+        outputs = module / "modules" / "lambda" / "outputs.tf"
+        outputs.write_text(
+            'output "log_group_name" {\n'
+            '  value       = aws_cloudwatch_log_group.handler[0].name\n'
+            '}\n', encoding="utf-8",
+        )
+        builder.make_optional_lambda_log_output_safe(module)
+        patched = outputs.read_text(encoding="utf-8")
+        self.assertIn(
+            'try(aws_cloudwatch_log_group.handler[0].name, "")', patched
+        )
+        before = patched
+        builder.make_optional_lambda_log_output_safe(module)
+        self.assertEqual(before, outputs.read_text(encoding="utf-8"))
+
+    def test_optional_lambda_log_output_patch_fails_closed_on_contract_drift(self):
+        module = self._module()
+        outputs = module / "modules" / "lambda" / "outputs.tf"
+        outputs.write_text('output "log_group_name" { value = "changed" }\n',
+                           encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            builder.make_optional_lambda_log_output_safe(module)
+
 
 class CandidateSourceValidationTest(unittest.TestCase):
     def setUp(self):

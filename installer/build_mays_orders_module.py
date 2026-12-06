@@ -495,6 +495,27 @@ def is_patch_free_contract(module_dir: Path) -> bool:
             and "var.additional_environment" in lambda_main)
 
 
+def make_optional_lambda_log_output_safe(module_dir: Path) -> None:
+    """Keep the generated output valid when cost-conscious logging is disabled.
+
+    The pinned module conditionally creates its Lambda log group but its output
+    indexed element zero unconditionally. `try` preserves the output contract
+    while allowing monitoring_enabled=false without creating that resource.
+    """
+    path = module_dir / "modules" / "lambda" / "outputs.tf"
+    text = path.read_text(encoding="utf-8")
+    old = "value       = aws_cloudwatch_log_group.handler[0].name"
+    new = 'value       = try(aws_cloudwatch_log_group.handler[0].name, "")'
+    if new in text:
+        return
+    if text.count(old) != 1:
+        raise RuntimeError(
+            "Generated Mays-Orders Lambda log-group output changed; "
+            "refusing unsafe optional-monitoring patch."
+        )
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
 def inject_transport_outputs(module_dir: Path) -> None:
     """Expose the managed result queue/secret to the RIS root module.
 
@@ -808,6 +829,11 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
             cmd.append("--force")
         print("Building module via module_builder from {source}".format(source=source_root))
         run(cmd, cwd=str(source_root))
+
+        # Keep the optional output valid if monitoring/logging is disabled.
+        # This is a deterministic contract compatibility edit, not a resource
+        # or IAM addition.
+        make_optional_lambda_log_output_safe(TEMP_MODULE_DIR)
 
         # Contract switch: the MO 03B module (db4f9e7+) exports the transport
         # outputs itself and accepts additional_environment. Legacy pins keep

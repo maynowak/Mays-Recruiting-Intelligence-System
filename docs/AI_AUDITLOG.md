@@ -16905,3 +16905,36 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   refused for RIS-DEV. The first unmodified-cost plan `exec13` was not final;
   final review will use monitoring/dashboard disabled to avoid new paid alarms
   and dashboards. No Apply, AWS resource mutation, pin change, or Main merge.
+
+## 2026-12-06 — RIS-DEV2-MODULE-RECOVERY-BLOCKER-01 — generated contract mismatch
+
+- Start-of-task read-only identity: account `262370457690`, principal `devnemo`,
+  region `eu-central-1`, workspace `ris-dev2`. With the workspace's existing
+  `TF_DATA_DIR`, state pull/list returned lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, **0 managed resources**.
+  A first state-read attempt without that data directory failed closed with
+  Terraform's backend-initialization message; no init/migration was run for it.
+- The approved active integrated source remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+  A Builder `--force` generated its 23-output upstream contract, while the RIS
+  active contract requires 25 outputs including `erasure_ledger_table_name`
+  and `erasure_ledger_table_arn`. Neither ledger output nor backing ledger
+  module exists in this source. The QA-only `upgrade_candidate` is not accepted;
+  candidate activation/pin changes were not made.
+- The force-build replaced the tracked generated `terraform/modules/mays_orders/variables.tf`;
+  that specific tracked file was restored to HEAD. Other tracked files in that
+  directory remain unchanged. The ignored generated artifact still fails
+  `python -m installer.build_mays_orders_module --project-name ris-dev2 --check`
+  and must not be used as approved provenance for an apply plan.
+- `exec17` was created after force generation against the inconsistent module;
+  it is **stale/unusable**, not a final plan. No saved-plan apply was attempted.
+- Added deterministic optional-log-group output compatibility (`try(..., "")`)
+  to the Builder and focused tests, but because the source fails the active
+  contract this patch is not yet end-to-end validated. Focused regression tests
+  remain **179 passed**; Terraform format and `git diff --check` pass. The full
+  suite remains **3,420 passed / 142 skipped / 38 failed** from the earlier run.
+- Handoff: DEV2 state empty; no managed AWS resources/cost drivers created by
+  this work. Live-test window is unconfirmed; cleanup owner/deadline unassigned
+  while the workspace is empty. Daily cost read-only check not performed in
+  this recovery step. Upgrade baseline and synthetic dataset unavailable.
+  Blocked on owner/provider disposition and a source that matches the active
+  module contract. No Apply, pin activation, or Main merge.
