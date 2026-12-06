@@ -397,3 +397,49 @@ Anwendung freigegeben**. Keine vollständige Datenauslesung/Scan wurde
 ausgeführt. Vor einem neuen Plan muss geklärt werden, ob diese konkrete DEV2-
 Tabelle als leer und löschbar bestätigt wird oder außerhalb des Teardowns
 erhalten bleiben muss. Alle übrigen Mutationsfreigaben bleiben separat.
+
+## L. RIS-DEV2-LIFECYCLE-EXECUTION-09 — abschließende Planvalidierung
+
+Der Owner genehmigte die Löschung ausschließlich für die konkret benannte
+Terraform-Adresse `module.dynamodb.aws_dynamodb_table.jobsearches`, bedingt auf
+exklusive DEV2-Zuordnung und fehlende produktive Partnerabhängigkeiten. Die
+gebundene Identität wurde validiert: AWS Konto `262370457690`, Region
+`eu-central-1`, Installer-Projekt/Workspace `ris-dev2`, State-Lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, Serial 79. Der Plan-Vorwert hat ID/ARN
+`ris-dev2-dev-jobsearches` /
+`arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-jobsearches`,
+Tag `Project=ris-dev2`; Live-Tags ergänzen `Environment=dev`. Die Tabelle ist
+als DEV2-State-Ressource `module.dynamodb.aws_dynamodb_table.jobsearches`
+verwaltet. Die separate Tabelle `ris-agent-dev-jobsearches` trägt
+`Project=ris-agent` und kommt im Plan nicht vor.
+
+Die Config-Wiring-Prüfung zeigt den Tabellenoutput als Input ausschließlich
+für die RIS-Lambda des aktuellen Projekts. Live ist deren Function/Role
+`ris-dev2-dev-agent`; die einzige gefundene IAM-Policy mit dieser Tabellen-ARN
+ist `ris-dev2-dev-lambda-dynamodb-jobsearch` an dieser DEV2-Rolle. DynamoDB
+meldet keine Resource-based Policy. Damit bestehen im geprüften Account-/RIS-
+Plan-/IAM-Scope keine produktiven Partnerabhängigkeiten auf diese DEV2-Tabelle.
+`ItemCount=0` / `TableSizeBytes=0` bleiben nur ungefähre Werte und sind nicht
+Grundlage der Owner-Entscheidung.
+
+Der bestehende Plan wurde unverändert abschließend geprüft: Datei
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-destroy-exec08.tfplan`,
+SHA-256 `6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`;
+`0 add / 0 change / 269 delete / 0 replace`. Installer-Destroy-Safety-Gate
+und explizites Shared-Teardown-Gate bestanden. Planressourcen gehören zum
+`ris-dev2`-Workspace einschließlich eingebettetem `module.mays_orders[0]`; die
+separate Orders-Komponente ist nicht adressiert. Die genehmigte Jobsearch-
+Tabelle ist die einzige Jobsearch-Tabellenlöschung im Plan.
+
+Schutzprüfungen: keine Planänderung am Archivbucket (Manifest-Hash bleibt
+`b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`, SSE-S3
+und alle Public-Access-Block-Flags bestätigt), keine Änderung am gemeinsam
+genutzten `ris-agent-trail` (Logging aktiv), keine Ressourcen der getrennten
+`ris-agent`-Installation. Die zwei Lambda-Permissions und Orders-Dispatch-
+Policy im Plan referenzieren ausschließlich DEV2-Funktions-/Rollen-ARNs und
+DEV2-Queue; kein gemeinsamer Trail oder produktives Partnerziel ist enthalten.
+
+**Freigabestatus:** Der unveränderte `exec08`-Plan ist nun zur separaten,
+abschließenden Destroy-Ausführungsfreigabe vorgelegt. Es wurde kein Apply/
+Destroy ausgeführt. Jede Planänderung oder ein neuer Plan erfordert erneute
+Hash-/Scope-Prüfung und Freigabe.

@@ -16763,3 +16763,30 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   eligible for apply approval until owner disposition clarifies whether this
   exact DEV2 table may be deleted as empty or must be retained. No bypass or
   target plan was created.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — exec08 final review
+
+- Owner `RIS-DEV2-LIFECYCLE-EXECUTION-09` authorized only the specific
+  `module.dynamodb.aws_dynamodb_table.jobsearches` delete, conditional on
+  exclusive DEV2 ownership and no productive partner dependencies. Verified
+  exact account/region/workspace/state lineage+serial; state/plan ID and ARN
+  are `ris-dev2-dev-jobsearches` and its `262370457690/eu-central-1` table ARN,
+  tag `Project=ris-dev2`; live tags also say `Environment=dev`. The separate
+  `ris-agent-dev-jobsearches` table is tagged `Project=ris-agent` and is not in
+  exec08.
+- Wiring and live IAM review: Terraform passes this table only to the current
+  project Lambda; live function and role are `ris-dev2-dev-agent`. The
+  `ris-dev2-dev-lambda-dynamodb-jobsearch` inline policy on that role is the
+  only found IAM reference to the exact table ARN. DynamoDB has no resource-
+  based policy. Within checked account/state/IAM scope, no productive partner
+  dependency identified. ItemCount/size zero were treated as approximate only.
+- Revalidated unchanged exec08 SHA-256
+  `6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`;
+  JSON shape 0 add / 0 change / 269 delete / 0 replace. Installer safety and
+  explicit teardown gates pass. Exact approved Jobsearch table is the only
+  jobsearch-table deletion. Embedded Mays-Orders module is in RIS state; no
+  separate Orders component state.
+- Archive absent from plan; archive SSE-S3/BPA and manifest hash reconfirmed.
+  Shared `ris-agent-trail` remains logging, separate `ris-agent` table and
+  installation not in plan. Plan-listed Lambda permissions/Orders dispatch
+  policy reference DEV2 roles/functions/queue only. No Apply/Destroy performed.
+  Unchanged exec08 is ready for its separate final Destroy execution approval.
