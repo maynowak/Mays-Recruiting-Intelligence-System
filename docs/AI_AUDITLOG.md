@@ -16938,3 +16938,37 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   this recovery step. Upgrade baseline and synthetic dataset unavailable.
   Blocked on owner/provider disposition and a source that matches the active
   module contract. No Apply, pin activation, or Main merge.
+## 2026-12-06 — RIS-DEV2-HISTORICAL-BASELINE-PLAN-01
+
+- Rechecked DEV2 read-only with profile `default` in account `262370457690`,
+  region `eu-central-1`: state key `env:/ris-dev2/dev/terraform.tfstate`,
+  lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources;
+  no Orders component state, RIS-DEV2 Lambda functions, or RIS-DEV2
+  CloudFormation stacks. Shared `ris-agent-dev-*` DynamoDB tables and
+  `ris-agent-*`/DEV2 state and CloudTrail buckets remain; no data contents read.
+- `mayaws` for RIS-DEV account `240571105849` remains unavailable. Therefore
+  historical RIS `00363977ede1417c4992933b2639ac442a70a4b0` and Mays Builder
+  pin `122ec65ac7ab5a044d2b2576ae6b7e4c325246b8` remain provisional—not
+  verified as the currently deployed RIS-DEV versions.
+- In isolated detached worktree
+  `C:\Users\DCI-Student\.ris-workdirs\ris-dev2-baseline-ris-dev-20261117`,
+  generated the pinned module; `--check` passed. Historical RIS Lambda bundle
+  build completed (agent ZIP SHA-256
+  `90619888e2a9d9c9a79a9e1fc63c3093813df59833485253d154f90181787a25`, reader
+  ZIP SHA-256
+  `a26c19025eeafa6f08b499d55ba51a1538d298b4356e2d8efe9b334ecc291a56`).
+  Manifest module Lambda ZIP SHA-256 is
+  `1801e9fbe0d8d7dd70f8cc46699ff2eae6d44c2c590c5472804e022854ead222`; the
+  historical release records an `orders-module` hash but no artifact path, so
+  byte-for-byte equivalence is not established. Builder altered the tracked
+  generated `terraform/modules/mays_orders/variables.tf` in that detached
+  worktree; it was not copied into the feature branch.
+- Current ephemeral lifecycle evidence has no approved test window, named
+  test owner, cleanup owner, or deadline; account-level estimated Cost Explorer
+  data is not attributable to DEV2. A fresh DEV2 Terraform plan was not run.
+  No AWS/state/data mutation, Main merge, pin activation, or test suppression.
+- Plan and gates recorded in
+  `docs/reports/RIS-DEV2-HISTORICAL-BASELINE-PLAN-01.md`. Next: obtain
+  read-only RIS-DEV deployment evidence, document lifecycle owners/window,
+  resolve exact historical Mays artifact mapping and generated optional-output
+  safety, then review a new DEV2-only plan. No Apply without separate approval.
