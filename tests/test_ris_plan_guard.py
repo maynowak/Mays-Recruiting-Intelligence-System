@@ -2,7 +2,9 @@ from installer.ris import (
     HEALTH_CLOUDFRONT_CREATE_ALLOWLIST,
     is_plan_safe,
 )
+from installer import ris
 from pathlib import Path
+from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,6 +118,75 @@ def test_cognito_dns_and_acm_remain_forbidden():
         assert "Protected resource action" in message
 
 
+def test_dev2_initial_install_allows_only_owned_cognito_creates():
+    owned = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("module.mays_orders[0].module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+    )
+    safe, message = is_plan_safe(
+        owned, "ris-dev2", "dev", allow_dev2_initial_create=True,
+    )
+    assert safe, message
+
+    unsafe = [
+        ("module.cognito[0].aws_cognito_user_pool.users", "aws_cognito_user_pool", ["update"]),
+        ("module.cognito[0].aws_cognito_user_pool.users", "aws_cognito_user_pool", ["delete", "create"]),
+        ("module.other.aws_cognito_user_pool.users", "aws_cognito_user_pool", ["create"]),
+        ("module.cognito[0].aws_route53_record.custom", "aws_route53_record", ["create"]),
+    ]
+    for address, resource_type, actions in unsafe:
+        safe, message = is_plan_safe(
+            plan(change(address, resource_type, actions)),
+            "ris-dev2", "dev", allow_dev2_initial_create=True,
+        )
+        assert not safe, (address, message)
+
+
+def test_dev2_initial_create_exception_is_not_valid_for_other_identity():
+    item = plan(change(
+        "module.cognito[0].aws_cognito_user_pool.users",
+        "aws_cognito_user_pool", ["create"],
+    ))
+    for project, environment in (("ris-dev", "dev"), ("ris-dev2", "test")):
+        safe, message = is_plan_safe(
+            item, project, environment, allow_dev2_initial_create=True,
+        )
+        assert not safe, message
+
+
+def test_initial_deployment_requires_empty_selected_workspace_and_pure_creates():
+    class Runner:
+        def __init__(self, stdout="", returncode=0):
+            self.result = SimpleNamespace(stdout=stdout, returncode=returncode)
+
+        def state_list(self):
+            return self.result
+
+    ctx = SimpleNamespace(
+        project_name="ris-dev2", environment="dev", workspace="ris-dev2"
+    )
+    candidate = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("aws_s3_bucket.data", "aws_s3_bucket", ["create"]),
+    )
+    assert ris._dev2_empty_workspace_initial_plan(Runner(), candidate, ctx)
+    assert not ris._dev2_empty_workspace_initial_plan(
+        Runner(stdout="aws_cognito_user_pool.users"), candidate, ctx
+    )
+    assert not ris._dev2_empty_workspace_initial_plan(
+        Runner(returncode=1), candidate, ctx
+    )
+    mixed = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("aws_s3_bucket.data", "aws_s3_bucket", ["update"]),
+    )
+    assert not ris._dev2_empty_workspace_initial_plan(Runner(), mixed, ctx)
+
+
 def test_explicit_dev2_destroy_only_allows_managed_cognito_and_health_deletes():
     teardown = plan(
         change(
@@ -220,3 +291,26 @@ def test_health_public_isolated_configuration_has_no_custom_domain_bindings():
     assert "acm_certificate_arn" not in source
     assert "route53" not in source.lower()
     assert 'cloudfront_default_certificate = true' in source
+
+
+def test_documents_dev2_cors_does_not_inherit_production_partner_origin():
+    root = (ROOT / "terraform/main.tf").read_text(encoding="utf-8")
+    variables = (ROOT / "terraform/variables.tf").read_text(encoding="utf-8")
+    assert 'var.project_name == "ris-dev2" ? var.dev2_documents_test_origins' in root
+    assert 'default     = []' in variables.split(
+        'variable "dev2_documents_test_origins"', 1
+    )[1].split("validation {", 1)[0]
+    assert 'regex("[*]", origin)' in variables
+    assert 'endswith(lower(origin), "mays-job-matcher.app")' in variables
+    documents = root.split('module "documents"', 1)[1].split("\n}", 1)[0]
+    assert 'var.project_name == "ris-dev2" ? var.dev2_documents_test_origins' in documents
+
+
+def test_ephemeral_cleanup_and_handoff_routine_is_binding():
+    policy = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    for required in (
+        "RIS-DEV=KEEP", "RIS-DEV2=EPHEMERAL", "RIS-Agent=separate lifecycle",
+        "Shared Infrastructure=PROTECTED", "daily read-only",
+        "cleanup owner/deadline", "No automatic deletion",
+    ):
+        assert required.lower() in policy.lower(), required

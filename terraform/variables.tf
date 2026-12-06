@@ -709,6 +709,22 @@ variable "order_dispatch_queue_url" {
   default     = ""
 }
 
+variable "dev2_documents_test_origins" {
+  description = "Optional explicit browser test origins for the ephemeral DEV2 documents bucket; empty denies browser CORS access. Wildcards are forbidden."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for origin in var.dev2_documents_test_origins :
+      !can(regex("[*]", origin)) &&
+      !endswith(lower(origin), "mays-job-matcher.app") &&
+      can(regex("^https?://[^/]+$", origin))
+    ])
+    error_message = "DEV2 document test origins must be explicit HTTP(S) origins without paths or wildcards."
+  }
+}
+
 variable "order_result_queue_url" {
   description = "Existing Mays-Orders result queue URL exposed to the RIS agent Lambda."
   type        = string

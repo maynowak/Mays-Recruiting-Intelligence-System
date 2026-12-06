@@ -280,6 +280,7 @@ class FakeRunner:
         self.plan_json = plan_json or {"resource_changes": []}
         self.applies = 0
         self.last_plan = None
+        self.state_stdout = ""
 
     def _write(self, out_file):
         if not out_file:
@@ -299,6 +300,9 @@ class FakeRunner:
 
     def show_json(self, path):
         return self.plan_json
+
+    def state_list(self):
+        return ris.TerraformResult(["state", "list"], 0, self.state_stdout)
 
     def run_and_get_result(self, args, **kwargs):
         if args and args[0] == "apply":
@@ -372,6 +376,34 @@ class TestPlanAndApplyWiring(unittest.TestCase):
         results = self.ris._cmd_apply(ctx, out_file="apply.tfplan")
         self.assertEqual(1, runner.applies)
         self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_allows_cognito_create_only_for_empty_dev2_workspace(self):
+        ctx = self._ctx(dry_run=False)
+        cognito_plan = plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        ))
+        runner = FakeRunner(self.tmp.name, cognito_plan)
+        ctx.make_runner = lambda: runner
+        original_mirror = self.ris.mirror_project_state
+        self.ris.mirror_project_state = lambda *a, **k: None
+        self.addCleanup(setattr, self.ris, "mirror_project_state",
+                        original_mirror)
+        results = self.ris._cmd_apply(ctx, out_file="initial.tfplan")
+        self.assertEqual(1, runner.applies)
+        self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_keeps_cognito_create_blocked_for_nonempty_dev2_state(self):
+        ctx = self._ctx(dry_run=False)
+        runner = FakeRunner(self.tmp.name, plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        )))
+        runner.state_stdout = "module.cognito[0].aws_cognito_user_pool.users"
+        ctx.make_runner = lambda: runner
+        results = self.ris._cmd_apply(ctx, out_file="upgrade.tfplan")
+        self.assertEqual(0, runner.applies)
+        self.assertEqual(1, results[-1].returncode)
 
     def test_apply_refuses_changed_plan_file(self):
         ctx = self._ctx(dry_run=False)

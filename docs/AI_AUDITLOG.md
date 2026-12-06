@@ -16873,3 +16873,35 @@ Implementation A–D reused. Detailed evidence is appended to the 06A report.
   installer development. Apply and upgrade/synthetic partner migration tests
   remain blocked pending safe Owner disposition; do not request apply approval
   for exec11.
+## 2026-12-06 — RIS-ORCHESTRA-EPHEMERAL-ROUTINE-AND-INSTALLATION-01 — local guard/CORS correction
+
+- Extended the existing `AGENTS.md` lifecycle workflow (no parallel policy):
+  record temporary-environment status at task start; local/CI first; named live
+  test window, purpose, and cleanup owner/deadline; controlled cleanup after
+  pass/fail only with exact-plan approval; daily read-only resource/cost review
+  without paid monitoring; and infrastructure/cleanup handoff status. Existing
+  classifications unchanged: RIS-DEV KEEP, RIS-DEV2 EPHEMERAL, RIS-Agent
+  separate, Shared PROTECTED, archive under approved retention.
+- Implemented the DEV2 initial Cognito-create guard in `installer/ris.py`:
+  the exception activates only for `ris-dev2/dev`, after selected workspace
+  `state list` succeeds and is empty, with a plan containing only create actions
+  (plus no-op/read entries) and at least one Cognito create. It admits only
+  creates under RIS Cognito or embedded Mays-Orders Cognito module addresses.
+  Nonempty/unreadable workspace, mixed actions, updates, replacements, deletes,
+  other identities/addresses stay blocked. Regular safety and shared-infra
+  guards still execute; teardown remains separately gated.
+- DEV2 Documents CORS is routed from dedicated `dev2_documents_test_origins`
+  (default `[]`); Terraform validation rejects wildcard, invalid origin syntax,
+  and origins ending in `mays-job-matcher.app`. Non-DEV2 origin behavior is
+  preserved. No production config/resource was changed.
+- Focused guard/installer/Terraform-wiring/entitlement tests: **159 passed**;
+  Terraform fmt check, Python compile, and `git diff --check` passed. Full suite:
+  **3,420 passed / 142 skipped / 38 failed**; remaining failures are in
+  agent/worker eligibility behavior and bundle/privacy-manifest consistency,
+  outside modified paths. These were not broadened into unrelated code changes.
+- The empty DEV2 workspace was verified read-only at lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88. In a plan-only guard
+  evaluation, the initial Cognito create mode returned safe for DEV2 and
+  refused for RIS-DEV. The first unmodified-cost plan `exec13` was not final;
+  final review will use monitoring/dashboard disabled to avoid new paid alarms
+  and dashboards. No Apply, AWS resource mutation, pin change, or Main merge.

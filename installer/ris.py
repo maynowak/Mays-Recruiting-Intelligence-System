@@ -985,7 +985,8 @@ def validate_orders_binding(
 
 
 def is_plan_safe(plan_json: dict, project_name: str, environment: str,
-                 *, allow_dev2_teardown: bool = False) -> tuple[bool, str]:
+                 *, allow_dev2_teardown: bool = False,
+                 allow_dev2_initial_create: bool = False) -> tuple[bool, str]:
     """
     Inspect a Terraform plan JSON and reject if it targets production resources.
     
@@ -1048,6 +1049,23 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
         ):
             continue
 
+        # A first install into a proven-empty DEV2 workspace may create only
+        # Cognito resources owned by the RIS or embedded Orders modules. The
+        # caller must establish emptiness from the selected workspace state;
+        # this exception never permits update/delete/replace or foreign paths.
+        if (
+            allow_dev2_initial_create
+            and project_name == "ris-dev2"
+            and environment == "dev"
+            and resource_type.startswith("aws_cognito_")
+            and actions == ["create"]
+            and (
+                address.startswith("module.cognito[0].")
+                or address.startswith("module.mays_orders[0].module.cognito[0].")
+            )
+        ):
+            continue
+
         # Cognito, DNS and ACM remain zero-action scopes outside that path.
         if resource_type in PROTECTED_PLAN_RESOURCE_TYPES and actions:
             problems.append(
@@ -1091,6 +1109,38 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
     if problems:
         return False, "; ".join(dict.fromkeys(problems))
     return True, "Plan is safe"
+
+
+def _dev2_empty_workspace_initial_plan(runner, plan_json: dict,
+                                       ctx: "RisInstallContext") -> bool:
+    """Return true only for a pure-create plan against a proven empty DEV2 state."""
+    if (ctx.project_name, ctx.environment, ctx.workspace) != (
+        "ris-dev2", "dev", "ris-dev2"
+    ):
+        return False
+    changes = plan_json.get("resource_changes")
+    if not isinstance(changes, list) or not any(
+        item.get("type", "").startswith("aws_cognito_")
+        and item.get("change", {}).get("actions") == ["create"]
+        for item in changes
+    ):
+        return False
+    state_list = getattr(runner, "state_list", None)
+    if state_list is None:
+        return False
+    state = state_list()
+    if state.returncode != 0 or state.stdout.strip():
+        return False
+    has_cognito_create = False
+    for item in changes:
+        actions = item.get("change", {}).get("actions", [])
+        if actions in ([], ["no-op"], ["read"]):
+            continue
+        if actions != ["create"]:
+            return False
+        if item.get("type", "").startswith("aws_cognito_"):
+            has_cognito_create = True
+    return has_cognito_create
 
 
 def load_plan_json(plan_file: str) -> dict:
@@ -1698,7 +1748,11 @@ def _cmd_apply_saved_plan(
             command=["saved-plan-guard"], returncode=1, stderr=msg)]
     _verify_plan_shape(plan_json, expected_plan_shape)
     _verify_plan_bundles(plan_json, Path(__file__).resolve().parent.parent)
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev2 = _dev2_empty_workspace_initial_plan(runner, plan_json, ctx)
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev2_initial_create=initial_dev2,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
@@ -1800,7 +1854,11 @@ def _cmd_apply(ctx: RisInstallContext, out_file: Optional[str] = None) -> List[T
         print(f"error: {msg}", file=sys.stderr)
         return [init_res, TerraformResult(
             command=["shared-infra-guard"], returncode=1, stderr=msg)]
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev2 = _dev2_empty_workspace_initial_plan(runner, plan_json, ctx)
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev2_initial_create=initial_dev2,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)

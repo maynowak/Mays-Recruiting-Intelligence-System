@@ -370,7 +370,11 @@ module "documents" {
 
   project_name = var.project_name
   environment  = var.environment
-  tags         = var.tags
+  # Production partner origin is retained only for the existing non-DEV2
+  # configuration. Ephemeral DEV2 defaults to no browser origins; operators
+  # may supply explicit test origins through its dedicated variable.
+  browser_allowed_origins = var.project_name == "ris-dev2" ? var.dev2_documents_test_origins : ["https://www.mays-job-matcher.app"]
+  tags                    = var.tags
 }
 
 # Dedicated analysis runtime identity + private temporary job storage

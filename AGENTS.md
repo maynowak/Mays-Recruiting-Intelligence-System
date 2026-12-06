@@ -130,6 +130,29 @@ as if it were RIS infrastructure.
 
 ## AWS and runtime guardrails
 
+## Ephemeral environment lifecycle (binding)
+
+- Lifecycle classification is authoritative: `RIS-DEV=KEEP`, `RIS-DEV2=EPHEMERAL`,
+  `RIS-Agent=separate lifecycle`, `Shared Infrastructure=PROTECTED`; the
+  CloudTrail archive follows its existing approved retention. Do not create a
+  parallel lifecycle policy or infer ownership from resource names alone.
+- At the start of each development task, check and record the status of
+  temporary AWS test environments. Prefer local development and CI; provision
+  AWS test environments only for a named, approved live-test window with a
+  documented purpose, test owner, and cleanup owner/deadline.
+- After a live acceptance window—whether it passes or fails—prioritize the
+  controlled cleanup workflow. No automatic deletion: generate/review a fresh
+  scoped plan and obtain explicit approval for that exact mutation before
+  applying it. Never convert `EPHEMERAL` classification into blanket deletion
+  authority.
+- Perform a daily read-only review of remaining temporary resources and cost
+  drivers; do not create paid AWS monitoring infrastructure for this routine.
+- Every task handoff must state temporary-environment status, outstanding
+  resources/cost drivers, live-test window, cleanup owner/deadline, last
+  read-only check, and any blocked cleanup decision. Do not continue operating
+  an ephemeral environment without a recorded purpose, scheduled test window,
+  and cleanup responsibility.
+
 - Before live operations verify STS account, region, profile, workspace,
   backend state key, state lineage/serial, and the protected-resource baseline.
 - Do not mutate Cognito, CloudFront/OAC, Route53/DNS, ACM, JWT/OAuth

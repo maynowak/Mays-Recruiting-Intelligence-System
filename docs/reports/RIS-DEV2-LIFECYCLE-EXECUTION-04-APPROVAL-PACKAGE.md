@@ -549,3 +549,44 @@ Guard-Bypass oder Installer-Code geändert. Der Lifecycle ist bis zur
 Disposition des PROD-CORS-Origins und einer zulässigen Behandlung des
 Cognito-Safety-Gates blockiert. Der Upgrade-/synthetische Partnerdaten-Test
 wurde nicht ausgeführt.
+
+## P. Ephemeral Lifecycle policy and bounded installer/CORS correction
+
+The repository's binding routine is in `AGENTS.md` under **Ephemeral
+environment lifecycle**; this extends the existing workflow rather than
+creating a second policy. At task start, inspect temporary-environment status;
+prefer local/CI; create AWS test environments only for a documented live-test
+window, purpose, and cleanup owner/deadline; prioritize controlled cleanup after
+pass or failure; do a daily read-only resource/cost-driver review without paid
+monitoring; and include environment state plus cleanup ownership in every
+handoff. No automatic delete without exact-plan approval. Classifications remain
+RIS-DEV KEEP, RIS-DEV2 EPHEMERAL, RIS-Agent separate, Shared PROTECTED, archive
+retained under approved policy.
+
+The apply safety exception is mode-bound, not resource-list allowlisting: only
+a `ris-dev2/dev` run whose selected workspace `state list` is
+successfully empty and whose full managed-resource plan consists exclusively
+of creates may admit pure creates under the RIS Cognito module and embedded
+Mays-Orders Cognito module. Updates, replacements, deletes, foreign addresses,
+nonempty/unreadable state, and any mixed-action plan remain blocked. The regular
+production-resource and shared-infrastructure guards still run after this
+check; teardown remains separately authorization-gated. This is not permission
+to mutate RIS-DEV, RIS-Agent, archive, or Shared infrastructure.
+
+DEV2 Documents CORS now takes its origins only from the dedicated
+`dev2_documents_test_origins` input, whose default is empty and whose validation
+rejects wildcard and non-origin strings. The previous production origin is
+retained only in the non-DEV2 compatibility path; it is not inherited by a
+DEV2 plan. No production partner configuration is changed. Focused regression
+tests cover the create-only Cognito exception, other identities/actions,
+DEV2-specific origin routing, wildcard rejection, and the task-start/cleanup/
+handoff routine. The dedicated DEV2 origin input also rejects the production
+`mays-job-matcher.app` domain. Do not apply; plan hash/scope/cost assumptions/
+test window still require separate review and approval.
+
+Focused guard, saved-plan, installer, Terraform-wiring, and entitlement tests
+pass: **159 passed**. Terraform formatting, Python compile, and whitespace checks
+pass. Full-suite status is **3,420 passed / 142 skipped / 38 failed**; remaining
+failures cluster in agent/worker eligibility behavior and bundle/privacy
+manifest consistency, outside this change set. They remain visible as a release
+quality caveat; no unrelated runtime changes were made.
