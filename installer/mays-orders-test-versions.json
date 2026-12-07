@@ -23,6 +23,34 @@
         "77b2c006e1350b92e6737426e0ea517190b42ae7",
         "90cb6cb3c414d80c9b2249aa1d142ee3db4ecf09"
       ]
+    },
+    "upgrade_candidate_remediated": {
+      "commit": "2b4767dd1413291e686ed939b2ec9b61bf0ea01b",
+      "release": "RIS-UPGRADE-CANDIDATE-REMEDIATION-02",
+      "source_of_truth": "maynowak/mays-order-aws feature/mo-upgrade-candidate-remediation-02; exact pushed commit",
+      "status": "QA_ONLY_DERIVED_FROM_452993A_NOT_PROMOTED",
+      "derived_from": "452993aed2f9a1ad313194182de6c79f501dd79c"
+    },
+    "upgrade_candidate_remediated_v2": {
+      "commit": "2e3e3732b5a8c98f851ff6780407160f9be56d99",
+      "release": "RIS-UPGRADE-CANDIDATE-REMEDIATION-02-COMPATIBILITY-FIXES",
+      "source_of_truth": "maynowak/mays-order-aws feature/mo-upgrade-candidate-remediation-02; exact pushed commit",
+      "status": "QA_ONLY_DERIVED_FROM_452993A_NOT_PROMOTED",
+      "derived_from": "452993aed2f9a1ad313194182de6c79f501dd79c"
+    },
+    "upgrade_candidate_remediated_v3": {
+      "commit": "b57ec310d32c93b81b9ec3343445b6df31a4b7aa",
+      "release": "RIS-UPGRADE-CANDIDATE-REMEDIATION-02-LAMBDA-PARITY",
+      "source_of_truth": "maynowak/mays-order-aws feature/mo-upgrade-candidate-remediation-02; exact pushed commit",
+      "status": "QA_ONLY_DERIVED_FROM_452993A_NOT_PROMOTED",
+      "derived_from": "452993aed2f9a1ad313194182de6c79f501dd79c"
+    },
+    "upgrade_candidate_remediated_v4": {
+      "commit": "ac2eea18ca61b52e85b2e1c7914d66f6b024cd68",
+      "release": "RIS-UPGRADE-CANDIDATE-REMEDIATION-02-ARTIFACT-AND-POSITIONAL-API",
+      "source_of_truth": "maynowak/mays-order-aws feature/mo-upgrade-candidate-remediation-02; exact pushed commit",
+      "status": "QA_ONLY_DERIVED_FROM_452993A_NOT_PROMOTED",
+      "derived_from": "452993aed2f9a1ad313194182de6c79f501dd79c"
     }
   }
 }

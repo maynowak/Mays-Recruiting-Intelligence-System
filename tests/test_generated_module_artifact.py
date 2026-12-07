@@ -32,13 +32,18 @@ EXPECTED_MODULES = {
     "agent_order.py",
     "dispatch.py",
     "errors.py",
+    "hmac_contract.py",
     "identity.py",
     "index.py",
+    "order_handlers.py",
     "order_service.py",
     "order_types.py",
+    "processing_result.py",
+    "recovery.py",
     "result_consumer.py",
     "result_envelope.py",
     "result_handler.py",
+    "secret_provider.py",
     "sqs_handler.py",
     "state_machine.py",
     "validation.py",
@@ -129,7 +134,7 @@ class GeneratedModuleArtifactTest(unittest.TestCase):
 
     def test_dynamodb_module_carries_the_ownership_index(self):
         dynamodb = _read(os.path.join("modules", "dynamodb", "main.tf"))
-        self.assertIn('name               = "gsi3"', dynamodb)
+        self.assertRegex(dynamodb, r'name\s*=\s*"gsi3"')
         self.assertIn('name = "gsi3pk"', dynamodb)
         self.assertIn('name = "gsi3sk"', dynamodb)
 

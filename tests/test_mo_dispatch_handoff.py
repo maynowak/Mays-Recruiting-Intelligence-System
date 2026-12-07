@@ -215,7 +215,7 @@ class Table:
         self.items[kwargs["Item"]["orderId"]] = dict(kwargs["Item"])
         return {}
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         order_id = Key["pk"][len("ord_"):]
         item = self.items.get(order_id)
         return {"Item": dict(item)} if item else {}
@@ -237,8 +237,24 @@ class Table:
                     and "processing" in item):
                 raise ConditionalFailed()
             if ("expectedWorkId = :w" in ConditionExpression
+                    and "expectedWorkId = :workId" not in ConditionExpression
                     and item.get("expectedWorkId") != values.get(":w")):
                 raise ConditionalFailed()
+            if ("expectedWorkId = :workId" in ConditionExpression
+                    and item.get("expectedWorkId") != values.get(":workId")):
+                raise ConditionalFailed()
+            names = ExpressionAttributeNames or {}
+            if "#status = :status" in ConditionExpression and item.get(
+                    names.get("#status", "status")) != values.get(":status"):
+                raise ConditionalFailed()
+            if "#v = :version" in ConditionExpression and item.get(
+                    names.get("#v", "version")) != values.get(":version"):
+                raise ConditionalFailed()
+            if "#agentOrder.#metadata.#requestId = :correlation" in ConditionExpression:
+                agent = item.get(names.get("#agentOrder", "agentOrder"), {})
+                metadata = agent.get(names.get("#metadata", "metadata"), {})
+                if metadata.get(names.get("#requestId", "requestId")) != values.get(":correlation"):
+                    raise ConditionalFailed()
         if ":w" in values:
             item["expectedWorkId"] = values[":w"]
         if ":p" in values:
