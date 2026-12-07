@@ -1,5 +1,101 @@
 # DSGVO Master Orchestration Status
 
+## Cross-workstream consolidation — Orchestra C / B03–B07 (2026-12-07)
+
+**This is an addendum to the existing master and its existing DSGVO work
+packages, not a parallel privacy roadmap.** The source branches were verified
+locally and against their tracking refs at consolidation time:
+
+| Source | Branch HEAD | Scope and evidence boundary |
+|---|---|---|
+| DSGVO leading branch | `feature/ris-mo-dsgvo-integration-05` — `b6e309ec7cf136d5ed8c2dfcb41d4a01c66e2340` (also `origin/feature/ris-mo-dsgvo-integration-05`) | Existing master, privacy inventory/capability contract and prior G01–G06 / R01–R06 decisions. Working tree clean at check. |
+| Upgrade branch | `feature/ris-upgrader-old-f4-reuse` — `951bfed` (also `origin/feature/ris-upgrader-old-f4-reuse`) | Orchestra C B03–B07 release matrix, operator runbook, skip classification and local pipeline contracts. Upgrade checkpoint `951bfed`; working tree clean at check. |
+
+This is documentation/evidence reconciliation only. No branch merge, cherry-pick
+of implementation, provider-pin change, AWS operation, Pipeline execution,
+feature activation, or Destroy is performed. The upgrade source is linked as
+the branch-pinned [upgrade release matrix](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-upgrader-old-f4-reuse/docs/reports/RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md)
+and [operator runbook](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-upgrader-old-f4-reuse/docs/runbooks/RIS-UPGRADE-ORCHESTRA-C-01-OPERATOR-RUNBOOK.md).
+This master remains authoritative for privacy policy and legal
+decisions; the upgrade matrix is subordinate and must link back to this
+checkpoint after it is committed.
+
+### Evidence and provenance reconciliation
+
+- **Candidate 922 is not the active Provider pin.** Candidate source is
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7` (`0.1.0-alpha.2`); its exact
+candidate MAYS_MODULE, XREPO_CONTRACT (**140 + 4 subtests**) and XREPO_E2E
+(**39/39**) records remain candidate-specific. The current integrated/runtime
+Mays-Orders pin is still
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Candidate evidence does not
+  activate or attest the active pin, and no pin is changed here.
+- **Artifacts require their own provenance.** Candidate checkout SHA, RIS
+  source SHA, generated module/ZIP SHA-256, test-selection/contract SHA and
+  retained report/artifact identity must agree. Reuse an earlier result only
+  when the exact tested source and relevant inputs/contracts are unchanged;
+  otherwise record it as historical and rerun through the existing isolated
+  producer/validator. Do not mix RIS, Provider and XRepo source paths or claim a
+  common PASS from different branch heads.
+- **The 89 and 145 skips are distinct populations.** The DSGVO master records
+  hosted `RIS_NATIVE` at `83eeee3202678509ef079f4b040087a2eb9772ab` as
+  **3,475 pass / 0 fail / 89 skip / 459 subtests**, BLOCKED; exact Candidate
+  XRepo and MAYS_MODULE evidence are separate profiles. The upgrade baseline
+  `0903cbe` full RIS suite records **3,376 pass / 145 skip / 455 subtests**;
+  its classification is in
+  `../reports/RIS-UPGRADE-ORCHESTRA-C-01-SKIP-CLASSIFICATION.md`. A later
+  upgrade-branch local run reports **3,380 pass / 145 skip / 455 subtests**.
+  These counts come from different SHAs, runners, test populations and skip
+  policies: they are not additive, interchangeable, or a shared PASS. The 145
+  are explicitly classified as 63 Mays-source/module, 39 local-DynamoDB, 13
+  Windows POSIX, 11 optional parser runtime, 8 credential-gated, 6 planned
+  privacy capability, 4 saved-plan and 1 CloudFront OAC finding. The 89 stay
+  intact under the DSGVO branch's exact hosted report/policy; no exclusions or
+  skips are converted into passes by this reconciliation.
+- **POSIX evidence is SHA- and contract-bound.** The master retains Ubuntu
+  `tests/test_ris_admin_credentials.py` 52/52 PASS at source `49b2aa3` and
+  documents the later 89-skip Native run. The upgrade Windows run's 13 POSIX
+  skips are not a contrary result. Reuse Linux evidence only for unchanged
+  source/test contracts; it does not prove unrelated native tests or live IAM.
+- DynamoDB Local evidence, where exact run-bound (for example 39/39 in the
+  cited Ubuntu workflow), is separate from tests skipped when
+  `RIS_TEST_DYNAMODB_ENDPOINT` is unset. XRepo 922 evidence is separate from
+  RIS-native and active-pin profiles. Pipeline synthetic contracts prove
+  local wiring/fail-closed behavior, not an executed Pipeline or live
+  infrastructure. Scanner findings remain findings: risk direction on CMK,
+  WAF or paid resources is not remediation and never a scanner PASS.
+
+### Privacy-aware upgrade lifecycle — existing B03–B07 gates
+
+The following links existing upgrade gates to existing master decisions and
+owners; it does not change the lifecycle design or authorize execution.
+
+| Existing work item / decision | Data classes | Accountable owner(s) already identified in the master | Technical state / evidence | Open decision or evidence | Upgrade phase and STOP / release condition |
+|---|---|---|---|---|---|
+| `DSGVO-02`, `DSGVO-02A`; legal decisions `P-01`–`P-12` | Identity, CV/special-category data, profiles/search, applications, receipts, consent, audit, processors, backups | RIS Privacy coordinator; named service/data owners and Privacy/Legal make the decisions | Decision package is explicitly technical; inventory is `SPECIFIED / REVIEW REQUIRED`; no legal approval recorded | Purpose, lawful basis, Art. 9 assessment where applicable, transparency, consent validity, DPIA screening, controller/processor roles and transfer mechanism | B03 preconditions and B06 live approval: STOP unless the applicable written decisions identify exact scope and owners; local consent/erasure tests are not legal approval |
+| Existing **Task D** in this master | UserProfile, CV/document bytes + metadata/versions, Jobsearch, WorkItems, idempotency/cursor, credentials/APIProfiles, entitlements, receipts, logs/queues, CloudTrail, backups/PITR/state | RIS product/privacy/legal; Mays-Orders/provider; data/audit; platform/privacy owners (as recorded in Task D) | Source addendum §R04/Task D reconciles source behavior; operational TTLs are not legal periods | Approve/amend class-specific duration, purpose end, deletion owner, legal-hold exceptions, deployed-state verification; WorkItems' 30-day epoch TTL is asynchronous, receipts have no TTL, S3 versions/backups persist outside G5 | B03/B04/B05/B06/B07: STOP on unclassified data or absent retention/disposition decision; cleanup requires per-resource evidence and clearance |
+| `DSGVO-02C`; `RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01`; `CR-MO-PRIVACY-ANONYMIZE-COVERAGE-02` | AgentOrder input/description, result/WorkItem payload, provider Orders/results and owner linkage | RIS/Orders contract owners; Mays-Orders provider owner; RIS Orders Reader | Provider ownership and consumer boundary remain binding; exact active pin is unchanged; candidate evidence is separately provenance-bound | Provider-side purpose, recipient/region, retention, subject-rights/deletion evidence and any lawful anonymization decision; RIS cannot claim provider deletion | B03 candidate provenance, B05 fence/drain, B06 transfer approval, B07 KEEP/REMOVE: STOP if a provider-owned writer/data class or transfer is unknown; no blanket Orders/WorkItem deletion |
+| `DSGVO-03` and `DSGVO-04` | RIS privacy capability, consent/receipt and erasure operation/checkpoints; identity/owner binding | RIS Ecosystem; RIS domain/runtime/privacy owners; RIS Privacy coordinator | Existing typed contracts, verified subject/tenant/partner/issuer checks, C1A/C1B-v2 bounded local tests; shared service-role threat boundary as recorded in master | Do not widen scope or claim IAM-independent owner identity; full public erasure, Cognito, partner descendants and receipt policy remain incomplete/open | B04 restore Identity, B05 final reconciliation, B06 acceptance: STOP on identity/owner mismatch, incomplete categories or missing erasure evidence; no new identity architecture authorized |
+| `DSGVO-05`, `DSGVO-06`, `DSGVO-07` | Candidate package evidence, original tests, generated module, RIS/provider/XRepo results | Agent owners/Factory; RIS QA; RIS/provider/security/privacy reviewers | Reuse existing installer/evidence producers and `scripts/unified_tests.py`; Candidate 922 profile results and active-pin results remain separate | Reproduce exact source/artifact provenance; resolve existing blocked Native/security/provider gates; run only authorized live checks separately | B03 CandidateEvidence through B06: STOP on stale/missing artifact, mismatch or failed/blocked required profile; no profile is substituted by another |
+| `RIS-GH-SECURITY-REMEDIATION-05`; R02/R03 and existing owner worksheets | Credential candidates; Documents, Root Data, Analysis, CloudTrail, Health State/Public | RIS Security/package owners; issuer/credential owners; resource/data owners; health/network/security reviewers | 17 original Gitleaks IDs remain unresolved; eight Trivy HIGH findings remain open in the cited master evidence | Preserve binding no-additional-CMK/no-WAF/no-new-paid-resource direction and existing conditional decisions. Risk acceptance is owner risk evidence, not scanner clearance; exact-head scan and resource/payload/live evidence remain as recorded | B03/B06/B07: STOP if finding state is represented as PASS, owner disposition absent, or live resource/data scope is unknown; no scanner suppression implied |
+| `B03`–`B04` (upgrade package IDs) | Source package, installed resources, Identity, backup snapshot, restored personal data | Upgrade source/target owners and existing Identity/data owners | Local plan/restore contracts and exact hashes only; no live execution | Owner-supplied source/account/backend/role, protected-resource baseline, approved snapshot SHA, target identity references and deletion/restore reconciliation | STOP before plan/apply/restore for any hash/state/account mismatch, protected-resource change or identity mutation |
+| `B05` | OLD writers/workers/queues/mappings, final snapshot, deleted subjects and partner binding | OLD owner; separately owned Mays-Orders owner; V2 owner; partner operator; deletion/data owner | Maintenance/delta/final-reconcile code and artifacts are locally tested; partner config is manually operated, not Pipeline-mutated | Complete hash-bound writer/worker/queue/mapping inventory and fence/drain proof; unresolved deletion count zero; approved final snapshot; actual partner URL approval | STOP on unknown writer, stale fence, nonzero unresolved deletion, writes not paused, failed reconciliation or unapproved data transfer |
+| `B06` | Partner/CV/document/completed-result read-back, consent and security evidence | Partner operator; V2 technical owner; Privacy/Legal and data owners | Local synthetic acceptance/read-back groups; not live acceptance or legal approval | Fresh target health/runtime/Identity evidence, candidate artifacts, owner approvals and transfer/retention clearance | STOP unless every required artifact/group and owner/legal decision for actual live scope is independently PASS/approved |
+| V2 write-release boundary within `B05`/`B06` | All V2 data becoming writable; deletion/consent state | V2 owner; partner operator; Privacy/Legal approver; change/rollback owner | Exact-plan verifier and conditional durable WorkItems marker precede Terraform apply; local only | Fresh approved narrow plan, exact state, complete B06 and legal/transfer references; marker/runtime verification | Before marker, only an explicitly verified pre-write rollback to exact OLD endpoint is possible. At/after marker—or if marker outcome is uncertain—STOP; simple OLD rollback is prohibited; separately approved data reconciliation required |
+| `B07` | OLD Terraform resources and persistent data, backups, KEEP/REMOVE set | OLD resource/data owners; V2 dependency owner; Privacy/Legal; cleanup/change approver | Default-disabled exact-scope cleanup plan/apply/verify contracts only; no Destroy or live cleanup | Exact OLD state/source/config and address inventory; KEEP transfer receipts; REMOVE owner/V2/privacy/retention/backup clearance; cost evidence; rollback-window closure | STOP unless each resource/data disposition is explicitly approved and exact saved plan is approved. No Destroy is authorized by this checkpoint |
+
+**Overall remains BLOCKED / NO-GO for live DSGVO acceptance.** Local evidence
+establishes only its exact source, selection and synthetic contracts. Pending
+legal basis, retention/legal holds, complete erasure and deletion-ledger scope,
+backup/PITR restore reconciliation, provider transfer/retention, exact candidate
+provenance and live owner evidence remain blockers; no gate is waived.
+
+**Temporary-environment handoff:** no AWS read was performed for this
+documentation-only consolidation. The DEV2 runtime state cited in existing
+master entries is historical (2026-12-01), not a current inventory. No live
+test window, current outstanding-resource/cost check, or cleanup owner/deadline
+was supplied or verified here; do not infer that an ephemeral environment is
+absent or cleared.
+
 ## R01–R06 final delivery checkpoint — base `5c920ec` (2026-12-04)
 
 **Overall: BLOCKED for consolidated acceptance; no gates are waived.** G01/G02 and local G06 development remain closed; this checkpoint does not reopen them. No runtime change was needed.
