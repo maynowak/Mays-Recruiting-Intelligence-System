@@ -171,6 +171,174 @@ asserted. DPO assessment depends on documented headcount and statutory
 activity triggers; no such evidence was supplied. AI high-risk classification
 depends on intended purpose and Annex III scope, not merely the presence of AI.
 
+## Remaining decisions and DEV2 synthetic pre-acceptance — targeted closure (2026-12-07)
+
+**Baselines:** this branch `3f11d64`; upgrade branch `05d07ff`. Source review
+was limited to existing R08/retention/restore contracts, RIS Terraform/runtime
+and reports; no AWS read was performed. Historical DEV2 read-only evidence is
+from 2026-12-01 and is not current state. Do not treat DEV2 as currently clean
+or eligible for live action.
+
+### Reused evidence — do not reopen without a concrete delta
+
+- **Consent:** retain Jobsearch-owned declaration text, hashes, purpose
+  registry, version mapping, Art. 9 proof, grant/withdraw/regrant history and
+  synthetic enforcement evidence already recorded above and in the Legal
+  Decision Package. No new dialog, registry or contract is proposed.
+- **Identity/ownership:** retain verified Cognito issuer+subject, tenant,
+  partner/APIProfile, owner-context and operation/freeze bindings, together
+  with the existing negative tests (foreign tenant/owner, body spoof, stale
+  fence). The shared Lambda service-role boundary and its known limitations
+  remain as previously documented; no new IAM owner architecture is requested.
+- **Encryption/security:** retain existing private S3, SSE-S3, S3 versioning,
+  public-access blocks, scoped document-key permissions, presigned access and
+  CloudTrail integrity/source evidence. No new CMK, WAF or paid resource is
+  proposed. Source configuration and local tests are not current deployed-state
+  proof. Existing open exact-head scanner/owner dispositions remain separate;
+  do not call the 17 credential candidates or eight Trivy HIGH findings closed.
+- **C1A/C1B:** reuse local synthetic preview → execute → persisted checkpoint
+  → reconstructed resume → inspect, plus paginated S3 versions/delete-markers,
+  owner-prefix/fence checks, metadata-after-object ordering and partial/unknown
+  outcomes. These work packages are not reopened. The production builder still
+  fails closed because its S3 adapter is local/test-only and the approved
+  production fencing/quiescence binding is absent. Existing public inventory
+  explicitly marks credentials, API profiles, WorkItems, S3 versions, system
+  records and receipts unsupported/incomplete; these categories must not be
+  represented as empty or globally erased.
+
+### Retention proposal for operator decision (no configuration change)
+
+Periods below are proposal ceilings/clocks for owner approval, not legal
+retention duties or deployed settings. Preserve the existing shorter technical
+windows; a TTL is asynchronous cleanup, not immediate erasure. Start the clock
+at the named event, and apply an exception only through the separate legal-hold
+rule below.
+
+| Data class | Proposed operator rule | Existing source/config fact and discrepancy | Decision / owner |
+|---|---|---|---|
+| Account/Cognito + UserProfile | Keep account identifiers while account/service is active; promptly delete or de-identify after verified closure unless a specific documented hold applies. No generic two-year post-closure rule. | `user-profile` table has TTL on `expiresAt`; no current UserProfile `expiresAt` writer was found in the reviewed Lambda source. Historical matrix says 2 years, but this is not implemented/legal approval. Cognito deletion is outside current G5 completion. | Approve fields, closure trigger, any minimal hold record and owner; Identity + Privacy/Product. |
+| CV bytes, metadata and search profiles | Keep only while the user-selected purpose remains active; review inactivity at 12 months as a proposed review point, not automatic deletion authority; at purpose end delete metadata and every referenced S3 version/delete marker unless a specific hold applies. | Partner profile items have no TTL. Documents bucket versions objects; source lifecycle only aborts incomplete multipart uploads after 1 day—no object/version expiration rule. | Approve purpose-end event, inactivity rule, orphan grace period and exception; Document/Product + Privacy. |
+| Jobsearch history | Retain up to 12 months from last meaningful activity only if needed for user-visible history; otherwise shorter; then erase. | Source inventory identifies TTL but duration/write format/coverage need confirmation; do not infer applied TTL or deployed state. | Product owner to approve shorter/no-history alternative and event. |
+| Applications/status/follow-up | Keep while user requests this tracker; review after 12 months inactivity; delete on user request/purpose end except documented claim hold. No automatic blanket statutory period. | Application table has TTL enabled on `expiresAt`, but no verified writer/period is established in the current retention evidence; Jobsearch text says no approved general retention period. | Product + Privacy decide user-facing retention and whether optional storage consent applies. |
+| WorkItems/results | Preserve the existing 30-day operational TTL for duplicate-suppression/recovery; remove/minimize terminal payload at expiry where semantics permit. Cancel/minimize nonterminal payload when purpose ends; do not shorten in a way that breaks idempotency without owner-tested replacement. | Runtime `_create_work` writes epoch `expiresAt` at 30 days; DynamoDB TTL is enabled. Historical `DATA_RETENTION_MATRIX.md` says 90 days: source/docs discrepancy; use current 30-day source as the shorter proposal, not 90. TTL deletion is asynchronous. | Confirm class/payload, terminal processing and duplicate-suppression need; Runtime/Product. |
+| Idempotency/cursors | Keep existing 24-hour idempotency and 15-minute cursor windows; no extension. | Existing contract and expiry checks define 24 h / 15 min. | Preserve; technical owner confirms tests remain applicable. |
+| Privacy/erasure receipts and deletion ledger | Keep only minimal evidence for an owner-approved bounded period, with access restriction and separate hold handling; do not select indefinite or seven years by default. | Receipt/deletion-ledger tables have no TTL by design; production receipt/ledger flags default false. Seven-year ledger retention is an unapproved proposal, not an implemented policy. | Privacy + Audit/Legal set period and scope before enabling persistence. |
+| CloudWatch logs | Preserve the current shorter 14-day source defaults where declared; minimize personal payload and shorten further if feasible. Do not expand to 30 days merely to match historical prose. | Root Lambda default is 14 days; Analysis and agent transport sources also declare 14 days. Some modules parameterize retention. Deployment overrides/current AWS state not checked. | Operations + Security/Privacy verify each deployed log group and approve exceptions. |
+| SQS/DLQ | Keep the existing 14-day maximum; minimize payload and use shorter period where operationally safe. | Queue default `1209600` seconds (14 days); this is a source default, not live verification. | Queue/runtime owner confirms payload and deployed settings. |
+| CloudTrail | 90-day hot period is a candidate only if audit purpose and necessity are documented; archive/expiry must be separately bounded and approved. Do not cite this as a universal statutory period. | Existing sources/docs refer to 90 days; checked-in CloudTrail bucket has no verified object-expiry evidence in this review. Current AWS lifecycle not checked. | Audit/Security owner supplies exact data class, lifecycle and legal basis/hold decision. |
+| Analysis temporary jobs | Preserve the existing 1-day cleanup window; do not lengthen. | Terraform passes `job_retention_days = 1`; runtime enablement/deployed expiry not checked. | Analysis owner confirms temporary payload and failure cleanup. |
+| Backups/PITR and Terraform state | Decision proposal: cap recoverable personal-data window at 30 days where the selected service supports it; choose the shorter period if feasible. Separate state-file retention from data backup. Before restored service is available, reconcile deletion and consent withdrawal state and re-erase/restrict affected resources. | `r08_pitr_enabled` defaults false; relevant Terraform PITR blocks are opt-in. No approved backup expiry/restore integration or current live PITR state is evidenced. Historical “30 days PITR” and newer 35-day example are proposals only; prefer 30-day ceiling and do not enable PITR here. | Platform + Privacy approve recovery window, actual service schedule, ledger durability/retention and restore gate. |
+| Mays-Orders/provider-held data | No RIS period proposed. Require provider owner to state purpose, categories, retention, rights route and deletion/hold behavior. | Separate service boundary; RIS result queue contract proves a possible data flow, not current receipt, provider retention or deletion. | Orders provider/data owner; no blanket RIS cleanup. |
+
+**Statutory exceptions are not a general retention schedule.** A legal hold
+must name the legal claim/duty, data and subject scope, owner, start/review/end
+date, access restriction, and release/deletion action. Keep tax/accounting
+records only where the actual record and controller duty require it; do not
+apply a blanket “tax/audit” hold to CVs or all account data. AGG §15(4)'s
+two-month assertion deadline for specified claims and BGB §195's regular
+three-year limitation period do not automatically prescribe system retention;
+claim type, commencement, suspension and statutory exceptions must be assessed
+by the responsible owner. No evidence supports a universal statutory CV or
+application-retention period.
+
+### Erasure ledger / restore reconciliation — exact remaining integration
+
+Existing table, IAM/environment contracts, `DurableDeletionLedger`, local
+ledger model, conditional writes and synthetic tests are acknowledged. The
+durable repository defaults disabled; Terraform also defaults
+`r08_pitr_enabled=false` and `DELETION_LEDGER_ENABLED=false`. The reviewed
+application source does not instantiate `DurableDeletionLedger` or call
+`mark_erasure_result`/`reconcile_restore` in the C1A/C1B public execution path.
+`reconcile_restore` returns `RECONCILIATION_REQUIRED`/`BLOCKED`; it does not
+itself remove or restrict restored rows. Therefore the specific outstanding
+technical work is **integration only**: bind the existing ledger to each
+approved resource erase result; make restore promotion/serving consume a
+complete ledger reconciliation and fail closed on missing/unknown evidence;
+ensure re-deletion or restriction is evidenced before access resumes; and add
+synthetic coverage that a restored erased resource and a restored withdrawn
+consent cannot be served or treated as active. Do not build another ledger or
+change the existing data model without separate scope. No live restore or
+enablement is authorized.
+
+### Provider and transfer status — source-evidenced, not contract-cleared
+
+- **RIS internal path:** API Gateway/Lambda → DynamoDB/SQS/S3/CloudWatch/
+  CloudTrail is internal service communication within the RIS deployment
+  boundary. AWS remains an external infrastructure provider to the controller;
+  region in code is not proof of contracting, live location or transfer
+  safeguards.
+- **Jobsearch:** separate application and identity boundary. Existing HTTPS
+  server-side BFF to RIS is a cross-service transfer; Jobsearch hosting (Vercel)
+  and any enabled cache/email/job-source/AI integration are separate provider
+  relationships. Code/config shows capability, but this review has no verified
+  deployed environment/provider enablement or executed DPA/subprocessor/transfer
+  package.
+- **Mays-Orders:** separate operator/service boundary; RIS has a configured
+  result-queue transport capability. Treat it as service-to-service data
+  sharing, not as “internal RIS” and not automatically as a third-country
+  transfer. Actual receipt, account/region, role allocation, provider terms,
+  retention and deletion evidence remain with the provider owners.
+- **AI and job APIs:** configuration-driven Jobsearch/ATS/parser/provider paths
+  are not equivalent to proof of an enabled endpoint or a completed transfer.
+  For each actually enabled path, record fields sent, endpoint/operator, region,
+  training/retention, deletion, subprocessor list and transfer mechanism before
+  real-data approval. Existing ATS/Analysis inactive/synthetic boundary stays
+  binding.
+
+The RIS privacy register contains no executed AWS, Vercel, Jobsearch or
+Mays-Orders DPA/SCC artifact in the reviewed source set. This means
+**provider-evidence missing from this repository review**, not that no contract
+exists elsewhere. Obtain current executed terms, subprocessor lists,
+processing locations and (where applicable) transfer impact/SCC or adequacy
+evidence from procurement/provider owners. Do not infer a third-country
+transfer solely from vendor name, and do not infer no transfer from an EU
+region setting.
+
+### Remaining blockers and gated synthetic DEV2 preparation
+
+| Blocker | Class / owner | Closure evidence | Gate disposition |
+|---|---|---|---|
+| Approve per-class periods, legal-hold triggers/review, lawful bases and payload scope; resolve documented source-vs-proposal deviations above | OWNER_DECISION_REQUIRED — Product/data owners + Privacy/Legal + Audit | Signed decision in existing inventory/decision package; no configuration change implicit | STOP before retention/cleanup mutation, live processing or B07 REMOVE |
+| Bind existing durable deletion ledger to C1A/C1B and make restore reconciliation an actual pre-serving gate, including consent-withdrawal preservation | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/privacy + platform | Exact-SHA synthetic contract tests; fail-closed missing-ledger/unknown inventory; no restored erased/withdrawn item served; phase evidence | STOP before restore promotion, lifecycle activation or production erasure claim |
+| Production C1B adapter/fencing/quiescence wiring and complete category inventory remain absent/unsupported | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/platform | Existing DEV2 readiness report's explicit gates; current package provenance and approved environment preflight | STOP; do not switch default-off gates |
+| Current DEV2 deployment state, synthetic-only isolation, source/package hash, owners/window and rollback/cleanup responsibility | TECHNICAL_EVIDENCE_REQUIRED + OWNER_DECISION_REQUIRED — DEV2 operator/release owner | Fresh owner-authorized read-only preflight and exact approval artifact; historical 2026-12-01 run cannot substitute | STOP; no AWS calls were made in this task |
+| Executed DPAs/subprocessor and actual deployment/transfer map for AWS, Vercel/Jobsearch, Mays-Orders and enabled external providers | PROVIDER_EVIDENCE_REQUIRED — procurement/provider/service owners | Current signed documents + exact enabled endpoint/payload/location map + applicable transfer mechanism | STOP before real-data transfer or upgrade approval |
+| Existing Gitleaks 1–17 owner/issuer correlation and eight Trivy HIGHs/exact-head scan disposition | TECHNICAL_EVIDENCE_REQUIRED / OWNER_DECISION_REQUIRED — Security + credential/resource owners | Existing worksheets and scanner evidence; preserve binding no-CMK/no-WAF/no-new-paid direction | Remain open; do not relabel risk acceptance as scanner PASS |
+
+**DEV2 synthetic pre-acceptance is PREPARED, NOT RUN / NOT AUTHORIZED.** Reuse
+the existing `RIS-DSGVO-DEV2-RUNTIME-READINESS-01.md` runbook and existing C1A/
+C1B synthetic suite; do not create an installer or new architecture. Before
+any later live synthetic step, separately require named owner/operator/window,
+exact account/region/workspace/state and deployed SHA, protected-resource
+baseline, confirmed synthetic-only identity/data, all flags still off until
+approved, and named cleanup/rollback owner/deadline. Then run preview first;
+prove no mutation, `inventoryComplete=false` for unsupported domains, fail
+closed missing-ledger behavior, deletion/withdrawal restore reconciliation,
+resume/idempotency, S3 versions/delete markers before metadata removal, foreign
+identity denial and final fixture cleanup. Any unknown category, real data,
+hash/state mismatch, active/unapproved Analysis path, or uncertain cleanup is
+STOP. Local synthetic tests may be run without AWS but cannot substitute for
+the later DEV2 live synthetic acceptance.
+
+**Next acceptance sequence:** (1) close only local synthetic ledger/restore
+integration evidence; (2) obtain operator/privacy/provider decisions and fresh
+DEV2 authorization; (3) perform DEV2 synthetic acceptance as a separate task;
+(4) perform RIS-DEV acceptance separately with its own owner approval and
+baseline; (5) Jobsearch acceptance is separately owned by its repository and
+deployment owner. No cross-environment evidence, main merge, provider pin,
+configuration activation or destroy is transferable by this document.
+
+**Official-source access check (2026-12-07):** the two supplied EUR-Lex URLs
+for GDPR CELEX `32016R0679` and AI Act CELEX `32024R1689` returned no readable
+text in the web retrieval; no article-level legal conclusion is based on that
+failed retrieval. They remain the designated primary-source references:
+<https://eur-lex.europa.eu/legal-content/DE-EN/TXT/?from=de&uri=CELEX%3A32016R0679>
+and <https://eur-lex.europa.eu/legal-content/DE/ALL/?uri=CELEX%3A32024R1689>.
+BDSG §38 text was retrieved from the official German legislation portal:
+<https://www.gesetze-im-internet.de/bdsg_2018/__38.html>. Its DPO assessment
+still needs operator headcount/activity facts; no general appointment
+conclusion is made.
+
 ## R01–R06 final delivery checkpoint — base `5c920ec` (2026-12-04)
 
 **Overall: BLOCKED for consolidated acceptance; no gates are waived.** G01/G02 and local G06 development remain closed; this checkpoint does not reopen them. No runtime change was needed.

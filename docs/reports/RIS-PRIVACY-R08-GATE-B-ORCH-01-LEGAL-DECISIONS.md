@@ -156,3 +156,43 @@ Art. 37 and BDSG § 38: determine regular staff count and whether Art. 35 DPIA-
 requiring processing or the separate commercial-transfer/market-research
 trigger applies, independently of headcount. No employee-count or activity
 evidence was available here, so no appointment conclusion is made.
+
+## Targeted closure reconciliation (2026-12-07)
+
+This supplements, and does not replace, P-01–P-12 above. Existing identity,
+consent, encryption, C1A/C1B and security evidence is accepted within its
+recorded test/source boundary; none is reopened without a concrete mismatch.
+The current master `DSGVO-MASTER-ORCHESTRATION-STATUS.md` carries the proposed
+retention clocks, shorter-window preservation, source/config discrepancy list,
+legal-hold separation and compact blocker/DEV2 preparation table. No TTL,
+lifecycle, PITR or feature-flag value is changed by this package.
+
+Specific P-12 implementation status: Terraform declares a durable deletion
+ledger table, GSI, scoped IAM/environment names; the repository uses conditional
+writes and synthetic tests. Both `DELETION_LEDGER_ENABLED` and the R08 PITR
+variable default false. On the reviewed source the durable ledger is not
+instantiated from the C1A/C1B public erase path, nor is its restore reconciliation
+consumed by a restore-promotion/serving gate. Reconciliation returns a blocked
+or required-action result; it does not itself mutate restored data. Thus P-12
+is **PARTIAL / TECHNICAL_EVIDENCE_REQUIRED**, not “ledger absent”: only this
+existing-path integration and a synthetic no-resurrection test for erased data
+and withdrawn consent remain. Do not duplicate the ledger or claim live restore
+protection.
+
+Official-source retrieval cross-check requested by
+`RIS-DSGVO-REMAINING-DECISIONS-01` (2026-12-07):
+
+- GDPR CELEX `32016R0679`, supplied bilingual EUR-Lex URL:
+  <https://eur-lex.europa.eu/legal-content/DE-EN/TXT/?from=de&uri=CELEX%3A32016R0679>
+- AI Act CELEX `32024R1689`, supplied German EUR-Lex URL:
+  <https://eur-lex.europa.eu/legal-content/DE/ALL/?uri=CELEX%3A32024R1689>
+- BDSG § 38, official text retrieved:
+  <https://www.gesetze-im-internet.de/bdsg_2018/__38.html>
+
+The EUR-Lex fetches returned no readable text in this session. This package
+therefore records the official references but makes no new article-level
+conclusion from those failed fetches. The previously retrieved official § 38
+text states the 20-person regular automated-processing threshold and the
+independent Art. 35-DPIA and commercial-transfer/market-or-opinion-research
+triggers; actual headcount and activity facts remain unprovided. No DPO
+appointment conclusion can be made from repository evidence alone.
