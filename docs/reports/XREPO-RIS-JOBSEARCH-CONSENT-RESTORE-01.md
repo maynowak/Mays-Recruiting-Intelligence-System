@@ -26,8 +26,9 @@ Zwecken oder Consent-Gates. Keine echten Bewerberdaten.
   `50274f5f33117411679cf432223e82e7760c7ea839a809bc3d6f06cb7b24fc2b`.
 - **Provenienznachweis:** Ein deterministischer Build aus Commit `70a9fb9`
   (`fix(erasure): restore partner erasure route`) erzeugt **byte-identisch**
-  dasselbe Bundle (`50274f5f…`). Die live betriebene RIS-Version ist damit
-  eindeutig `70a9fb9`.
+  dasselbe Bundle (`50274f5f…`). Das live betriebene Bundle ist damit
+  **bundle-identisch** mit einem deterministischen Build aus `70a9fb9`
+  (Bundle-Äquivalenz, keine exklusive Commit-Eindeutigkeit).
 - Live-Vertrag im Bundle geprüft: `application-storage`, `cv-storage`,
   `search-profile-storage` (alle `APPROVED`), Art.-9-/Text-Nachweisfelder,
   `GET/POST /v1/partner/me/consents`, `/withdraw`, `/history`,
@@ -60,7 +61,8 @@ Zwecken oder Consent-Gates. Keine echten Bewerberdaten.
   prüft **im Bundle** Zwecke, genehmigte Notices, Textzuordnungen,
   Art.-9-Nachweis sowie Consent-/Erasure-Routen.
 - Der Guard schlägt auf dem älteren Main-Vertrag (`b193b71`) erwartungsgemäß
-  fehl (6 von 7 Fällen) und beweist damit seine Schutzwirkung.
+  fehl (6 von 7 Fällen). Er **erkennt** den älteren Vertrag im Testlauf; eine
+  automatische CI-/Installer-Sperre ist nicht verdrahtet.
 
 ## 3. ROOT CAUSE — konkrete Fehlerursache
 
@@ -68,12 +70,13 @@ Zwecken oder Consent-Gates. Keine echten Bewerberdaten.
 
 1. Das live betriebene Bundle enthält den vollständigen, freigegebenen
    Consent-Vertrag. Es wurde nicht durch ein älteres Artefakt ersetzt.
-2. Die tatsächliche Schwachstelle ist die **Artefakt-/Versionszuordnung der
-   Upgrade-Routine**: Die betriebene Quelle `70a9fb9` ist in **keiner**
+2. Ein **latentes** Risiko ist die Artefakt-/Versionszuordnung der
+   Upgrade-Routine: Die betriebene Quelle `70a9fb9` ist in **keiner**
    Main-Linie enthalten (`b193b71`, `97a60df`, `bf415b9` sind keine
    Nachfahren). Ein Rebuild aus Main erzeugt ein anderes Bundle; `97a60df`
    enthält z. B. die Partner-Erasure-Route nicht. Diese Überschreibungsgefahr
-   ist jetzt durch den Bundle-Guard sichtbar und blockierbar.
+   ist im Testlauf sichtbar; sie ist **nicht** die beobachtete Fehlerursache.
+   Eine automatische Sperre im CI/Installer ist nicht verdrahtet.
 3. Das Jobsearch-Fehlerbild „Status nicht verfügbar“ ist der generische
    Client-Fehlerzustand für **jede** fehlgeschlagene Anfrage. Auf RIS wurden
    im Beobachtungsfenster ausschließlich 4 fehlgeschlagene Requests gesehen,
@@ -88,10 +91,11 @@ Zwecken oder Consent-Gates. Keine echten Bewerberdaten.
 ## 4. FIX — wiederhergestellte/abgesicherte Bestandteile
 
 - **RIS:** neuer Regressionstest `tests/test_consent_bundle_contract.py`
-  (7 Tests). Er verhindert, dass die Upgrade-Routine ein Bundle ohne
+  (7 Tests). Er macht im Testlauf sichtbar, wenn ein Bundle ohne
   `application-storage`, `cv-storage`, `search-profile-storage`, ohne
   genehmigte Notices/Textzuordnungen, ohne Art.-9-Nachweis oder ohne
-  Consent-/Erasure-Routen baut.
+  Consent-/Erasure-Routen gebaut wurde. Eine automatische CI-/Installer-Sperre
+  ist nicht Teil dieses Auftrags.
 - **Keine** Änderung an Consent-Texten, Zwecken, Gates, Umgebungsvariablen,
   Terraform, AWS, Cognito, CloudFront, DNS oder Jobsearch-Produktcode.
 - Live ist bereits der korrekte Stand (`70a9fb9`); ein Deployment ist für die

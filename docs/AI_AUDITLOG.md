@@ -10330,9 +10330,9 @@ Report/doc: docs/deployment/MAYS-ORDERS-VERSION-RIS-DEV2.md
 - No consent-contract regression found. The observed Jobsearch status error
   matches the generic failed-request state; RIS showed 0 HTTP 4xx and 4 HTTP
   5xx = Lambda throttles with account concurrency quota 10.
-- Added `tests/test_consent_bundle_contract.py` (7 tests) to block future
-  upgrade builds that drop the consent contract; negative control on the older
-  main contract (`b193b71`) fails 6/7 as expected.
+- Added `tests/test_consent_bundle_contract.py` (7 tests) to detect in the
+  test suite any upgrade build that drops the consent contract; negative
+  control on the older main contract (`b193b71`) fails 6/7 as expected.
 - Tests: RIS focused 34 PASS, packaging 6 PASS/2 skipped; Jobsearch focused 73
   PASS, full 2716 PASS/5 skipped, build PASS. Authenticated live E2E remains
   BLOCKED (no authorized identity).
