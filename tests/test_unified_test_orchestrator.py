@@ -23,6 +23,12 @@ SPEC.loader.exec_module(unified)
 
 
 class ProfileIsolationTests(unittest.TestCase):
+    def test_candidate_revisions_remain_separate_from_integrated_pin(self):
+        self.assertFalse(unified.is_upgrade_candidate_version("integrated"))
+        self.assertTrue(unified.is_upgrade_candidate_version("upgrade_candidate"))
+        self.assertTrue(unified.is_upgrade_candidate_version(
+            "upgrade_candidate_remediated"))
+
     def test_full_has_no_live_jobs_and_only_supported_profiles(self):
         jobs = unified.profile_jobs("FULL", unified.DEFAULT_MAYS)
         self.assertTrue(jobs)

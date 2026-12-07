@@ -58,6 +58,11 @@ def load_versions() -> dict:
     return json.loads(VERSIONS_FILE.read_text(encoding="utf-8"))
 
 
+def is_upgrade_candidate_version(version_name: str) -> bool:
+    """Keep QA-only candidate revisions separate from the active integrated pin."""
+    return version_name.startswith("upgrade_candidate")
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -403,10 +408,11 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    versions = load_versions()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("--mays-version", default="integrated",
-                        choices=("integrated", "upgrade_candidate"))
+                        choices=tuple(versions["versions"]))
     parser.add_argument("--mays-source", type=Path, default=DEFAULT_MAYS)
     parser.add_argument(
         "--module-artifact-dir", type=Path,
@@ -417,7 +423,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--json-report", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args(argv)
 
-    versions = load_versions()
     version_key = args.mays_version
     profile = args.profile
     if profile == "LIVE":
@@ -506,7 +511,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "status": "VERIFIED" if module_dir and not artifact_errors else "BLOCKED",
             "errors": artifact_errors,
         }
-        if profile in ("FULL", "UPGRADE_GATE") and args.mays_version == "upgrade_candidate":
+        candidate_version = is_upgrade_candidate_version(args.mays_version)
+        if profile in ("FULL", "UPGRADE_GATE") and candidate_version:
             result["upgrade_candidate_status"] = "CANDIDATE_TESTS_ONLY_NOT_UPGRADE_AUTHORIZATION"
         if profile == "UPGRADE_GATE" and args.mays_version == "integrated":
             result["upgrade_candidate_status"] = "BLOCKED: UPGRADE_GATE requires --mays-version upgrade_candidate"
@@ -526,7 +532,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if profile in ("MODULE_BUILD", "FULL", "UPGRADE_GATE") and result[
             "module_artifact"]["status"] != "VERIFIED":
             result["profile_status"] = "BLOCKED"
-        if profile == "UPGRADE_GATE" and args.mays_version != "upgrade_candidate":
+        if profile == "UPGRADE_GATE" and not candidate_version:
             result["profile_status"] = "BLOCKED"
 
     args.json_report.parent.mkdir(parents=True, exist_ok=True)
