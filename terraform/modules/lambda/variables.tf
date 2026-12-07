@@ -223,6 +223,18 @@ variable "order_result_queue_url" {
   default     = ""
 }
 
+variable "upgrade_maintenance_mode" {
+  description = "Block API writes and pause worker SQS polling during a controlled migration window."
+  type        = bool
+  default     = false
+}
+
+variable "upgrade_workers_paused" {
+  description = "Pause worker SQS polling after the maintenance-mode drain has completed."
+  type        = bool
+  default     = false
+}
+
 variable "order_result_enabled" {
   description = "Plan-known enable gate for result transport IAM policies; never inferred from apply-time ARNs."
   type        = bool

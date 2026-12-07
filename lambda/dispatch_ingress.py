@@ -20,6 +20,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 from agents.runtime.work_queue import WorkEnqueueError, enqueue_work_item
+from agents.runtime.upgrade_maintenance import assert_workers_enabled
 from agents.transport import VerifiedContext
 from agents.transport import order_transport as transport
 
@@ -107,6 +108,7 @@ def _require_bound_work_id(envelope: Dict[str, Any]) -> str:
 
 def handler(event: Dict[str, Any], context: Any = None) -> Dict[str, Any]:
     """SQS entrypoint. Returns partial batch failures for retryable errors."""
+    assert_workers_enabled()
     dependencies = _dependencies()
     expected_queue_arn = os.environ.get("DISPATCH_QUEUE_ARN")
 

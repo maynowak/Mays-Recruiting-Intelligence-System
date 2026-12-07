@@ -21,6 +21,7 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         "verify": "verify",
         "restore_plan": "restore",
         "restore_apply": "restore-apply",
+        "delta": "delta",
     }
     for key, buildspec in routine_map.items():
         assert re.search(
@@ -55,6 +56,7 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
         "verify": ("restore-handoff.json", "apply-metadata.json"),
         "restore_plan": ("restore-plan.json",),
         "restore_apply": ("restore-handoff.json", "restore-result.json"),
+        "delta": ("delta-plan.json", "version-switch.json"),
     }
     buildspec_files = {"restore_plan": "restore", "restore_apply": "restore-apply"}
     for buildspec, expected_files in expected_artifact_files.items():
@@ -84,3 +86,30 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     restore_apply = (PIPELINE / "buildspec-restore-apply.yml").read_text(encoding="utf-8")
     assert "--apply --approval-ref" in restore_apply
     assert "restore plan changed after approval" in restore_apply
+    delta = (PIPELINE / "buildspec-delta.yml").read_text(encoding="utf-8")
+    delta_script = (ROOT / "scripts" / "upgrade" / "delta.py").read_text(encoding="utf-8")
+    assert 'for_each = var.enable_delta_stage ? [1] : []' in main
+    assert 'name = "DeltaPlan"' in main
+    assert 'name = "DeltaReview"' in main
+    assert "approval_authorizes_switch" in delta_script
+    assert "old-maintenance-evidence.json" in delta
+    assert "version-switch.json" in delta
+    assert '"partner_config_mutated": False' in delta
+
+
+def test_upgrade_maintenance_switch_blocks_api_writes_and_pauses_both_sqs_mappings():
+    root_tf = (ROOT / "terraform" / "main.tf").read_text(encoding="utf-8")
+    root_vars = (ROOT / "terraform" / "variables.tf").read_text(encoding="utf-8")
+    lambda_tf = (ROOT / "terraform" / "modules" / "lambda" / "main.tf").read_text(encoding="utf-8")
+    dispatch_tf = (ROOT / "terraform" / "modules" / "agent_transport" / "lambda.tf").read_text(encoding="utf-8")
+    handler = (ROOT / "lambda" / "handler.py").read_text(encoding="utf-8")
+    assert 'variable "upgrade_maintenance_mode"' in root_vars
+    assert 'variable "upgrade_workers_paused"' in root_vars
+    assert "RIS_UPGRADE_MAINTENANCE_MODE" in lambda_tf
+    assert "RIS_UPGRADE_WORKERS_PAUSED" in lambda_tf
+    assert "enabled          = !var.upgrade_workers_paused" in lambda_tf
+    assert "enabled                            = !var.upgrade_workers_paused" in dispatch_tf
+    assert "upgrade_maintenance_mode        = var.upgrade_maintenance_mode" in root_tf
+    assert "upgrade_workers_paused          = var.upgrade_workers_paused" in root_tf
+    assert "_assert_upgrade_writes_enabled()" in handler
+    assert "_assert_upgrade_workers_enabled()" in handler

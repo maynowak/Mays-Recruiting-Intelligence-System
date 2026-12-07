@@ -158,6 +158,7 @@ READER_FILES = [
     # Flat bundle module: the reader gate uses the same entitlement decision
     # as worker/dispatch. worker_authorization only imports stdlib.
     "agents/ecosystem/worker_authorization.py",
+    "agents/runtime/upgrade_maintenance.py",
 ]
 
 

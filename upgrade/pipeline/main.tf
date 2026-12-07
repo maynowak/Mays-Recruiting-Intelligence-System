@@ -11,6 +11,7 @@ locals {
     verify        = "upgrade/pipeline/buildspec-verify.yml"
     restore_plan  = "upgrade/pipeline/buildspec-restore.yml"
     restore_apply = "upgrade/pipeline/buildspec-restore-apply.yml"
+    delta         = "upgrade/pipeline/buildspec-delta.yml"
   }
   upgrade_projects = toset(keys(local.upgrade_buildspecs))
 }
@@ -246,7 +247,7 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
       { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
-      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json"] }
+      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json", "arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}", "arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}.manifest.json"] }
     ]
   })
 }
@@ -269,22 +270,30 @@ resource "aws_codebuild_project" "upgrade" {
     image_pull_credentials_type = "CODEBUILD"
     dynamic "environment_variable" {
       for_each = {
-        RIS_PROJECT_NAME             = "ris-dev2"
-        RIS_REGION                   = var.aws_region
-        RIS_EXPECTED_ACCOUNT         = var.target_account_id
-        RIS_TARGET_ROLE_ARN          = var.target_execution_role_arn
-        RIS_BACKEND_BUCKET           = var.state_bucket
-        RIS_BACKEND_REGION           = var.state_region
-        RIS_BACKEND_LOCK_TABLE       = var.state_lock_table
-        RIS_BACKEND_KEY              = var.state_key
-        RIS_TARGET_CONFIG_PARAMETER  = var.target_config_parameter_name
-        RIS_TERRAFORM_PARALLELISM    = tostring(var.terraform_parallelism)
-        RIS_PIPELINE_NAME            = var.pipeline_name
-        RIS_RESTORE_ENABLED          = tostring(var.enable_restore_stage)
-        RIS_RESTORE_BACKUP_BUCKET    = var.restore_backup_bucket
-        RIS_RESTORE_BACKUP_KEY       = var.restore_backup_key
-        RIS_RESTORE_BACKUP_SHA256    = var.restore_backup_sha256
-        RIS_RESTORE_DOCUMENTS_BUCKET = var.target_documents_bucket
+        RIS_PROJECT_NAME                    = "ris-dev2"
+        RIS_REGION                          = var.aws_region
+        RIS_EXPECTED_ACCOUNT                = var.target_account_id
+        RIS_TARGET_ROLE_ARN                 = var.target_execution_role_arn
+        RIS_BACKEND_BUCKET                  = var.state_bucket
+        RIS_BACKEND_REGION                  = var.state_region
+        RIS_BACKEND_LOCK_TABLE              = var.state_lock_table
+        RIS_BACKEND_KEY                     = var.state_key
+        RIS_TARGET_CONFIG_PARAMETER         = var.target_config_parameter_name
+        RIS_TERRAFORM_PARALLELISM           = tostring(var.terraform_parallelism)
+        RIS_PIPELINE_NAME                   = var.pipeline_name
+        RIS_RESTORE_ENABLED                 = tostring(var.enable_restore_stage)
+        RIS_RESTORE_BACKUP_BUCKET           = var.restore_backup_bucket
+        RIS_RESTORE_BACKUP_KEY              = var.restore_backup_key
+        RIS_RESTORE_BACKUP_SHA256           = var.restore_backup_sha256
+        RIS_RESTORE_DOCUMENTS_BUCKET        = var.target_documents_bucket
+        RIS_DELTA_ENABLED                   = tostring(var.enable_delta_stage)
+        RIS_DELTA_BUCKET                    = var.delta_snapshot_bucket
+        RIS_DELTA_KEY                       = var.delta_snapshot_key
+        RIS_DELTA_SHA256                    = var.delta_snapshot_sha256
+        RIS_OLD_MAINTENANCE_EVIDENCE_KEY    = var.old_maintenance_evidence_key
+        RIS_OLD_MAINTENANCE_EVIDENCE_SHA256 = var.old_maintenance_evidence_sha256
+        RIS_OLD_API_BASE_URL                = var.old_api_base_url
+        RIS_ARTIFACT_BUCKET                 = aws_s3_bucket.artifacts.bucket
       }
       content {
         name  = environment_variable.key
@@ -604,6 +613,41 @@ resource "aws_codepipeline" "upgrade" {
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["restore_apply"].name
           PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "DeltaPlan"
+      action {
+        name             = "ClassifyOldSnapshotChanges"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff"]
+        output_artifacts = ["delta_plan"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["delta"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "DeltaReview"
+      action {
+        name     = "ApproveDeltaClassificationOnly"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Review delta-plan.json and version-switch.json, including verified OLD maintenance/drain evidence hash, exact OLD/V2 API URLs, deletion-ledger-backed/unresolved removals, and archive hashes. This approval authorizes no data writes, partner config change, Cognito change, or switch. Unresolved deletions require a stop."
         }
       }
     }

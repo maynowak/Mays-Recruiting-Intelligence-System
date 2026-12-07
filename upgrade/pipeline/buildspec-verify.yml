@@ -26,7 +26,10 @@ phases:
         assert val("identity_mode")=="external", "target identity mode is not external"
         assert val("cognito_user_pool_id"), "external Cognito pool output is missing"
         assert apply.get("status")=="APPLY_STARTED_AFTER_CODEPIPELINE_MANUAL_APPROVAL"
-        handoff={"schema_version":1,"handoff_type":"RIS_UPGRADE_TO_B04_RESTORE_IDENTITY","status":"INSTALLATION_VERIFIED_READY_FOR_B04","installation":"ris-dev2","environment":"dev","region":plan["expected_region"],"workspace":plan["workspace"],"source_revision":plan["source_revision"],"plan_sha256":plan["plan_sha256"],"state_serial":state["serial"],"state_lineage":state["lineage"],"identity_mode":"external","identity_reference_present":True,"cognito_module_managed":False,"apply_record":apply}
+        endpoint=val("api_endpoint")
+        if not isinstance(endpoint,str) or not endpoint.startswith("https://"):
+            raise SystemExit("verified V2 API endpoint is missing or unsafe")
+        handoff={"schema_version":1,"handoff_type":"RIS_UPGRADE_TO_B04_RESTORE_IDENTITY","status":"INSTALLATION_VERIFIED_READY_FOR_B04","installation":"ris-dev2","environment":"dev","region":plan["expected_region"],"workspace":plan["workspace"],"source_revision":plan["source_revision"],"plan_sha256":plan["plan_sha256"],"state_serial":state["serial"],"state_lineage":state["lineage"],"identity_mode":"external","identity_reference_present":True,"cognito_module_managed":False,"v2_api_base_url":endpoint,"apply_record":apply}
         pathlib.Path("restore-handoff.json").write_text(json.dumps(handoff,indent=2)+"\n")
         PY
         cp "$CODEBUILD_SRC_DIR/apply-metadata.json" apply-metadata.json

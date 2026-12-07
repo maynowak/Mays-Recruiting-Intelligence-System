@@ -114,13 +114,14 @@ resource "aws_lambda_function" "reader" {
 
   environment {
     variables = {
-      ORDERS_TABLE             = var.orders_table_name
-      ORDERS_SQS_QUEUE_URL     = var.orders_queue_url
-      ORDERS_COGNITO_ISSUER    = var.cognito_issuer
-      ORDERS_COGNITO_CLIENT_ID = var.cognito_client_id
-      RIS_DISPATCH_QUEUE_URL   = var.dispatch_queue_url
-      API_PROFILES_TABLE       = var.api_profiles_table_name
-      ENTITLEMENTS_TABLE       = var.entitlements_table_name
+      ORDERS_TABLE                 = var.orders_table_name
+      ORDERS_SQS_QUEUE_URL         = var.orders_queue_url
+      ORDERS_COGNITO_ISSUER        = var.cognito_issuer
+      ORDERS_COGNITO_CLIENT_ID     = var.cognito_client_id
+      RIS_DISPATCH_QUEUE_URL       = var.dispatch_queue_url
+      API_PROFILES_TABLE           = var.api_profiles_table_name
+      ENTITLEMENTS_TABLE           = var.entitlements_table_name
+      RIS_UPGRADE_MAINTENANCE_MODE = tostring(var.upgrade_maintenance_mode)
     }
   }
 

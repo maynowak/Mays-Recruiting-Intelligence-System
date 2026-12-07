@@ -1,0 +1,51 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_DELTA_ENABLED" = "true" || { echo "DELTA STOP: stage is disabled" >&2; exit 2; }
+        export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        workspace="$(mktemp -d /tmp/ris-delta.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY" "$workspace/baseline.zip"
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY.manifest.json" "$workspace/baseline.zip.manifest.json"
+        aws s3 cp --only-show-errors "s3://$RIS_DELTA_BUCKET/$RIS_DELTA_KEY" "$workspace/current.zip"
+        aws s3 cp --only-show-errors "s3://$RIS_DELTA_BUCKET/$RIS_DELTA_KEY.manifest.json" "$workspace/current.zip.manifest.json"
+        aws s3 cp --only-show-errors "s3://$RIS_ARTIFACT_BUCKET/$RIS_OLD_MAINTENANCE_EVIDENCE_KEY" "$workspace/old-maintenance-evidence.json"
+        echo "$RIS_RESTORE_BACKUP_SHA256  $workspace/baseline.zip" | sha256sum --check --status
+        echo "$RIS_DELTA_SHA256  $workspace/current.zip" | sha256sum --check --status
+        echo "$RIS_OLD_MAINTENANCE_EVIDENCE_SHA256  $workspace/old-maintenance-evidence.json" | sha256sum --check --status
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/delta.py" --baseline "$workspace/baseline.zip" --current "$workspace/current.zip" --maintenance-evidence "$workspace/old-maintenance-evidence.json" --output delta-plan.json
+        python - delta-plan.json "$CODEBUILD_SRC_DIR_restore_handoff/restore-handoff.json" "$RIS_OLD_API_BASE_URL" <<'PY'
+        import json, pathlib, sys, urllib.parse
+        plan = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        if plan.get("writes_performed") is not False or plan.get("approval_authorizes_switch") is not False:
+            raise SystemExit("delta planner violated the no-write/no-switch boundary")
+        if plan.get("status") != "DELTA_CLASSIFIED_NO_WRITES":
+            raise SystemExit("final delta is blocked; unresolved deletions or missing evidence must stop")
+        old_url = urllib.parse.urlsplit(sys.argv[3])
+        v2_url = urllib.parse.urlsplit(handoff.get("v2_api_base_url", ""))
+        if old_url.scheme != "https" or not old_url.netloc or old_url.username or old_url.password:
+            raise SystemExit("owner-provided OLD API URL is invalid")
+        if v2_url.scheme != "https" or not v2_url.netloc or v2_url.username or v2_url.password or sys.argv[3].rstrip("/") == handoff["v2_api_base_url"].rstrip("/"):
+            raise SystemExit("verified V2 endpoint is invalid or identical to OLD")
+        pathlib.Path("version-switch.json").write_text(json.dumps({
+            "schema_version": 1,
+            "switch_type": "MANUAL_PARTNER_RIS_API_BASE_URL",
+            "old_api_base_url": sys.argv[3].rstrip("/"),
+            "v2_api_base_url": handoff["v2_api_base_url"].rstrip("/"),
+            "identity_mode": handoff.get("identity_mode"),
+            "identity_reference_present": handoff.get("identity_reference_present"),
+            "partner_config_mutated": False,
+            "rollback_allowed_until_v2_write_release": True,
+        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        PY
+artifacts:
+  files:
+    - delta-plan.json
+    - version-switch.json

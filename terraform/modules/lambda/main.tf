@@ -662,14 +662,16 @@ resource "aws_lambda_function" "agent" {
 
   environment {
     variables = merge({
-      WORK_ITEMS_TABLE      = var.dynamodb_table_name
-      USER_PROFILE_TABLE    = var.user_profile_table_name
-      AGENT_CATALOG_TABLE   = var.agent_catalog_table_name
-      ENTITLEMENTS_TABLE    = var.entitlements_table_name
-      WORK_QUEUE_URL        = var.work_queue_url
-      JOBSEARCH_TABLE       = var.jobsearch_table_name
-      PARTNER_PROFILE_TABLE = var.partner_profiles_table_name
-      APPLICATIONS_TABLE    = var.applications_table_name
+      WORK_ITEMS_TABLE             = var.dynamodb_table_name
+      USER_PROFILE_TABLE           = var.user_profile_table_name
+      AGENT_CATALOG_TABLE          = var.agent_catalog_table_name
+      ENTITLEMENTS_TABLE           = var.entitlements_table_name
+      WORK_QUEUE_URL               = var.work_queue_url
+      RIS_UPGRADE_MAINTENANCE_MODE = tostring(var.upgrade_maintenance_mode)
+      RIS_UPGRADE_WORKERS_PAUSED   = tostring(var.upgrade_workers_paused)
+      JOBSEARCH_TABLE              = var.jobsearch_table_name
+      PARTNER_PROFILE_TABLE        = var.partner_profiles_table_name
+      APPLICATIONS_TABLE           = var.applications_table_name
       # ARN only. Empty means no secret is provisioned and pagination
       # fails closed instead of falling back to a static key.
       RIS_CURSOR_SECRET_ARN = var.applications_cursor_secret_arn
@@ -765,6 +767,7 @@ resource "aws_lambda_event_source_mapping" "sqs_mapping" {
   event_source_arn = var.sqs_queue_arn
   function_name    = aws_lambda_function.agent.arn
   batch_size       = 5
+  enabled          = !var.upgrade_workers_paused
 }
 
 output "function_name" {

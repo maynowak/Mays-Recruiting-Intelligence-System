@@ -23,6 +23,12 @@ from typing import Dict, Any, List, Optional, Tuple
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from agents.timeutil import utcnow, utcnow_naive_iso
+from agents.runtime.upgrade_maintenance import (
+    UpgradeMaintenanceActive,
+    UpgradeMaintenanceUnavailable,
+    assert_writes_enabled as _assert_upgrade_writes_enabled,
+    assert_workers_enabled as _assert_upgrade_workers_enabled,
+)
 
 logger = logging.getLogger()
 logger.setLevel(os.environ.get('LOG_LEVEL', 'INFO'))
@@ -148,8 +154,21 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     # jedem API-Event ohne 'Records'-Key). v1-Payload: httpMethod/path;
     # SQS: Records-Liste.
     if event.get('httpMethod') or ((event.get('requestContext') or {}).get('http') or {}).get('method'):
+        method = (event.get('httpMethod')
+                  or ((event.get('requestContext') or {}).get('http') or {}).get('method')
+                  or 'GET').upper()
+        if method not in {'GET', 'HEAD', 'OPTIONS'}:
+            try:
+                _assert_upgrade_writes_enabled()
+            except (UpgradeMaintenanceActive, UpgradeMaintenanceUnavailable):
+                return {
+                    'statusCode': 503,
+                    'headers': {'Retry-After': '60', 'Cache-Control': 'no-store'},
+                    'body': json.dumps({'error': 'MAINTENANCE', 'message': 'Writes are paused for a controlled upgrade.'}),
+                }
         return _handle_personal_api_boundary(event, context)
     if event.get('Records'):
+        _assert_upgrade_workers_enabled()
         return _handle_sqs_event(event, context)
     return _handle_api_event(event, context)
 

@@ -180,3 +180,59 @@ variable "target_documents_bucket" {
   description = "Existing RIS-DEV2 documents bucket; must be verified at runtime and is never created by restore."
   type        = string
 }
+
+variable "enable_delta_stage" {
+  description = "Expose the read-only B05 snapshot delta classification stage; defaults off. Does not fence writes or switch traffic."
+  type        = bool
+  default     = false
+}
+
+variable "delta_snapshot_bucket" {
+  description = "Owner-provided private bucket containing the exact post-backup OLD snapshot archive."
+  type        = string
+  validation {
+    condition     = length(var.delta_snapshot_bucket) > 2 && !strcontains(var.delta_snapshot_bucket, "/")
+    error_message = "delta_snapshot_bucket must be a bucket name."
+  }
+}
+
+variable "delta_snapshot_key" {
+  description = "Immutable key for the current exported OLD snapshot ZIP."
+  type        = string
+}
+
+variable "delta_snapshot_sha256" {
+  description = "Owner-approved SHA-256 for the current OLD snapshot archive."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.delta_snapshot_sha256))
+    error_message = "delta_snapshot_sha256 must be a full lowercase SHA-256 digest."
+  }
+}
+
+variable "old_maintenance_evidence_key" {
+  description = "Owner-uploaded read-only OLD maintenance/drain evidence object key inside the CodePipeline artifact bucket."
+  type        = string
+  validation {
+    condition     = length(var.old_maintenance_evidence_key) > 0 && !strcontains(var.old_maintenance_evidence_key, "..") && !startswith(var.old_maintenance_evidence_key, "/")
+    error_message = "old_maintenance_evidence_key must be a safe relative object key."
+  }
+}
+
+variable "old_maintenance_evidence_sha256" {
+  description = "Owner-approved SHA-256 for the technical OLD maintenance/drain evidence artifact."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.old_maintenance_evidence_sha256))
+    error_message = "old_maintenance_evidence_sha256 must be a full lowercase SHA-256 digest."
+  }
+}
+
+variable "old_api_base_url" {
+  description = "Owner-verified OLD API endpoint presented for the existing partner RIS_API_BASE_URL switch. No partner config is changed by RIS."
+  type        = string
+  validation {
+    condition     = can(regex("^https://[^/@]+(?:/[^?#]*)?$", var.old_api_base_url))
+    error_message = "old_api_base_url must be an explicit HTTPS URL without userinfo or query."
+  }
+}

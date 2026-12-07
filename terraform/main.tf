@@ -209,6 +209,8 @@ module "lambda" {
   orders_base_url                 = module.api.api_endpoint
   ats_api_base_url                = var.ats_api_base_url
   timeout_seconds                 = var.agent_execution_timeout_seconds
+  upgrade_maintenance_mode        = var.upgrade_maintenance_mode
+  upgrade_workers_paused          = var.upgrade_workers_paused
   analysis_function_name          = module.analysis_runtime.analysis_function_name
   analysis_remote_timeout_seconds = 45
   tags                            = var.tags
@@ -237,13 +239,14 @@ module "orders_reader" {
   orders_queue_url  = local.orders_managed ? module.mays_orders[0].sqs_queue_url : var.external_orders_queue_url
   orders_queue_arn  = local.orders_managed ? module.mays_orders[0].sqs_queue_arn : var.external_orders_queue_arn
 
-  dispatch_enabled        = local.agent_dispatch_enabled
-  dispatch_queue_url      = local.agent_dispatch_queue_url
-  dispatch_queue_arn      = local.agent_dispatch_queue_arn
-  api_profiles_table_name = module.dynamodb.api_profiles_table_name
-  api_profiles_table_arn  = module.dynamodb.api_profiles_table_arn
-  entitlements_table_name = module.dynamodb.entitlements_table_name
-  entitlements_table_arn  = module.dynamodb.entitlements_table_arn
+  dispatch_enabled         = local.agent_dispatch_enabled
+  dispatch_queue_url       = local.agent_dispatch_queue_url
+  dispatch_queue_arn       = local.agent_dispatch_queue_arn
+  api_profiles_table_name  = module.dynamodb.api_profiles_table_name
+  api_profiles_table_arn   = module.dynamodb.api_profiles_table_arn
+  entitlements_table_name  = module.dynamodb.entitlements_table_name
+  entitlements_table_arn   = module.dynamodb.entitlements_table_arn
+  upgrade_maintenance_mode = var.upgrade_maintenance_mode
 }
 
 
@@ -553,6 +556,8 @@ module "agent_transport" {
   work_queue_arn                  = module.sqs.work_queue_arn
   # Keep the legacy result-policy addresses alive (no shared IAM migration).
   result_transport_enabled = var.enable_agent_transport
+  upgrade_maintenance_mode = var.upgrade_maintenance_mode
+  upgrade_workers_paused   = var.upgrade_workers_paused
 
   lambda_zip_path = "${path.root}/lambda.zip"
 

@@ -279,15 +279,19 @@ def prepare_import(archive_path: Path, sidecar_path: Path | None, expected_sha25
 
 class MemoryRestoreTarget:
     """Deterministic local adapter used by synthetic idempotency tests."""
-    def __init__(self) -> None:
+    def __init__(self, *, allow_staging_updates: bool = False) -> None:
         self.items: dict[tuple[str, tuple[tuple[str, str], ...]], dict[str, Any]] = {}
         self.documents: dict[tuple[str, str], tuple[str, bytes]] = {}
+        self.allow_staging_updates = allow_staging_updates
 
     def put_if_identical_or_absent(self, table_name: str, keys: dict[str, str], item: dict[str, Any]) -> str:
         address = (table_name, tuple(sorted(keys.items())))
         prior = self.items.get(address)
         if prior is not None:
             if prior != item:
+                if self.allow_staging_updates:
+                    self.items[address] = dict(item)
+                    return "UPDATED_DURING_MAINTENANCE"
                 raise RestoreError("target item conflicts with existing data; refusing overwrite")
             return "NOOP_IDENTICAL"
         self.items[address] = dict(item)
@@ -298,20 +302,39 @@ class MemoryRestoreTarget:
         prior = self.documents.get(address)
         if prior is not None:
             if prior[0] != sha256:
+                if self.allow_staging_updates:
+                    self.documents[address] = (sha256, data)
+                    return "UPDATED_DURING_MAINTENANCE"
                 raise RestoreError("target document conflicts with existing object; refusing overwrite")
             return "NOOP_IDENTICAL"
         self.documents[address] = (sha256, data)
         return "IMPORTED"
 
+    def delete_if_owned(self, table_name: str, keys: dict[str, str],
+                        *, tenant_id: str, owner_field: str, owner_id: str) -> str:
+        address = (table_name, tuple(sorted(keys.items())))
+        prior = self.items.get(address)
+        if prior is None:
+            return "NOOP_ABSENT"
+        if prior.get("tenantId") != tenant_id or prior.get(owner_field) != owner_id:
+            raise RestoreError("tombstoned target item owner mismatch; refusing delete")
+        del self.items[address]
+        return "DELETED"
+
+    def delete_document(self, bucket: str, key: str) -> str:
+        self.documents.pop((bucket, key), None)
+        return "DELETED"
+
 
 class AwsRestoreTarget:
     """AWS adapter; writes are conditional and never overwrite target rows."""
-    def __init__(self) -> None:
+    def __init__(self, *, allow_staging_updates: bool = False) -> None:
         import boto3
         from boto3.dynamodb.conditions import Attr
         self.resource = boto3.resource("dynamodb")
         self.s3 = boto3.client("s3")
         self._attr = Attr
+        self.allow_staging_updates = allow_staging_updates
 
     def put_if_identical_or_absent(self, table_name: str, keys: dict[str, str], item: dict[str, Any]) -> str:
         table = self.resource.Table(table_name)
@@ -323,6 +346,9 @@ class AwsRestoreTarget:
             existing = table.get_item(Key=keys, ConsistentRead=True).get("Item")
             if existing == item:
                 return "NOOP_IDENTICAL"
+            if self.allow_staging_updates:
+                table.put_item(Item=item, ConditionExpression=self._attr(primary_key).exists())
+                return "UPDATED_DURING_MAINTENANCE"
             raise RestoreError("target DynamoDB item conflicts with backup; refusing overwrite")
 
     def put_document_if_identical_or_absent(self, bucket: str, key: str, data: bytes, sha256: str) -> str:
@@ -335,7 +361,32 @@ class AwsRestoreTarget:
             response = self.s3.head_object(Bucket=bucket, Key=key)
             if response.get("Metadata", {}).get("sha256") == sha256:
                 return "NOOP_IDENTICAL"
+            if self.allow_staging_updates:
+                self.s3.put_object(Bucket=bucket, Key=key, Body=data, Metadata={"sha256": sha256})
+                return "UPDATED_DURING_MAINTENANCE"
             raise RestoreError("target S3 object conflicts with backup; refusing overwrite")
+
+    def delete_if_owned(self, table_name: str, keys: dict[str, str],
+                        *, tenant_id: str, owner_field: str, owner_id: str) -> str:
+        from boto3.dynamodb.conditions import Attr
+        table = self.resource.Table(table_name)
+        try:
+            response = table.delete_item(
+                Key=keys,
+                ConditionExpression=(Attr("tenantId").eq(tenant_id)
+                                     & Attr(owner_field).eq(owner_id)),
+                ReturnValues="ALL_OLD",
+            )
+        except table.meta.client.exceptions.ConditionalCheckFailedException:
+            existing = table.get_item(Key=keys, ConsistentRead=True).get("Item")
+            if existing is None:
+                return "NOOP_ABSENT"
+            raise RestoreError("tombstoned target item owner mismatch; refusing delete")
+        return "DELETED" if response.get("Attributes") else "NOOP_ABSENT"
+
+    def delete_document(self, bucket: str, key: str) -> str:
+        response = self.s3.delete_object(Bucket=bucket, Key=key)
+        return "DELETE_MARKER_WRITTEN" if response.get("DeleteMarker") or response.get("VersionId") else "DELETE_REQUESTED"
 
 
 def execute_import(target: RestoreTarget, plan: dict[str, Any], prepared: list[tuple[str, dict[str, str], dict[str, Any]]], documents: list[tuple[str, bytes, dict[str, Any]]]) -> dict[str, Any]:
@@ -358,6 +409,7 @@ def main() -> int:
     parser.add_argument("--target-config", required=True, type=Path)
     parser.add_argument("--output", type=Path, default=Path("restore-handoff.json"))
     parser.add_argument("--apply", action="store_true", help="execute gated AWS imports; never use for local validation")
+    parser.add_argument("--allow-staging-updates", action="store_true", help="replace conflicts only after final delta approval while target writes/workers are paused")
     parser.add_argument("--approval-ref", help="CodePipeline Restore Manual Approval reference")
     args = parser.parse_args()
     try:
@@ -368,7 +420,14 @@ def main() -> int:
                 raise RestoreError("AWS restore requires an exact CodePipeline Restore Manual Approval reference")
             if plan["restore_owner_approval_id"] != target_config.get("restore_owner_approval_id"):
                 raise RestoreError("restore owner approval reference mismatch")
-            result = execute_import(AwsRestoreTarget(), plan, prepared, documents)
+            if args.allow_staging_updates and (
+                    target_config.get("upgrade_maintenance_mode") is not True
+                    or target_config.get("upgrade_workers_paused") is not True
+                    or not target_config.get("final_delta_approval_id")):
+                raise RestoreError("final delta updates require target API maintenance, paused workers, and owner delta approval")
+            result = execute_import(
+                AwsRestoreTarget(allow_staging_updates=args.allow_staging_updates),
+                plan, prepared, documents)
         else:
             result = {**plan, "item_count": len(prepared), "document_count": len(documents), "status": "RESTORE_PLAN_VALIDATED_NO_WRITES"}
         args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -532,6 +532,8 @@ def process_record(
             behaviour). Health-Instrumentierung darf den Work-Pfad NIE
             fehlschlagen; Fehler werden verschluckt.
     """
+    from agents.runtime.upgrade_maintenance import assert_workers_enabled
+    assert_workers_enabled()
     work = _parse_record(record)
     validated = WorkItem(work)  # wirft bei fehlenden Pflichtfeldern (keine Registrierung)
     work = validated.to_dict()
@@ -776,6 +778,7 @@ def process_record(
         erasure_admission(work, "before_execution")
     if require_subject_fence:
         _final_fence_admission(table, subject_fence_table, work, attempt)
+    assert_workers_enabled()
 
     engine = ExecutionEngine(agent_body=body)
     try:
