@@ -1,0 +1,11 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - python scripts/upgrade/preflight.py --config upgrade/config.json --source-dir . --output handoff.json
+artifacts:
+  files:
+    - handoff.json

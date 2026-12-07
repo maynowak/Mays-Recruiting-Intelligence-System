@@ -1,3 +1,10 @@
+[O-RIS-UPGRADER-B01-SOURCE-PIPELINE-FOUNDATION-2026-12-07]
+Scope: B01 only; local implementation and validation. No AWS calls/mutations; RIS-DEV and RIS-DEV-OLD unchanged.
+Reuse: `installer/ris.py` for installation identity/preflight; `installer/build_mays_orders_module.py` for generated Mays-Orders module; existing Mays-Orders and Jobsearch pin files; candidate provenance from `docs/reports/evidence/19F4/UPGRADE_GATE-upgrade_candidate.json`.
+Handoff: `upgrade/config.json`, schema v1, selects source `ris-dev` and target `ris-dev-old`, pins RIS `28376f7`, Mays-Orders installed baseline `5cf50a0`, candidate `5bc154e`, Jobsearch `29d8b73`, and managed identity on both. Candidate explicitly NOT AUTHORIZED: recorded evidence status is `CANDIDATE_TESTS_ONLY_NOT_UPGRADE_AUTHORIZATION` and candidate acceptance groups are blocked. B01 does not change installed pins or authorize candidate deployment.
+Implementation: `scripts/upgrade/preflight.py` verifies schema, installation IDs, immutable 40-character commit pins, identity mode, candidate hold, and no-mutation guards; optionally verifies an exact clean source checkout; emits a SHA-256-bound handoff. `upgrade/pipeline/` is a local-validatable GitHub CodeConnections -> CodeBuild source/preflight foundation with encrypted/versioned private artifact bucket and scoped roles. No deploy/apply stage.
+Validation: `python -m pytest tests/test_upgrade_preflight.py -q` (3 PASS); preflight PASS_SOURCE_SELECTION_ONLY; `terraform -chdir=upgrade/pipeline init -backend=false`, `validate`, and recursive fmt check pass. No backup, restore, or switch implementation.
+
 [O-RIS-UPGRADER-A-RECOVERY-V2-CLOSEOUT-2026-12-07]
 Current status: COMPLETE
 Closeout date/time: 2026-12-07 08:34–08:48 CET

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "upgrade_id": "ris-dev-to-ris-dev-old",
+  "source": {
+    "installation": "ris-dev",
+    "project_name": "ris-dev",
+    "environment": "dev",
+    "ris_git_commit": "28376f7febc9d8f681234c059f23b49ee0330032",
+    "mays_orders_commit": "5cf50a0a8e4221348c264c59432ff4c8dc580c8b",
+    "jobsearch_commit": "29d8b730bb0660d48d1ba774c773e88d9aa7142e",
+    "identity_mode": "managed"
+  },
+  "target": {
+    "installation": "ris-dev-old",
+    "project_name": "ris-dev-old",
+    "environment": "dev",
+    "ris_git_commit": "28376f7febc9d8f681234c059f23b49ee0330032",
+    "mays_orders_commit": "5bc154e079b4d7ee9eedbbf5b45b1ecca5c35420",
+    "jobsearch_commit": "29d8b730bb0660d48d1ba774c773e88d9aa7142e",
+    "identity_mode": "managed"
+  },
+  "candidate_status": "TESTED_CANDIDATE_NOT_AUTHORIZED",
+  "source_evidence": "docs/reports/evidence/19F4/UPGRADE_GATE-upgrade_candidate.json",
+  "guardrails": {
+    "aws_mutations_allowed": false,
+    "backup_restore_switch_implemented": false,
+    "expected_identity_mode": "managed",
+    "require_clean_source_tree": true
+  }
+}
