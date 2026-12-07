@@ -1,0 +1,47 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        workspace="$(mktemp -d /tmp/ris-apply.XXXXXX)"
+        workdirs="$workspace/installer-workdirs"
+        trap 'rm -rf "$workspace"' EXIT
+        unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip" -d "$workspace/source"
+        manifest="$CODEBUILD_SRC_DIR/plan-manifest.json"
+        python - "$manifest" "$CODEBUILD_SRC_DIR/ris-dev2-plan.tfplan" "$RIS_EXPECTED_ACCOUNT" "$RIS_PROJECT_NAME" <<'PY'
+        import hashlib, json, pathlib, sys
+        manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        plan = pathlib.Path(sys.argv[2])
+        runtime = manifest.get("runtime_preflight", {})
+        assert hashlib.sha256(plan.read_bytes()).hexdigest() == manifest.get("plan_sha256"), "saved plan hash mismatch"
+        assert manifest.get("expected_account") == sys.argv[3] and manifest.get("workspace") == sys.argv[4], "approved plan target identity mismatch"
+        assert runtime.get("identity_reference_status") == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT", "Identity runtime preflight evidence missing"
+        assert runtime.get("backend_status") == "EXISTING_STATE_OBJECT_AND_ACTIVE_LOCK_TABLE", "backend runtime preflight evidence missing"
+        assert runtime.get("identity_owner_approval_id") and runtime.get("backend_owner_approval_id"), "owner approval evidence IDs missing"
+        PY
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-apply" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        actual_account="$(aws sts get-caller-identity --query Account --output text)"
+        test "$actual_account" = "$RIS_EXPECTED_ACCOUNT"
+        export PYTHONPATH="$workspace/source${PYTHONPATH:+:$PYTHONPATH}"
+        mkdir -p "$workdirs/$RIS_PROJECT_NAME/dev/terraform"
+        cp "$CODEBUILD_SRC_DIR/ris-dev2-plan.tfplan" "$workdirs/$RIS_PROJECT_NAME/dev/terraform/ris-dev2-plan.tfplan"
+        python - "$manifest" <<'PY'
+        import json, pathlib, sys
+        m=json.load(open(sys.argv[1]))
+        pathlib.Path("apply-metadata.json").write_text(json.dumps({"schema_version":1,"status":"APPLY_STARTED_AFTER_CODEPIPELINE_MANUAL_APPROVAL","plan_sha256":m["plan_sha256"],"source_revision":m["source_revision"],"codebuild_execution":__import__("os").environ.get("CODEBUILD_BUILD_ID","")},indent=2)+"\n")
+        PY
+        python -m installer.ris --project-name "$RIS_PROJECT_NAME" --environment dev --region "$RIS_REGION" --terraform-dir "$workspace/source/terraform" --workdir-base "$workdirs" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --yes --apply-saved-plan --out "$RIS_PROJECT_NAME-plan.tfplan" --approval-ref "CODEPIPELINE_MANUAL_APPROVAL:${CODEBUILD_BUILD_ID}" --approved-plan-sha256 "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_sha256"])' "$manifest")" --expected-account "$RIS_EXPECTED_ACCOUNT" --expected-region "$RIS_REGION" --expected-workspace "$RIS_PROJECT_NAME" --expected-state-serial "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["state_serial"])' "$manifest")" --expected-state-lineage "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["state_lineage"])' "$manifest")" --expected-plan-shape "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_shape"])' "$manifest")" --parallelism "$RIS_TERRAFORM_PARALLELISM" apply
+        echo 'Apply command completed; no automatic retry is configured.'
+artifacts:
+  files:
+    - deployment-package.zip
+    - ris-dev2-plan.tfplan
+    - plan-manifest.json
+    - apply-metadata.json

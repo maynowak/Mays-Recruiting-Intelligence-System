@@ -2,6 +2,15 @@ data "aws_caller_identity" "current" {}
 
 locals {
   artifact_bucket_name = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  upgrade_buildspecs = {
+    candidate = "upgrade/pipeline/buildspec-candidate.yml"
+    build     = "upgrade/pipeline/buildspec-build.yml"
+    validate  = "upgrade/pipeline/buildspec-validate.yml"
+    plan      = "upgrade/pipeline/buildspec-plan.yml"
+    apply     = "upgrade/pipeline/buildspec-apply.yml"
+    verify    = "upgrade/pipeline/buildspec-verify.yml"
+  }
+  upgrade_projects = toset(keys(local.upgrade_buildspecs))
 }
 
 resource "aws_s3_bucket" "artifacts" {
@@ -116,9 +125,9 @@ resource "aws_iam_role_policy" "pipeline" {
     Statement = concat(
       [
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
-        { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+        { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
         { Effect = "Allow", Action = ["codeconnections:UseConnection"], Resource = var.connection_arn },
-        { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = aws_codebuild_project.preflight.arn },
+        { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = concat([aws_codebuild_project.preflight.arn], [for project in aws_codebuild_project.upgrade : project.arn]) },
         { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
       ],
       var.enable_backup_stage ? [
@@ -147,7 +156,7 @@ resource "aws_iam_role_policy" "build" {
     Statement = [
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.preflight.arn}:log-stream:*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
-      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+      { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
     ]
   })
@@ -169,7 +178,7 @@ resource "aws_iam_role_policy" "backup_build" {
     Statement = [
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.backup.arn}:log-stream:*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
-      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+      { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
       { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.backups.arn}/b02/*" },
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
     ]
@@ -184,6 +193,107 @@ resource "aws_cloudwatch_log_group" "preflight" {
 resource "aws_cloudwatch_log_group" "backup" {
   name              = "/aws/codebuild/${var.pipeline_name}-backup"
   retention_in_days = 14
+}
+
+resource "aws_cloudwatch_log_group" "upgrade" {
+  for_each          = local.upgrade_projects
+  name              = "/aws/codebuild/${var.pipeline_name}-${each.key}"
+  retention_in_days = 30
+}
+
+resource "aws_iam_role" "upgrade_build" {
+  name = "${var.pipeline_name}-upgrade-build"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+  })
+}
+
+resource "aws_iam_role_policy" "upgrade_build" {
+  name = "${var.pipeline_name}-upgrade-build"
+  role = aws_iam_role.upgrade_build.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
+      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
+      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
+    ]
+  })
+}
+
+resource "aws_iam_role" "upgrade_deploy" {
+  name = "${var.pipeline_name}-upgrade-deploy"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+  })
+}
+
+resource "aws_iam_role_policy" "upgrade_deploy" {
+  name = "${var.pipeline_name}-upgrade-deploy"
+  role = aws_iam_role.upgrade_deploy.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
+      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
+      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn },
+      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
+      { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
+      { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn }
+    ]
+  })
+}
+
+resource "aws_codebuild_project" "upgrade" {
+  for_each               = local.upgrade_buildspecs
+  name                   = "${var.pipeline_name}-${each.key}"
+  service_role           = contains(["plan", "apply", "verify"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
+  build_timeout          = each.key == "candidate" ? 90 : 60
+  queued_timeout         = 30
+  auto_retry_limit       = 0
+  concurrent_build_limit = 1
+  artifacts {
+    type = "CODEPIPELINE"
+  }
+  environment {
+    compute_type                = "BUILD_GENERAL1_MEDIUM"
+    image                       = "aws/codebuild/standard:7.0"
+    type                        = "LINUX_CONTAINER"
+    image_pull_credentials_type = "CODEBUILD"
+    dynamic "environment_variable" {
+      for_each = {
+        RIS_PROJECT_NAME            = "ris-dev2"
+        RIS_REGION                  = var.aws_region
+        RIS_EXPECTED_ACCOUNT        = var.target_account_id
+        RIS_TARGET_ROLE_ARN         = var.target_execution_role_arn
+        RIS_BACKEND_BUCKET          = var.state_bucket
+        RIS_BACKEND_REGION          = var.state_region
+        RIS_BACKEND_LOCK_TABLE      = var.state_lock_table
+        RIS_BACKEND_KEY             = var.state_key
+        RIS_TARGET_CONFIG_PARAMETER = var.target_config_parameter_name
+        RIS_TERRAFORM_PARALLELISM   = tostring(var.terraform_parallelism)
+        RIS_PIPELINE_NAME           = var.pipeline_name
+      }
+      content {
+        name  = environment_variable.key
+        value = environment_variable.value
+      }
+    }
+  }
+  source {
+    type      = "CODEPIPELINE"
+    buildspec = each.value
+  }
+  logs_config {
+    cloudwatch_logs {
+      group_name = aws_cloudwatch_log_group.upgrade[each.key].name
+      status     = "ENABLED"
+    }
+  }
 }
 
 resource "aws_codebuild_project" "preflight" {
@@ -328,6 +438,111 @@ resource "aws_codepipeline" "upgrade" {
           ProjectName   = aws_codebuild_project.backup[0].name
           PrimarySource = "source"
         }
+      }
+    }
+  }
+  stage {
+    name = "CandidateEvidence"
+    action {
+      name             = "VerifyExactMaysCandidate"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["source", "preflight"]
+      output_artifacts = ["candidate_evidence"]
+      configuration = {
+        ProjectName   = aws_codebuild_project.upgrade["candidate"].name
+        PrimarySource = "source"
+      }
+    }
+  }
+  stage {
+    name = "BuildPackage"
+    action {
+      name             = "BuildPinnedModulesAndLambdas"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["source", "candidate_evidence"]
+      output_artifacts = ["deployment_package"]
+      configuration = {
+        ProjectName   = aws_codebuild_project.upgrade["build"].name
+        PrimarySource = "source"
+      }
+    }
+  }
+  stage {
+    name = "Validate"
+    action {
+      name             = "ValidateBuiltSource"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["deployment_package"]
+      output_artifacts = ["validated_package"]
+      configuration = {
+        ProjectName = aws_codebuild_project.upgrade["validate"].name
+      }
+    }
+  }
+  stage {
+    name = "Plan"
+    action {
+      name             = "CreateGuardedSavedPlan"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["validated_package"]
+      output_artifacts = ["saved_plan"]
+      configuration = {
+        ProjectName = aws_codebuild_project.upgrade["plan"].name
+      }
+    }
+  }
+  stage {
+    name = "Approval"
+    action {
+      name     = "ApproveExactSavedPlan"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+      configuration = {
+        CustomData = "Review the Plan CodeBuild logs and saved-plan manifest (SHA-256, state lineage/serial, account, workspace, and change shape). Approve only this pipeline execution and exact saved plan. Reject unexpected changes."
+      }
+    }
+  }
+  stage {
+    name = "Apply"
+    action {
+      name             = "ApplyApprovedSavedPlanOnce"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["saved_plan"]
+      output_artifacts = ["apply_evidence"]
+      configuration = {
+        ProjectName = aws_codebuild_project.upgrade["apply"].name
+      }
+    }
+  }
+  stage {
+    name = "Verify"
+    action {
+      name             = "VerifyInstallationAndHandoff"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["apply_evidence"]
+      output_artifacts = ["restore_handoff"]
+      configuration = {
+        ProjectName = aws_codebuild_project.upgrade["verify"].name
       }
     }
   }

@@ -67,6 +67,28 @@ class ProfileIsolationTests(unittest.TestCase):
         )
         self.assertTrue(any("!= required" in error for error in errors))
 
+    def test_short_module_manifest_sha_resolves_to_exact_checkout_commit(self):
+        with tempfile.TemporaryDirectory() as sandbox:
+            repo = Path(sandbox)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            (repo / "source.txt").write_text("verified source\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "source.txt"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "fixture"], check=True)
+            full = subprocess.run(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            commit, error = unified.resolve_module_manifest_commit(full[:7], repo)
+        self.assertIsNone(error)
+        self.assertEqual(full, commit)
+
+    def test_invalid_module_manifest_sha_is_rejected(self):
+        commit, error = unified.resolve_module_manifest_commit("not-a-sha", ROOT)
+        self.assertIsNone(commit)
+        self.assertIn("invalid source commit", error)
+
     def test_result_parser_keeps_failed_skipped_and_subtests_separate(self):
         job = unified.Job("example", "RIS", str(ROOT), "pytest", [])
         completed = subprocess.CompletedProcess(

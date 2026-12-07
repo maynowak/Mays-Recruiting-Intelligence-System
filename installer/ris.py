@@ -1149,6 +1149,7 @@ class RisInstallContext:
     backend_bucket: Optional[str] = None
     backend_region: Optional[str] = None
     backend_lock_table: Optional[str] = None
+    backend_key: Optional[str] = None
     aws_profile: Optional[str] = None
     aws_context: Optional[AwsExecutionContext] = None
     dry_run: bool = True
@@ -1190,7 +1191,7 @@ class RisInstallContext:
             bucket=self.backend_bucket,
             region=self.backend_region or self.aws_region,
             dynamodb_table=self.backend_lock_table or "mays-ris-tf-lock",
-            key=f"{self.environment}/terraform.tfstate",
+            key=self.backend_key or f"{self.environment}/terraform.tfstate",
             # Prefix, not the environment, is what makes the path unique per
             # project: {prefix}/{workspace}/{key}. RIS_WORKSPACE_KEY_PREFIX.
             workspace_key_prefix=RIS_WORKSPACE_KEY_PREFIX,
@@ -1267,7 +1268,7 @@ class RisInstallContext:
         shutil.copytree(
             repo_terraform,
             workdir,
-            ignore=shutil.ignore_patterns('.terraform', '__pycache__', '*.tfplan', '*.tfstate*', '.terraform.lock.hcl'),
+            ignore=shutil.ignore_patterns('.terraform', '__pycache__', '*.tfplan', '*.tfstate*'),
         )
 
         # Data directory for TF_DATA_DIR (provider cache, backend metadata)
@@ -2972,6 +2973,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--backend-region", default=None)
     parser.add_argument("--backend-lock-table", default=None)
     parser.add_argument(
+        "--backend-key", default=None,
+        help="Explicit S3 backend state key; no default is inferred for pipeline runs.",
+    )
+    parser.add_argument(
         "--profile",
         default=None,
         help="AWS profile for installation context (validated via preflight).",
@@ -3131,6 +3136,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 backend_bucket=backend_bucket,  # May be None, but that's OK for derivation
                 backend_region=backend_region,  # May be None, but that's OK for derivation
                 backend_lock_table=backend_lock_table,  # May be None, but that's OK for derivation
+                backend_key=parsed.backend_key,
                 aws_profile=parsed.profile,
             )
             names = BackendNames.for_project(
@@ -3153,6 +3159,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             backend_bucket=backend_bucket,
             backend_region=backend_region,
             backend_lock_table=backend_lock_table,
+            backend_key=parsed.backend_key,
             aws_profile=parsed.profile,
             dry_run=not parsed.yes,
             extra_vars=extra_vars,

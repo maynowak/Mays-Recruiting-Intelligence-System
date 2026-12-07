@@ -81,6 +81,28 @@ class TestPrefixIsEmitted:
         b = _ctx("mays-ris", "dev").backend_config().to_args()
         assert a == b
 
+    def test_explicit_pipeline_backend_key_is_preserved(self):
+        ctx = _ctx("ris-dev2", "dev")
+        ctx.backend_key = "dev/terraform.tfstate"
+        cfg = ctx.backend_config()
+        assert cfg.key == "dev/terraform.tfstate"
+        assert "-backend-config=key=dev/terraform.tfstate" in cfg.to_args()
+
+    def test_isolated_terraform_workdir_preserves_provider_lockfile(self, tmp_path):
+        terraform = tmp_path / "repo" / "terraform"
+        terraform.mkdir(parents=True)
+        (terraform / "main.tf").write_text("terraform {}\n", encoding="utf-8")
+        lockfile = terraform / ".terraform.lock.hcl"
+        lockfile.write_text("provider lock fixture\n", encoding="utf-8")
+        (terraform / ".terraform").mkdir()
+        ctx = RisInstallContext(
+            project_name="ris-dev2", environment="dev",
+            terraform_dir=str(terraform), _workdir_base=str(tmp_path / "isolated"),
+        )
+        copied = ctx.make_runner().working_dir
+        assert (copied / ".terraform.lock.hcl").read_text(encoding="utf-8") == "provider lock fixture\n"
+        assert not (copied / ".terraform").exists()
+
 
 class TestPathUniqueness:
     def test_two_projects_never_share_a_path(self):

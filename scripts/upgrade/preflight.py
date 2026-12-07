@@ -32,12 +32,16 @@ def load_config(path: Path) -> dict[str, Any]:
         for pin in ("ris_git_commit", "mays_orders_commit", "jobsearch_commit"):
             if not isinstance(entry.get(pin), str) or not SHA.fullmatch(entry[pin]):
                 raise ValueError(f"{side}.{pin} must be a full lowercase commit SHA")
-    if config.get("candidate_status") != "TESTED_CANDIDATE_NOT_AUTHORIZED":
-        raise ValueError("candidate must remain explicitly unauthorized until newer integration evidence")
+    if config.get("candidate_status") != "FIRST_TEST_PIN_DB4F9E7_NEWER_CANDIDATE_NOT_AUTHORIZED":
+        raise ValueError("first test must use db4f9e7; newer candidate must remain unauthorized")
     next_gate = config.get("next_stage_gate", {})
-    if (next_gate.get("status") != "STOP_PENDING_NEWER_INTEGRATION_EVIDENCE"
-            or next_gate.get("candidate_evidence_commit") == next_gate.get("qa_version_map_candidate_commit")):
-        raise ValueError("B03 must retain the candidate evidence/version-map discrepancy as a stop")
+    optional_candidate = next_gate.get("optional_newer_candidate", {})
+    if (next_gate.get("status") != "READY_FOR_B03_INTEGRATION_TEST"
+            or next_gate.get("first_upgrade_test_commit") != config["target"]["mays_orders_commit"]
+            or not SHA.fullmatch(str(optional_candidate.get("commit", "")))
+            or optional_candidate.get("status") != "BLOCKED_RIS_XREPO_AND_GENERATED_MODULE_CONTRACT"
+            or optional_candidate.get("fresh_exact_source_test_status") != "PARTIAL_PASS_PLATFORM_FAILURES_AND_RIS_CONTRACT_BLOCKED"):
+        raise ValueError("B03 must use the proven db4f9e7 pin and retain the newer candidate as blocked")
     guards = config.get("guardrails", {})
     if guards.get("aws_mutations_allowed") is not False:
         raise ValueError("B01 preflight must not authorize AWS mutations")

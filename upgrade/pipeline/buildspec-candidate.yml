@@ -1,0 +1,58 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        bash upgrade/pipeline/install-terraform.sh
+        export PATH="$HOME/.local/bin:$PATH"
+        python -m pip install --disable-pip-version-check -r requirements.txt
+        python - "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        config_path = pathlib.Path(sys.argv[1])
+        handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        if hashlib.sha256(config_path.read_bytes()).hexdigest() != handoff.get("config_sha256"):
+            raise SystemExit("offline preflight artifact does not match the source configuration")
+        PY
+        config="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["target"]["mays_orders_commit"])')"
+        test "$config" = "$(python -c 'import json; print(json.load(open("installer/mays-orders-builder.pinned.json"))["commit"])')"
+        source_dir="$(mktemp -d /tmp/mays-integrated-test.XXXXXX)"
+        builder_dir="$(mktemp -d /tmp/mays-integrated-builder.XXXXXX)"
+        module_dir="$(mktemp -d /tmp/mays-module.XXXXXX)"
+        report_dir="$CODEBUILD_SRC_DIR/output"
+        mkdir -p "$report_dir"
+        trap 'rm -rf "$source_dir" "$builder_dir" "$module_dir"' EXIT
+        git clone --quiet --filter=blob:none https://github.com/maynowak/mays-order-aws.git "$source_dir"
+        git -C "$source_dir" checkout --quiet "$config"
+        test "$(git -C "$source_dir" rev-parse HEAD)" = "$config"
+        test -z "$(git -C "$source_dir" status --porcelain)"
+        git clone --quiet --filter=blob:none https://github.com/maynowak/mays-order-aws.git "$builder_dir"
+        git -C "$builder_dir" checkout --quiet "$config"
+        python "$builder_dir/lambda/build_zip.py"
+        (cd "$builder_dir" && PYTHONPATH="$builder_dir" python -m module_builder build --preset orders-service --target "$module_dir" --project-name ris-dev2-mays-orders --force)
+        python scripts/unified_tests.py MAYS_MODULE --mays-version integrated --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/mays-originals.json"
+        python scripts/unified_tests.py MODULE_BUILD --mays-version integrated --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/module-build.json"
+        python scripts/unified_tests.py XREPO_CONTRACT --mays-version integrated --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/xrepo-contract.json"
+        python scripts/unified_tests.py XREPO_E2E --mays-version integrated --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/xrepo-e2e.json"
+        python - "$report_dir" "$config" <<'PY'
+        import json, pathlib, sys
+        root = pathlib.Path(sys.argv[1])
+        required = ("mays-originals", "module-build", "xrepo-contract", "xrepo-e2e")
+        reports = {name: json.loads((root / f"{name}.json").read_text(encoding="utf-8")) for name in required}
+        failed = {name: data.get("profile_status") for name, data in reports.items() if data.get("profile_status") != "PASS"}
+        if failed:
+            raise SystemExit(f"integrated db4f9e7 gates failed: {failed}")
+        evidence = {"schema_version": 1, "status": "PASS_INTEGRATED_PIN_ONLY_NOT_DEPLOY_AUTHORIZATION", "mays_orders_commit": sys.argv[2], "profiles": {name: {"profile": data["profile"], "status": data["profile_status"], "groups": data.get("groups", [])} for name, data in reports.items()}, "optional_newer_candidate": {"commit": "452993aed2f9a1ad313194182de6c79f501dd79c", "status": "BLOCKED_NOT_PROMOTED"}}
+        (root / "candidate-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+        PY
+artifacts:
+  base-directory: output
+  files:
+    - candidate-evidence.json
+    - mays-originals.json
+    - module-build.json
+    - xrepo-contract.json
+    - xrepo-e2e.json

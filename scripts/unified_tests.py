@@ -216,6 +216,25 @@ def verify_provenance(mays: Path, version_name: str, versions: dict) -> tuple[di
     return entry, problems
 
 
+def resolve_module_manifest_commit(manifest_commit: str, mays_source: Path) -> tuple[str | None, str | None]:
+    """Resolve Mays' abbreviated manifest SHA in the already verified exact checkout.
+
+    Current upstream B11 manifests intentionally record the Git short SHA. The
+    source checkout is independently required to be clean and at the full pinned
+    SHA; resolve the manifest object there and require exact equality rather than
+    weakening provenance to a prefix comparison.
+    """
+    if not re.fullmatch(r"[0-9a-f]{7,40}", str(manifest_commit)):
+        return None, "generated module manifest has an invalid source commit"
+    result = subprocess.run(
+        ["git", "-C", str(mays_source), "rev-parse", "--verify", f"{manifest_commit}^{{commit}}"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode:
+        return None, "generated module manifest source commit cannot be resolved in the exact Mays checkout"
+    return result.stdout.strip(), None
+
+
 def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration: float) -> dict:
     text = (completed.stdout or "") + "\n" + (completed.stderr or "")
     unittest_match = re.search(r"Ran (\d+) tests? in ([\d.]+)s", text)
@@ -468,15 +487,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             expected_sha = module_manifest.get("artifacts_sha256", {}).get("lambda/dist/lambda.zip")
             if expected_sha != module_sha:
                 artifact_errors.append("generated-module ZIP hash differs from its manifest")
-            elif module_manifest.get("source", {}).get("commit") != mays_entry["commit"]:
-                artifact_errors.append(
-                    "generated module source commit differs from selected Mays test version"
-                )
+            manifest_commit = module_manifest.get("source", {}).get("commit", "")
+            resolved_commit, resolve_error = resolve_module_manifest_commit(
+                manifest_commit, args.mays_source
+            )
+            if resolve_error:
+                artifact_errors.append(resolve_error)
+            elif resolved_commit != mays_entry["commit"]:
+                artifact_errors.append("generated module source commit differs from selected full Mays SHA")
         else:
             module_dir = None
         result["module_artifact"] = {
             "path": str(module_dir or (ROOT / "terraform" / "modules" / "mays_orders")),
             "source_commit": module_manifest.get("source", {}).get("commit") if module_manifest else None,
+            "source_commit_resolved": resolved_commit if module_manifest else None,
             "zip_sha256": module_sha or None,
             "manifest_sha256": sha256(manifest_path) if manifest_path.is_file() else None,
             "status": "VERIFIED" if module_dir and not artifact_errors else "BLOCKED",

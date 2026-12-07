@@ -1,0 +1,95 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        workspace="$(mktemp -d /tmp/ris-plan.XXXXXX)"
+        workdirs="$workspace/installer-workdirs"
+        output="$CODEBUILD_SRC_DIR/output"
+        mkdir -p "$output"
+        trap 'rm -rf "$workspace"' EXIT
+        unzip -q "$CODEBUILD_SRC_DIR/validated-package.zip" -d "$workspace/source"
+        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        python "$workspace/source/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-plan" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        actual_account="$(aws sts get-caller-identity --query Account --output text)"
+        test "$actual_account" = "$RIS_EXPECTED_ACCOUNT"
+        state_object_key="env:/$RIS_PROJECT_NAME/$RIS_BACKEND_KEY"
+        aws s3api head-object --bucket "$RIS_BACKEND_BUCKET" --key "$state_object_key" > /dev/null
+        lock_status="$(aws dynamodb describe-table --table-name "$RIS_BACKEND_LOCK_TABLE" --query 'Table.TableStatus' --output text)"
+        test "$lock_status" = "ACTIVE"
+        python - "$workspace/runtime-preflight.json" "$state_object_key" <<'PY'
+        import json, pathlib, sys
+        path = pathlib.Path(sys.argv[1])
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.update({"backend_status": "EXISTING_STATE_OBJECT_AND_ACTIVE_LOCK_TABLE", "workspace_state_key": sys.argv[2]})
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        PY
+        echo "Runtime backend preflight: assumed account verified; existing state object and ACTIVE lock table confirmed."
+        cp "$workspace/target.auto.tfvars.json" "$workspace/source/terraform/target.auto.tfvars.json"
+        python "$workspace/source/scripts/upgrade/preflight.py" --config "$workspace/source/upgrade/config.json" --output "$workspace/preflight.json"
+        export TF_CLI_ARGS_plan="-parallelism=$RIS_TERRAFORM_PARALLELISM"
+        export PYTHONPATH="$workspace/source${PYTHONPATH:+:$PYTHONPATH}"
+        mapfile -t target_vars < <(python - "$workspace/target.auto.tfvars.json" <<'PY'
+        import json, sys
+        data = json.load(open(sys.argv[1], encoding="utf-8"))
+        for key, value in data.items():
+            print(f"--var\n{key}={json.dumps(value, separators=(',', ':'))}")
+        PY
+        )
+        python -m installer.ris --project-name "$RIS_PROJECT_NAME" --environment dev --region "$RIS_REGION" --terraform-dir "$workspace/source/terraform" --workdir-base "$workdirs" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" "${target_vars[@]}" plan --out "$RIS_PROJECT_NAME-plan.tfplan"
+        plan_dir="$workdirs/$RIS_PROJECT_NAME/dev/terraform"
+        test -s "$plan_dir/$RIS_PROJECT_NAME-plan.tfplan"
+        cp "$workspace/source/terraform/target.auto.tfvars.json" "$plan_dir/target.auto.tfvars.json"
+        TF_DATA_DIR="$workdirs/$RIS_PROJECT_NAME/dev/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME" terraform -chdir="$plan_dir" show -json "$RIS_PROJECT_NAME-plan.tfplan" > "$workspace/plan.json"
+        TF_DATA_DIR="$workdirs/$RIS_PROJECT_NAME/dev/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME" terraform -chdir="$plan_dir" state pull > "$workspace/state.json"
+        python -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s.get("lineage") and s.get("serial",0)>0 and s.get("resources"), "remote target state is empty or lacks lineage/inventory"' "$workspace/state.json"
+        python - "$plan_dir/$RIS_PROJECT_NAME-plan.tfplan" "$workspace/plan.json" "$workspace/state.json" "$workspace/runtime-preflight.json" <<'PY'
+        import hashlib, json, os, pathlib, sys
+        plan_file = pathlib.Path(sys.argv[1])
+        plan = json.load(open(sys.argv[2], encoding="utf-8"))
+        state = json.load(open(sys.argv[3], encoding="utf-8"))
+        runtime = json.load(open(sys.argv[4], encoding="utf-8"))
+        counts = {"add": 0, "change": 0, "destroy": 0, "replace": 0}
+        changes = []
+        for resource in plan.get("resource_changes", []):
+            actions = resource.get("change", {}).get("actions", [])
+            if actions in ([], ["no-op"]):
+                continue
+            if "delete" in actions and "create" in actions:
+                key = "replace"
+            elif actions == ["create"]:
+                key = "add"
+            elif actions == ["update"]:
+                key = "change"
+            elif actions == ["delete"]:
+                key = "destroy"
+            else:
+                raise SystemExit(f"unsupported Terraform action shape: {actions}")
+            counts[key] += 1
+            changes.append({"address": resource.get("address"), "actions": actions})
+        shape = f"{counts['add']}/{counts['change']}/{counts['destroy']}/{counts['replace']}"
+        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": os.environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION", ""), "runtime_preflight": runtime}
+        out = pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "output"
+        out.mkdir(exist_ok=True)
+        (out / "plan-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (out / "plan-summary.json").write_text(json.dumps({"workspace": manifest["workspace"], "plan_shape": shape, "resource_changes": changes}, indent=2) + "\n", encoding="utf-8")
+        (out / "ris-dev2-plan.tfplan").write_bytes(plan_file.read_bytes())
+        (out / "deployment-package.zip").write_bytes(pathlib.Path(os.environ["CODEBUILD_SRC_DIR"], "validated-package.zip").read_bytes())
+        PY
+        cat "$output/plan-summary.json"
+        cat "$output/plan-manifest.json"
+artifacts:
+  base-directory: output
+  files:
+    - deployment-package.zip
+    - ris-dev2-plan.tfplan
+    - plan-manifest.json
+    - plan-summary.json

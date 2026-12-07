@@ -26,7 +26,7 @@ variable "connection_arn" {
 }
 
 variable "pipeline_name" {
-  description = "Name prefix for this B01 source/preflight pipeline."
+  description = "Name prefix for the B03 CodePipeline and its per-routine CodeBuild projects."
   type        = string
   default     = "ris-upgrade-b01"
 }
@@ -70,5 +70,79 @@ variable "snapshot_kms_key_arn" {
   validation {
     condition     = startswith(var.snapshot_kms_key_arn, "arn:")
     error_message = "Provide the owner-verified KMS key ARN for the input snapshot."
+  }
+}
+
+variable "target_execution_role_arn" {
+  description = "Owner-provisioned target execution role; trust must be limited to this pipeline's CodeBuild roles."
+  type        = string
+  validation {
+    condition     = startswith(var.target_execution_role_arn, "arn:")
+    error_message = "Provide the explicit owner-approved target execution role ARN."
+  }
+}
+
+variable "target_account_id" {
+  description = "Expected target AWS account ID, verified after role assumption."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.target_account_id))
+    error_message = "target_account_id must be a 12-digit account ID."
+  }
+}
+
+variable "state_bucket" {
+  description = "Existing target Terraform state bucket; no default is inferred."
+  type        = string
+}
+
+variable "state_region" {
+  description = "AWS region of the existing Terraform state bucket."
+  type        = string
+  validation {
+    condition     = can(regex("^[a-z]{2}(-gov)?-[a-z0-9-]+-[0-9]$", var.state_region))
+    error_message = "Provide the explicit AWS region for the target state bucket."
+  }
+}
+
+variable "state_lock_table" {
+  description = "Existing target Terraform lock table; no default is inferred."
+  type        = string
+}
+
+variable "state_key" {
+  description = "Exact workspace-scoped state-key suffix (for example dev/terraform.tfstate); the installer prefixes env:/ris-dev2/."
+  type        = string
+  validation {
+    condition     = length(var.state_key) > 0 && !strcontains(var.state_key, "..") && !startswith(var.state_key, "/")
+    error_message = "state_key must be a non-empty relative state-key suffix without parent traversal."
+  }
+}
+
+variable "target_config_parameter_name" {
+  description = "Owner-provisioned SSM SecureString with Terraform variables plus Identity/backend approval evidence for runtime preflight."
+  type        = string
+  validation {
+    condition     = startswith(var.target_config_parameter_name, "/")
+    error_message = "target_config_parameter_name must be an absolute SSM parameter name."
+  }
+}
+
+variable "target_config_kms_key_arn" {
+  description = "Owner-verified KMS key ARN for the SSM SecureString target configuration."
+  type        = string
+  validation {
+    condition     = startswith(var.target_config_kms_key_arn, "arn:")
+    error_message = "Provide the KMS key ARN used by the target configuration parameter."
+  }
+}
+
+variable "terraform_parallelism" {
+  description = "Terraform plan/apply parallelism, explicitly configurable per installation."
+  type        = number
+  default     = 5
+  validation {
+    condition     = var.terraform_parallelism >= 1 && var.terraform_parallelism <= 50 && floor(var.terraform_parallelism) == var.terraform_parallelism
+    error_message = "terraform_parallelism must be an integer from 1 through 50."
   }
 }

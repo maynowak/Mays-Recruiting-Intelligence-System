@@ -183,14 +183,20 @@ class _FakeProc:
         self.stderr = stderr
 
 
-def _make_info():
+def _make_info(tmp_path):
     from installer.orchestrator import ProjectInfo, GitInfo
 
     repo_root = Path(__file__).resolve().parent.parent
+    local_path = tmp_path / "mays_orders"
+    installer_path = local_path / "installer"
+    installer_path.mkdir(parents=True)
+    # run_project_installer deliberately checks that the entrypoint exists
+    # before spawning Python; provide a hermetic placeholder for subprocess mocks.
+    (installer_path / "mays_orders_aws").write_text("# mocked installer\n", encoding="utf-8")
     return ProjectInfo(
         name="Mays-Orders-AWS",
         git_url="git@github.com:maynowak/mays-order-aws.git",
-        local_path=repo_root / "installer" / "projects" / "mays_orders",
+        local_path=local_path,
         git_info=GitInfo(
             root=str(repo_root),
             remote="git@github.com:maynowak/mays-order-aws.git",
@@ -206,7 +212,7 @@ class TestOrchestratorArgOrdering:
     """Global --profile/--region/--aws-region/--environment/--project-name
     MUST precede the command word (argparse subcommand contract)."""
 
-    def test_global_flags_precede_command(self):
+    def test_global_flags_precede_command(self, tmp_path):
         captured = []
 
         def fake_run(cmd, **kw):
@@ -214,8 +220,9 @@ class TestOrchestratorArgOrdering:
             return _FakeProc(returncode=0, stdout="{}", stderr="")
 
         orch = RISInstaller(dry_run=False)
-        with mock.patch.object(orch, "discover_project", return_value=_make_info()), \
-             mock.patch.object(orch, "checkout_project", return_value=_make_info()), \
+        info = _make_info(tmp_path)
+        with mock.patch.object(orch, "discover_project", return_value=info), \
+             mock.patch.object(orch, "checkout_project", return_value=info), \
              mock.patch("installer.orchestrator.subprocess.run", side_effect=fake_run):
             orch.run_project_installer(
                 "mays-orders",
@@ -237,7 +244,7 @@ class TestOrchestratorArgOrdering:
         last_global = max(i for i, a in enumerate(cmd) if a in ("mayaws", "eu-central-1"))
         assert last_global < idx_cmd, "global flags must precede command word"
 
-    def test_extra_args_after_command(self):
+    def test_extra_args_after_command(self, tmp_path):
         captured = []
 
         def fake_run(cmd, **kw):
@@ -245,8 +252,9 @@ class TestOrchestratorArgOrdering:
             return _FakeProc(returncode=0, stdout="{}", stderr="")
 
         orch = RISInstaller(dry_run=False)
-        with mock.patch.object(orch, "discover_project", return_value=_make_info()), \
-             mock.patch.object(orch, "checkout_project", return_value=_make_info()), \
+        info = _make_info(tmp_path)
+        with mock.patch.object(orch, "discover_project", return_value=info), \
+             mock.patch.object(orch, "checkout_project", return_value=info), \
              mock.patch("installer.orchestrator.subprocess.run", side_effect=fake_run):
             orch.run_project_installer(
                 "mays-orders",
@@ -259,7 +267,7 @@ class TestOrchestratorArgOrdering:
         assert "deploy" in all_flat
         assert "--yes" in all_flat
 
-    def test_full_output_not_truncated(self):
+    def test_full_output_not_truncated(self, tmp_path):
         big = json.dumps({"dynamodb_table_name": {"value": "x"}})
         captured = []
 
@@ -268,8 +276,9 @@ class TestOrchestratorArgOrdering:
             return _FakeProc(returncode=0, stdout=big, stderr="")
 
         orch = RISInstaller(dry_run=False)
-        with mock.patch.object(orch, "discover_project", return_value=_make_info()), \
-             mock.patch.object(orch, "checkout_project", return_value=_make_info()), \
+        info = _make_info(tmp_path)
+        with mock.patch.object(orch, "discover_project", return_value=info), \
+             mock.patch.object(orch, "checkout_project", return_value=info), \
              mock.patch("installer.orchestrator.subprocess.run", side_effect=fake_run):
             res = orch.run_project_installer(
                 "mays-orders", command="output",

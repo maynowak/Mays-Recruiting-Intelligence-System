@@ -1,0 +1,36 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        workspace="$(mktemp -d /tmp/ris-verify.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip" -d "$workspace/source"
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-verify" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
+        export TF_DATA_DIR="$workspace/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME"
+        terraform -chdir="$workspace/source/terraform" init -input=false -reconfigure -backend-config="bucket=$RIS_BACKEND_BUCKET" -backend-config="key=$RIS_BACKEND_KEY" -backend-config="region=$RIS_BACKEND_REGION" -backend-config="dynamodb_table=$RIS_BACKEND_LOCK_TABLE" -backend-config="workspace_key_prefix=env:" -backend-config="encrypt=true"
+        terraform -chdir="$workspace/source/terraform" output -json > "$workspace/outputs.json"
+        terraform -chdir="$workspace/source/terraform" state pull > "$workspace/state.json"
+        python - "$workspace/outputs.json" "$workspace/state.json" "$CODEBUILD_SRC_DIR/plan-manifest.json" "$CODEBUILD_SRC_DIR/apply-metadata.json" <<'PY'
+        import json, pathlib, sys
+        outputs=json.load(open(sys.argv[1])); state=json.load(open(sys.argv[2])); plan=json.load(open(sys.argv[3])); apply=json.load(open(sys.argv[4]))
+        def val(key): return outputs.get(key,{}).get("value")
+        assert val("identity_mode")=="external", "target identity mode is not external"
+        assert val("cognito_user_pool_id"), "external Cognito pool output is missing"
+        assert apply.get("status")=="APPLY_STARTED_AFTER_CODEPIPELINE_MANUAL_APPROVAL"
+        handoff={"schema_version":1,"handoff_type":"RIS_UPGRADE_TO_B04_RESTORE_IDENTITY","status":"INSTALLATION_VERIFIED_READY_FOR_B04","installation":"ris-dev2","environment":"dev","region":plan["expected_region"],"workspace":plan["workspace"],"source_revision":plan["source_revision"],"plan_sha256":plan["plan_sha256"],"state_serial":state["serial"],"state_lineage":state["lineage"],"identity_mode":"external","identity_reference_present":True,"cognito_module_managed":False,"apply_record":apply}
+        pathlib.Path("restore-handoff.json").write_text(json.dumps(handoff,indent=2)+"\n")
+        PY
+        cp "$CODEBUILD_SRC_DIR/apply-metadata.json" apply-metadata.json
+artifacts:
+  files:
+    - restore-handoff.json
+    - apply-metadata.json

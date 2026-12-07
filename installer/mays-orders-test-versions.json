@@ -13,10 +13,16 @@
       "status": "CURRENT_GENERATED_MODULE_SOURCE"
     },
     "upgrade_candidate": {
-      "commit": "80a84ca2f146d5efaa31d41ba425359283333f21",
-      "release": "main-orderDescription-compatibility-patch",
-      "source_of_truth": "Mays-Orders origin/main: feat(orders): add optional orderDescription field",
-      "status": "CANDIDATE_ONLY_NOT_INTEGRATED"
+      "commit": "452993aed2f9a1ad313194182de6c79f501dd79c",
+      "release": "main-consolidated-b4-b5-b10-b11",
+      "source_of_truth": "Mays-Orders origin/main at 2026-12-07; exact source checkout and commit history",
+      "status": "CANDIDATE_ONLY_FRESH_INTEGRATION_TESTS_REQUIRED",
+      "included_commits": [
+        "eabd9407fe881382933a346cfa60c6583c824b80",
+        "2d76f84f3a17d44c10b8dea757d96c4caa49f79a",
+        "77b2c006e1350b92e6737426e0ea517190b42ae7",
+        "90cb6cb3c414d80c9b2249aa1d142ee3db4ecf09"
+      ]
     }
   }
 }

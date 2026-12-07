@@ -1,0 +1,24 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        bash upgrade/pipeline/install-terraform.sh
+        export PATH="$HOME/.local/bin:$PATH"
+        python scripts/upgrade/preflight.py --config upgrade/config.json --output build-handoff.json
+        python -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text()); cfg=json.loads(pathlib.Path("upgrade/config.json").read_text()); expected=cfg["target"]["mays_orders_commit"]; raise SystemExit(0 if d.get("status")=="PASS_INTEGRATED_PIN_ONLY_NOT_DEPLOY_AUTHORIZATION" and d.get("mays_orders_commit")==expected==cfg["next_stage_gate"]["first_upgrade_test_commit"] and all(x.get("status")=="PASS" for x in d.get("profiles",{}).values()) else "integrated-pin evidence missing or mismatched; refusing to package")' "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-evidence.json"
+        python -m installer.build_mays_orders_module --project-name ris-dev2 --force
+        python lambda/build_zip.py --bundle all
+        python -c 'import json,pathlib,subprocess; p=pathlib.Path("terraform/modules/mays_orders/module-builder.manifest.json"); d=json.loads(p.read_text()); expected=json.loads(pathlib.Path("upgrade/config.json").read_text())["target"]["mays_orders_commit"]; actual=d.get("source",{}).get("commit",""); resolved=subprocess.run(["git","-C","installer/projects/mays_order_builder","rev-parse","--verify",actual+"^{commit}"],check=True,capture_output=True,text=True).stdout.strip(); raise SystemExit(0 if resolved == expected else f"generated module SHA mismatch: expected {expected}, got {resolved}")'
+        mkdir -p output
+        zip -q -r output/deployment-package.zip . -x 'output/*' '.git/*' '*/.git/*' '*/__pycache__/*' '*.pyc' '.pytest_cache/*' '*/.pytest_cache/*' 'terraform/.terraform/*' 'terraform/*.tfplan' 'terraform/*.tfstate*' 'installer/projects/*'
+        python -c 'import hashlib,json,pathlib; p=pathlib.Path("output/deployment-package.zip"); m={"schema_version":1,"package":"RIS_UPGRADE_DEPLOYMENT","source_revision":__import__("os").environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION",""),"package_sha256":hashlib.sha256(p.read_bytes()).hexdigest()}; pathlib.Path("output/build-handoff.json").write_text(json.dumps(m,indent=2)+"\n")'
+artifacts:
+  base-directory: output
+  files:
+    - deployment-package.zip
+    - build-handoff.json
