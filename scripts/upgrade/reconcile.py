@@ -109,6 +109,11 @@ def prepare_reconciliation(baseline: Path, current: Path, evidence: Path,
         "identity_mode": import_plan["identity_mode"],
         "identity_mutation": "NONE",
         "target_writes_paused": True,
+        "expected_target_readback": {
+            "item_count": len(prepared),
+            "document_count": len(documents),
+            "tombstone_absence_count": len(deletes),
+        },
         "status_after_apply": "RECONCILED_STAGING_NO_WRITES",
     }
     return plan, ledger_writes, remaining, (documents, deletes)
@@ -135,9 +140,56 @@ def execute_reconciliation(target, plan: dict[str, Any], ledger_writes: list,
         status = target.put_document_if_identical_or_absent(
             bucket, metadata["target_key"], data, metadata["sha256"])
         counts[status] = counts.get(status, 0) + 1
+    verified_rows = []
+    for table, keys, row in [*ledger_writes, *remaining]:
+        if not target.verify_item(table, keys, row):
+            raise ReconcileError("consistent target read-back differs from a final-snapshot row")
+        verified_rows.append({
+            "table": table,
+            "keys_sha256": hashlib.sha256(json.dumps(keys, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+            "row_sha256": hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        })
+    verified_documents = []
+    for bucket, _, metadata in documents:
+        if not target.verify_document(bucket, metadata["target_key"], metadata["sha256"]):
+            raise ReconcileError("target document read-back SHA-256 differs from the final snapshot")
+        verified_documents.append({
+            "bucket_sha256": hashlib.sha256(bucket.encode()).hexdigest(),
+            "object_key_sha256": hashlib.sha256(metadata["target_key"].encode()).hexdigest(),
+            "content_sha256": metadata["sha256"],
+        })
+    verified_deletes = []
+    for deletion in deletes:
+        if deletion[0] == "document":
+            _, bucket, key, _ = deletion
+            absent = target.verify_document_absent(bucket, key)
+            address = {"bucket_sha256": hashlib.sha256(bucket.encode()).hexdigest(),
+                       "object_key_sha256": hashlib.sha256(key.encode()).hexdigest()}
+        else:
+            _, table, keys, *_ = deletion
+            absent = target.verify_item_absent(table, keys)
+            address = {"table": table,
+                       "keys_sha256": hashlib.sha256(json.dumps(keys, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+        if not absent:
+            raise ReconcileError("tombstoned target item/document is still present after final reconciliation")
+        verified_deletes.append(address)
+    target_readback = {
+        "status": "VERIFIED",
+        "item_count": len(verified_rows),
+        "document_count": len(verified_documents),
+        "tombstone_absence_count": len(verified_deletes),
+        "items_sha256": hashlib.sha256(json.dumps(sorted(verified_rows, key=lambda row: (row["table"], row["keys_sha256"])), sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "documents_sha256": hashlib.sha256(json.dumps(sorted(verified_documents, key=lambda row: (row["bucket_sha256"], row["object_key_sha256"])), sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "tombstone_absence_sha256": hashlib.sha256(json.dumps(sorted(verified_deletes, key=lambda row: json.dumps(row, sort_keys=True)), sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "consistency": "DYNAMODB_CONSISTENT_READ_AND_S3_GET_OR_HEAD",
+    }
+    if target_readback["status"] != "VERIFIED" or any(
+            target_readback[key] != value for key, value in plan["expected_target_readback"].items()):
+        raise ReconcileError("target read-back counts differ from the approved final snapshot plan")
     return {**plan, "status": "RECONCILED_STAGING_NO_WRITES",
             "apply_counts": counts, "identity_mutation": "NONE",
-            "target_writes_paused": True, "v2_writes_released": False}
+            "target_writes_paused": True, "v2_writes_released": False,
+            "target_readback": target_readback}
 
 
 def main() -> int:

@@ -33,7 +33,8 @@ phases:
         fields = ("inventory_sha256", "status", "api_write_fence_verified", "workers_paused_verified", "event_sources_disabled_verified", "queues_drained_verified", "active_work_items", "write_release_marker_present", "functions", "event_source_mapping_count", "queue_count")
         if acceptance.get("target_runtime_inventory_sha256") != runtime.get("inventory_sha256") or any(acceptance.get("runtime_state", {}).get(k) != runtime.get(k) for k in fields):
             raise SystemExit("V2 runtime changed since acceptance; do not prepare write release")
-        if acceptance.get("v2_writes_released") is not False or acceptance.get("rollback_allowed") is not True or runtime.get("status") != "V2_FENCED_AND_DRAINED":
+        required_groups = ("ris_mays_integration", "gdpr_consent_erasure", "security_identity_tenant", "upgrade_data_integrity")
+        if acceptance.get("v2_writes_released") is not False or acceptance.get("rollback_allowed") is not True or runtime.get("status") != "V2_FENCED_AND_DRAINED" or acceptance.get("b06_acceptance_status") != "PASS" or acceptance.get("data_integrity_status") != "PASS" or acceptance.get("candidate_integration_status") != "PASS" or any(acceptance.get("b06_acceptance_groups", {}).get(name) != "PASS" for name in required_groups):
             raise SystemExit("partner acceptance/runtime evidence does not permit a pre-release plan")
         PY
         state_object_key="env:/$RIS_PROJECT_NAME/$RIS_BACKEND_KEY"

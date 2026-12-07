@@ -106,6 +106,10 @@ def test_final_reconcile_updates_changed_rows_and_applies_ledger_delete():
         assert result["status"] == "RECONCILED_STAGING_NO_WRITES"
         assert result["identity_mutation"] == "NONE"
         assert result["target_writes_paused"] is True
+        assert result["target_readback"]["status"] == "VERIFIED"
+        assert result["target_readback"]["item_count"] == plan["expected_target_readback"]["item_count"]
+        assert result["target_readback"]["document_count"] == plan["expected_target_readback"]["document_count"]
+        assert result["target_readback"]["tombstone_absence_count"] == 1
         assert len(target.items) == 3  # consent + completed result + deletion evidence
         consent = next(item for item in target.items.values() if item.get("scopeKey") == "synthetic-scope")
         assert consent["status"] == "REVOKED"
@@ -130,3 +134,23 @@ def test_final_reconcile_fails_without_maintenance_or_on_unledgered_delete():
         with pytest.raises(ReconcileError, match="unresolved deletions"):
             prepare_reconciliation(baseline, current, evidence,
                                    __import__("hashlib").sha256(current.read_bytes()).hexdigest(), config)
+
+
+def test_final_reconcile_blocks_when_consistent_target_readback_differs():
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        baseline = _make_archive(base, "baseline", "2026-12-07T08:00:00Z")
+        current = _current_archive(base)
+        evidence = _maintenance_evidence(base / "maintenance.json")
+        config = _target_config()
+        current_sha = __import__("hashlib").sha256(current.read_bytes()).hexdigest()
+        plan, ledger, rows, details = prepare_reconciliation(
+            baseline, current, evidence, current_sha, config)
+
+        class CorruptReadback(MemoryRestoreTarget):
+            def verify_item(self, table_name, keys, expected):
+                return False
+
+        with pytest.raises(ReconcileError, match="read-back differs"):
+            execute_reconciliation(CorruptReadback(allow_staging_updates=True), plan,
+                                   ledger, rows, details)

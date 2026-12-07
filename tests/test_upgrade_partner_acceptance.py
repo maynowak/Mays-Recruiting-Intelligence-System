@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import hashlib
+import json
 
 import pytest
 
@@ -27,6 +29,21 @@ RECONCILE = {
     "v2_writes_released": False,
     "counts": {"unresolved_deletions": 0},
 }
+LOCAL_ACCEPTANCE = {
+    "schema_version": 1,
+    "acceptance_type": "O-RIS-UPGRADER-B06",
+    "status": "PASS",
+    "groups": {
+        "ris_mays_integration": {"status": "PASS"},
+        "gdpr_consent_erasure": {"status": "PASS"},
+        "security_identity_tenant": {"status": "PASS"},
+        "upgrade_data_integrity": {"status": "PASS"},
+    },
+    "data_integrity": {"status": "PASS"},
+    "mays_orders_xrepo_integration": {"status": "PASS"},
+}
+LOCAL_ACCEPTANCE["evidence_sha256"] = hashlib.sha256(
+    json.dumps(LOCAL_ACCEPTANCE, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 RUNTIME = build_evidence(
     inventory_sha256="c" * 64,
     api_functions=[{"FunctionName": "ris-api", "Environment": {"Variables": {
@@ -47,22 +64,37 @@ def _healthy(url):
 
 def test_v2_health_acceptance_keeps_write_release_gated():
     evidence = verify_v2_acceptance(switch=SWITCH, reconcile=RECONCILE,
-                                    target_runtime_evidence=RUNTIME, probe=_healthy)
+                                    target_runtime_evidence=RUNTIME,
+                                    local_acceptance=LOCAL_ACCEPTANCE, probe=_healthy)
     assert evidence["status"] == "V2_HEALTHY_AWAITING_PARTNER_ACCEPTANCE_AND_WRITE_RELEASE_APPROVAL"
     assert evidence["v2_writes_released"] is False
     assert evidence["rollback_allowed"] is True
     assert evidence["reconcile_current_archive_sha256"] == "a" * 64
+    assert evidence["b06_acceptance_status"] == "PASS"
 
 
 def test_v2_acceptance_fails_if_identity_or_reconciliation_is_unverified():
     with pytest.raises(AcceptanceError, match="Identity"):
         verify_v2_acceptance(
             switch={**SWITCH, "identity_reference_present": False},
-            reconcile=RECONCILE, target_runtime_evidence=RUNTIME, probe=_healthy)
+            reconcile=RECONCILE, target_runtime_evidence=RUNTIME,
+            local_acceptance=LOCAL_ACCEPTANCE, probe=_healthy)
     with pytest.raises(AcceptanceError, match="receipt"):
         verify_v2_acceptance(
             switch=SWITCH, reconcile={**RECONCILE, "target_writes_paused": False},
-            target_runtime_evidence=RUNTIME, probe=_healthy)
+            target_runtime_evidence=RUNTIME, local_acceptance=LOCAL_ACCEPTANCE, probe=_healthy)
+
+
+def test_v2_acceptance_blocks_when_any_b06_gate_is_not_pass():
+    invalid = json.loads(json.dumps(LOCAL_ACCEPTANCE))
+    invalid["groups"]["gdpr_consent_erasure"]["status"] = "FAIL"
+    invalid["evidence_sha256"] = hashlib.sha256(
+        json.dumps({k: v for k, v in invalid.items() if k != "evidence_sha256"},
+                   sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    with pytest.raises(AcceptanceError, match="B06"):
+        verify_v2_acceptance(switch=SWITCH, reconcile=RECONCILE,
+                             target_runtime_evidence=RUNTIME,
+                             local_acceptance=invalid, probe=_healthy)
 
 
 def test_pre_release_rollback_verifies_old_without_data_reversal():

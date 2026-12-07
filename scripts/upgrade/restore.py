@@ -325,6 +325,21 @@ class MemoryRestoreTarget:
         self.documents.pop((bucket, key), None)
         return "DELETED"
 
+    def verify_item(self, table_name: str, keys: dict[str, str], expected: dict[str, Any]) -> bool:
+        address = (table_name, tuple(sorted(keys.items())))
+        return self.items.get(address) == expected
+
+    def verify_item_absent(self, table_name: str, keys: dict[str, str]) -> bool:
+        address = (table_name, tuple(sorted(keys.items())))
+        return address not in self.items
+
+    def verify_document(self, bucket: str, key: str, expected_sha256: str) -> bool:
+        stored = self.documents.get((bucket, key))
+        return stored is not None and stored[0] == expected_sha256 and hashlib.sha256(stored[1]).hexdigest() == expected_sha256
+
+    def verify_document_absent(self, bucket: str, key: str) -> bool:
+        return (bucket, key) not in self.documents
+
 
 class AwsRestoreTarget:
     """AWS adapter; writes are conditional and never overwrite target rows."""
@@ -387,6 +402,32 @@ class AwsRestoreTarget:
     def delete_document(self, bucket: str, key: str) -> str:
         response = self.s3.delete_object(Bucket=bucket, Key=key)
         return "DELETE_MARKER_WRITTEN" if response.get("DeleteMarker") or response.get("VersionId") else "DELETE_REQUESTED"
+
+    def verify_item(self, table_name: str, keys: dict[str, str], expected: dict[str, Any]) -> bool:
+        actual = self.resource.Table(table_name).get_item(Key=keys, ConsistentRead=True).get("Item")
+        return actual == expected
+
+    def verify_item_absent(self, table_name: str, keys: dict[str, str]) -> bool:
+        actual = self.resource.Table(table_name).get_item(Key=keys, ConsistentRead=True).get("Item")
+        return actual is None
+
+    def verify_document(self, bucket: str, key: str, expected_sha256: str) -> bool:
+        response = self.s3.get_object(Bucket=bucket, Key=key)
+        data = response["Body"].read()
+        metadata_digest = response.get("Metadata", {}).get("sha256")
+        return metadata_digest == expected_sha256 and hashlib.sha256(data).hexdigest() == expected_sha256
+
+    def verify_document_absent(self, bucket: str, key: str) -> bool:
+        from botocore.exceptions import ClientError
+        try:
+            self.s3.head_object(Bucket=bucket, Key=key)
+            return False
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            if code in ("404", "NoSuchKey", "NotFound") or status == 404:
+                return True
+            raise
 
 
 def execute_import(target: RestoreTarget, plan: dict[str, Any], prepared: list[tuple[str, dict[str, str], dict[str, Any]]], documents: list[tuple[str, bytes, dict[str, Any]]]) -> dict[str, Any]:

@@ -33,7 +33,8 @@ phases:
         r = json.loads(receipt.read_text(encoding="utf-8"))
         if hashlib.sha256(config.read_bytes()).hexdigest() != m.get("target_config_sha256") or hashlib.sha256(tfvars.read_bytes()).hexdigest() != m.get("target_tfvars_sha256"):
             raise SystemExit("target config/terraform variables changed after write-release approval")
-        if a.get("v2_writes_released") is not False or a.get("rollback_allowed") is not True:
+        required_groups = ("ris_mays_integration", "gdpr_consent_erasure", "security_identity_tenant", "upgrade_data_integrity")
+        if a.get("v2_writes_released") is not False or a.get("rollback_allowed") is not True or a.get("b06_acceptance_status") != "PASS" or a.get("data_integrity_status") != "PASS" or a.get("candidate_integration_status") != "PASS" or any(a.get("b06_acceptance_groups", {}).get(name) != "PASS" for name in required_groups):
             raise SystemExit("partner acceptance artifact does not authorize pre-release transition")
         if r.get("status") != "RECONCILED_STAGING_NO_WRITES" or r.get("identity_mutation") != "NONE":
             raise SystemExit("final snapshot reconciliation receipt is missing/unsafe")

@@ -62,6 +62,7 @@ def probe_health(base_url: str, *, opener: Callable[..., Any] | None = None) -> 
 
 def verify_v2_acceptance(*, switch: dict[str, Any], reconcile: dict[str, Any],
                          target_runtime_evidence: dict[str, Any],
+                         local_acceptance: dict[str, Any],
                          probe: Callable[[str], dict[str, Any]] = probe_health,
                          observed_at: datetime | None = None) -> dict[str, Any]:
     if switch.get("switch_type") != "MANUAL_PARTNER_RIS_API_BASE_URL" or switch.get("partner_config_mutated") is not False:
@@ -78,6 +79,22 @@ def verify_v2_acceptance(*, switch: dict[str, Any], reconcile: dict[str, Any],
         raise AcceptanceError("final reconciliation receipt is missing or unsafe")
     verify_target_runtime_evidence(target_runtime_evidence)
     _require_fresh_runtime_evidence(target_runtime_evidence)
+    local_digest = local_acceptance.get("evidence_sha256")
+    local_payload = {key: value for key, value in local_acceptance.items() if key != "evidence_sha256"}
+    required_groups = {
+        "ris_mays_integration", "gdpr_consent_erasure",
+        "security_identity_tenant", "upgrade_data_integrity",
+    }
+    if (local_acceptance.get("acceptance_type") != "O-RIS-UPGRADER-B06"
+            or local_acceptance.get("status") != "PASS"
+            or local_digest != hashlib.sha256(json.dumps(
+                local_payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            or not isinstance(local_acceptance.get("groups"), dict)
+            or not required_groups.issubset(local_acceptance["groups"])
+            or any(group.get("status") != "PASS" for group in local_acceptance["groups"].values())
+            or local_acceptance.get("data_integrity", {}).get("status") != "PASS"
+            or local_acceptance.get("mays_orders_xrepo_integration", {}).get("status") != "PASS"):
+        raise AcceptanceError("B06 integrated/privacy/security/data-integrity acceptance is missing or not PASS")
     result = {
         "schema_version": 1,
         "acceptance_type": "PARTNER_V2_PRE_WRITE_ACCEPTANCE",
@@ -87,6 +104,13 @@ def verify_v2_acceptance(*, switch: dict[str, Any], reconcile: dict[str, Any],
         "reconcile_current_archive_sha256": reconcile.get("current_archive_sha256"),
         "target_runtime_evidence_sha256": target_runtime_evidence["evidence_sha256"],
         "target_runtime_inventory_sha256": target_runtime_evidence["inventory_sha256"],
+        "b06_acceptance_status": "PASS",
+        "b06_acceptance_evidence_sha256": local_digest,
+        "b06_acceptance_groups": {
+            name: group.get("status") for name, group in local_acceptance["groups"].items()
+        },
+        "data_integrity_status": local_acceptance["data_integrity"]["status"],
+        "candidate_integration_status": local_acceptance["mays_orders_xrepo_integration"]["status"],
         "runtime_state": {key: target_runtime_evidence.get(key) for key in (
             "inventory_sha256", "status", "api_write_fence_verified",
             "workers_paused_verified", "event_sources_disabled_verified",
@@ -144,6 +168,7 @@ def main() -> int:
     parser.add_argument("--switch-artifact", required=True, type=Path)
     parser.add_argument("--reconcile-receipt", required=True, type=Path)
     parser.add_argument("--target-runtime-evidence", required=True, type=Path)
+    parser.add_argument("--local-acceptance", required=True, type=Path)
     parser.add_argument("--operator-confirmation")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -151,9 +176,11 @@ def main() -> int:
         switch = json.loads(args.switch_artifact.read_text(encoding="utf-8"))
         receipt = json.loads(args.reconcile_receipt.read_text(encoding="utf-8"))
         runtime = json.loads(args.target_runtime_evidence.read_text(encoding="utf-8"))
+        local_acceptance = json.loads(args.local_acceptance.read_text(encoding="utf-8"))
         if args.mode == "v2-acceptance":
             result = verify_v2_acceptance(switch=switch, reconcile=receipt,
-                                          target_runtime_evidence=runtime)
+                                          target_runtime_evidence=runtime,
+                                          local_acceptance=local_acceptance)
         else:
             result = verify_pre_release_rollback(
                 switch=switch, reconcile=receipt,

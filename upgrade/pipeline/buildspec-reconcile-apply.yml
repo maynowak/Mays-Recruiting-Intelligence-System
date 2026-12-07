@@ -36,7 +36,7 @@ phases:
         import json, pathlib, sys
         approved = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
         current = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
-        fields = ("baseline_archive_sha256", "current_archive_sha256", "old_maintenance_evidence_sha256", "counts", "dataset_summary", "tombstoned_target_delete_count", "target", "identity_mode", "identity_mutation", "target_writes_paused")
+        fields = ("baseline_archive_sha256", "current_archive_sha256", "old_maintenance_evidence_sha256", "counts", "dataset_summary", "tombstoned_target_delete_count", "target", "identity_mode", "identity_mutation", "target_writes_paused", "expected_target_readback")
         changed = [key for key in fields if approved.get(key) != current.get(key)]
         if changed or approved.get("status") != "FINAL_DELTA_PLAN_VALIDATED_NO_WRITES" or current.get("writes_performed") is not False:
             raise SystemExit(f"final reconciliation differs from approved plan: {changed}")
@@ -59,7 +59,9 @@ phases:
         python - reconcile-result.json <<'PY'
         import json, pathlib, sys
         result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-        if result.get("status") != "RECONCILED_STAGING_NO_WRITES" or result.get("identity_mutation") != "NONE" or result.get("target_writes_paused") is not True or result.get("v2_writes_released") is not False or result.get("counts", {}).get("unresolved_deletions") != 0:
+        readback = result.get("target_readback", {})
+        expected = result.get("expected_target_readback", {})
+        if result.get("status") != "RECONCILED_STAGING_NO_WRITES" or result.get("identity_mutation") != "NONE" or result.get("target_writes_paused") is not True or result.get("v2_writes_released") is not False or result.get("counts", {}).get("unresolved_deletions") != 0 or readback.get("status") != "VERIFIED" or any(readback.get(key) != value for key, value in expected.items()):
             raise SystemExit("final reconciliation did not preserve the no-write/Identity boundary")
         PY
         cp "$workspace/target-runtime-evidence.json" target-runtime-evidence.json

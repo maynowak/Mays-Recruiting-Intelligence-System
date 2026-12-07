@@ -22,6 +22,11 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         "restore_plan": "restore",
         "restore_apply": "restore-apply",
         "delta": "delta",
+        "acceptance": "acceptance",
+        "reconcile_plan": "reconcile-plan",
+        "reconcile_apply": "reconcile-apply",
+        "release_plan": "release-plan",
+        "release_apply": "release-apply",
     }
     for key, buildspec in routine_map.items():
         assert re.search(
@@ -134,4 +139,11 @@ def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release
     assert "${var.old_api_base_url}" in main and "${var.target_v2_api_base_url}" in main
     acceptance = (PIPELINE / "buildspec-acceptance.yml").read_text(encoding="utf-8")
     assert "partner_acceptance.py" in acceptance
+    assert "acceptance_suite.py" in acceptance
+    assert 'input_artifacts  = ["source", "candidate_evidence", "restore_handoff", "delta_plan", "reconcile_result"]' in main
+    for group in ("ris_mays_integration", "gdpr_consent_erasure",
+                  "security_identity_tenant", "upgrade_data_integrity"):
+        assert group in (ROOT / "scripts" / "upgrade" / "acceptance_suite.py").read_text(encoding="utf-8")
+        assert group in (PIPELINE / "buildspec-release-plan.yml").read_text(encoding="utf-8")
+        assert group in (PIPELINE / "buildspec-release-apply.yml").read_text(encoding="utf-8")
     assert "V2WriteRelease" in main

@@ -10,10 +10,16 @@ phases:
         test "$RIS_DELTA_ENABLED" = "true" || { echo "ACCEPTANCE STOP: B05 is disabled" >&2; exit 2; }
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
         python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        candidate_dir="$CODEBUILD_SRC_DIR_candidate_evidence"
         delta_dir="$CODEBUILD_SRC_DIR_delta_plan"
         receipt_dir="$CODEBUILD_SRC_DIR_reconcile_result"
+        test -s "$candidate_dir/candidate-evidence.json"
         test -s "$delta_dir/version-switch.json"
+        test -s "$delta_dir/delta-plan.json"
+        test -s "$delta_dir/current.zip"
+        test -s "$delta_dir/current.zip.manifest.json"
         test -s "$receipt_dir/reconcile-result.json"
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/acceptance_suite.py" --candidate-evidence "$candidate_dir/candidate-evidence.json" --delta-plan "$delta_dir/delta-plan.json" --reconcile-receipt "$receipt_dir/reconcile-result.json" --archive "$delta_dir/current.zip" --sidecar "$delta_dir/current.zip.manifest.json" --output local-acceptance.json
         workspace="$(mktemp -d /tmp/ris-acceptance.XXXXXX)"
         trap 'rm -rf "$workspace"' EXIT
         aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
@@ -21,21 +27,25 @@ phases:
         export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
         test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
         python "$CODEBUILD_SRC_DIR/scripts/upgrade/target_runtime_evidence.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --output "$workspace/target-runtime-evidence.json"
-        python "$CODEBUILD_SRC_DIR/scripts/upgrade/partner_acceptance.py" --mode v2-acceptance --switch-artifact "$delta_dir/version-switch.json" --reconcile-receipt "$receipt_dir/reconcile-result.json" --target-runtime-evidence "$workspace/target-runtime-evidence.json" --output acceptance-evidence.json
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/partner_acceptance.py" --mode v2-acceptance --switch-artifact "$delta_dir/version-switch.json" --reconcile-receipt "$receipt_dir/reconcile-result.json" --target-runtime-evidence "$workspace/target-runtime-evidence.json" --local-acceptance local-acceptance.json --output acceptance-evidence.json
         cp "$workspace/target-runtime-evidence.json" target-runtime-evidence.json
-        python - acceptance-evidence.json "$receipt_dir/reconcile-result.json" target-runtime-evidence.json <<'PY'
+        python - acceptance-evidence.json "$receipt_dir/reconcile-result.json" target-runtime-evidence.json local-acceptance.json <<'PY'
         import json, pathlib, sys
         evidence = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
         receipt = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
         runtime = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
+        local = json.loads(pathlib.Path(sys.argv[4]).read_text(encoding="utf-8"))
         if evidence.get("v2_writes_released") is not False or evidence.get("rollback_allowed") is not True or receipt.get("v2_writes_released") is not False:
             raise SystemExit("acceptance crossed the V2 write-release boundary")
         if evidence.get("reconcile_current_archive_sha256") != receipt.get("current_archive_sha256"):
             raise SystemExit("acceptance evidence is not bound to the applied final snapshot")
         if evidence.get("target_runtime_evidence_sha256") != runtime.get("evidence_sha256"):
             raise SystemExit("acceptance evidence is not bound to current V2 maintenance/drain state")
+        if evidence.get("b06_acceptance_status") != "PASS" or evidence.get("b06_acceptance_evidence_sha256") != local.get("evidence_sha256"):
+            raise SystemExit("acceptance evidence is not bound to successful B06 local gates")
         PY
 artifacts:
   files:
     - acceptance-evidence.json
+    - local-acceptance.json
     - target-runtime-evidence.json

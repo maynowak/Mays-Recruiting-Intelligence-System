@@ -744,7 +744,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "restore_handoff", "delta_plan", "reconcile_result"]
+        input_artifacts  = ["source", "candidate_evidence", "restore_handoff", "delta_plan", "reconcile_result"]
         output_artifacts = ["acceptance_evidence"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["acceptance"].name
@@ -764,7 +764,7 @@ resource "aws_codepipeline" "upgrade" {
         provider = "Manual"
         version  = "1"
         configuration = {
-          CustomData = "Review acceptance-evidence.json for ${var.target_v2_api_base_url}. Partner operator confirms existing RIS_API_BASE_URL uses this exact V2 URL, representative partner requests pass, and Identity is unchanged. This approval still does not release V2 writes. Reject and run the explicit pre-release OLD rollback procedure on failure."
+          CustomData = "Review acceptance-evidence.json and local-acceptance.json: Mays/XRepo + RIS integration, GDPR consent/erasure, security/tenant isolation, and partner/CV/document/completed-order read-back groups must all be PASS. Confirm V2 health at ${var.target_v2_api_base_url}, effective existing RIS_API_BASE_URL binding, and unchanged external Identity. This approval still does not release V2 writes. Reject and use pre-release OLD rollback on any uncertainty."
         }
       }
     }

@@ -17,10 +17,10 @@ HISTORICAL_WORKER_BUNDLE_SHA256 = (
     "78eb6edaed19026d4149a7a73e0ef22378e73fe3eff761b9f56b31fe54b51bf7"
 )
 REVIEW_CANDIDATE_BUNDLE_SHA256 = {
-    "worker": "518c407af70fb833dd92e57a3ecb9cd91052e9ea915acf10240bcdb36ffceefa",
+    "worker": "b2cced04b83ce9961d0f03b80c5b861a46e63a41eb0da569fb845292898700ec",
     # The analysis bundle is reviewed separately from the worker deployment
     # pin; build_bundle now canonicalizes its ZIP metadata/compression too.
-    "analysis": "370890d459488304481d99255cfa6a2891b5f19a8c5df2723556905195c7c621",
+    "analysis": "e00bf7ac87b1ea58ec9bff7463ce418e458664a9bc1b50f4ccb0db4511396870",
 }
 
 from agents.runtime.pipeline import process_record  # noqa: E402
