@@ -434,11 +434,8 @@ resource "aws_iam_role_policy" "lambda_deletion_ledger" {
     Version = "2012-10-17"
     Statement = [{
       Effect = "Allow"
-      Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
-      Resource = [
-        var.deletion_ledger_table_arn,
-        "${var.deletion_ledger_table_arn}/index/*"
-      ]
+      Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"]
+      Resource = [var.deletion_ledger_table_arn]
     }]
   })
 }
