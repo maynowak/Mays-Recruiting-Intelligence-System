@@ -2,7 +2,7 @@
 
 **Upgrade checkpoint:** `951bfed` · **Baseline:** `0903cbe` · **Consolidated
 DSGVO master:** `feature/ris-mo-dsgvo-integration-05` at
-`e9643229c37f4646f44ec1718d8aeb08fb767d66` · **Disposition:** `LOCAL CONTRACTS
+`3f11d644836816eb3234e8aa77d3896bcfee457e` · **Disposition:** `LOCAL CONTRACTS
 VERIFIED / CONTROLLED LIVE ACCEPTANCE NOT YET AUTHORIZED`.
 
 The [DSGVO Master Orchestration Status](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#cross-workstream-consolidation--orchestra-c--b03b07-2026-12-07)
@@ -85,4 +85,22 @@ Local static and synthetic lifecycle contracts can support preparation for a
 controlled acceptance **only after** the owner supplies and resolves every
 applicable blocker above. At this checkpoint those owner inputs and legal
 decisions are absent, so the status is **not ready to start live acceptance**.
-No AWS mutation, Pipeline execution, Destroy, or Main merge was performed.
+ No AWS mutation, Pipeline execution, Destroy, or Main merge was performed.
+
+## Existing consent contract as B03–B07 data
+
+The consent and legal status is maintained in the existing master and its
+[`RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md).
+Jobsearch is the user-facing source; its reviewed source was
+`e77ee94405a2f914157e0c3bb9fc430f7496dbcd`, not deployed-state evidence. The
+three existing purposes and exact text version/hash pairs are catalogued there.
+Upgrade evidence must preserve grant/withdraw/regrant status and append-only
+history, purpose, RIS notice version, Jobsearch text version/hash, timestamps,
+Art. 9 proof where present, and owner binding. Restore reconciliation must
+apply withdrawal and erasure state before serving restored personal data. Do
+not infer consent from UI state, remap/rewrite historical versions, or require
+re-consent merely for unchanged technical migration. A substantive purpose,
+text, recipient or legal-basis change is a controller decision and blocks the
+affected write/processing gate until resolved. Local synthetic tests are not
+proof of deployed enforcement or legal validity; no consent flag is activated
+by this matrix.
