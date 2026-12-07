@@ -2,13 +2,13 @@
 
 **Upgrade checkpoint:** `951bfed` · **Baseline:** `0903cbe` · **Consolidated
 DSGVO master:** `feature/ris-mo-dsgvo-integration-05` at
-`cd72d3bb9ad20319335bb82fb0989133ac52d5f0` · **Disposition:** `LOCAL CONTRACTS
+`89dd45b13a0a89b0fe3be1f16d3c809cb3fd8f68` · **Disposition:** `LOCAL CONTRACTS
 VERIFIED / CONTROLLED LIVE ACCEPTANCE NOT YET AUTHORIZED`.
 
 The [DSGVO Master Orchestration Status](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#cross-workstream-consolidation--orchestra-c--b03b07-2026-12-07)
 is authoritative for privacy decisions, existing work-package IDs and owner
 assignments. This matrix is its upgrade-gate supplement, not a second privacy
-roadmap. Master checkpoint `cd72d3b` reconciles this upgrade checkpoint and
+roadmap. Master checkpoint `89dd45b` reconciles this upgrade checkpoint and
 the distinct evidence populations below.
 
 This matrix consolidates B03–B07 and the authoritative R08 privacy master.
@@ -143,7 +143,7 @@ unsupported inventory reported incomplete. RIS-DEV acceptance and Jobsearch
 acceptance are separate later gates; no evidence transfers between them.
 
 **Local-only focused evidence:** upgrade restore/reconcile/delta/pipeline tests
-completed **29 passed**; the DSGVO master records 60 affected RIS runtime/IAM
+completed **29 passed**; the DSGVO master records 61 affected RIS runtime/IAM
 tests passed. No AWS calls were made. This proves local synthetic contracts
 only; it does not establish deployed ledger freshness, live configuration or
 authorize DEV2.
