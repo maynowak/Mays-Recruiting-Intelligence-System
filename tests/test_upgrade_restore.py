@@ -42,10 +42,24 @@ def _archive(base: Path, *, tombstone: bool = False, tombstone_type: str = "APPL
     source = base / "snapshot"
     source.mkdir()
     make_snapshot(source)
+    if tombstone_type == "PROFILE_RESOURCE":
+        profile_path = source / "partner_data/partner_profiles.jsonl"
+        profile_path.write_text(json.dumps({
+            "resourceId": "synthetic-profile", "resourceType": "CVSearchProfile",
+            "tenantId": "tenant-synthetic", "ownerUserId": "owner-synthetic",
+        }) + "\n", encoding="utf-8")
+        snapshot_path = source / "snapshot.json"
+        snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        raw = profile_path.read_bytes()
+        snapshot["datasets"]["partner_profiles"].update(
+            record_count=1, sha256=hashlib.sha256(raw).hexdigest())
+        snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
     if tombstone:
         resource_ref = (
             "tenant/tenant-synthetic/users/owner-synthetic/documents/doc-synthetic"
-            if tombstone_type == "S3_OBJECT" else "synthetic-partner"
+            if tombstone_type == "S3_OBJECT" else
+            "synthetic-profile" if tombstone_type == "PROFILE_RESOURCE" else
+            "synthetic-partner"
         )
         ledger = {
             "schemaVersion": 1,
@@ -107,6 +121,17 @@ def test_s3_deletion_tombstone_prevents_document_restore():
         assert records
 
 
+def test_profile_resource_tombstone_prevents_descendant_restore():
+    with tempfile.TemporaryDirectory() as temporary:
+        archive, digest = _archive(
+            Path(temporary), tombstone=True, tombstone_type="PROFILE_RESOURCE")
+        plan, records, _ = prepare_import(
+            archive, None, digest, _target_config())
+        assert plan["skipped_deleted_count"] == 1
+        assert all(row.get("resourceId") != "synthetic-profile"
+                   for _, _, row in records)
+
+
 def test_archive_digest_owner_mapping_and_target_identity_fail_closed():
     with tempfile.TemporaryDirectory() as temporary:
         archive, digest = _archive(Path(temporary))
@@ -160,3 +185,9 @@ def test_restore_ledger_rejects_duplicate_and_conflicting_evidence():
     contradictory = {**entry, "state": "PRESENT_BEFORE_ERASURE"}
     with pytest.raises(RestoreError, match="conflicting evidence"):
         _ledger_tombstones([entry, contradictory])
+    stale = {**entry, "version": 1}
+    with pytest.raises(RestoreError, match="stale ABSENT"):
+        _ledger_tombstones([stale])
+    pending = {**entry, "state": "PRESENT_BEFORE_ERASURE", "version": 1}
+    with pytest.raises(RestoreError, match="incomplete erasure"):
+        _ledger_tombstones([pending])

@@ -93,6 +93,10 @@ def test_classifies_new_changed_and_ledger_backed_deleted_without_data_values():
             "schemaVersion": 1,
             "ledgerId": "ledger-new",
             "operationId": "operation-synthetic",
+            "userId": "owner-synthetic", "tenantId": "tenant-synthetic",
+            "partnerApplicationId": "partner-synthetic", "issuer": "issuer-synthetic",
+            "scope": "USER", "expectedState": "PRESENT_BEFORE_ERASURE",
+            "version": 2,
             "resourceType": "APPLICATION",
             "resourceRefDigest": resource_digest("synthetic-partner"),
             "state": "ABSENT_AFTER_ERASURE",
@@ -137,6 +141,33 @@ def test_unledgered_deletion_blocks_delta_approval():
         assert plan["status"] == "BLOCKED_UNRESOLVED_DELETIONS"
         assert plan["counts"]["deleted"] == 1
         assert plan["counts"]["unresolved_deletions"] == 1
+
+
+@pytest.mark.parametrize("state,version,error", [
+    ("PRESENT_BEFORE_ERASURE", 1, "incomplete erasure"),
+    ("ABSENT_AFTER_ERASURE", 1, "stale or unknown"),
+])
+def test_delta_stops_on_incomplete_or_stale_ledger_evidence(state, version, error):
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        evidence = _maintenance_evidence(base / "maintenance.json")
+        ledger_entry = {
+            "schemaVersion": 1, "ledgerId": "ledger-stale",
+            "operationId": "operation-synthetic", "userId": "owner-synthetic",
+            "tenantId": "tenant-synthetic", "partnerApplicationId": "partner-synthetic",
+            "issuer": "issuer-synthetic", "scope": "USER",
+            "expectedState": "PRESENT_BEFORE_ERASURE", "version": version,
+            "resourceType": "PROFILE_RESOURCE",
+            "resourceRefDigest": resource_digest("profile-stale"), "state": state,
+        }
+        old = _make_archive(base, "old", "2026-12-07T08:00:00Z", {
+            "deletion_ledger": [ledger_entry],
+        })
+        current = _make_archive(base, "current", "2026-12-07T09:00:00Z", {
+            "deletion_ledger": [ledger_entry],
+        })
+        with pytest.raises(DeltaError, match=error):
+            build_delta(old, current, evidence)
 
 
 def test_rejects_nonchronological_or_different_source_archives():
@@ -215,7 +246,11 @@ def test_snapshot_cannot_reimport_a_record_covered_by_a_deletion_tombstone():
             }],
             "deletion_ledger": [{
                 "schemaVersion": 1, "ledgerId": "ledger-active-row",
-                "operationId": "operation-synthetic", "resourceType": "APPLICATION",
+                "operationId": "operation-synthetic", "userId": "owner-synthetic",
+                "tenantId": "tenant-synthetic", "partnerApplicationId": "partner-synthetic",
+                "issuer": "issuer-synthetic", "scope": "USER",
+                "expectedState": "PRESENT_BEFORE_ERASURE", "version": 2,
+                "resourceType": "APPLICATION",
                 "resourceRefDigest": resource_digest("partner-new"),
                 "state": "ABSENT_AFTER_ERASURE",
             }],

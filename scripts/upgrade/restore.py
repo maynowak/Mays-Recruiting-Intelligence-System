@@ -40,6 +40,7 @@ TOMBSTONE_FIELDS = {
     "CV_DOCUMENT": ("cvId", "documentId", "resourceId"),
     "S3_OBJECT": ("target_key",),
     "APPLICATION": ("applicationId",),
+    "PROFILE_RESOURCE": ("resourceId",),
 }
 
 
@@ -206,8 +207,12 @@ def _ledger_tombstones(ledger: list[dict[str, Any]]) -> dict[str, set[str]]:
                 or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             raise RestoreError("deletion ledger entry is incomplete or has an unknown resource type")
         if state == EXPECTED_ABSENT:
+            if entry["version"] < 2:
+                raise RestoreError("deletion ledger contains stale ABSENT evidence")
             result.setdefault(resource_type, set()).add(digest)
-        elif state != "PRESENT_BEFORE_ERASURE":
+        elif state == "PRESENT_BEFORE_ERASURE":
+            raise RestoreError("deletion ledger contains incomplete erasure evidence")
+        else:
             raise RestoreError("deletion ledger contains an unknown state")
     return result
 

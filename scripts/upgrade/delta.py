@@ -41,6 +41,7 @@ TOMBSTONE_FIELDS = {
     "WORK_ITEM": ("workId",),
     "CV_DOCUMENT": ("cvId", "documentId", "resourceId"),
     "APPLICATION": ("applicationId",),
+    "PROFILE_RESOURCE": ("resourceId",),
 }
 
 
@@ -108,12 +109,26 @@ def _read_archive(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, tuple
         ledger_entries = datasets["deletion_ledger"]
         tombstones: dict[str, set[str]] = {}
         for _, record in ledger_entries.values():
-            if record.get("schemaVersion") != 1 or record.get("state") != EXPECTED_ABSENT:
-                continue
             resource_type = record.get("resourceType")
             digest = record.get("resourceRefDigest")
-            if not isinstance(resource_type, str) or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            state = record.get("state")
+            if (record.get("schemaVersion") != 1
+                    or record.get("expectedState") != "PRESENT_BEFORE_ERASURE"
+                    or not isinstance(record.get("version"), int)
+                    or record["version"] < 1
+                    or any(not isinstance(record.get(field), str) or not record[field]
+                           for field in ("ledgerId", "operationId", "userId", "tenantId",
+                                         "partnerApplicationId", "issuer", "scope"))):
+                raise DeltaError("deletion ledger scope/version evidence is incomplete")
+            if (resource_type not in TOMBSTONE_FIELDS
+                    and resource_type != "S3_OBJECT"):
+                raise DeltaError("deletion ledger contains an unknown resource type")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise DeltaError("deletion ledger contains invalid tombstone evidence")
+            if state == "PRESENT_BEFORE_ERASURE":
+                raise DeltaError("deletion ledger contains incomplete erasure evidence")
+            if state != EXPECTED_ABSENT or record["version"] < 2:
+                raise DeltaError("deletion ledger contains stale or unknown erasure evidence")
             tombstones.setdefault(resource_type, set()).add(digest)
         return manifest, datasets, tombstones
 
@@ -182,10 +197,14 @@ def _assert_no_tombstoned_data_present(datasets: dict[str, dict[str, tuple[str, 
             else:
                 resource_type = RESOURCE_TYPES.get(dataset)
                 fields = TOMBSTONE_FIELDS.get(resource_type, ())
-            refs = ([record.get(field) for field in fields] if resource_type != "S3_OBJECT"
+                candidates = [(resource_type, record.get(field)) for field in fields]
+                if dataset == "partner_profiles":
+                    candidates.append(("PROFILE_RESOURCE", record.get("resourceId")))
+            refs = ([("S3_OBJECT", ref) for ref in candidates] if resource_type == "S3_OBJECT"
                     else candidates)
-            if any(isinstance(ref, str) and resource_digest(ref) in tombstones.get(resource_type, set())
-                   for ref in refs):
+            if any(kind and isinstance(ref, str)
+                   and resource_digest(ref) in tombstones.get(kind, set())
+                   for kind, ref in refs):
                 raise DeltaError(f"current snapshot still contains data covered by a deletion-ledger tombstone: {dataset}")
 
 
@@ -217,6 +236,8 @@ def build_delta(baseline: Path, current: Path, maintenance_evidence: Path) -> di
             else:
                 resource_type = RESOURCE_TYPES.get(dataset)
                 references = [(resource_type, old_record.get(field)) for field in ("applicationId", "apiProfileId", "resourceId", "workId") if resource_type and isinstance(old_record.get(field), str)]
+                if dataset == "partner_profiles" and isinstance(old_record.get("resourceId"), str):
+                    references.append(("PROFILE_RESOURCE", old_record["resourceId"]))
             if any(resource_digest(reference) in new_tombstones.get(resource_type, set())
                    for resource_type, reference in references if reference):
                 backed += 1
