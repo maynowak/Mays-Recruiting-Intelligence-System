@@ -1,13 +1,57 @@
 # RIS-UPGRADE-ORCHESTRA-C-01 — Consolidated Release Matrix
 
-**Baseline:** `0903cbe` · **Current local branch evidence:** `28108a7` and its
-ancestors · **Disposition:** `LOCAL CONTRACTS VERIFIED / CONTROLLED LIVE
-ACCEPTANCE NOT YET AUTHORIZED`.
+**Upgrade checkpoint:** `951bfed` · **Baseline:** `0903cbe` · **Consolidated
+DSGVO master:** `feature/ris-mo-dsgvo-integration-05` at
+`e9643229c37f4646f44ec1718d8aeb08fb767d66` · **Disposition:** `LOCAL CONTRACTS
+VERIFIED / CONTROLLED LIVE ACCEPTANCE NOT YET AUTHORIZED`.
+
+The [DSGVO Master Orchestration Status](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#cross-workstream-consolidation--orchestra-c--b03b07-2026-12-07)
+is authoritative for privacy decisions, existing work-package IDs and owner
+assignments. This matrix is its upgrade-gate supplement, not a second privacy
+roadmap. Master checkpoint `e964322` reconciles this upgrade checkpoint and
+the distinct evidence populations below.
 
 This matrix consolidates B03–B07 and the authoritative R08 privacy master.
 It is a prerequisite tracker, not a legal decision, AWS inventory, deployment
 approval, or evidence that any live step ran. All live evidence must be freshly
 collected from owner-authorized systems and bound to the exact execution.
+
+## Cross-branch evidence boundary
+
+- Candidate 922 (`0.1.0-alpha.2`, exact Mays source
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7`) is a registered upgrade
+  candidate, not the active runtime/builder pin. Candidate MAYS_MODULE,
+  XREPO_CONTRACT (140 tests + 4 subtests) and XREPO_E2E (39/39) evidence is
+  candidate-specific. The current active pin remains
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; candidate PASS neither validates
+  nor activates that pin.
+- Preserve the distinct skip ledgers: DSGVO hosted `RIS_NATIVE` at
+  `83eeee3202678509ef079f4b040087a2eb9772ab` reported 3,475 pass / 0 fail /
+  89 skips / 459 subtests and remains BLOCKED; the upgrade baseline `0903cbe`
+  reported 3,376 pass / 145 skips / 455 subtests, classified in
+  `RIS-UPGRADE-ORCHESTRA-C-01-SKIP-CLASSIFICATION.md`. A subsequent upgrade
+  local run reports 3,380 pass / 145 skips / 455 subtests. Different source
+  SHAs, runners, populations and skip policies mean these totals are not
+  additive or interchangeable; none is a cross-branch shared PASS. The upgrade
+  145 remain 63 Mays source/module, 39 DynamoDB Local, 13 Windows POSIX, 11
+  parser runtime, 8 credential-gated, 6 planned privacy, 4 saved-plan and 1
+  CloudFront OAC finding. The DSGVO 89 remain exactly as recorded by its own
+  hosted run; no skips are promoted.
+- Reuse an evidence artifact only if RIS SHA, Provider/candidate SHA, generated
+  artifact digest, test contract/selection and retained report identity match
+  the evidence being asserted. Ubuntu POSIX 52/52 at `49b2aa3` is reusable only
+  for unchanged trust-anchor source/tests; Windows POSIX skips are not a
+  contrary result and neither proves live IAM. XRepo/Candidate, native RIS,
+  active-pin and Pipeline synthetic results remain separate profiles.
+- Keep the master decisions binding: legal basis, retention/legal holds, full
+  erasure, backup/PITR restore reconciliation and third-party transfer remain
+  open. Existing no-additional-CMK/no-WAF/no-new-paid-resource direction is
+  preserved; this is owner risk direction, **not** remediation or scanner PASS.
+  Existing IDs (`DSGVO-02`–`DSGVO-07`, Task D,
+  `RIS-GH-SECURITY-REMEDIATION-05`,
+  `RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01` and
+  `CR-MO-PRIVACY-ANONYMIZE-COVERAGE-02`) and their owners stay in the master;
+  see its B03–B07 lifecycle matrix for detailed STOP/release conditions.
 
 | Gate / phase | Local contract/evidence | Required live evidence / owner action | Current status / stop condition |
 |---|---|---|---|
