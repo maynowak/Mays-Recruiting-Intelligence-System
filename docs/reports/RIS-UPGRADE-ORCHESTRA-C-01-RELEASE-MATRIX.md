@@ -143,7 +143,7 @@ unsupported inventory reported incomplete. RIS-DEV acceptance and Jobsearch
 acceptance are separate later gates; no evidence transfers between them.
 
 **Local-only focused evidence:** upgrade restore/reconcile/delta/pipeline tests
-completed **27 passed**; the DSGVO master records 60 affected RIS runtime/IAM
+completed **29 passed**; the DSGVO master records 60 affected RIS runtime/IAM
 tests passed. No AWS calls were made. This proves local synthetic contracts
 only; it does not establish deployed ledger freshness, live configuration or
 authorize DEV2.
