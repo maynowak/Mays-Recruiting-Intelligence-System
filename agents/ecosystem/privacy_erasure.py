@@ -174,6 +174,36 @@ class PrivacyErasure:
         self.application_context = application_context
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def preview(user_id: str, tenant_id: Optional[str] = None,
+                inventory: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Return a non-mutating plan; preview is never an execution token."""
+        if not user_id:
+            raise ValueError("user_id is required")
+        inventory = inventory or {
+            "complete": False,
+            "categories": {},
+            "unsupportedCategories": ["inventory-not-provided"],
+        }
+        return {
+            "preview": True,
+            "mutated": False,
+            "inventoryComplete": bool(inventory.get("complete")),
+            "userId": user_id,
+            "tenantId": tenant_id,
+            "inventory": inventory,
+            "steps": [
+                {"step": name, "status": "PLANNED", "affected": None}
+                for name in (
+                    "revoke-credentials", "revoke-api-profiles",
+                    "cancel-non-terminal-work", "erase-applications",
+                    "delete-documents", "delete-applications",
+                    "delete-user-profile",
+                )
+            ],
+            "warnings": ["PREVIEW_IS_NOT_A_COMPLETE_DATA_INVENTORY"],
+        }
+
     def erase(self, user_id: str,
               tenant_id: Optional[str] = None) -> ErasureResult:
         """Run the full lifecycle. Never raises for a step failure.

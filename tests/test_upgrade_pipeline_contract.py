@@ -39,6 +39,9 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         assert f'aws_codebuild_project.upgrade["{key}"]' in main
         assert (PIPELINE / f"buildspec-{buildspec}.yml").is_file()
 
+    pipeline_variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert 'default     = "integration/ris-upgrade-candidate-01"' in pipeline_variables
+
 
 def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")

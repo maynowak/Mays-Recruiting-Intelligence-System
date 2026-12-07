@@ -17,7 +17,7 @@ variable "github_repo" {
 variable "source_branch" {
   description = "CodePipeline source ref; the preflight still requires the exact configured commit."
   type        = string
-  default     = "feature/ris-upgrader-old-f4-reuse"
+  default     = "integration/ris-upgrade-candidate-01"
 }
 
 variable "connection_arn" {

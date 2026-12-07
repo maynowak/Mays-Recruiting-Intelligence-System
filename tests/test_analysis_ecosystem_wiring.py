@@ -17,7 +17,7 @@ HISTORICAL_WORKER_BUNDLE_SHA256 = (
     "78eb6edaed19026d4149a7a73e0ef22378e73fe3eff761b9f56b31fe54b51bf7"
 )
 REVIEW_CANDIDATE_BUNDLE_SHA256 = {
-    "worker": "b2cced04b83ce9961d0f03b80c5b861a46e63a41eb0da569fb845292898700ec",
+    "worker": "5b47bf0a80e6e528461de47204f69175e5e9001110dc1d8241462dfa2ac9e208",
     # The analysis bundle is reviewed separately from the worker deployment
     # pin; build_bundle now canonicalizes its ZIP metadata/compression too.
     "analysis": "e00bf7ac87b1ea58ec9bff7463ce418e458664a9bc1b50f4ccb0db4511396870",

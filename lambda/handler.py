@@ -1841,7 +1841,7 @@ def _build_public_erasure_lifecycle():
         return None
 
 
- def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """Handle POST /me/erasure - privacy erasure lifecycle (G5).
 
     SEPARATE from DELETE /me/profile on purpose. That endpoint deletes one
@@ -1869,6 +1869,77 @@ def _build_public_erasure_lifecycle():
             'statusCode': 401,
             'body': json.dumps({'error': 'Unauthenticated'})
         }
+
+    params = event.get('queryStringParameters') or {}
+    mode = params.get('mode')
+    if mode in ('execute', 'resume', 'inspect'):
+        try:
+            from agents.ecosystem.partner_registry import resolve_partner_application
+            registry = resolve_partner_application(user_context.get('clientId'))
+            if (not registry or registry.get('status') != 'ACTIVE'
+                    or registry.get('applicationId') != user_context.get('partnerApplicationId')
+                    or registry.get('tenantId') != user_context.get('tenantId')):
+                return {'statusCode': 403, 'body': json.dumps(
+                    {'error': 'Erasure authorization context invalid'})}
+            body = json.loads(event.get('body') or '{}')
+            if not isinstance(body, dict):
+                raise ValueError('body must be an object')
+            allowed = {'idempotencyKey'} if mode == 'execute' else {'operationId'}
+            if set(body) != allowed or any(
+                    key in body for key in ('userId', 'tenantId', 'issuer', 'partnerApplicationId')):
+                raise ValueError('body fields do not match erasure mode')
+            if mode == 'execute' and not isinstance(body.get('idempotencyKey'), str):
+                raise ValueError('idempotencyKey is required')
+            if mode != 'execute' and not isinstance(body.get('operationId'), str):
+                raise ValueError('operationId is required')
+            lifecycle = _build_public_erasure_lifecycle()
+            if lifecycle is None:
+                return {'statusCode': 503, 'body': json.dumps(
+                    {'error': 'Durable public erasure is unavailable'})}
+            if mode == 'execute':
+                operation = lifecycle.execute(idempotency_key=body['idempotencyKey'],
+                                              user_context=user_context)
+            elif mode == 'resume':
+                operation = lifecycle.resume(operation_id=body['operationId'],
+                                             user_context=user_context)
+            else:
+                operation = lifecycle.inspect(operation_id=body['operationId'],
+                                              user_context=user_context)
+            status = (207 if mode in ('execute', 'resume')
+                      and operation.status in ('PARTIAL', 'FAILED') else 200)
+            return {'statusCode': status, 'body': json.dumps(operation.to_dict())}
+        except (ValueError, TypeError):
+            return {'statusCode': 400, 'body': json.dumps(
+                {'error': 'Invalid erasure lifecycle request'})}
+        except Exception as exc:
+            from agents.ecosystem.privacy_erasure_repository import ErasureOperationNotFound
+            if isinstance(exc, ErasureOperationNotFound):
+                return {'statusCode': 404, 'body': json.dumps(
+                    {'error': 'Erasure operation not found'})}
+            logger.warning('public erasure lifecycle unavailable: %s', type(exc).__name__)
+            return {'statusCode': 503, 'body': json.dumps(
+                {'error': 'Durable public erasure is unavailable'})}
+
+    if mode == 'preview':
+        try:
+            from agents.ecosystem.privacy_erasure import PrivacyErasure
+            from agents.ecosystem.partner_registry import resolve_partner_application
+            registry = resolve_partner_application(user_context.get('clientId'))
+            if (not registry or registry.get('status') != 'ACTIVE'
+                    or registry.get('applicationId') != user_context.get('partnerApplicationId')
+                    or registry.get('tenantId') != user_context.get('tenantId')):
+                return {'statusCode': 403, 'body': json.dumps(
+                    {'error': 'Erasure authorization context invalid'})}
+            preview = PrivacyErasure.preview(
+                user_context['userId'], user_context.get('tenantId'),
+                inventory=_build_erasure_preview_inventory(user_context))
+        except Exception:
+            return {'statusCode': 503, 'body': json.dumps(
+                {'error': 'Erasure inventory unavailable'})}
+        return {'statusCode': 200, 'body': json.dumps(preview)}
+    if mode is not None:
+        return {'statusCode': 400, 'body': json.dumps(
+            {'error': 'Unsupported erasure mode'})}
 
     try:
         from agents.ecosystem.privacy_erasure import (

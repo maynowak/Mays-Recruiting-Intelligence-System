@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, Optional, Tuple
@@ -10,6 +11,7 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 
 CUTOVER_BLOCKED = "BLOCKED"
 CUTOVER_PROVEN = "PROVEN"
+_CUTOVER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
 class UploadCutoverError(RuntimeError):
@@ -106,9 +108,12 @@ class UploadCutoverRepository:
     """Versioned durable repository over an injected DynamoDB-shaped table."""
 
     def __init__(self, *, table: Any = None, table_name: Optional[str] = None,
-                 enabled: Optional[bool] = None):
+                 enabled: Optional[bool] = None,
+                 cutover_id: Optional[str] = None):
         self.table = table
         self.table_name = table_name or os.environ.get("UPLOAD_CUTOVER_TABLE")
+        self.cutover_id = cutover_id if cutover_id is not None else os.environ.get(
+            "UPLOAD_CUTOVER_ID")
         self.enabled = (os.environ.get(
             "ERASURE_UPLOAD_CUTOVER_ENABLED", "false").lower() == "true"
                         if enabled is None else bool(enabled))
@@ -117,8 +122,84 @@ class UploadCutoverRepository:
         if not self.enabled or self.table is None or not self.table_name:
             raise UploadCutoverUnavailable("upload cutover repository unavailable")
 
+    @staticmethod
+    def _validate_id(cutover_id: Optional[str]) -> str:
+        if not isinstance(cutover_id, str) or not _CUTOVER_ID.fullmatch(cutover_id):
+            raise UploadCutoverUnavailable("approved upload cutover id is invalid")
+        return cutover_id
+
+    @staticmethod
+    def _decode_item(item: Dict[str, Any]) -> UploadCutoverStateV1:
+        """Decode boto3-resource items and low-level DynamoDB AttributeValues."""
+        def value(raw: Any) -> Any:
+            if not isinstance(raw, dict) or len(raw) != 1:
+                return raw
+            if "S" in raw:
+                return raw["S"]
+            if "N" in raw:
+                number = raw["N"]
+                return int(number) if str(number).isdigit() else float(number)
+            if "BOOL" in raw:
+                return raw["BOOL"]
+            if "NULL" in raw:
+                return None
+            if "L" in raw:
+                return [value(item) for item in raw["L"]]
+            if "M" in raw:
+                return {key: value(item) for key, item in raw["M"].items()}
+            return raw
+
+        data = {key: value(raw) for key, raw in item.items()}
+        raw_evidence = data.get("evidence")
+        if not isinstance(raw_evidence, dict):
+            raise UploadCutoverUnavailable("stored cutover evidence is invalid")
+        evidence = UploadCutoverEvidenceV1(
+            expected_issuers=tuple(raw_evidence.get("expectedIssuers") or ()),
+            covered_issuers=tuple(raw_evidence.get("coveredIssuers") or ()),
+            expected_paths=tuple(raw_evidence.get("expectedPaths") or ()),
+            covered_paths=tuple(raw_evidence.get("coveredPaths") or ()),
+            ledger_registration_verified=raw_evidence.get(
+                "ledgerRegistrationVerified") is True,
+            unknown_legacy_tickets=raw_evidence.get("unknownLegacyTickets") is True,
+            historical_max_expiry=raw_evidence.get("historicalMaxExpiry"),
+            active_actions_known_zero=raw_evidence.get("activeActionsKnownZero") is True,
+            inventory_complete=raw_evidence.get("inventoryComplete") is True,
+            inventory_empty=raw_evidence.get("inventoryEmpty") is True,
+            evidence_ref=raw_evidence.get("evidenceRef") or "")
+        state = UploadCutoverStateV1(
+            cutover_id=data.get("resourceId", ""),
+            introduced_at=data.get("introducedAt", ""),
+            effective_at=data.get("effectiveAt"), status=data.get("status", ""),
+            version=data.get("version", 0), evidence=evidence)
+        if (data.get("resourceType") != "UploadCutoverV1"
+                or not state.cutover_id or state.version < 1):
+            raise UploadCutoverUnavailable("stored cutover record is invalid")
+        return state
+
+    def get(self, cutover_id: Optional[str] = None) -> UploadCutoverStateV1:
+        """Consistently read the configured immutable cutover identity."""
+        self._ensure()
+        requested = self._validate_id(cutover_id or self.cutover_id)
+        if self.cutover_id and requested != self._validate_id(self.cutover_id):
+            raise UploadCutoverUnavailable("requested cutover id is not configured")
+        try:
+            response = self.table.get_item(
+                Key={"resourceId": requested}, ConsistentRead=True)
+        except Exception as exc:
+            raise UploadCutoverUnavailable("cutover read failed") from exc
+        item = response.get("Item") or {}
+        if not item:
+            raise UploadCutoverUnavailable("configured cutover evidence is missing")
+        state = self._decode_item(item)
+        if state.cutover_id != requested:
+            raise UploadCutoverUnavailable("stored cutover identity mismatch")
+        return state
+
     def save(self, state: UploadCutoverStateV1, *, expected_version: int):
         self._ensure()
+        self._validate_id(state.cutover_id)
+        if self.cutover_id and state.cutover_id != self._validate_id(self.cutover_id):
+            raise UploadCutoverConflict("cutover id differs from configured identity")
         item = {
             "resourceId": state.cutover_id, "resourceType": "UploadCutoverV1",
             "introducedAt": state.introduced_at,

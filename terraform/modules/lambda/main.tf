@@ -433,8 +433,8 @@ resource "aws_iam_role_policy" "lambda_deletion_ledger" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
-      Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"]
+      Effect   = "Allow"
+      Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"]
       Resource = [var.deletion_ledger_table_arn]
     }]
   })
@@ -451,7 +451,7 @@ resource "aws_iam_role_policy" "lambda_upload_cutover" {
         # Cutover evidence is one versioned item written conditionally; there
         # is no scan or delete operation.
         Effect   = "Allow"
-        Action   = ["dynamodb:PutItem"]
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
         Resource = [var.upload_cutover_table_arn]
       }
     ]
@@ -471,7 +471,8 @@ resource "aws_iam_role_policy" "lambda_documents" {
           "s3:PutObject",
           "s3:GetObject",
           "s3:DeleteObject",
-          "s3:DeleteObjectVersion"
+          "s3:AbortMultipartUpload",
+          "s3:ListMultipartUploadParts"
         ]
         Resource = [
           "${var.documents_bucket_arn}/tenant/*"
@@ -479,8 +480,29 @@ resource "aws_iam_role_policy" "lambda_documents" {
       },
       {
         Effect   = "Allow"
-        Action   = ["s3:ListBucket", "s3:ListBucketVersions"]
+        Action   = ["s3:ListBucket"]
         Resource = [var.documents_bucket_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketVersions"]
+        Resource = [var.documents_bucket_arn]
+        Condition = {
+          StringLike = { "s3:prefix" = ["tenant/*/users/*/documents/*"] }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:DeleteObjectVersion"]
+        Resource = ["${var.documents_bucket_arn}/tenant/*/users/*/documents/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketMultipartUploads"]
+        Resource = [var.documents_bucket_arn]
+        Condition = {
+          StringLike = { "s3:prefix" = ["tenant/*/users/*/documents/*"] }
+        }
       }
     ]
   })
@@ -703,6 +725,7 @@ resource "aws_lambda_function" "agent" {
       ERASURE_UPLOAD_CUTOVER_ENABLED       = "false"
       UPLOAD_TICKET_LEDGER_TABLE           = var.upload_ticket_ledger_table_name
       UPLOAD_CUTOVER_TABLE                 = var.upload_cutover_table_name
+      UPLOAD_CUTOVER_ID                    = var.upload_cutover_id
       DELETION_LEDGER_ENABLED              = "false"
       # New partner/personal routes stay closed until the data-protection
       # decision is signed off; deploying infrastructure is not approval.

@@ -329,6 +329,12 @@ variable "upload_cutover_table_arn" {
   type        = string
 }
 
+variable "upload_cutover_id" {
+  description = "Immutable operator-approved upload cutover evidence ID; required only when the disabled-by-default cutover gate is explicitly approved."
+  type        = string
+  default     = ""
+}
+
 variable "deletion_ledger_table_name" {
   description = "DynamoDB table name for durable R08 deletion evidence; runtime remains disabled by default."
   type        = string
