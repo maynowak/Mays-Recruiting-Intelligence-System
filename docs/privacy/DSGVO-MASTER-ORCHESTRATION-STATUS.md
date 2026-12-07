@@ -1,5 +1,30 @@
 # DSGVO Master Orchestration Status
 
+## DEV2 final read-only preflight — 2026-12-07
+
+At DSGVO `89dd45b` / Upgrade `65e16d0`, the explicitly approved read-only
+identity was confirmed as account `262370457690`, principal
+`arn:aws:iam::262370457690:user/devnemo`, region `eu-central-1`. The fresh
+preflight **cannot establish the current DEV2 deployment**: historical agent
+Lambda, API, deletion-ledger table, Cognito pool, named IAM role, tagged
+resources and CloudFormation stacks were not found. The state bucket and lock
+table remain, but only state-object metadata was read; serial/lineage and live
+resource correspondence remain unknown. No state payload or customer data was
+read. Account-wide Cost Explorer returned charges but cannot attribute them to
+DEV2. The CloudTrail archive and state/lock infrastructure are not cleanup
+targets under this check.
+
+**Disposition: NO-GO; no synthetic acceptance approval packet is executable.**
+Current deployment hashes/configuration, ledger table, deployed pre-serving
+gate/flags, effective S3 IAM, synthetic identity/ownership/consent and cleanup
+owner/window are unverified. The source-level ledger/gate closure recorded
+below is not deployed-state evidence. Do not infer either that the environment
+was destroyed or that it remains safe to use. First reconcile the intended
+installation and backend/state lineage with its owner; do not run Terraform
+against inferred state. No AWS mutation, activation, Terraform, API invocation,
+identity/consent action, erasure, cleanup or RIS-DEV operation occurred. Full
+read-only findings and exact stop conditions: `docs/reports/RIS-DSGVO-DEV2-FINAL-PREFLIGHT-01.md`.
+
 ## Cross-workstream consolidation — Orchestra C / B03–B07 (2026-12-07)
 
 **This is an addendum to the existing master and its existing DSGVO work
