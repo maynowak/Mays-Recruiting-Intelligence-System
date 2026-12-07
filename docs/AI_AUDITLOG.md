@@ -10315,3 +10315,30 @@ Report/doc: docs/deployment/MAYS-ORDERS-VERSION-RIS-DEV2.md
   still blocked by missing valid test identity/token; no Production
   verification claimed. No general rollout.
 - Report: `docs/reports/RIS-CONSENT-RELEASE-05.md`.
+
+## 2026-12-07 — XREPO-RIS-JOBSEARCH-CONSENT-RESTORE-01 — IMPLEMENTATION READY
+
+**Status:** `IMPLEMENTATION READY / READY FOR CONTROLLED LIVE ACCEPTANCE`
+
+- Task `MAYS-XR-CONSENT-RESTORE-001`; RIS issue #22, Jobsearch issue #110.
+- Read-only: live `ris-dev-dev-agent` CodeSha `UCdP…`, bundle SHA-256
+  `50274f5f…` is byte-identical to a deterministic build of commit `70a9fb9`.
+  `70a9fb9` is not contained in `b193b71`, `97a60df` or `bf415b9`.
+- Live contract verified: three approved purposes, Art. 9/text proof,
+  consents/withdraw/history and partner erasure routes. Consent flags true,
+  allowlist 2, consents table 50 rows in the documented pilot distribution.
+- No consent-contract regression found. The observed Jobsearch status error
+  matches the generic failed-request state; RIS showed 0 HTTP 4xx and 4 HTTP
+  5xx = Lambda throttles with account concurrency quota 10.
+- Added `tests/test_consent_bundle_contract.py` (7 tests) to block future
+  upgrade builds that drop the consent contract; negative control on the older
+  main contract (`b193b71`) fails 6/7 as expected.
+- Tests: RIS focused 34 PASS, packaging 6 PASS/2 skipped; Jobsearch focused 73
+  PASS, full 2716 PASS/5 skipped, build PASS. Authenticated live E2E remains
+  BLOCKED (no authorized identity).
+- XRepo: REQUESTED, ACCEPTED, IMPLEMENTING, IMPLEMENTATION_READY applied
+  sequentially (runs 47776193330/47776270244, 47776348339/47776376696,
+  47776470624/47776534753, 47776603449/47776641635).
+- No RIS pull, main merge, Terraform plan/apply, AWS mutation, deployment,
+  Cognito/CloudFront/DNS change, consent-text/purpose change or real data.
+- Report: `docs/reports/XREPO-RIS-JOBSEARCH-CONSENT-RESTORE-01.md`.
