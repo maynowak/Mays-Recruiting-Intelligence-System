@@ -1,5 +1,64 @@
 # DSGVO Master Orchestration Status
 
+## RIS-DSGVO-UPGRADER-HANDOFF-01 — 2026-12-07
+
+**Handoff baselines:** DSGVO `f2d4fa9f8cec8ca7351a3da71b4e6c93938c7bf6`;
+Upgrade `65e16d0a7deb79e55ff64d129d58a2f0f54a9819`. This is a documentation
+handoff to the existing Orchestra C B03–B07 and installer; it adds no privacy
+implementation or parallel lifecycle.
+
+- **Environment boundary:** DEV2 is currently uninstalled (lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources); its
+  state/lock infrastructure and tagged CloudTrail archive remain. `ris-dev-old`
+  is a distinct, populated source installation on its own state (lineage
+  `f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12, 261 managed instances).
+  Existing `upgrade/config.json` defines OLD → DEV2; do not reinterpret OLD as
+  DEV2 or create a parallel target installation. Current resource/cost drivers,
+  last read-only check, absent live-test window, and unassigned cleanup owner /
+  deadline are captured in
+  [`RIS-DEV2-INSTALLATION-RECONCILIATION-01`](../reports/RIS-DEV2-INSTALLATION-RECONCILIATION-01.md).
+- **Required DSGVO runtime code:** the implementation checkpoint is
+  `89dd45b` (durable deletion-ledger runtime closure), included in DSGVO
+  baseline `f2d4fa9`. The upgrade candidate must contain this exact implementation
+  or demonstrate source-equivalent behavior against the same contracts; this is
+  a code requirement, not a request to reimplement DSGVO or to cherry-pick in
+  parallel. Preserve the existing durable-ledger C1A/C1B resource-digest
+  evidence, fail-closed pre-serving restore/recovery gate, consent state/history
+  and purpose/version/hash/owner bindings, tombstone filtering, and withdrawn
+  consent/erasure reconciliation. Keep existing test reports and evidence
+  artifacts immutable and provenance-bound. Mays-Orders remains outside the RIS
+  deletion ledger.
+- **Existing orchestration only:** use Upgrade's current B03–B07 pipeline,
+  `upgrade/config.json`, release matrix, operator runbook, and existing installer
+  / backup / restore / reconcile adapters. No new ledger/table, consent
+  mechanism, installer, retention policy, or bespoke DEV2 workflow. B03–B06
+  remain gated by exact candidate evidence, owner-approved source/snapshot and
+  backend, protected-resource inventory, external Identity references,
+  Privacy/Legal and transfer decisions, full writer fence/drain and restore
+  reconciliation. B07 remains separately authorized and default-disabled.
+- **Target requirements:** DEV2 is an empty destination, not a source of
+  recoverable data. Before any future plan, owners must identify and approve the
+  exact account/region/profile, backend bucket/key/lock table/workspace, target
+  state lineage/serial and protected-resource baseline. Current empty DEV2 state
+  is a hard stop for applying an existing-installation upgrade procedure; do
+  not restore or import state to make it appear installed. Obtain exact,
+  independently verified target external Cognito pool/ARN/issuer/human-client/
+  M2M-client references and owner approval; preserve OLD identity and do not
+  create users or mutate Cognito. Separately decide ownership and retention of
+  the tagged DEV2 archive bucket (no lifecycle rule was found). No target plan,
+  install, activation, restore, or cleanup is authorized by this handoff.
+- **Separate provenance escalation:** the Dec-5 DEV2 destroy report says
+  blocked/not applied; CloudTrail records DEV2 delete events on Dec 6 by
+  `devnemo`. The responsible approving operator/resource owner must reconcile
+  the exact approval, execution and archive disposition in the existing change
+  record. Actor attribution is not approval. Keep this issue separate from the
+  OLD→DEV2 upgrade decision; no inferred authorization or historical evidence
+  rewrite.
+
+**Stop status:** target installation and live acceptance are NOT AUTHORIZED.
+No AWS mutation, migration, State recovery, activation, cleanup or Main merge
+occurred. Named live-test window and cleanup owner/deadline remain unresolved.
+
 ## DEV2 installation/state reconciliation — 2026-12-07
 
 The follow-up read-only reconciliation supersedes the earlier statement that
