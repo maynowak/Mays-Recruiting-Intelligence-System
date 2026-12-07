@@ -1,0 +1,20 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - set -euo pipefail
+      - test -n "${CODEBUILD_SRC_DIR_snapshot:-}" || { echo "STOP: missing snapshot input artifact" >&2; exit 2; }
+      - test -n "${RIS_BACKUP_BUCKET:-}" || { echo "STOP: missing encrypted backup destination" >&2; exit 2; }
+      - test "${RIS_BACKUP_EXECUTION_ENABLED:-false}" = "true" || { echo "STOP: backup stage is disabled by default" >&2; exit 2; }
+      - test -n "${RIS_BACKUP_INPUT_SHA256:-}" || { echo "STOP: missing approved snapshot checksum" >&2; exit 2; }
+      - work_dir="$(mktemp -d /tmp/ris-upgrade-backup.XXXXXX)"
+      - trap 'rm -rf "$work_dir"' EXIT
+      - snapshot_archive="$CODEBUILD_SRC_DIR_snapshot/$RIS_BACKUP_INPUT_BASENAME"
+      - python -m scripts.upgrade.backup unpack --archive "$snapshot_archive" --output-dir "$work_dir/input" --expected-sha256 "$RIS_BACKUP_INPUT_SHA256"
+      - python -m scripts.upgrade.backup create --input-dir "$work_dir/input" --output "$work_dir/backup.zip" --source-bundle-sha256 "$RIS_BACKUP_INPUT_SHA256" --ack-sensitive-output
+      - python -m scripts.upgrade.backup verify --archive "$work_dir/backup.zip"
+      - aws s3 cp --only-show-errors --sse aws:kms --sse-kms-key-id "$RIS_BACKUP_KMS_KEY_ARN" "$work_dir/backup.zip" "s3://$RIS_BACKUP_BUCKET/b02/$CODEBUILD_BUILD_ID/backup.zip"
+      - aws s3 cp --only-show-errors --sse aws:kms --sse-kms-key-id "$RIS_BACKUP_KMS_KEY_ARN" "$work_dir/backup.zip.manifest.json" "s3://$RIS_BACKUP_BUCKET/b02/$CODEBUILD_BUILD_ID/backup.zip.manifest.json"

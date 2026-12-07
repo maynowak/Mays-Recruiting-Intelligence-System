@@ -1,4 +1,4 @@
-"""Offline, fail-closed validation of the B01 immutable source selection."""
+"""Offline, fail-closed validation of the OLD-to-V2 source and stage contract."""
 from __future__ import annotations
 
 import argparse
@@ -18,26 +18,46 @@ def load_config(path: Path) -> dict[str, Any]:
     config = json.loads(path.read_text(encoding="utf-8"))
     if config.get("schema_version") != 1:
         raise ValueError("unsupported upgrade config schema_version")
-    if config.get("upgrade_id") != "ris-dev-to-ris-dev-old":
+    if config.get("upgrade_id") != "ris-dev-old-to-ris-dev2":
         raise ValueError("unexpected upgrade_id")
-    for side, expected in (("source", "ris-dev"), ("target", "ris-dev-old")):
+    for side, expected in (("source", "ris-dev-old"), ("target", "ris-dev2")):
         entry = config.get(side)
         if not isinstance(entry, dict) or entry.get("installation") != expected:
             raise ValueError(f"{side} installation must be {expected}")
         if entry.get("project_name") != expected or entry.get("environment") != "dev":
             raise ValueError(f"{side} project/environment mismatch")
-        if entry.get("identity_mode") != "managed":
-            raise ValueError(f"{side} identity mode must remain managed")
+        expected_mode = "managed" if side == "source" else "external"
+        if entry.get("identity_mode") != expected_mode:
+            raise ValueError(f"{side} identity mode must be {expected_mode}")
         for pin in ("ris_git_commit", "mays_orders_commit", "jobsearch_commit"):
             if not isinstance(entry.get(pin), str) or not SHA.fullmatch(entry[pin]):
                 raise ValueError(f"{side}.{pin} must be a full lowercase commit SHA")
     if config.get("candidate_status") != "TESTED_CANDIDATE_NOT_AUTHORIZED":
-        raise ValueError("candidate must remain explicitly unauthorized in B01")
+        raise ValueError("candidate must remain explicitly unauthorized until newer integration evidence")
+    next_gate = config.get("next_stage_gate", {})
+    if (next_gate.get("status") != "STOP_PENDING_NEWER_INTEGRATION_EVIDENCE"
+            or next_gate.get("candidate_evidence_commit") == next_gate.get("qa_version_map_candidate_commit")):
+        raise ValueError("B03 must retain the candidate evidence/version-map discrepancy as a stop")
     guards = config.get("guardrails", {})
     if guards.get("aws_mutations_allowed") is not False:
         raise ValueError("B01 preflight must not authorize AWS mutations")
-    if guards.get("backup_restore_switch_implemented") is not False:
-        raise ValueError("B01 must not claim backup/restore/switch implementation")
+    identity = config.get("identity", {})
+    if (identity.get("policy") != "PRESERVE_EXISTING"
+            or identity.get("source_installation") != "ris-dev-old"
+            or identity.get("target_action") != "REUSE_VERIFIED_IDENTITY_BY_REFERENCE"
+            or identity.get("create_users") is not False
+            or identity.get("modify_or_delete_source_identity") is not False
+            or identity.get("requires_owner_verified_target_reference") is not True):
+        raise ValueError("identity must be preserved by reference and fail closed until verified")
+    if guards.get("aws_mutations_allowed") is not False or guards.get("live_backup_allowed") is not False:
+        raise ValueError("preflight must not authorize AWS mutations or live backup")
+    if guards.get("restore_implemented") is not False or guards.get("switch_implemented") is not False:
+        raise ValueError("restore and switch must remain out of scope")
+    backup = config.get("backup", {})
+    if backup.get("input_mode") != "LOCAL_EXPORTED_SNAPSHOT_ONLY":
+        raise ValueError("B02 only accepts a local exported snapshot")
+    if backup.get("require_completed_status") != "COMPLETED":
+        raise ValueError("completed-result boundary must remain exact")
     return config
 
 
@@ -72,7 +92,10 @@ def preflight(path: Path, source_dir: Path | None = None) -> dict[str, Any]:
         "config_sha256": hashlib.sha256(raw).hexdigest(),
         "source": config["source"],
         "target": config["target"],
+        "identity": config["identity"],
+        "backup": config["backup"],
         "candidate_status": config["candidate_status"],
+        "next_stage_gate": config["next_stage_gate"],
         "preflight": "PASS_SOURCE_SELECTION_ONLY",
         "aws_mutations_allowed": False,
     }

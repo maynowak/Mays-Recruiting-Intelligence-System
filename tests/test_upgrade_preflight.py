@@ -11,8 +11,11 @@ class UpgradePreflightTests(unittest.TestCase):
         result = preflight(ROOT / "upgrade/config.json")
         self.assertEqual(result["preflight"], "PASS_SOURCE_SELECTION_ONLY")
         self.assertFalse(result["aws_mutations_allowed"])
-        self.assertEqual(result["source"]["installation"], "ris-dev")
-        self.assertEqual(result["target"]["installation"], "ris-dev-old")
+        self.assertEqual(result["source"]["installation"], "ris-dev-old")
+        self.assertEqual(result["target"]["installation"], "ris-dev2")
+        self.assertEqual(result["identity"]["policy"], "PRESERVE_EXISTING")
+        self.assertEqual(result["target"]["identity_mode"], "external")
+        self.assertFalse(result["identity"]["create_users"])
         self.assertEqual(result["candidate_status"], "TESTED_CANDIDATE_NOT_AUTHORIZED")
 
     def test_rejects_moving_or_short_source_pin(self):
@@ -26,13 +29,13 @@ class UpgradePreflightTests(unittest.TestCase):
 
     def test_rejects_identity_mode_drift_and_mutation_authorization(self):
         config = json.loads((ROOT / "upgrade/config.json").read_text(encoding="utf-8"))
-        config["target"]["identity_mode"] = "external"
+        config["target"]["identity_mode"] = "managed"
         with TemporaryDirectory() as directory:
             path = Path(directory) / "config.json"
             path.write_text(json.dumps(config), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "identity mode"):
                 load_config(path)
-        config["target"]["identity_mode"] = "managed"
+        config["target"]["identity_mode"] = "external"
         config["guardrails"]["aws_mutations_allowed"] = True
         with TemporaryDirectory() as directory:
             path = Path(directory) / "config.json"
