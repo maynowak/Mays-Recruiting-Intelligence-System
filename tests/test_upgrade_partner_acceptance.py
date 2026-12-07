@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import sys
 
 import pytest
 
@@ -9,6 +10,7 @@ from scripts.upgrade.partner_acceptance import (
     verify_pre_release_rollback,
     verify_v2_acceptance,
 )
+from scripts.upgrade import partner_acceptance
 from scripts.upgrade.target_runtime_evidence import build_evidence
 
 
@@ -111,3 +113,44 @@ def test_pre_release_rollback_is_blocked_after_write_release():
         verify_pre_release_rollback(
             switch=SWITCH, reconcile={**RECONCILE, "v2_writes_released": True},
             operator_confirmation="PARTNER-CHANGE-482", target_runtime_evidence=RUNTIME, probe=_healthy)
+
+
+def test_documented_rollback_cli_does_not_require_prewrite_local_acceptance(tmp_path, monkeypatch):
+    switch_path = tmp_path / "switch.json"
+    receipt_path = tmp_path / "reconcile.json"
+    runtime_path = tmp_path / "runtime.json"
+    output_path = tmp_path / "rollback.json"
+    switch_path.write_text(json.dumps(SWITCH), encoding="utf-8")
+    receipt_path.write_text(json.dumps(RECONCILE), encoding="utf-8")
+    runtime_path.write_text(json.dumps(RUNTIME), encoding="utf-8")
+    monkeypatch.setattr(partner_acceptance, "probe_health", _healthy)
+    monkeypatch.setattr(sys, "argv", [
+        "partner_acceptance.py", "--mode", "rollback-old",
+        "--switch-artifact", str(switch_path),
+        "--reconcile-receipt", str(receipt_path),
+        "--target-runtime-evidence", str(runtime_path),
+        "--operator-confirmation", "CHANGE-PREWRITE-ROLLBACK-17",
+        "--output", str(output_path),
+    ])
+    assert partner_acceptance.main() == 0
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result["status"] == "OLD_HEALTHY_V2_WRITES_NEVER_RELEASED"
+    assert result["simple_rollback_after_v2_write_release"] == "PROHIBITED"
+
+
+def test_v2_acceptance_cli_still_requires_b06_local_acceptance(tmp_path, monkeypatch, capsys):
+    switch_path = tmp_path / "switch.json"
+    receipt_path = tmp_path / "reconcile.json"
+    runtime_path = tmp_path / "runtime.json"
+    switch_path.write_text(json.dumps(SWITCH), encoding="utf-8")
+    receipt_path.write_text(json.dumps(RECONCILE), encoding="utf-8")
+    runtime_path.write_text(json.dumps(RUNTIME), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", [
+        "partner_acceptance.py", "--mode", "v2-acceptance",
+        "--switch-artifact", str(switch_path),
+        "--reconcile-receipt", str(receipt_path),
+        "--target-runtime-evidence", str(runtime_path),
+        "--output", str(tmp_path / "acceptance.json"),
+    ])
+    assert partner_acceptance.main() == 2
+    assert "B06 local acceptance artifact is required" in capsys.readouterr().err

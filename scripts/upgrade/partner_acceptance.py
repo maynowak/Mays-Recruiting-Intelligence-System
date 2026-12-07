@@ -168,7 +168,7 @@ def main() -> int:
     parser.add_argument("--switch-artifact", required=True, type=Path)
     parser.add_argument("--reconcile-receipt", required=True, type=Path)
     parser.add_argument("--target-runtime-evidence", required=True, type=Path)
-    parser.add_argument("--local-acceptance", required=True, type=Path)
+    parser.add_argument("--local-acceptance", type=Path)
     parser.add_argument("--operator-confirmation")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -176,16 +176,20 @@ def main() -> int:
         switch = json.loads(args.switch_artifact.read_text(encoding="utf-8"))
         receipt = json.loads(args.reconcile_receipt.read_text(encoding="utf-8"))
         runtime = json.loads(args.target_runtime_evidence.read_text(encoding="utf-8"))
-        local_acceptance = json.loads(args.local_acceptance.read_text(encoding="utf-8"))
         if args.mode == "v2-acceptance":
+            if args.local_acceptance is None:
+                raise AcceptanceError("B06 local acceptance artifact is required for V2 acceptance")
+            local_acceptance = json.loads(args.local_acceptance.read_text(encoding="utf-8"))
             result = verify_v2_acceptance(switch=switch, reconcile=receipt,
                                           target_runtime_evidence=runtime,
-                                          local_acceptance=local_acceptance)
+                                          local_acceptance=local_acceptance,
+                                          probe=probe_health)
         else:
             result = verify_pre_release_rollback(
                 switch=switch, reconcile=receipt,
                 target_runtime_evidence=runtime,
-                operator_confirmation=args.operator_confirmation or "")
+                operator_confirmation=args.operator_confirmation or "",
+                probe=probe_health)
         args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps({"status": result["status"], "evidence_sha256": result["evidence_sha256"]}, sort_keys=True))
         return 0

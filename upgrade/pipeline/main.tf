@@ -803,7 +803,7 @@ resource "aws_codepipeline" "upgrade" {
         provider = "Manual"
         version  = "1"
         configuration = {
-          CustomData = "Review acceptance-evidence.json and local-acceptance.json: Mays/XRepo + RIS integration, GDPR consent/erasure, security/tenant isolation, and partner/CV/document/completed-order read-back groups must all be PASS. Confirm V2 health at ${var.target_v2_api_base_url}, effective existing RIS_API_BASE_URL binding, and unchanged external Identity. This approval still does not release V2 writes. Reject and use pre-release OLD rollback on any uncertainty."
+          CustomData = "Review acceptance-evidence.json and local-acceptance.json: Mays/XRepo + RIS integration, consent/erasure tests, security/tenant isolation, and partner/CV/document/completed-order read-back groups must all be PASS. These local/synthetic tests are NOT legal/privacy approval. Reconcile this exact scope with docs/privacy/RIS_PRIVACY_DATA_INVENTORY_V1.md and docs/reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md; legal bases, retention, full erasure, backup/PITR and third-party transfer decisions remain open unless separately evidenced. Confirm V2 health at ${var.target_v2_api_base_url}, partner-owned RIS_API_BASE_URL binding, unchanged external Identity, and an approved data/transfer scope before approving any live writes. This approval alone does not release V2 writes."
         }
       }
     }
@@ -838,7 +838,7 @@ resource "aws_codepipeline" "upgrade" {
         provider = "Manual"
         version  = "1"
         configuration = {
-          CustomData = "Review release-manifest.json: exact saved-plan SHA, state lineage/serial, and only true→false RIS maintenance/worker flags plus disabled→enabled RIS event mappings. This is the irreversible boundary: after Apply starts, no simple OLD rollback; separate data reconciliation is required."
+          CustomData = "Review release-manifest.json: exact saved-plan SHA, state lineage/serial, and only true→false RIS maintenance/worker flags plus disabled→enabled RIS event mappings. Confirm the required privacy/transfer/legal approval references for the actual live data scope; local B06 tests do not close the open DSGVO master decisions. This is the irreversible boundary: after the durable marker, no simple OLD rollback; separate data reconciliation is required."
         }
       }
     }
@@ -908,7 +908,7 @@ resource "aws_codepipeline" "upgrade" {
         provider = "Manual"
         version  = "1"
         configuration = {
-          CustomData = "Review old-cleanup-manifest.json: exact OLD account/workspace/state lineage+serial, plan SHA, REMOVE addresses, KEEP transfer receipts, B06/V2 write-release digests, closed rollback window, backup/GDPR clearances, and per-resource remaining/removal cost estimates. Approve only this exact saved plan. Reject any protected/shared/V2-dependent resource or scope mismatch."
+          CustomData = "Review old-cleanup-manifest.json: exact OLD account/workspace/state lineage+serial, plan/config SHA, REMOVE addresses, KEEP transfer receipts, B06/V2 write-release digests, closed rollback window, backup retention, and per-resource cost estimates. Reconcile each data disposition with docs/privacy/RIS_PRIVACY_DATA_INVENTORY_V1.md and docs/reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md; generic/local test PASS is not a legal hold, retention, backup purge, or erasure clearance. Require explicit legal/owner clearance for each persistent-data resource and applicable third-party transfer. Approve only this exact saved plan. Reject any protected/shared/V2-dependent resource or unresolved privacy scope."
         }
       }
     }

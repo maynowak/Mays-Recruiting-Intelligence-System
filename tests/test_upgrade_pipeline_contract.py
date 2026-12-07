@@ -150,6 +150,10 @@ def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release
         assert group in (PIPELINE / "buildspec-release-plan.yml").read_text(encoding="utf-8")
         assert group in (PIPELINE / "buildspec-release-apply.yml").read_text(encoding="utf-8")
     assert "V2WriteRelease" in main
+    assert "local/synthetic tests are NOT legal/privacy approval" in main
+    assert "RIS_PRIVACY_DATA_INVENTORY_V1.md" in main
+    assert "third-party transfer decisions remain open" in main
+    assert "generic/local test PASS is not a legal hold" in main
 
 
 def test_b07_cleanup_is_default_disabled_ordered_and_bound_to_exact_artifacts():
