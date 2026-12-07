@@ -1,3 +1,26 @@
+[RIS-DSGVO-UPGRADER-HANDOFF-01 — 2026-12-07]
+Scope: documentation-only handoff from DSGVO baseline `f2d4fa9` to existing
+Upgrade Orchestra baseline `65e16d0`. DEV2 is currently uninstalled (state
+lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources);
+`ris-dev-old` is a distinct populated source (lineage
+`f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12, 261 managed instances).
+The existing config is OLD → DEV2; no parallel install, state recovery, AWS
+mutation, migration, activation, cleanup or Main merge.
+Required candidate runtime checkpoint is DSGVO `89dd45b` (included in `f2d4fa9`)
+or proven exact-equivalent behavior: existing durable deletion-ledger
+resource-digest C1A/C1B, fail-closed pre-serving restore gate, consent
+state/history and purpose/version/hash/owner bindings, tombstone filtering and
+withdrawal/erasure reconciliation. Preserve existing tests/evidence and reuse
+B03–B07 plus the existing installer/backup/restore/reconcile path; no second
+ledger or privacy reimplementation. Target backend/state/protected-resource and
+external Identity references require owner verification; no installation is
+authorized. Separately escalate the Dec-5 blocked/not-applied destroy report vs
+Dec-6 CloudTrail deletion events by `devnemo` to the approving operator/resource
+owner; actor attribution is not approval. Last read-only inventory: 2026-12-07;
+DEV2 bootstrap/archive remain, OLD runtime/state remain, project costs are not
+allocated, live-test window and cleanup owner/deadline are unresolved. See
+release matrix, operator runbook and linked DSGVO reconciliation report.
+
 [O-RIS-UPGRADER-B07-CONTROLLED-CLEANUP-2026-12-07]
 Scope: B07 opt-in OLD cleanup pipeline implementation from base `0406854`. Added fail-closed classification/evidence guards and dedicated cleanup plan/apply/verify CodeBuild projects. Reuses `installer.ris.is_plan_safe` and `installer.shared_infra_guard.evaluate_plan`; rejects protected Cognito/Identity, Route53, ACM, CloudFront, shared resources and any non-exact destroy action. KEEP must be transferred/external and absent OLD state; state must exactly equal REMOVE. REMOVE needs OLD-only/V2-dependency and data-disposition evidence. Requires hash-verified B06 acceptance, complete V2 write-release evidence, explicit rollback-window closure, retention/GDPR clearance and cost evidence. Saved plan binds OLD source/config/variables, state lineage/serial and approval evidence; apply rechecks everything; verify requires empty OLD state and no destroy-plan actions, and reports remaining KEEP/cost estimates. Optional pipeline stages remain disabled by default; no AWS reads/mutations, Pipeline execution, state access, destroy plan/apply or Main merge. Local full suite: 3376 passed, 145 skipped, 455 subtests; Terraform and 19-buildspec YAML/Bash/36 inline Python checks pass. READY FOR ORCHESTRA C locally only; live cleanup not run. See `docs/reports/RIS-UPGRADE-B07-CONTROLLED-CLEANUP.md`.
 

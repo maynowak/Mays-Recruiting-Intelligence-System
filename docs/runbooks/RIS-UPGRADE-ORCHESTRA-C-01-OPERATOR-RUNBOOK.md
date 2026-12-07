@@ -1,5 +1,46 @@
 # RIS Upgrade Orchestra C-01 — Operator Runbook
 
+## Current handoff hold — DEV2 is not installed
+
+At handoff baseline DSGVO `f2d4fa9` / Upgrade `65e16d0`, DEV2 state is empty
+(lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources).
+`ris-dev-old` is a distinct populated source (lineage
+`f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12), not a renamed target.
+The existing config selects `ris-dev-old` → `ris-dev2`. Do not invoke the
+existing-installation path against empty DEV2 state, install a parallel DEV2,
+restore/import state, or assume OLD has already migrated.
+
+The upgrade candidate must retain the existing DSGVO runtime implementation at
+`89dd45b` (included in DSGVO `f2d4fa9`) or prove exact source-equivalent
+behavior: durable deletion-ledger resource-digest C1A/C1B wiring, fail-closed
+pre-serving restore gate, consent state/history and purpose/version/hash/owner
+binding, tombstone-before-restore filtering, and no withdrawn-consent/erasure
+replay. Reuse existing B03–B07, installer, backup, restore and reconciliation
+components and preserve their provenance-bound test/evidence artifacts. Do not
+reimplement privacy features or add another ledger/installer.
+
+Before a future target plan, require owner verification of account, region,
+profile, workspace, backend bucket/key/lock table and current state
+lineage/serial; protected-resource baseline; and exact external Cognito
+pool/ARN/issuer/human-client/M2M-client references. Identity is preserve-only:
+no user creation or Cognito mutation. All release-matrix Privacy/Legal,
+transfer, retention, backup/PITR, deletion, candidate and source fence/drain
+gates continue to apply. This handoff is not approval to plan, install, restore,
+activate or clean up.
+
+Separately, refer the mismatch between the Dec-5 report (destroy blocked/not
+applied) and Dec-6 CloudTrail deletion events attributed to `devnemo` to the
+approving operator/resource owner. Confirm the exact authorization, execution
+and archive disposition in the existing change record; actor attribution is
+not approval. Do not infer the resolution or rewrite historical evidence.
+
+Temporary-environment record: last read-only check 2026-12-07; DEV2 runtime is
+absent but its state/lock and tagged archive remain; OLD is populated with its
+own backend/state, lock, active trail and runtime resources. Costs are not
+allocated by project. No live-test window or cleanup owner/deadline is
+established. Preserve resources; B07 remains separately approval-required and
+default-disabled.
+
 **Purpose:** controlled, owner-authorized execution of the existing B03–B07
 pipeline after the release matrix is cleared. This document grants no access or
 authorization. The current state is local-only; do not start a live execution

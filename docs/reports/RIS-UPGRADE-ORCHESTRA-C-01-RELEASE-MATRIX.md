@@ -1,5 +1,55 @@
 # RIS-UPGRADE-ORCHESTRA-C-01 — Consolidated Release Matrix
 
+## DSGVO handoff / DEV2 target status — 2026-12-07
+
+**Handoff baseline:** DSGVO `f2d4fa9f8cec8ca7351a3da71b4e6c93938c7bf6`;
+this Upgrade branch baseline `65e16d0a7deb79e55ff64d129d58a2f0f54a9819`.
+The authoritative DSGVO handoff is in the
+[DSGVO master](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#ris-dsgvo-upgrader-handoff-01--2026-12-07)
+and the full read-only inventory is
+[RIS-DEV2-INSTALLATION-RECONCILIATION-01](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/reports/RIS-DEV2-INSTALLATION-RECONCILIATION-01.md).
+
+- **Do not conflate installations:** DEV2 is currently uninstalled: its
+  historical lineage is `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88,
+  zero resources. `ris-dev-old` is the separately provisioned source, with its
+  own backend/lineage `f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12 and 261
+  managed instances. `upgrade/config.json` selects OLD → DEV2; it does not attest
+  a completed migration or authorize target installation.
+- **DSGVO candidate requirement:** use implementation checkpoint `89dd45b`,
+  already included in DSGVO handoff baseline `f2d4fa9`, or prove exact
+  source-equivalent behavior. Preserve the existing durable deletion-ledger
+  resource-digest C1A/C1B contracts and evidence, fail-closed pre-serving
+  restore gate, consent state/history and purpose/version/hash/owner bindings,
+  tombstone filtering and withdrawn-consent/erasure reconciliation. Do not
+  recreate these features, add a second ledger, rewrite consent history, or
+  disturb existing test reports. Mays-Orders remains outside the RIS ledger.
+- Continue only through existing B03–B07 and installer/backup/restore/reconcile
+  components. Current empty DEV2 state is a hard stop for existing-installation
+  apply or state recovery. Before any future target plan require owner-confirmed
+  account/region/profile, exact backend/workspace/key/lock table, current
+  lineage/serial, protected-resource baseline, and independently verified
+  external Cognito pool/ARN/issuer/human-client/M2M-client references. Keep
+  identity unchanged; no user creation. Privacy/Legal, transfer, retention,
+  backup/PITR, complete deletion, source fence/drain and candidate evidence
+  gates remain as listed below. No target installation or activation is
+  authorized here.
+- **Separate owner escalation, not a pipeline input to assume:** Dec-5 DEV2
+  Phase-A destroy evidence says blocked/not applied; CloudTrail records delete
+  events on Dec 6 by `devnemo`. The approving operator/resource owner must
+  resolve authorization, execution and archive disposition in the existing
+  change record. Actor attribution is not approval. Do not amend historical
+  evidence, infer authorization, or use this discrepancy to relabel OLD.
+- **Temporary environment status:** last read-only inventory 2026-12-07;
+  DEV2 runtime absent, but DEV2 state/lock and tagged archive remain; OLD is
+  populated/active and has its own state/lock/trail and runtime resources. Cost
+  Explorer did not allocate charges to either project; account totals are not
+  project cost evidence. No live-test window or cleanup owner/deadline is
+  established. Preserve resources and keep any cleanup separately gated.
+
+**Disposition remains BLOCKED / NOT AUTHORIZED for live execution.** No AWS
+mutation, migration, state recovery, activation, cleanup or Main merge is
+authorized by this handoff.
+
 **Upgrade checkpoint:** `951bfed` · **Baseline:** `0903cbe` · **Consolidated
 DSGVO master:** `feature/ris-mo-dsgvo-integration-05` at
 `89dd45b13a0a89b0fe3be1f16d3c809cb3fd8f68` · **Disposition:** `LOCAL CONTRACTS
