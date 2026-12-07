@@ -1,3 +1,14 @@
+[O-RIS-UPGRADER-A-RECOVERY-V2-CLOSEOUT-2026-12-07]
+Current status: COMPLETE
+Closeout date/time: 2026-12-07 08:34–08:48 CET
+Project/account/region: ris-dev-old / 262370457690 / eu-central-1
+Authorized plan: `ris-dev-old-recovery-v2-20261207.plan`, SHA-256 768696957f0ada3f1f0c177fbf1c108fb4211092720431c58bfe9787a7bfbb6e; source fix commit 53a6a3d6c18d2c0c684942c41fb60c227f1672f2.
+Apply: exactly once with Terraform parallelism 1; exit 0. No automatic retry.
+A06 read-only verification: state serial 12 / lineage f8d2714f-ff09-433d-1f87-0074d2c735d4; all 14 recovery resources present. API, integrations and Lambda functions active; dispatch inline IAM policies have valid ARNs; five core queues plus DLQ use SSE-SQS; OLD document CORS remains restricted to reserved `.invalid`; no CloudFront/OAC or protected-resource changes.
+A07 smoke: direct RequestResponse invoke of `ris-dev-old-dev-agent` using synthetic `GET /health` event returned 200 / `status=ok`; handler is dependency-free. The API route remains JWT-protected.
+A08 synthetic reference fixture: atomic three-item DynamoDB transaction in OLD-only tables tagged `Project=ris-dev-old`. API profile `aprof_a06a202612070001` (PENDING); partner application `app_orchestra_a_synthetic_20261207` (INACTIVE); reservation `CLIENT#synthetic-noauth-orchestra-a-20261207` (RESERVED). Synthetic tenant/owner only; no Cognito client, credential, or real user data. All three items read back successfully. Fixture intentionally retained as the documented reference dataset.
+No changes to RIS-DEV or V2; no deletes/replacements; no other test writes. Orchestra A recovery is complete.
+
 [O-RIS-UPGRADER-A-A06-GA1-APPLY-2026-12-07]
 Current status: STOP / APPLY INCOMPLETE
 Audit date/time: 2026-12-07 06:43–06:55 CET
