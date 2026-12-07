@@ -1,0 +1,44 @@
+# RIS-UPGRADE-ORCHESTRA-C-01 — Consolidated Release Matrix
+
+**Baseline:** `0903cbe` · **Current local branch evidence:** `28108a7` and its
+ancestors · **Disposition:** `LOCAL CONTRACTS VERIFIED / CONTROLLED LIVE
+ACCEPTANCE NOT YET AUTHORIZED`.
+
+This matrix consolidates B03–B07 and the authoritative R08 privacy master.
+It is a prerequisite tracker, not a legal decision, AWS inventory, deployment
+approval, or evidence that any live step ran. All live evidence must be freshly
+collected from owner-authorized systems and bound to the exact execution.
+
+| Gate / phase | Local contract/evidence | Required live evidence / owner action | Current status / stop condition |
+|---|---|---|---|
+| B03 source/candidate | Pinned source, CodePipeline stage/artifact contracts; local tests | Owner confirms exact source SHA, connection/repository/branch, isolated Mays checkout SHA, original tests, generated-module build, XRepo contract and E2E artifacts | **BLOCKED** until same-candidate provenance-valid PASS artifacts and owner runtime/account/backend inputs exist |
+| Baseline skips | `RIS-UPGRADE-ORCHESTRA-C-01-SKIP-CLASSIFICATION.md` classifies all 145; none promoted | Supply missing local DynamoDB endpoint, Mays checkout, POSIX runner and optional parser runtime only where those tests are in the live acceptance scope; live-credential checks require separate authorization | **CLASSIFIED, NOT CLEARED**; CloudFront OAC finding remains a security skip, not PASS |
+| Protected infrastructure | Terraform plan guards, `installer.ris.is_plan_safe`, shared-infra guard, external Identity contract, exact saved-plan checks | Owner supplies protected-resource baseline and exact account/region/workspace/state lineage+serial; review full plan and prove no protected/shared/Identity/DNS/ACM/CloudFront replacement or mutation | **BLOCKED**; local static/ synthetic tests do not establish live protected-resource state |
+| B04 restore/Identity | Archive/manifest/hash, scope/count and idempotent restore validation; Cognito mutation excluded | Approved immutable backup SHA and manifest; target config, role/trust, exact backend/state references, current Identity references, deletion-ledger/restore reconciliation approval; successful owner-authorized staging preflight | **BLOCKED** until owner evidence and approvals; any hash, identity, scope or state mismatch is STOP |
+| B05 maintenance/delta | Hash-bound OLD maintenance evidence contract; fence/drain/delta/reconcile code; partner switch remains manual | OLD and separately owned Mays-Orders complete writer/worker/mapping/queue inventories; fence and drain evidence (including CloudTrail evidence/required timeout age); final snapshot and maintenance evidence hashes; unresolved deletion count zero; exact final-reconcile approval | **BLOCKED**; missing inventory, nonzero unresolved deletion, stale evidence, or target writes not paused is STOP |
+| Partner switch / B06 | Local synthetic acceptance suite and static pipeline contract; rollback CLI tests | Partner owner changes existing `RIS_API_BASE_URL` manually to approved exact URL; fresh V2 health, external Identity unchanged, target-runtime fence/drain proof, consistent row/document/result read-back; exact candidate artifacts | **BLOCKED**; local/synthetic consent, erasure, integration or security PASS is not live or legal acceptance |
+| DSGVO legal basis / purposes | Privacy inventory is `SPECIFIED / REVIEW REQUIRED`; legal decision package is technical only | Privacy/Legal owner decision for P-01–P-12 as applicable: legal basis, special-category/CV basis, purposes/transparency, processor/role and transfer scope, DPIA screening, access/export and consent validity | **BLOCKED**: P-02/P-04/P-06/P-12 explicitly BLOCKED; other listed decisions REVIEW REQUIRED/OPEN; no legal approvals recorded |
+| Retention / erasure / backups | Capability contract and B06 tests describe bounded current capability | Approved per-data-class durations and deletion ledger; complete erasure scope including partner/profile descendants, S3 object versions/delete markers, Cognito, receipts, backups/PITR; restore reconciliation and exception/legal-hold policy | **BLOCKED**: current G5 is partial; backup/PITR and full physical purge are not proven. Never claim complete erasure from synthetic tests |
+| Third-party data transfer | B03/B05 isolate Mays boundary; approval prompts reference privacy master | Owner/Legal identifies actual recipients and data categories (AWS, Jobsearch, AI providers, Orders as applicable), regions/transfers, processor terms/DPA and required transfer mechanism, and approves exact live data flow | **BLOCKED** pending scope and approvals; do not infer transfer authorization from module or test success |
+| V2 write release | Exact plan verifier and conditional durable WorkItems marker precede Terraform apply; after marker, simple OLD rollback is prohibited | Fresh owner/legal/privacy approvals for actual scope; current target config/state; B06 PASS artifact; exact reviewed write-release plan and manual approval; marker/runtime verification | **NOT RUN / BLOCKED**. If marker exists or marker creation may have succeeded, STOP; do not switch simply back to OLD—reconcile separately |
+| B07 OLD cleanup | Default-disabled; exact KEEP/REMOVE inventory, shared-resource protections, preconditions, exact destroy-plan verification and post-apply checks | Explicit B07 enablement; OLD account/role/backend/state/source SHA/config; exact owner-confirmed inventory; KEEP transfer receipts; per-resource V2 dependency, privacy, retention/backup/legal clearance and costs; completed write-release evidence; explicit rollback-window closure; exact-plan approval | **NOT RUN / NOT AUTHORIZED**. No Destroy is in scope. Any unclear resource/data disposition blocks cleanup |
+
+## Binding privacy-master interpretation
+
+`docs/privacy/RIS_PRIVACY_DATA_INVENTORY_V1.md`,
+`docs/privacy/RIS_PRIVACY_CAPABILITY_CONTRACT.md`,
+`docs/reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md` and the
+matching evidence matrix remain authoritative. The inventory says legal bases,
+retention, backup/PITR, restore reconciliation, full S3 version purge and live
+deployment are open. R08 scope excludes or does not yet fully handle Cognito,
+some partner-profile descendants, S3 versions, backups and receipts. No
+seven-year backup-contract statement is a receipt-retention approval. Technical
+PASS does not close these decisions.
+
+## Overall decision
+
+Local static and synthetic lifecycle contracts can support preparation for a
+controlled acceptance **only after** the owner supplies and resolves every
+applicable blocker above. At this checkpoint those owner inputs and legal
+decisions are absent, so the status is **not ready to start live acceptance**.
+No AWS mutation, Pipeline execution, Destroy, or Main merge was performed.

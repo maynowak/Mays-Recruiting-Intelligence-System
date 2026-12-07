@@ -197,3 +197,67 @@ def test_b07_cleanup_is_default_disabled_ordered_and_bound_to_exact_artifacts():
             assert f"- {output}" in text
     assert " apply -input=false -lock-timeout=5m \"$plan_dir/old-cleanup.tfplan\"" in (PIPELINE / "buildspec-cleanup-apply.yml").read_text(encoding="utf-8")
     assert " state pull > \"$workspace/final-state.json\"" in (PIPELINE / "buildspec-cleanup-verify.yml").read_text(encoding="utf-8")
+
+
+def test_end_to_end_lifecycle_order_stop_resume_and_rollback_contract():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    ordered_stages = (
+        "Source", "Preflight", "CandidateEvidence", "BuildPackage", "Validate",
+        "Plan", "Approval", "Apply", "Verify", "RestorePreflight",
+        "RestoreApproval", "RestoreIdentity", "DeltaPlan", "DeltaReview",
+        "FinalReconcilePlan", "FinalReconcileApproval", "FinalReconcile",
+        "PartnerSwitch", "PartnerAcceptanceCheck", "PartnerAcceptanceApproval",
+        "V2WriteReleasePlan", "V2WriteReleaseApproval", "V2WriteRelease",
+        "RollbackWindowClosure", "OldCleanupPlan", "OldCleanupApproval",
+        "OldCleanupApply", "OldCleanupVerify",
+    )
+    positions = [main.index(f'name = "{stage}"') for stage in ordered_stages]
+    assert positions == sorted(positions)
+
+    variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    for gate in ("enable_backup_stage", "enable_restore_stage", "enable_delta_stage",
+                 "enable_cleanup_stage"):
+        assert re.search(rf'variable "{gate}"\s*\{{[^}}]*default\s*=\s*false', variables)
+
+    # Each mutating/finalization command has an explicit gate or approved-plan check;
+    # a failed prerequisite exits before the command and cannot silently advance.
+    for filename, stop_text in (
+        ("buildspec-restore-apply.yml", "RESTORE STOP: feature gate is disabled"),
+        ("buildspec-delta.yml", "DELTA STOP: stage is disabled"),
+        ("buildspec-cleanup-apply.yml", "OLD CLEANUP APPLY STOP: B07 is disabled"),
+        ("buildspec-release-apply.yml", "WRITE RELEASE APPLY STOP: B05 is disabled"),
+    ):
+        assert stop_text in (PIPELINE / filename).read_text(encoding="utf-8")
+
+    acceptance = (ROOT / "scripts" / "upgrade" / "partner_acceptance.py").read_text(encoding="utf-8")
+    runtime = (ROOT / "scripts" / "upgrade" / "target_runtime_evidence.py").read_text(encoding="utf-8")
+    marker = (ROOT / "scripts" / "upgrade" / "release_marker.py").read_text(encoding="utf-8")
+    assert "V2 writes were released; simple rollback is prohibited" in acceptance
+    assert "write-release boundary marker already exists; simple rollback is prohibited" in runtime
+    assert "write_marker(" in marker and 'ConditionExpression="attribute_not_exists(workId)"' in marker
+    assert "write_release_marker_present" in (PIPELINE / "buildspec-release-apply.yml").read_text(encoding="utf-8")
+
+    # Resume means a new/retried execution only from revalidated immutable inputs;
+    # changed config, evidence, state serial, or plans require regeneration/reapproval.
+    release_apply = (PIPELINE / "buildspec-release-apply.yml").read_text(encoding="utf-8")
+    cleanup_apply = (PIPELINE / "buildspec-cleanup-apply.yml").read_text(encoding="utf-8")
+    assert "verify_approved_plan" in release_apply
+    assert "verify_approved_cleanup_plan" in cleanup_apply
+    assert " state pull > " in release_apply and " state pull > " in cleanup_apply
+
+
+def test_orchestra_c_handoff_and_release_matrix_preserve_open_gates():
+    reports = ROOT / "docs" / "reports"
+    matrix = (reports / "RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md").read_text(encoding="utf-8")
+    handoff = (reports / "RIS-UPGRADE-ORCHESTRA-C-01-HANDOFF.md").read_text(encoding="utf-8")
+    runbook = (ROOT / "docs" / "runbooks" / "RIS-UPGRADE-ORCHESTRA-C-01-OPERATOR-RUNBOOK.md").read_text(encoding="utf-8")
+    for required in (
+        "RIS_PRIVACY_DATA_INVENTORY_V1.md", "RIS_PRIVACY_CAPABILITY_CONTRACT.md",
+        "RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md", "BLOCKED",
+        "backup/PITR", "Third-party", "No AWS mutation", "145",
+    ):
+        assert required in matrix
+    assert "No AWS mutation" in handoff and "Destroy" in handoff
+    for required in ("STOP immediately", "Resume is **not**", "simple OLD rollback",
+                     "durable WorkItems", "Legal", "B07"):
+        assert required in runbook
