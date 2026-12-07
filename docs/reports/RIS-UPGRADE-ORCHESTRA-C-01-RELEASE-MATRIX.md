@@ -2,13 +2,13 @@
 
 **Upgrade checkpoint:** `951bfed` · **Baseline:** `0903cbe` · **Consolidated
 DSGVO master:** `feature/ris-mo-dsgvo-integration-05` at
-`3f11d644836816eb3234e8aa77d3896bcfee457e` · **Disposition:** `LOCAL CONTRACTS
+`cd72d3bb9ad20319335bb82fb0989133ac52d5f0` · **Disposition:** `LOCAL CONTRACTS
 VERIFIED / CONTROLLED LIVE ACCEPTANCE NOT YET AUTHORIZED`.
 
 The [DSGVO Master Orchestration Status](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#cross-workstream-consolidation--orchestra-c--b03b07-2026-12-07)
 is authoritative for privacy decisions, existing work-package IDs and owner
 assignments. This matrix is its upgrade-gate supplement, not a second privacy
-roadmap. Master checkpoint `e964322` reconciles this upgrade checkpoint and
+roadmap. Master checkpoint `cd72d3b` reconciles this upgrade checkpoint and
 the distinct evidence populations below.
 
 This matrix consolidates B03–B07 and the authoritative R08 privacy master.
@@ -104,3 +104,48 @@ text, recipient or legal-basis change is a controller decision and blocks the
 affected write/processing gate until resolved. Local synthetic tests are not
 proof of deployed enforcement or legal validity; no consent flag is activated
 by this matrix.
+
+## Targeted remaining decisions — retention, restore and DEV2 preparation
+
+The master’s [targeted closure checkpoint](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/blob/feature/ris-mo-dsgvo-integration-05/docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md#remaining-decisions-and-dev2-synthetic-pre-acceptance--targeted-closure-2026-12-07)
+is authoritative for the detailed source/config discrepancies and owner
+proposals. B03–B07 must preserve existing shorter technical windows and must
+not implement a retention proposal without owner approval. Specific source
+facts to carry into evidence review: WorkItems write 30-day epoch TTL while a
+historical matrix says 90 days; log defaults are 14 days while old prose
+proposes 30; SQS is 14 days; Analysis temporary jobs are one day; document S3
+has no object/version expiry (one-day incomplete-MPU abort is not document
+retention); receipts and deletion ledger have no TTL; R08 PITR defaults off.
+These are checked-in-source observations, not live AWS configuration.
+
+**Restore/erasure:** reuse existing C1A/C1B and S3 fencing/reconstruction
+evidence; do not reopen those tests wholesale. The existing durable deletion
+ledger repository and table exist, but the public C1A/C1B path does not
+instantiate it, ledger/PITR activation defaults off, and restore reconciliation
+returns a required/blocked outcome rather than applying or gating restored
+data. B04/B05 remain STOP until the existing ledger is integrated as a
+pre-serving restore gate, including synthetic evidence that erased data and
+withdrawn consent cannot be resurrected. No second ledger is proposed.
+
+**DEV2 synthetic pre-acceptance:** prepared only; not run and not authorized.
+Reuse the existing RUNTIME-READINESS runbook, with fresh owner approval,
+deployment/state hashes, synthetic-only isolation and cleanup/rollback owner
+required before any live step. Historical 2026-12-01 DEV2 evidence is not
+current. The sequence remains preview → execute under separate approval →
+checkpoint/restart/resume → inspect/negative-identity → verified cleanup, with
+unsupported inventory reported incomplete. RIS-DEV acceptance and Jobsearch
+acceptance are separate later gates; no evidence transfers between them.
+
+**Local-only focused evidence at this documentation baseline:** the existing
+deletion-ledger, recovery, C1A/C1B and S3 contract selection completed **49
+passed** with no AWS calls. This supports only the existing synthetic contracts;
+it does not close the identified restore integration or authorize DEV2.
+
+Provider evidence remains open: the RIS repository review did not locate
+executed DPAs/SCCs or a deployment-bound enabled-provider map for AWS,
+Vercel/Jobsearch, Mays-Orders and external AI/job APIs. This is not a claim that
+contracts do not exist elsewhere. Obtain current provider-owner evidence before
+real-data transfer or upgrade approval. The supplied GDPR and AI Act EUR-Lex
+URLs returned no readable text in this review; the master records those exact
+official references and the access limitation. BDSG §38 is cited with the
+required headcount/activity determination still pending.
