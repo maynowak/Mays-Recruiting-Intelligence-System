@@ -1,3 +1,15 @@
+[O-RIS-UPGRADER-A-A06-GA1-APPLY-2026-12-07]
+Current status: STOP / APPLY INCOMPLETE
+Audit date/time: 2026-12-07 06:43–06:55 CET
+Approved source commit: 41626fd2e22a568afba970f219bbdca2244f8a96
+Approved saved plan SHA-256: 200fbbeb47ab9c7b9156844716f617694ae7d5ce6fd5ae460ec8690e91b4cc4d
+Scope: one GA1-authorized saved-plan apply for ris-dev-old; no plan regeneration.
+Pre-apply checks: account 262370457690, eu-central-1, workspace ris-dev-old, backend ris-dev-old-tf-state-dev / ris-dev-old-tf-lock, state serial 1 with empty resources, plan shape 260/0/0/0, bundle hashes and safety gates passed. Approved 24-hour window was active.
+Result: Terraform apply returned exit 1. Do not retry without a new owner approval. Failure detail was not captured in the installer output.
+Read-only post-failure state check: workspace ris-dev-old, serial 8, lineage f8d2714f-ff09-433d-1f87-0074d2c735d4, 281 state resource blocks / 264 instances. This is a partial apply; no claim of installation success.
+No A06 installation verification, A07 smoke test, test writes, A08 fixture preparation, or fixture insertion was performed.
+Resume point: owner review and explicit recovery/retry authorization required; preserve current partial state. No changes to RIS-DEV, V2, or existing protected resources were authorized.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC
