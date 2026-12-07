@@ -96,6 +96,81 @@ test window, current outstanding-resource/cost check, or cleanup owner/deadline
 was supplied or verified here; do not infer that an ephemeral environment is
 absent or cleared.
 
+## Legal-decision preparation — P-01–P-12 and existing Jobsearch consent (2026-12-07)
+
+The existing [R08 Legal Decision Package](../reports/RIS-PRIVACY-R08-GATE-B-ORCH-01-LEGAL-DECISIONS.md)
+is the decision record; this section is its master-level status and upgrade
+handoff, not a second roadmap. It contains purpose-separated, non-binding
+operator proposals, status classes and official-source references. No legal
+basis, notice, retention period, DPIA outcome, DPO conclusion or release is
+approved by this consolidation.
+
+### Consent contract evidence, boundaries and remaining gaps
+
+Jobsearch is the user-facing source of the existing consent declarations. The
+reviewed Jobsearch checkout was branch `feature/ris-analysis-parser-cli-04`,
+HEAD `e77ee94405a2f914157e0c3bb9fc430f7496dbcd`; this is source evidence, not
+proof of the deployed app or the exact historical consent-deployment SHA.
+Existing declarations are:
+
+| Purpose | Existing text / version evidence | Product scope and basis question | Current evidenced state |
+|---|---|---|---|
+| `application-storage` | Jobsearch `application-storage-consent-2026-11-07-v4`, SHA-256 `8722aed9fa78e5ee49c2b5e5a031bfd53a7109bf625dfb0e0c99743fd82443c7`, client constant `DRAFT`; policy link/version 1.1 | Applicant-managed application records/status/history/notes. Explicit Art. 9 declaration is included for special-category data supplied in applications. Text excludes CV bytes/prompts/provider payloads and says there is no approved general retention period. Decide whether the core tracker is actually necessary for a requested contract or is optional consent-based storage; determine separate valid Art. 9 condition where applicable. | RIS notice `application-storage/1.0` has a limited-pilot approval reference in source, but Jobsearch v4 text is marked candidate/DRAFT and its BFF requires exact server text mapping and explicit configured approval. No general activation/legal approval inferred. |
+| `cv-storage` | Jobsearch `cv-storage-consent-2026-11-08-v1`, SHA-256 `2fe65fd158a3a2953cf3869ff864aae626971012d68cfb8849db84e04579d036`, client constant `APPROVED`; policy 1.1 | Separate durable CV PDF and metadata storage; explicit Art. 9 statement; storage expressly separate from AI processing; future access/download/use/delete; no finite period in text. Assess Art. 6 and Art. 9 separately, exact categories and retention. | RIS notice `cv-storage/1.0` has a limited beta-pilot reference. Approval labels are recorded technical/operator state, not independent legal opinion or proof of deployment. |
+| `search-profile-storage` | Jobsearch `search-profile-storage-consent-2026-11-08-v2`, SHA-256 `75919c8bc219c938bdd2452a8bf02955997d1336ba2ca716bc691dd54eaa7ef6`, client constant `APPROVED`; policy 1.2 | Separate manual/CV/ATS search-profile storage; profile CRUD does not itself call AI; later AI/ATS use and possible provider transmission have separate terms. Assess contract necessity/optional basis and separate AI purpose/recipients. | RIS notice `search-profile-storage/1.0` has a limited-pilot reference; not general activation or approval of downstream AI use. |
+| `analysis-processing` | RIS `analysis-processing/1.0` is DRAFT; no equivalent Jobsearch storage text identified in this review | CV/job/ATS/comparison/AI processing and external provider calls must be separated by actual product path; storage consent is not analysis or provider consent. | No grantable production basis/text proven; STOP pending purpose, Art. 6/9, recipient/transfer, notice and product-path decisions. |
+
+These are not all “contract” terms: the declarations say “Ich willige ein” and
+assert Art. 9(2)(a), while the actual Art. 6 basis remains a controller decision.
+Keep consent separate from (i) contract necessity under Art. 6(1)(b), which
+only covers processing objectively necessary for the requested service, and
+(ii) privacy-notice acknowledgement, which records delivery/reading and is not
+itself a lawful basis. The existing declaration links to the Jobsearch privacy
+notice (`public/legal/datenschutz.md` / `.html`); its exact rendered content,
+version, completeness and current deployed bytes remain to be reconciled with
+actual purposes, recipients, retention and rights.
+
+**Existing technical flow (no parallel architecture):** Jobsearch BFF owns the
+notice mapping; client cannot choose RIS version/hash; it checks verified
+access-token identity and server-side allowlisting, keeps partner credential
+server-only, re-loads RIS notice catalog immediately before grant, and fails
+closed on non-approved/mismatched text or notice, missing config, or denied
+user. Application/CV grants require separate explicit Art. 9 checkbox; profile
+storage does not assert Art. 9. RIS persists purpose, status, notice version,
+timestamps/version and append-only grant/withdraw/regrant history, including
+external text version/hash and special-category proof where applicable.
+Existing synthetic tests cover no grant and withdrawn status blocking gated
+writes; consent/enforcement rollout flags are default-off. This proves only
+the tested code paths, not all downstream processing or deployed enforcement.
+Withdrawal blocks new gated writes, not existing-data reads/exports/deletes and
+is not physical erasure. No unauthenticated production smoke or local PASS
+establishes consent validity or actual production state.
+
+**Upgrade invariant for B03–B07:** preserve, by verified owner and purpose,
+NOT_GRANTED/GRANTED/WITHDRAWN status; complete immutable grant, regrant and
+withdrawal history/timestamps; RIS purpose and notice version; exact Jobsearch
+text version/hash; special-category proof/categories; schema/event identity;
+and any linked policy-version evidence. Compare source/target counts and
+integrity evidence before V2 writes. Restore must reconcile withdrawals and
+erasure records before restored data is served, and must never resurrect a
+withdrawn grant or erased subject. Never infer GRANTED from UI/session state,
+rewrite historical purpose/version, or ask for renewed consent solely due to a
+technical upgrade if purpose, text, recipient and legal conditions are
+unchanged. A substantive purpose/text/recipient/basis change requires a
+controller decision on fresh notice and, where legally required, fresh consent
+before the changed processing. STOP on missing or conflicting ledger evidence.
+
+The full P-01–P-12 proposals, classifications, Art. 6/9 separation, retention
+and provider questions, ROPA/notice/DPIA/DPO actions, and official sources with
+access date are in the linked Legal Decision Package. Key official sources
+include GDPR Arts. 5–9, 12–22, 24–25, 28, 30, 32, 35–37, 44–49; EDPB
+Guidelines 05/2020; BDSG §§ 26, 38; AGG § 15(4); BGB § 195; and Regulation (EU)
+2024/1689 Art. 6/113 and Annex III point 4(a). Exact application remains
+owner/specialist review; no blanket external-lawyer approval requirement is
+asserted. DPO assessment depends on documented headcount and statutory
+activity triggers; no such evidence was supplied. AI high-risk classification
+depends on intended purpose and Annex III scope, not merely the presence of AI.
+
 ## R01–R06 final delivery checkpoint — base `5c920ec` (2026-12-04)
 
 **Overall: BLOCKED for consolidated acceptance; no gates are waived.** G01/G02 and local G06 development remain closed; this checkpoint does not reopen them. No runtime change was needed.
