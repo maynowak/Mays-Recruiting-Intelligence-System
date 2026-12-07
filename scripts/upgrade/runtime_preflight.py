@@ -88,6 +88,9 @@ def validate_runtime_inputs(
     metadata_keys = {
         "owner_verified_identity_reference", "identity_reference_approval_id",
         "backend_reference_approval_id", "manage_cognito", "create_users",
+        "restore_owner_approval_id", "restore_tables", "restore_documents_bucket",
+        "old_operating_window_approval_id",
+        "old_operating_window_status", "old_operating_window_expires_at",
     }
     terraform_vars = {key: value for key, value in target.items() if key not in metadata_keys}
     evidence = {

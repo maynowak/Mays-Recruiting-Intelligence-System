@@ -57,7 +57,7 @@
   "guardrails": {
     "aws_mutations_allowed": false,
     "live_backup_allowed": false,
-    "restore_implemented": false,
+    "restore_implemented": true,
     "switch_implemented": false,
     "require_clean_source_tree": true
   }

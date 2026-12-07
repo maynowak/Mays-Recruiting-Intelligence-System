@@ -55,8 +55,8 @@ def load_config(path: Path) -> dict[str, Any]:
         raise ValueError("identity must be preserved by reference and fail closed until verified")
     if guards.get("aws_mutations_allowed") is not False or guards.get("live_backup_allowed") is not False:
         raise ValueError("preflight must not authorize AWS mutations or live backup")
-    if guards.get("restore_implemented") is not False or guards.get("switch_implemented") is not False:
-        raise ValueError("restore and switch must remain out of scope")
+    if guards.get("restore_implemented") is not True or guards.get("switch_implemented") is not False:
+        raise ValueError("B04 restore must be staged, while productive switch remains out of scope")
     backup = config.get("backup", {})
     if backup.get("input_mode") != "LOCAL_EXPORTED_SNAPSHOT_ONLY":
         raise ValueError("B02 only accepts a local exported snapshot")

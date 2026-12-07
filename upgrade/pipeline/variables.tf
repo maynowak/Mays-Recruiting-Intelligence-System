@@ -146,3 +146,37 @@ variable "terraform_parallelism" {
     error_message = "terraform_parallelism must be an integer from 1 through 50."
   }
 }
+
+variable "enable_restore_stage" {
+  description = "Provision the B04 staging restore stage only after separate owner authorization; defaults off."
+  type        = bool
+  default     = false
+}
+
+variable "restore_backup_bucket" {
+  description = "Owner-approved private bucket containing the exact B02 backup archive."
+  type        = string
+  validation {
+    condition     = length(var.restore_backup_bucket) > 2 && !strcontains(var.restore_backup_bucket, "/")
+    error_message = "restore_backup_bucket must be a bucket name."
+  }
+}
+
+variable "restore_backup_key" {
+  description = "Immutable B02 archive key; SHA-256 is validated in CodeBuild."
+  type        = string
+}
+
+variable "restore_backup_sha256" {
+  description = "Owner-approved full SHA-256 of the B02 archive."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.restore_backup_sha256))
+    error_message = "restore_backup_sha256 must be a full lowercase SHA-256 digest."
+  }
+}
+
+variable "target_documents_bucket" {
+  description = "Existing RIS-DEV2 documents bucket; must be verified at runtime and is never created by restore."
+  type        = string
+}

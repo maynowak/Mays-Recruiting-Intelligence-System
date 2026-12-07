@@ -1,0 +1,75 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_RESTORE_ENABLED" = "true" || { echo "RESTORE STOP: feature gate is disabled" >&2; exit 2; }
+        export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        workspace="$(mktemp -d /tmp/ris-restore.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        handoff_dir="$CODEBUILD_SRC_DIR_restore_handoff"
+        test -s "$handoff_dir/restore-handoff.json"
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY" "$workspace/backup.zip"
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY.manifest.json" "$workspace/backup.zip.manifest.json"
+        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-restore" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
+        aws s3api head-object --bucket "$RIS_BACKEND_BUCKET" --key "env:/$RIS_PROJECT_NAME/$RIS_BACKEND_KEY" > /dev/null
+        test "$(aws dynamodb describe-table --table-name "$RIS_BACKEND_LOCK_TABLE" --query 'Table.TableStatus' --output text)" = "ACTIVE"
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        export TF_DATA_DIR="$workspace/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME"
+        terraform -chdir="$CODEBUILD_SRC_DIR/terraform" init -input=false -reconfigure -backend-config="bucket=$RIS_BACKEND_BUCKET" -backend-config="key=$RIS_BACKEND_KEY" -backend-config="region=$RIS_BACKEND_REGION" -backend-config="dynamodb_table=$RIS_BACKEND_LOCK_TABLE" -backend-config="workspace_key_prefix=env:" -backend-config="encrypt=true"
+        terraform -chdir="$CODEBUILD_SRC_DIR/terraform" state pull > "$workspace/state.json"
+        python - "$workspace/state.json" "$handoff_dir/restore-handoff.json" "$workspace/runtime-state.json" <<'PY'
+        import json, pathlib, sys
+        state = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        if state.get("lineage") != handoff.get("state_lineage") or state.get("serial") != handoff.get("state_serial"):
+            raise SystemExit("target state lineage/serial changed since B03 installation verification")
+        pathlib.Path(sys.argv[3]).write_text(json.dumps({"state_lineage": state["lineage"], "state_serial": state["serial"]}, sort_keys=True) + "\n", encoding="utf-8")
+        PY
+        aws s3api head-bucket --bucket "$RIS_RESTORE_DOCUMENTS_BUCKET"
+        python - "$workspace/target-config.json" "$RIS_EXPECTED_ACCOUNT" "$RIS_REGION" <<'PY'
+        import json, subprocess, sys
+        cfg = json.load(open(sys.argv[1], encoding="utf-8"))
+        assert cfg["restore_documents_bucket"] == __import__("os").environ["RIS_RESTORE_DOCUMENTS_BUCKET"]
+        pool = cfg["external_cognito_user_pool_id"]
+        assert cfg["external_cognito_issuer"] == f"https://cognito-idp.{sys.argv[3]}.amazonaws.com/{pool}"
+        described = json.loads(subprocess.check_output(["aws", "cognito-idp", "describe-user-pool", "--user-pool-id", pool, "--output", "json"], text=True))["UserPool"]
+        assert described["Id"] == pool and described["Arn"] == cfg["external_cognito_user_pool_arn"]
+        for field in ("external_cognito_human_client_id", "external_cognito_m2m_client_id"):
+            client_id = cfg[field]
+            client = json.loads(subprocess.check_output(["aws", "cognito-idp", "describe-user-pool-client", "--user-pool-id", pool, "--client-id", client_id, "--output", "json"], text=True))["UserPoolClient"]
+            assert client["ClientId"] == client_id
+        tables = cfg["restore_tables"]
+        assert set(tables) == {"partner_applications", "api_profiles", "partner_profiles", "applications", "consents", "completed_results", "deletion_ledger"}
+        for table in set(tables.values()):
+            assert json.loads(subprocess.check_output(["aws", "dynamodb", "describe-table", "--table-name", table, "--output", "json"], text=True))["Table"]["TableStatus"] == "ACTIVE"
+        PY
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/restore.py" --archive "$workspace/backup.zip" --sidecar "$workspace/backup.zip.manifest.json" --expected-sha256 "$RIS_RESTORE_BACKUP_SHA256" --target-config "$workspace/target-config.json" --output restore-plan.json
+        python - "$handoff_dir/restore-handoff.json" restore-plan.json "$workspace/runtime-preflight.json" "$workspace/runtime-state.json" <<'PY'
+        import json, pathlib, sys
+        prior = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        plan = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        preflight = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
+        state = json.loads(pathlib.Path(sys.argv[4]).read_text(encoding="utf-8"))
+        if prior.get("status") != "INSTALLATION_VERIFIED_READY_FOR_B04" or plan.get("status") != "RESTORE_PLAN_VALIDATED_NO_WRITES":
+            raise SystemExit("B04 restore handoff or no-write preflight is incomplete")
+        if plan.get("state") != "STAGING_ONLY_NO_SWITCH" or plan.get("identity_mutation") != "NONE":
+            raise SystemExit("B04 restore plan contains an out-of-scope switch or Identity mutation")
+        plan["runtime_identity_backend_preflight"] = preflight
+        plan["target_state"] = state
+        plan["source_revision"] = __import__("os").environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION", "")
+        pathlib.Path("restore-plan.json").write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        PY
+artifacts:
+  files:
+    - restore-plan.json

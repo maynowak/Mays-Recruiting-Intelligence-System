@@ -39,13 +39,12 @@ def make_snapshot(root: Path):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
     (root / "partner_data/partner_applications.jsonl").write_text(
-        json.dumps({"applicationId": "synthetic-partner", "status": "INACTIVE"}) + "\n", encoding="utf-8")
+        json.dumps({"applicationId": "synthetic-partner", "tenantId": "tenant-synthetic", "ownerUserId": "owner-synthetic", "status": "INACTIVE"}) + "\n", encoding="utf-8")
     (root / "consents/consents.jsonl").write_text(
-        json.dumps({"scopeKey": "synthetic-scope", "entityKey": "CONSENT#1", "status": "GRANTED"}) + "\n", encoding="utf-8")
-    (root / "deletion_ledger.jsonl").write_text(
-        json.dumps({"ledgerId": "opaque-digest", "resourceType": "document", "state": "EXPECTED_ABSENT"}) + "\n", encoding="utf-8")
+        json.dumps({"scopeKey": "synthetic-scope", "entityKey": "CONSENT#1", "tenantId": "tenant-synthetic", "userId": "owner-synthetic", "status": "GRANTED"}) + "\n", encoding="utf-8")
+    (root / "deletion_ledger.jsonl").write_text("", encoding="utf-8")
     (root / "results/work_items.jsonl").write_text("\n".join([
-        json.dumps({"workId": "done-1", "status": "COMPLETED", "result": {"score": 42}}),
+        json.dumps({"workId": "done-1", "tenantId": "tenant-synthetic", "userId": "owner-synthetic", "status": "COMPLETED", "result": {"score": 42}}),
         json.dumps({"workId": "running-1", "status": "RUNNING", "payload": "exclude"}),
         json.dumps({"workId": "queued-1", "status": "QUEUED", "payload": "exclude"}),
     ]) + "\n", encoding="utf-8")
@@ -77,6 +76,10 @@ def make_snapshot(root: Path):
         "complete": True,
         "files": [{
             "path": "synthetic-document.pdf",
+            "tenantId": "tenant-synthetic",
+            "userId": "owner-synthetic",
+            "source_key": "tenant/tenant-synthetic/users/owner-synthetic/documents/doc-synthetic",
+            "target_key": "tenant/tenant-synthetic/users/owner-synthetic/documents/doc-synthetic",
             "size_bytes": len(doc_bytes),
             "sha256": hashlib.sha256(doc_bytes).hexdigest(),
         }],

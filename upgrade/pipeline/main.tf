@@ -3,12 +3,14 @@ data "aws_caller_identity" "current" {}
 locals {
   artifact_bucket_name = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
   upgrade_buildspecs = {
-    candidate = "upgrade/pipeline/buildspec-candidate.yml"
-    build     = "upgrade/pipeline/buildspec-build.yml"
-    validate  = "upgrade/pipeline/buildspec-validate.yml"
-    plan      = "upgrade/pipeline/buildspec-plan.yml"
-    apply     = "upgrade/pipeline/buildspec-apply.yml"
-    verify    = "upgrade/pipeline/buildspec-verify.yml"
+    candidate     = "upgrade/pipeline/buildspec-candidate.yml"
+    build         = "upgrade/pipeline/buildspec-build.yml"
+    validate      = "upgrade/pipeline/buildspec-validate.yml"
+    plan          = "upgrade/pipeline/buildspec-plan.yml"
+    apply         = "upgrade/pipeline/buildspec-apply.yml"
+    verify        = "upgrade/pipeline/buildspec-verify.yml"
+    restore_plan  = "upgrade/pipeline/buildspec-restore.yml"
+    restore_apply = "upgrade/pipeline/buildspec-restore-apply.yml"
   }
   upgrade_projects = toset(keys(local.upgrade_buildspecs))
 }
@@ -243,7 +245,8 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn },
       { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
-      { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn }
+      { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
+      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json"] }
     ]
   })
 }
@@ -266,17 +269,22 @@ resource "aws_codebuild_project" "upgrade" {
     image_pull_credentials_type = "CODEBUILD"
     dynamic "environment_variable" {
       for_each = {
-        RIS_PROJECT_NAME            = "ris-dev2"
-        RIS_REGION                  = var.aws_region
-        RIS_EXPECTED_ACCOUNT        = var.target_account_id
-        RIS_TARGET_ROLE_ARN         = var.target_execution_role_arn
-        RIS_BACKEND_BUCKET          = var.state_bucket
-        RIS_BACKEND_REGION          = var.state_region
-        RIS_BACKEND_LOCK_TABLE      = var.state_lock_table
-        RIS_BACKEND_KEY             = var.state_key
-        RIS_TARGET_CONFIG_PARAMETER = var.target_config_parameter_name
-        RIS_TERRAFORM_PARALLELISM   = tostring(var.terraform_parallelism)
-        RIS_PIPELINE_NAME           = var.pipeline_name
+        RIS_PROJECT_NAME             = "ris-dev2"
+        RIS_REGION                   = var.aws_region
+        RIS_EXPECTED_ACCOUNT         = var.target_account_id
+        RIS_TARGET_ROLE_ARN          = var.target_execution_role_arn
+        RIS_BACKEND_BUCKET           = var.state_bucket
+        RIS_BACKEND_REGION           = var.state_region
+        RIS_BACKEND_LOCK_TABLE       = var.state_lock_table
+        RIS_BACKEND_KEY              = var.state_key
+        RIS_TARGET_CONFIG_PARAMETER  = var.target_config_parameter_name
+        RIS_TERRAFORM_PARALLELISM    = tostring(var.terraform_parallelism)
+        RIS_PIPELINE_NAME            = var.pipeline_name
+        RIS_RESTORE_ENABLED          = tostring(var.enable_restore_stage)
+        RIS_RESTORE_BACKUP_BUCKET    = var.restore_backup_bucket
+        RIS_RESTORE_BACKUP_KEY       = var.restore_backup_key
+        RIS_RESTORE_BACKUP_SHA256    = var.restore_backup_sha256
+        RIS_RESTORE_DOCUMENTS_BUCKET = var.target_documents_bucket
       }
       content {
         name  = environment_variable.key
@@ -543,6 +551,60 @@ resource "aws_codepipeline" "upgrade" {
       output_artifacts = ["restore_handoff"]
       configuration = {
         ProjectName = aws_codebuild_project.upgrade["verify"].name
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_restore_stage ? [1] : []
+    content {
+      name = "RestorePreflight"
+      action {
+        name             = "VerifyBackupAndIdentityReferences"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff"]
+        output_artifacts = ["restore_plan"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["restore_plan"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_restore_stage ? [1] : []
+    content {
+      name = "RestoreApproval"
+      action {
+        name     = "ApproveStagingRestore"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Approve only the exact B02 archive SHA and staging import plan. This does not authorize a productive switch or Cognito mutation. Confirm OLD operating window, mapping, deletion-ledger reconciliation, and target Identity references."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_restore_stage ? [1] : []
+    content {
+      name = "RestoreIdentity"
+      action {
+        name             = "ImportApprovedStagingData"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff", "restore_plan"]
+        output_artifacts = ["restore_result"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["restore_apply"].name
+          PrimarySource = "source"
+        }
       }
     }
   }

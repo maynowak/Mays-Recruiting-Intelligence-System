@@ -19,6 +19,8 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         "plan": "plan",
         "apply": "apply",
         "verify": "verify",
+        "restore_plan": "restore",
+        "restore_apply": "restore-apply",
     }
     for key, buildspec in routine_map.items():
         assert re.search(
@@ -51,9 +53,13 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
         "plan": ("deployment-package.zip", "ris-dev2-plan.tfplan", "plan-manifest.json", "plan-summary.json"),
         "apply": ("deployment-package.zip", "ris-dev2-plan.tfplan", "plan-manifest.json", "apply-metadata.json"),
         "verify": ("restore-handoff.json", "apply-metadata.json"),
+        "restore_plan": ("restore-plan.json",),
+        "restore_apply": ("restore-handoff.json", "restore-result.json"),
     }
+    buildspec_files = {"restore_plan": "restore", "restore_apply": "restore-apply"}
     for buildspec, expected_files in expected_artifact_files.items():
-        text = (PIPELINE / f"buildspec-{buildspec}.yml").read_text(encoding="utf-8")
+        filename = buildspec_files.get(buildspec, buildspec)
+        text = (PIPELINE / f"buildspec-{filename}.yml").read_text(encoding="utf-8")
         assert "artifacts:" in text
         assert "files:" in text
         for name in expected_files:
@@ -63,3 +69,18 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     assert "mapfile -t target_vars" in plan
     assert '"${target_vars[@]}" plan' in plan
     assert "runtime_preflight.py" in plan
+
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    restore = (PIPELINE / "buildspec-restore.yml").read_text(encoding="utf-8")
+    restore_script = (ROOT / "scripts" / "upgrade" / "restore.py").read_text(encoding="utf-8")
+    assert 'for_each = var.enable_restore_stage ? [1] : []' in main
+    assert 'name = "RestoreApproval"' in main
+    assert 'name = "RestorePreflight"' in main
+    assert 'name = "RestoreIdentity"' in main
+    assert 'input_artifacts  = ["source", "restore_handoff", "restore_plan"]' in main
+    assert 'output_artifacts = ["restore_result"]' in main
+    assert '"restore_owner_approval_id"' in restore_script
+    assert 'cognito-idp", "describe-user-pool"' in restore
+    restore_apply = (PIPELINE / "buildspec-restore-apply.yml").read_text(encoding="utf-8")
+    assert "--apply --approval-ref" in restore_apply
+    assert "restore plan changed after approval" in restore_apply

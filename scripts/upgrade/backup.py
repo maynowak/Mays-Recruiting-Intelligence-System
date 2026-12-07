@@ -226,10 +226,24 @@ def create_backup(
         data = target.read_bytes()
         if document.get("size_bytes") != len(data) or document.get("sha256") != _sha256(data):
             raise BackupError("document export checksum verification failed")
+        tenant_id = document.get("tenantId")
+        user_id = document.get("userId")
+        source_key = document.get("source_key")
+        target_key = document.get("target_key")
+        if (not isinstance(tenant_id, str) or not tenant_id
+                or not isinstance(user_id, str) or not user_id
+                or not isinstance(source_key, str)
+                or not source_key.startswith(f"tenant/{tenant_id}/users/{user_id}/documents/")
+                or not isinstance(target_key, str)
+                or not target_key.startswith(f"tenant/{tenant_id}/users/{user_id}/documents/")
+                or target_key.endswith("/") or ".." in PurePosixPath(target_key).parts):
+            raise BackupError("document export requires an explicit tenant/owner mapping and tenant-scoped target key")
         expected_document_files.add(relative)
+        document_mapping = {"tenantId": tenant_id, "userId": user_id, "source_key": source_key, "target_key": target_key}
+        payloads[f"document-metadata/{relative}.json"] = _canonical_line(document_mapping)
     if len(expected_document_files) != len(declared_docs) or expected_document_files != actual_document_files:
         raise BackupError("document export is incomplete or contains undeclared files")
-    counts["documents"] = sum(1 for path in payloads if path.startswith("documents/"))
+    counts["documents"] = sum(1 for path in payloads if path.startswith("documents/") and not path.startswith("document-metadata/"))
 
     stamp = created_at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     try:
