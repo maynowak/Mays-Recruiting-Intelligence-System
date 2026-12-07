@@ -85,11 +85,12 @@ def main():
                         help='Output zip file (default: lambda.zip)')
     parser.add_argument('--validate', '-v', action='store_true',
                         help='Validate the built package')
-    parser.add_argument('--bundle', choices=['agent', 'analysis', 'reader', 'all'],
+    parser.add_argument('--bundle', choices=['agent', 'analysis', 'reader', 'health', 'all'],
                         default=None,
                         help='Deterministic RIS bundle(s): agent -> terraform/lambda.zip, '
                              'analysis -> terraform/analysis-lambda.zip, '
-                             'reader -> lambda/dist/orders-reader.zip, all -> all three. '
+                              'reader -> lambda/dist/orders-reader.zip, '
+                              'health -> health writer and publisher, all -> all bundles. '
                              'Impliziert validen, reproduzierbaren Inhalt (s. build_bundle).')
 
     args = parser.parse_args()
@@ -106,6 +107,12 @@ def main():
         info = build_reader_bundle()
         print(f"Built reader bundle: {info['output']} "
               f"({info['files']} files, sha256 {info['sha256'][:16]}...)")
+    if args.bundle in ("health", "all"):
+        for label, builder in (("health writer", build_health_writer_bundle),
+                               ("health publisher", build_health_publisher_bundle)):
+            info = builder()
+            print(f"Built {label} bundle: {info['output']} "
+                  f"({info['files']} files, sha256 {info['sha256'][:16]}...)")
     if args.bundle is None:
         build_zip(args.source, args.output)
 
@@ -268,6 +275,33 @@ def build_reader_bundle(repo_root: str = ".") -> dict:
     repo = Path(repo_root)
     return build_bundle(repo, READER_FILES, _reader_arcname,
                         str(repo / "lambda" / "dist" / "orders-reader.zip"))
+
+
+def build_health_writer_bundle(repo_root: str = ".") -> dict:
+    """Health writer Lambda -> lambda/dist/health-writer.zip."""
+    repo = Path(repo_root)
+    return build_bundle(
+        repo,
+        ["agents/health/writer.py"],
+        lambda _source: "handler.py",
+        str(repo / "lambda" / "dist" / "health-writer.zip"),
+    )
+
+
+def build_health_publisher_bundle(repo_root: str = ".") -> dict:
+    """Health publisher and its local contract module -> health-publisher.zip."""
+    repo = Path(repo_root)
+    files = [
+        "agents/__init__.py",
+        "agents/health/contract.py",
+        "agents/health/publisher.py",
+    ]
+    return build_bundle(
+        repo,
+        files,
+        lambda source: source,
+        str(repo / "lambda" / "dist" / "health-publisher.zip"),
+    )
 
 
 if __name__ == '__main__':

@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "lambda"))
 from build_zip import (  # noqa: E402
     ALLOWED_SUFFIXES,
     build_agent_bundle,
+    build_health_publisher_bundle,
+    build_health_writer_bundle,
     build_reader_bundle,
 )
 
@@ -153,6 +155,19 @@ class TestSourceChange(unittest.TestCase):
                     lambda _source: "../escape.py",
                     os.path.join(tmp, "unsafe.zip"))
 
+
+class TestHealthPackages(unittest.TestCase):
+    def test_health_lambda_bundles_contain_entrypoints_and_imports(self):
+        writer = build_health_writer_bundle(REPO_ROOT)
+        publisher = build_health_publisher_bundle(REPO_ROOT)
+        writer_names = _names(writer["output"])
+        publisher_names = _names(publisher["output"])
+        self.assertEqual(["handler.py"], writer_names)
+        self.assertEqual(
+            ["agents/__init__.py", "agents/health/contract.py",
+             "agents/health/publisher.py"],
+            publisher_names,
+        )
 
 class TestLiveContract(unittest.TestCase):
     def test_e_noop_live_hash_matches(self):

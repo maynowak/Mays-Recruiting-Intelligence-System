@@ -50,3 +50,27 @@ def test_old_disables_only_the_optional_public_health_cdn():
     assert 'output "bucket_name"' in (
         ROOT / "terraform/modules/health_public/outputs.tf"
     ).read_text(encoding="utf-8")
+
+
+def test_old_empty_document_origins_skip_invalid_s3_cors_configuration():
+    config = json.loads(
+        (ROOT / "installer/project-configs/ris-dev-old.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    root = (ROOT / "terraform/main.tf").read_text(encoding="utf-8")
+    variables = (ROOT / "terraform/modules/documents/variables.tf").read_text(
+        encoding="utf-8"
+    )
+    module = (ROOT / "terraform/modules/documents/main.tf").read_text(
+        encoding="utf-8"
+    )
+
+    assert config["terraform_vars"]["ris_dev_old_documents_test_origins"] == "[]"
+    assert "browser_allowed_origins = var.project_name == \"ris-dev-old\" ? var.ris_dev_old_documents_test_origins" in root
+    assert 'default     = ["https://www.mays-job-matcher.app"]' in variables
+    start = module.index('resource "aws_s3_bucket_cors_configuration" "documents"')
+    block = module[start : module.index("\n}", start) + 2]
+    assert 'resource "aws_s3_bucket_cors_configuration" "documents" {' in block
+    assert 'allowed_origins = length(var.browser_allowed_origins) > 0 ? var.browser_allowed_origins : ["https://invalid.invalid"]' in block
+    assert "count" not in block

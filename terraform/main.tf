@@ -542,9 +542,9 @@ module "agent_transport" {
   tags         = var.tags
 
   orders_producer_role_arns       = local.orders_managed ? [module.mays_orders[0].iam_handler_role_arn] : var.orders_producer_role_arns
-  order_result_queue_url          = var.order_result_queue_url
-  order_result_queue_arn          = var.order_result_queue_arn
-  order_result_secret_arn         = var.order_result_secret_arn
+  order_result_queue_url          = local.agent_result_queue_url
+  order_result_queue_arn          = local.agent_result_queue_arn
+  order_result_secret_arn         = local.agent_result_secret_arn
   ats_api_base_url                = var.ats_api_base_url
   timeout_seconds                 = var.agent_execution_timeout_seconds
   analysis_function_name          = module.analysis_runtime.analysis_function_name
