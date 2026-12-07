@@ -29,6 +29,13 @@ def _target_config():
         "upgrade_maintenance_mode": True,
         "upgrade_workers_paused": True,
         "final_delta_approval_id": "SYNTHETIC-FINAL-DELTA-APPROVAL",
+        "upgrade_runtime_inventory": {
+            "api_functions": ["ris-dev2-api"],
+            "worker_functions": ["ris-dev2-worker"],
+            "event_source_mapping_uuids": ["synthetic-mapping"],
+            "queue_urls": ["https://sqs.eu-central-1.amazonaws.com/123456789012/ris-dev2-work"],
+            "work_items_table": "ris-dev2-dev-work-items",
+        },
         "restore_tables": {
             name: f"ris-dev2-dev-{name.replace('_', '-')}"
             for name in ("partner_applications", "api_profiles", "partner_profiles",

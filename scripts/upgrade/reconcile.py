@@ -22,6 +22,7 @@ from scripts.upgrade.restore import (
     execute_import,
     prepare_import,
 )
+from scripts.upgrade.target_runtime_evidence import validate_inventory
 
 
 class ReconcileError(ValueError):
@@ -36,10 +37,9 @@ def prepare_reconciliation(baseline: Path, current: Path, evidence: Path,
     if delta_plan["status"] != "DELTA_CLASSIFIED_NO_WRITES":
         raise ReconcileError("delta has unresolved deletions; final reconcile is blocked")
     if (target_config.get("upgrade_maintenance_mode") is not True
-            or target_config.get("upgrade_workers_paused") is not True
-            or not isinstance(target_config.get("final_delta_approval_id"), str)
-            or not target_config["final_delta_approval_id"].strip()):
-        raise ReconcileError("V2 maintenance, paused workers, and final delta approval are required")
+            or target_config.get("upgrade_workers_paused") is not True):
+        raise ReconcileError("V2 maintenance and paused workers are required")
+    validate_inventory(target_config.get("upgrade_runtime_inventory"))
 
     baseline_manifest, old_sets, _ = _read_archive(baseline)
     current_manifest, new_sets, tombstones = _read_archive(current)
@@ -137,7 +137,7 @@ def execute_reconciliation(target, plan: dict[str, Any], ledger_writes: list,
         counts[status] = counts.get(status, 0) + 1
     return {**plan, "status": "RECONCILED_STAGING_NO_WRITES",
             "apply_counts": counts, "identity_mutation": "NONE",
-            "target_writes_paused": True}
+            "target_writes_paused": True, "v2_writes_released": False}
 
 
 def main() -> int:

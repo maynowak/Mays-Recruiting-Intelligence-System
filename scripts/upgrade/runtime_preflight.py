@@ -91,6 +91,8 @@ def validate_runtime_inputs(
         "restore_owner_approval_id", "restore_tables", "restore_documents_bucket",
         "old_operating_window_approval_id",
         "old_operating_window_status", "old_operating_window_expires_at",
+        "upgrade_runtime_inventory", "final_delta_approval_id",
+        "restore_owner_approval_id",
     }
     terraform_vars = {key: value for key, value in target.items() if key not in metadata_keys}
     evidence = {

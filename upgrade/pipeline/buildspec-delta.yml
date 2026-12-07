@@ -21,18 +21,21 @@ phases:
         echo "$RIS_OLD_MAINTENANCE_EVIDENCE_SHA256  $workspace/old-maintenance-evidence.json" | sha256sum --check --status
         python "$CODEBUILD_SRC_DIR/scripts/upgrade/delta.py" --baseline "$workspace/baseline.zip" --current "$workspace/current.zip" --maintenance-evidence "$workspace/old-maintenance-evidence.json" --output delta-plan.json
         python - delta-plan.json "$CODEBUILD_SRC_DIR_restore_handoff/restore-handoff.json" "$RIS_OLD_API_BASE_URL" <<'PY'
-        import json, pathlib, sys, urllib.parse
+        import json, os, pathlib, sys, urllib.parse
         plan = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
         handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
         if plan.get("writes_performed") is not False or plan.get("approval_authorizes_switch") is not False:
             raise SystemExit("delta planner violated the no-write/no-switch boundary")
         if plan.get("status") != "DELTA_CLASSIFIED_NO_WRITES":
             raise SystemExit("final delta is blocked; unresolved deletions or missing evidence must stop")
+        if handoff.get("status") != "INSTALLATION_VERIFIED_READY_FOR_B04" or handoff.get("identity_mode") != "external" or handoff.get("identity_reference_present") is not True:
+            raise SystemExit("verified V2 Identity handoff is not eligible for the manual switch")
         old_url = urllib.parse.urlsplit(sys.argv[3])
         v2_url = urllib.parse.urlsplit(handoff.get("v2_api_base_url", ""))
-        if old_url.scheme != "https" or not old_url.netloc or old_url.username or old_url.password:
+        configured_v2 = os.environ.get("RIS_V2_API_BASE_URL", "")
+        if old_url.scheme != "https" or not old_url.netloc or old_url.username or old_url.password or old_url.query or old_url.fragment:
             raise SystemExit("owner-provided OLD API URL is invalid")
-        if v2_url.scheme != "https" or not v2_url.netloc or v2_url.username or v2_url.password or sys.argv[3].rstrip("/") == handoff["v2_api_base_url"].rstrip("/"):
+        if v2_url.scheme != "https" or not v2_url.netloc or v2_url.username or v2_url.password or v2_url.query or v2_url.fragment or configured_v2.rstrip("/") != handoff["v2_api_base_url"].rstrip("/") or sys.argv[3].rstrip("/") == handoff["v2_api_base_url"].rstrip("/"):
             raise SystemExit("verified V2 endpoint is invalid or identical to OLD")
         pathlib.Path("version-switch.json").write_text(json.dumps({
             "schema_version": 1,
@@ -43,9 +46,23 @@ phases:
             "identity_reference_present": handoff.get("identity_reference_present"),
             "partner_config_mutated": False,
             "rollback_allowed_until_v2_write_release": True,
+            "rollback_boundary": "BEFORE_V2_WRITE_RELEASE_ONLY",
+            "rollback_procedure": [
+                "Keep RIS-DEV2 upgrade_maintenance_mode=true and upgrade_workers_paused=true.",
+                "Partner operator restores RIS_API_BASE_URL to old_api_base_url exactly.",
+                "Run scripts/upgrade/partner_acceptance.py --mode rollback-old with the approved reconcile receipt and operator confirmation reference.",
+                "Verify OLD health and preserve its final deletion-ledger/consent state; do not reverse data or resurrect tombstoned records.",
+                "If V2 writes were released, stop: a separate data reconciliation is required.",
+            ],
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         PY
+        mkdir -p output
+        cp delta-plan.json version-switch.json "$workspace/current.zip" "$workspace/current.zip.manifest.json" "$workspace/old-maintenance-evidence.json" output/
 artifacts:
+  base-directory: output
   files:
     - delta-plan.json
     - version-switch.json
+    - current.zip
+    - current.zip.manifest.json
+    - old-maintenance-evidence.json

@@ -1,0 +1,73 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_DELTA_ENABLED" = "true" || { echo "WRITE RELEASE PLAN STOP: B05 is disabled" >&2; exit 2; }
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        package_dir="$CODEBUILD_SRC_DIR_deployment_package"
+        handoff_dir="$CODEBUILD_SRC_DIR_restore_handoff"
+        acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
+        test -s "$package_dir/deployment-package.zip"
+        test -s "$handoff_dir/restore-handoff.json"
+        test -s "$acceptance_dir/acceptance-evidence.json"
+        workspace="$(mktemp -d /tmp/ris-release-plan.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        unzip -q "$package_dir/deployment-package.zip" -d "$workspace/source"
+        export PYTHONPATH="$workspace/source${PYTHONPATH:+:$PYTHONPATH}"
+        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        python "$workspace/source/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-release-plan" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
+        python "$workspace/source/scripts/upgrade/target_runtime_evidence.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --output "$workspace/target-runtime-evidence.json"
+        python - "$acceptance_dir/acceptance-evidence.json" "$workspace/target-runtime-evidence.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        acceptance = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        runtime = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        fields = ("inventory_sha256", "status", "api_write_fence_verified", "workers_paused_verified", "event_sources_disabled_verified", "queues_drained_verified", "active_work_items", "write_release_marker_present", "functions", "event_source_mapping_count", "queue_count")
+        if acceptance.get("target_runtime_inventory_sha256") != runtime.get("inventory_sha256") or any(acceptance.get("runtime_state", {}).get(k) != runtime.get(k) for k in fields):
+            raise SystemExit("V2 runtime changed since acceptance; do not prepare write release")
+        if acceptance.get("v2_writes_released") is not False or acceptance.get("rollback_allowed") is not True or runtime.get("status") != "V2_FENCED_AND_DRAINED":
+            raise SystemExit("partner acceptance/runtime evidence does not permit a pre-release plan")
+        PY
+        state_object_key="env:/$RIS_PROJECT_NAME/$RIS_BACKEND_KEY"
+        aws s3api head-object --bucket "$RIS_BACKEND_BUCKET" --key "$state_object_key" >/dev/null
+        test "$(aws dynamodb describe-table --table-name "$RIS_BACKEND_LOCK_TABLE" --query 'Table.TableStatus' --output text)" = "ACTIVE"
+        export TF_DATA_DIR="$workspace/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME"
+        terraform -chdir="$workspace/source/terraform" init -input=false -reconfigure -backend-config="bucket=$RIS_BACKEND_BUCKET" -backend-config="key=$RIS_BACKEND_KEY" -backend-config="region=$RIS_BACKEND_REGION" -backend-config="dynamodb_table=$RIS_BACKEND_LOCK_TABLE" -backend-config="workspace_key_prefix=env:" -backend-config="encrypt=true"
+        terraform -chdir="$workspace/source/terraform" state pull > "$workspace/state.json"
+        python - "$workspace/state.json" "$handoff_dir/restore-handoff.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        state = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        if handoff.get("status") != "INSTALLATION_VERIFIED_READY_FOR_B04" or state.get("lineage") != handoff.get("state_lineage") or state.get("serial") != handoff.get("state_serial"):
+            raise SystemExit("target state/verified installation changed; rerun the guarded upgrade stages")
+        PY
+        terraform -chdir="$workspace/source/terraform" plan -input=false -lock-timeout=5m -parallelism="$RIS_TERRAFORM_PARALLELISM" -var-file="$workspace/target.auto.tfvars.json" -var='upgrade_maintenance_mode=false' -var='upgrade_workers_paused=false' -out="$workspace/v2-release.tfplan"
+        terraform -chdir="$workspace/source/terraform" show -json "$workspace/v2-release.tfplan" > "$workspace/plan.json"
+        mkdir -p output
+        python - "$workspace/v2-release.tfplan" "$workspace/plan.json" "$workspace/state.json" "$RIS_EXPECTED_ACCOUNT" "$RIS_REGION" "$RIS_PROJECT_NAME" output "$package_dir/deployment-package.zip" "$workspace/target-config.json" "$workspace/target.auto.tfvars.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        from scripts.upgrade.release import build_manifest
+        out = pathlib.Path(sys.argv[7])
+        plan = pathlib.Path(sys.argv[1])
+        manifest = build_manifest(plan_file=plan, plan_json_file=pathlib.Path(sys.argv[2]), state=json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8")), expected_account=sys.argv[4], region=sys.argv[5], workspace=sys.argv[6])
+        manifest["target_config_sha256"] = hashlib.sha256(pathlib.Path(sys.argv[9]).read_bytes()).hexdigest()
+        manifest["target_tfvars_sha256"] = hashlib.sha256(pathlib.Path(sys.argv[10]).read_bytes()).hexdigest()
+        (out / "release.tfplan").write_bytes(plan.read_bytes())
+        (out / "release-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (out / "deployment-package.zip").write_bytes(pathlib.Path(sys.argv[8]).read_bytes())
+        PY
+        cat output/release-manifest.json
+artifacts:
+  base-directory: output
+  files:
+    - release.tfplan
+    - release-manifest.json
+    - deployment-package.zip

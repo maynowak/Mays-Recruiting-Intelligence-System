@@ -182,7 +182,7 @@ variable "target_documents_bucket" {
 }
 
 variable "enable_delta_stage" {
-  description = "Expose the read-only B05 snapshot delta classification stage; defaults off. Does not fence writes or switch traffic."
+  description = "Enable the controlled B05 sequence (technical OLD evidence, final V2 staging reconciliation, manual partner switch/acceptance, and exact-plan V2 write release); defaults off and requires RestoreIdentity. No OLD writes are granted to the Pipeline."
   type        = bool
   default     = false
 }
@@ -232,7 +232,16 @@ variable "old_api_base_url" {
   description = "Owner-verified OLD API endpoint presented for the existing partner RIS_API_BASE_URL switch. No partner config is changed by RIS."
   type        = string
   validation {
-    condition     = can(regex("^https://[^/@]+(?:/[^?#]*)?$", var.old_api_base_url))
+    condition     = can(regex("^https://[^/@]+(/[^?#]*)?$", var.old_api_base_url))
     error_message = "old_api_base_url must be an explicit HTTPS URL without userinfo or query."
+  }
+}
+
+variable "target_v2_api_base_url" {
+  description = "Owner-verified HTTPS V2 API endpoint; Pipeline verifies this equals the endpoint returned by target verification and shows it at partner approval."
+  type        = string
+  validation {
+    condition     = can(regex("^https://[^/@]+(/[^?#]*)?$", var.target_v2_api_base_url))
+    error_message = "target_v2_api_base_url must be an explicit HTTPS URL without userinfo or query."
   }
 }

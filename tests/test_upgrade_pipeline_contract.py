@@ -113,3 +113,25 @@ def test_upgrade_maintenance_switch_blocks_api_writes_and_pauses_both_sqs_mappin
     assert "upgrade_workers_paused          = var.upgrade_workers_paused" in root_tf
     assert "_assert_upgrade_writes_enabled()" in handler
     assert "_assert_upgrade_workers_enabled()" in handler
+
+
+def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    assert 'reconcile_plan  = "upgrade/pipeline/buildspec-reconcile-plan.yml"' in main
+    assert 'reconcile_apply = "upgrade/pipeline/buildspec-reconcile-apply.yml"' in main
+    for stage in ("FinalReconcilePlan", "FinalReconcileApproval", "FinalReconcile",
+                  "PartnerSwitch", "PartnerAcceptanceCheck", "PartnerAcceptanceApproval",
+                  "V2WriteRelease"):
+        assert f'name = "{stage}"' in main
+    assert 'input_artifacts  = ["source", "restore_handoff", "delta_plan", "final_reconcile_plan"]' in main
+    assert 'output_artifacts = ["reconcile_result"]' in main
+    assert 'output_artifacts = ["acceptance_evidence"]' in main
+    reconcile_apply = (PIPELINE / "buildspec-reconcile-apply.yml").read_text(encoding="utf-8")
+    assert "CODEPIPELINE_FINAL_DELTA_APPROVAL" in reconcile_apply
+    assert "target_writes_paused" in reconcile_apply
+    assert "v2_api_base_url" in (PIPELINE / "buildspec-delta.yml").read_text(encoding="utf-8")
+    assert 'variable "target_v2_api_base_url"' in (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert "${var.old_api_base_url}" in main and "${var.target_v2_api_base_url}" in main
+    acceptance = (PIPELINE / "buildspec-acceptance.yml").read_text(encoding="utf-8")
+    assert "partner_acceptance.py" in acceptance
+    assert "V2WriteRelease" in main

@@ -3,15 +3,20 @@ data "aws_caller_identity" "current" {}
 locals {
   artifact_bucket_name = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
   upgrade_buildspecs = {
-    candidate     = "upgrade/pipeline/buildspec-candidate.yml"
-    build         = "upgrade/pipeline/buildspec-build.yml"
-    validate      = "upgrade/pipeline/buildspec-validate.yml"
-    plan          = "upgrade/pipeline/buildspec-plan.yml"
-    apply         = "upgrade/pipeline/buildspec-apply.yml"
-    verify        = "upgrade/pipeline/buildspec-verify.yml"
-    restore_plan  = "upgrade/pipeline/buildspec-restore.yml"
-    restore_apply = "upgrade/pipeline/buildspec-restore-apply.yml"
-    delta         = "upgrade/pipeline/buildspec-delta.yml"
+    candidate       = "upgrade/pipeline/buildspec-candidate.yml"
+    build           = "upgrade/pipeline/buildspec-build.yml"
+    validate        = "upgrade/pipeline/buildspec-validate.yml"
+    plan            = "upgrade/pipeline/buildspec-plan.yml"
+    apply           = "upgrade/pipeline/buildspec-apply.yml"
+    verify          = "upgrade/pipeline/buildspec-verify.yml"
+    restore_plan    = "upgrade/pipeline/buildspec-restore.yml"
+    restore_apply   = "upgrade/pipeline/buildspec-restore-apply.yml"
+    delta           = "upgrade/pipeline/buildspec-delta.yml"
+    reconcile_plan  = "upgrade/pipeline/buildspec-reconcile-plan.yml"
+    reconcile_apply = "upgrade/pipeline/buildspec-reconcile-apply.yml"
+    acceptance      = "upgrade/pipeline/buildspec-acceptance.yml"
+    release_plan    = "upgrade/pipeline/buildspec-release-plan.yml"
+    release_apply   = "upgrade/pipeline/buildspec-release-apply.yml"
   }
   upgrade_projects = toset(keys(local.upgrade_buildspecs))
 }
@@ -255,7 +260,7 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
 resource "aws_codebuild_project" "upgrade" {
   for_each               = local.upgrade_buildspecs
   name                   = "${var.pipeline_name}-${each.key}"
-  service_role           = contains(["plan", "apply", "verify"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
+  service_role           = contains(["plan", "apply", "verify", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply", "delta"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
   build_timeout          = each.key == "candidate" ? 90 : 60
   queued_timeout         = 30
   auto_retry_limit       = 0
@@ -293,6 +298,7 @@ resource "aws_codebuild_project" "upgrade" {
         RIS_OLD_MAINTENANCE_EVIDENCE_KEY    = var.old_maintenance_evidence_key
         RIS_OLD_MAINTENANCE_EVIDENCE_SHA256 = var.old_maintenance_evidence_sha256
         RIS_OLD_API_BASE_URL                = var.old_api_base_url
+        RIS_V2_API_BASE_URL                 = var.target_v2_api_base_url
         RIS_ARTIFACT_BUCKET                 = aws_s3_bucket.artifacts.bucket
       }
       content {
@@ -383,6 +389,12 @@ resource "aws_codebuild_project" "backup" {
 resource "aws_codepipeline" "upgrade" {
   name     = var.pipeline_name
   role_arn = aws_iam_role.pipeline.arn
+  lifecycle {
+    precondition {
+      condition     = !var.enable_delta_stage || var.enable_restore_stage
+      error_message = "B05 final reconciliation requires the baseline RestoreIdentity stage to be enabled."
+    }
+  }
   artifact_store {
     location = aws_s3_bucket.artifacts.bucket
     type     = "S3"
@@ -648,6 +660,165 @@ resource "aws_codepipeline" "upgrade" {
         version  = "1"
         configuration = {
           CustomData = "Review delta-plan.json and version-switch.json, including verified OLD maintenance/drain evidence hash, exact OLD/V2 API URLs, deletion-ledger-backed/unresolved removals, and archive hashes. This approval authorizes no data writes, partner config change, Cognito change, or switch. Unresolved deletions require a stop."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "FinalReconcilePlan"
+      action {
+        name             = "PrepareApprovedFinalSnapshotReconciliation"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff", "delta_plan"]
+        output_artifacts = ["final_reconcile_plan"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["reconcile_plan"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "FinalReconcileApproval"
+      action {
+        name     = "ApproveExactFinalReconcilePlan"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Review final-reconcile-plan.json hashes/counts, deletion-ledger-backed removals, target identity mode, and proof that V2 maintenance/workers remain paused. Approval authorizes only this exact final archive reconciliation into V2 staging."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "FinalReconcile"
+      action {
+        name             = "ApplyApprovedFinalSnapshotReconciliationOnce"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff", "delta_plan", "final_reconcile_plan"]
+        output_artifacts = ["reconcile_result"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["reconcile_apply"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "PartnerSwitch"
+      action {
+        name     = "PartnerOperatorSwitchesRISAPIBaseURL"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "MANUAL PARTNER SWITCH — set existing RIS_API_BASE_URL exactly as follows. OLD (rollback target): ${var.old_api_base_url} | V2 (new value): ${var.target_v2_api_base_url}. The owner-verified V2 URL must match version-switch.json. Verify partner application configuration before approval. Do not release V2 writes yet."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "PartnerAcceptanceCheck"
+      action {
+        name             = "VerifyV2HealthAndReconciliationReceipt"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "restore_handoff", "delta_plan", "reconcile_result"]
+        output_artifacts = ["acceptance_evidence"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["acceptance"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "PartnerAcceptanceApproval"
+      action {
+        name     = "PartnerOperatorConfirmsEffectiveV2Binding"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Review acceptance-evidence.json for ${var.target_v2_api_base_url}. Partner operator confirms existing RIS_API_BASE_URL uses this exact V2 URL, representative partner requests pass, and Identity is unchanged. This approval still does not release V2 writes. Reject and run the explicit pre-release OLD rollback procedure on failure."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "V2WriteReleasePlan"
+      action {
+        name             = "PrepareNarrowTerraformWriteReleasePlan"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "deployment_package", "restore_handoff", "acceptance_evidence"]
+        output_artifacts = ["release_plan"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["release_plan"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "V2WriteReleaseApproval"
+      action {
+        name     = "ApproveExactNarrowWriteReleasePlan"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Review release-manifest.json: exact saved-plan SHA, state lineage/serial, and only true→false RIS maintenance/worker flags plus disabled→enabled RIS event mappings. This is the irreversible boundary: after Apply starts, no simple OLD rollback; separate data reconciliation is required."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_delta_stage ? [1] : []
+    content {
+      name = "V2WriteRelease"
+      action {
+        name             = "ApplyApprovedV2WriteReleaseOnce"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "release_plan", "acceptance_evidence", "reconcile_result"]
+        output_artifacts = ["write_release_evidence"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["release_apply"].name
+          PrimarySource = "source"
         }
       }
     }

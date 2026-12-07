@@ -1,0 +1,69 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_DELTA_ENABLED" = "true" || { echo "RECONCILE APPLY STOP: B05 is disabled" >&2; exit 2; }
+        export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        delta_dir="$CODEBUILD_SRC_DIR_delta_plan"
+        approval_dir="$CODEBUILD_SRC_DIR_final_reconcile_plan"
+        handoff_dir="$CODEBUILD_SRC_DIR_restore_handoff"
+        test -s "$delta_dir/delta-plan.json"
+        test -s "$delta_dir/version-switch.json"
+        test -s "$delta_dir/current.zip"
+        test -s "$delta_dir/current.zip.manifest.json"
+        test -s "$delta_dir/old-maintenance-evidence.json"
+        test -s "$approval_dir/final-reconcile-plan.json"
+        test -s "$handoff_dir/restore-handoff.json"
+        workspace="$(mktemp -d /tmp/ris-reconcile-apply.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY" "$workspace/baseline.zip"
+        aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY.manifest.json" "$workspace/baseline.zip.manifest.json"
+        cp "$delta_dir/current.zip" "$workspace/current.zip"
+        cp "$delta_dir/current.zip.manifest.json" "$workspace/current.zip.manifest.json"
+        cp "$delta_dir/old-maintenance-evidence.json" "$workspace/old-maintenance-evidence.json"
+        echo "$RIS_RESTORE_BACKUP_SHA256  $workspace/baseline.zip" | sha256sum --check --status
+        echo "$RIS_DELTA_SHA256  $workspace/current.zip" | sha256sum --check --status
+        echo "$RIS_OLD_MAINTENANCE_EVIDENCE_SHA256  $workspace/old-maintenance-evidence.json" | sha256sum --check --status
+        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/reconcile.py" --baseline "$workspace/baseline.zip" --current "$workspace/current.zip" --maintenance-evidence "$workspace/old-maintenance-evidence.json" --expected-current-sha256 "$RIS_DELTA_SHA256" --target-config "$workspace/target-config.json" --output "$workspace/recomputed-plan.json"
+        python - "$approval_dir/final-reconcile-plan.json" "$workspace/recomputed-plan.json" <<'PY'
+        import json, pathlib, sys
+        approved = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        current = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        fields = ("baseline_archive_sha256", "current_archive_sha256", "old_maintenance_evidence_sha256", "counts", "dataset_summary", "tombstoned_target_delete_count", "target", "identity_mode", "identity_mutation", "target_writes_paused")
+        changed = [key for key in fields if approved.get(key) != current.get(key)]
+        if changed or approved.get("status") != "FINAL_DELTA_PLAN_VALIDATED_NO_WRITES" or current.get("writes_performed") is not False:
+            raise SystemExit(f"final reconciliation differs from approved plan: {changed}")
+        PY
+        python - "$delta_dir/delta-plan.json" "$delta_dir/version-switch.json" "$handoff_dir/restore-handoff.json" "$approval_dir/final-reconcile-plan.json" <<'PY'
+        import json, pathlib, sys
+        delta, switch, handoff, plan = [json.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in sys.argv[1:]]
+        if delta.get("status") != "DELTA_CLASSIFIED_NO_WRITES" or plan.get("current_archive_sha256") != delta.get("current_archive_sha256"):
+            raise SystemExit("approved final plan is not bound to the reviewed complete delta")
+        if handoff.get("status") != "INSTALLATION_VERIFIED_READY_FOR_B04" or handoff.get("identity_mode") != "external" or handoff.get("identity_reference_present") is not True:
+            raise SystemExit("verified V2 Identity handoff is missing")
+        if switch.get("v2_api_base_url") != handoff.get("v2_api_base_url") or switch.get("identity_reference_present") is not True:
+            raise SystemExit("manual switch artifact differs from the verified V2 endpoint/Identity")
+        PY
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-reconcile" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/target_runtime_evidence.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --output "$workspace/target-runtime-evidence.json"
+        python "$CODEBUILD_SRC_DIR/scripts/upgrade/reconcile.py" --baseline "$workspace/baseline.zip" --current "$workspace/current.zip" --maintenance-evidence "$workspace/old-maintenance-evidence.json" --expected-current-sha256 "$RIS_DELTA_SHA256" --target-config "$workspace/target-config.json" --output reconcile-result.json --apply --approval-ref "CODEPIPELINE_FINAL_DELTA_APPROVAL:${CODEBUILD_BUILD_ID}"
+        python - reconcile-result.json <<'PY'
+        import json, pathlib, sys
+        result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        if result.get("status") != "RECONCILED_STAGING_NO_WRITES" or result.get("identity_mutation") != "NONE" or result.get("target_writes_paused") is not True or result.get("v2_writes_released") is not False or result.get("counts", {}).get("unresolved_deletions") != 0:
+            raise SystemExit("final reconciliation did not preserve the no-write/Identity boundary")
+        PY
+        cp "$workspace/target-runtime-evidence.json" target-runtime-evidence.json
+artifacts:
+  files:
+    - reconcile-result.json
+    - target-runtime-evidence.json

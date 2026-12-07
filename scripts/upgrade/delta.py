@@ -35,6 +35,13 @@ RESOURCE_TYPES = {
     "consents": "APPLICATION",
     "completed_results": "WORK_ITEM",
 }
+TOMBSTONE_FIELDS = {
+    "USER_PROFILE": ("userId",),
+    "API_PROFILE": ("apiProfileId",),
+    "WORK_ITEM": ("workId",),
+    "CV_DOCUMENT": ("cvId", "documentId", "resourceId"),
+    "APPLICATION": ("applicationId",),
+}
 
 
 class DeltaError(ValueError):
@@ -141,9 +148,19 @@ def _validate_maintenance_evidence(path: Path, current_created_at: Any) -> dict[
             or evidence.get("event_sources_disabled_verified") is not True
             or evidence.get("queues_drained_verified") is not True
             or evidence.get("active_work_items") != 0
+            or not re.fullmatch(r"[0-9a-f]{64}", evidence.get("approved_inventory_sha256", ""))
             or not evidence.get("functions")
+            or not evidence.get("mays_orders_functions")
+            or not any(row.get("role") == "MAYS_ORDERS_WRITER"
+                       and row.get("reserved_concurrent_executions") == 0
+                       for row in evidence["mays_orders_functions"])
+            or not any(row.get("role") == "MAYS_ORDERS_WORKER"
+                       and row.get("reserved_concurrent_executions") == 0
+                       for row in evidence["mays_orders_functions"])
             or evidence.get("event_source_mapping_count", 0) < 1
-            or evidence.get("queue_count", 0) < 1):
+            or evidence.get("queue_count", 0) < 1
+            or evidence.get("mays_orders_event_source_mapping_count", 0) < 1
+            or evidence.get("mays_orders_queue_count", 0) < 1):
         raise DeltaError("OLD maintenance/drain evidence does not prove a complete write stop and drain")
     observed = _created_at(evidence.get("observed_at"))
     if _created_at(current_created_at) < observed:
@@ -151,9 +168,31 @@ def _validate_maintenance_evidence(path: Path, current_created_at: Any) -> dict[
     return {**evidence, "evidence_sha256": digest}
 
 
+def _assert_no_tombstoned_data_present(datasets: dict[str, dict[str, tuple[str, dict[str, Any]]]],
+                                       tombstones: dict[str, set[str]]) -> None:
+    for dataset, rows in datasets.items():
+        if dataset == "deletion_ledger":
+            continue
+        for _, record in rows.values():
+            candidates = []
+            if dataset == "documents":
+                candidates = [record.get("source_key"), record.get("target_key")]
+                resource_type = "S3_OBJECT"
+                fields = ()
+            else:
+                resource_type = RESOURCE_TYPES.get(dataset)
+                fields = TOMBSTONE_FIELDS.get(resource_type, ())
+            refs = ([record.get(field) for field in fields] if resource_type != "S3_OBJECT"
+                    else candidates)
+            if any(isinstance(ref, str) and resource_digest(ref) in tombstones.get(resource_type, set())
+                   for ref in refs):
+                raise DeltaError(f"current snapshot still contains data covered by a deletion-ledger tombstone: {dataset}")
+
+
 def build_delta(baseline: Path, current: Path, maintenance_evidence: Path) -> dict[str, Any]:
     baseline_manifest, old_sets, _ = _read_archive(baseline)
     current_manifest, new_sets, new_tombstones = _read_archive(current)
+    _assert_no_tombstoned_data_present(new_sets, new_tombstones)
     identity_fields = ("upgrade_id", "source")
     if any(baseline_manifest.get(field) != current_manifest.get(field) for field in identity_fields):
         raise DeltaError("snapshot pair has different upgrade/source identity or pinned versions")

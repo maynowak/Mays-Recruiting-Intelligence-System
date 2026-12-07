@@ -1,0 +1,87 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_DELTA_ENABLED" = "true" || { echo "WRITE RELEASE APPLY STOP: B05 is disabled" >&2; exit 2; }
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        plan_dir="$CODEBUILD_SRC_DIR_release_plan"
+        acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
+        reconcile_dir="$CODEBUILD_SRC_DIR_reconcile_result"
+        test -s "$plan_dir/release.tfplan"
+        test -s "$plan_dir/release-manifest.json"
+        test -s "$plan_dir/deployment-package.zip"
+        test -s "$acceptance_dir/acceptance-evidence.json"
+        test -s "$acceptance_dir/target-runtime-evidence.json"
+        test -s "$reconcile_dir/reconcile-result.json"
+        workspace="$(mktemp -d /tmp/ris-release-apply.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        unzip -q "$plan_dir/deployment-package.zip" -d "$workspace/source"
+        export PYTHONPATH="$workspace/source${PYTHONPATH:+:$PYTHONPATH}"
+        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        python "$workspace/source/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
+        python - "$plan_dir/release-manifest.json" "$workspace/target-config.json" "$workspace/target.auto.tfvars.json" "$acceptance_dir/acceptance-evidence.json" "$reconcile_dir/reconcile-result.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        manifest, config, tfvars, acceptance, receipt = [pathlib.Path(p) for p in sys.argv[1:]]
+        m = json.loads(manifest.read_text(encoding="utf-8"))
+        a = json.loads(acceptance.read_text(encoding="utf-8"))
+        r = json.loads(receipt.read_text(encoding="utf-8"))
+        if hashlib.sha256(config.read_bytes()).hexdigest() != m.get("target_config_sha256") or hashlib.sha256(tfvars.read_bytes()).hexdigest() != m.get("target_tfvars_sha256"):
+            raise SystemExit("target config/terraform variables changed after write-release approval")
+        if a.get("v2_writes_released") is not False or a.get("rollback_allowed") is not True:
+            raise SystemExit("partner acceptance artifact does not authorize pre-release transition")
+        if r.get("status") != "RECONCILED_STAGING_NO_WRITES" or r.get("identity_mutation") != "NONE":
+            raise SystemExit("final snapshot reconciliation receipt is missing/unsafe")
+        if a.get("reconcile_current_archive_sha256") != r.get("current_archive_sha256"):
+            raise SystemExit("partner acceptance and reconciliation refer to different final snapshots")
+        PY
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-write-release" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_EXPECTED_ACCOUNT"
+        python "$workspace/source/scripts/upgrade/target_runtime_evidence.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --output "$workspace/pre-release-runtime-evidence.json"
+        python - "$acceptance_dir/acceptance-evidence.json" "$acceptance_dir/target-runtime-evidence.json" "$workspace/pre-release-runtime-evidence.json" <<'PY'
+        import json, pathlib, sys
+        acceptance, approved, current = [json.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in sys.argv[1:]]
+        fields = ("inventory_sha256", "status", "api_write_fence_verified", "workers_paused_verified", "event_sources_disabled_verified", "queues_drained_verified", "active_work_items", "write_release_marker_present", "functions", "event_source_mapping_count", "queue_count")
+        if acceptance.get("target_runtime_evidence_sha256") != approved.get("evidence_sha256") or any(approved.get(k) != current.get(k) for k in fields):
+            raise SystemExit("V2 runtime fence/drain changed after partner acceptance or release approval")
+        PY
+        export TF_DATA_DIR="$workspace/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME"
+        terraform -chdir="$workspace/source/terraform" init -input=false -reconfigure -backend-config="bucket=$RIS_BACKEND_BUCKET" -backend-config="key=$RIS_BACKEND_KEY" -backend-config="region=$RIS_BACKEND_REGION" -backend-config="dynamodb_table=$RIS_BACKEND_LOCK_TABLE" -backend-config="workspace_key_prefix=env:" -backend-config="encrypt=true"
+        terraform -chdir="$workspace/source/terraform" state pull > "$workspace/current-state.json"
+        terraform -chdir="$workspace/source/terraform" show -json "$plan_dir/release.tfplan" > "$workspace/plan.json"
+        python - "$plan_dir/release-manifest.json" "$plan_dir/release.tfplan" "$workspace/current-state.json" "$workspace/plan.json" "$RIS_EXPECTED_ACCOUNT" "$RIS_REGION" "$RIS_PROJECT_NAME" <<'PY'
+        import hashlib, json, pathlib, sys
+        from scripts.upgrade.release import validate_release_plan, verify_approved_plan
+        manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        state = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
+        plan = json.loads(pathlib.Path(sys.argv[4]).read_text(encoding="utf-8"))
+        changes = validate_release_plan(plan)
+        if changes != manifest.get("changes"):
+            raise SystemExit("approved write-release change summary differs from saved plan")
+        verify_approved_plan(manifest=manifest, plan_file=pathlib.Path(sys.argv[2]), state=state,
+                             expected_account=sys.argv[5], region=sys.argv[6], workspace=sys.argv[7])
+        PY
+        python "$workspace/source/scripts/upgrade/release_marker.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --release-plan-sha256 "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_sha256"])' "$plan_dir/release-manifest.json")" --pipeline-build-id "$CODEBUILD_BUILD_ID"
+        # The conditional WorkItems marker is the irreversible rollback boundary.
+        terraform -chdir="$workspace/source/terraform" apply -input=false -lock-timeout=5m -auto-approve "$plan_dir/release.tfplan"
+        python "$workspace/source/scripts/upgrade/target_runtime_evidence.py" --mode verify-released --target-config "$workspace/target-config.json" --region "$RIS_REGION" --output write-release-evidence.json
+        python - write-release-evidence.json "$plan_dir/release-manifest.json" "$acceptance_dir/acceptance-evidence.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        evidence = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        manifest = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        acceptance = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
+        if evidence.get("status") != "V2_WRITES_RELEASED" or evidence.get("inventory_sha256") != acceptance.get("target_runtime_inventory_sha256"):
+            raise SystemExit("V2 write release was not technically verified")
+        result = {"schema_version": 1, "status": "V2_WRITE_RELEASE_COMPLETE", "release_plan_sha256": manifest["plan_sha256"], "acceptance_evidence_sha256": acceptance["evidence_sha256"], "write_release_evidence": evidence, "rollback": "SIMPLE_OLD_SWITCH_PROHIBITED_AFTER_THIS_BOUNDARY"}
+        result["evidence_sha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        pathlib.Path(sys.argv[1]).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        PY
+artifacts:
+  files:
+    - write-release-evidence.json

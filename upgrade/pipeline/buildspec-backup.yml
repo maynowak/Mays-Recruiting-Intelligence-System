@@ -6,10 +6,10 @@ phases:
   build:
     commands:
       - set -euo pipefail
-      - test -n "${CODEBUILD_SRC_DIR_snapshot:-}" || { echo "STOP: missing snapshot input artifact" >&2; exit 2; }
-      - test -n "${RIS_BACKUP_BUCKET:-}" || { echo "STOP: missing encrypted backup destination" >&2; exit 2; }
-      - test "${RIS_BACKUP_EXECUTION_ENABLED:-false}" = "true" || { echo "STOP: backup stage is disabled by default" >&2; exit 2; }
-      - test -n "${RIS_BACKUP_INPUT_SHA256:-}" || { echo "STOP: missing approved snapshot checksum" >&2; exit 2; }
+      - 'test -n "${CODEBUILD_SRC_DIR_snapshot:-}" || { echo "STOP: missing snapshot input artifact" >&2; exit 2; }'
+      - 'test -n "${RIS_BACKUP_BUCKET:-}" || { echo "STOP: missing encrypted backup destination" >&2; exit 2; }'
+      - 'test "${RIS_BACKUP_EXECUTION_ENABLED:-false}" = "true" || { echo "STOP: backup stage is disabled by default" >&2; exit 2; }'
+      - 'test -n "${RIS_BACKUP_INPUT_SHA256:-}" || { echo "STOP: missing approved snapshot checksum" >&2; exit 2; }'
       - work_dir="$(mktemp -d /tmp/ris-upgrade-backup.XXXXXX)"
       - trap 'rm -rf "$work_dir"' EXIT
       - snapshot_archive="$CODEBUILD_SRC_DIR_snapshot/$RIS_BACKUP_INPUT_BASENAME"

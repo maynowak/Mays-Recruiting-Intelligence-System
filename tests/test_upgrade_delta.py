@@ -62,8 +62,23 @@ def _maintenance_evidence(path: Path):
         upgrade_id="ris-dev-old-to-ris-dev2",
         approval_id="SYNTHETIC-OLD-MAINTENANCE-APPROVAL",
         api_functions=[function], worker_functions=[function],
+        mays_orders_writer_functions=[{
+            "function_name": "mays-orders-writer",
+            "reserved_concurrent_executions": 0,
+            "fence_applied_at": "2026-12-07T08:00:00+00:00",
+            "timeout": 900,
+        }],
+        mays_orders_worker_functions=[{
+            "function_name": "mays-orders-worker",
+            "reserved_concurrent_executions": 0,
+            "fence_applied_at": "2026-12-07T08:00:00+00:00",
+            "timeout": 900,
+        }],
         mappings=[{"state": "Disabled", "enabled": False}],
         queues=[{"visible": 0, "in_flight": 0}], active_work_items=0,
+        mays_orders_mappings=[{"state": "Disabled", "enabled": False}],
+        mays_orders_queues=[{"visible": 0, "in_flight": 0}],
+        inventory_sha256="b" * 64,
         observed_at=datetime(2026, 12, 7, 8, 30, tzinfo=timezone.utc),
     )
     path.write_text(json.dumps(evidence), encoding="utf-8")
@@ -159,3 +174,52 @@ def test_maintenance_evidence_must_be_verified_and_precede_final_snapshot():
         (base / "maintenance.json").write_text(json.dumps(evidence), encoding="utf-8")
         with pytest.raises(DeltaError, match="checksum mismatch"):
             build_delta(old, current, base / "maintenance.json")
+
+
+def test_maintenance_evidence_requires_separately_paused_mays_orders_writer_and_worker():
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        function = {
+            "function_name": "ris-function",
+            "environment": {"Variables": {
+                "RIS_UPGRADE_MAINTENANCE_MODE": "true",
+                "RIS_UPGRADE_WORKERS_PAUSED": "true",
+            }},
+            "last_modified": "2026-12-07T08:00:00+00:00",
+            "timeout": 900,
+        }
+        mays = {"function_name": "mays-function", "reserved_concurrent_executions": 5,
+                "fence_applied_at": "2026-12-07T08:00:00+00:00", "timeout": 900}
+        with pytest.raises(ValueError, match="reserved concurrency 0"):
+            build_evidence(
+                upgrade_id="ris-dev-old-to-ris-dev2", approval_id="MAYS-OWNER-APPROVAL",
+                api_functions=[function], worker_functions=[function],
+                mays_orders_writer_functions=[mays], mays_orders_worker_functions=[mays],
+                mappings=[{"state": "Disabled", "enabled": False}],
+                queues=[{"visible": 0, "in_flight": 0}], active_work_items=0,
+                mays_orders_mappings=[{"state": "Disabled", "enabled": False}],
+                mays_orders_queues=[{"visible": 0, "in_flight": 0}],
+                inventory_sha256="b" * 64,
+                observed_at=datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc),
+            )
+
+
+def test_snapshot_cannot_reimport_a_record_covered_by_a_deletion_tombstone():
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        old = _make_archive(base, "old", "2026-12-07T08:00:00Z")
+        current = _make_archive(base, "current", "2026-12-07T09:00:00Z", {
+            "partner_applications": [{
+                "applicationId": "partner-new", "tenantId": "tenant-synthetic",
+                "ownerUserId": "owner-synthetic", "status": "ACTIVE",
+            }],
+            "deletion_ledger": [{
+                "schemaVersion": 1, "ledgerId": "ledger-active-row",
+                "operationId": "operation-synthetic", "resourceType": "APPLICATION",
+                "resourceRefDigest": resource_digest("partner-new"),
+                "state": "ABSENT_AFTER_ERASURE",
+            }],
+        })
+        evidence = _maintenance_evidence(base / "maintenance.json")
+        with pytest.raises(DeltaError, match="still contains data covered"):
+            build_delta(old, current, evidence)

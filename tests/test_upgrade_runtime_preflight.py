@@ -52,6 +52,21 @@ def test_valid_owner_verified_identity_and_backend_inputs_are_separated():
     assert evidence["backend_status"] == "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING"
 
 
+def test_upgrade_runtime_inventory_is_metadata_not_a_terraform_variable():
+    target = _target()
+    target["upgrade_runtime_inventory"] = {
+        "api_functions": ["ris-dev2-api"],
+        "worker_functions": ["ris-dev2-worker"],
+        "event_source_mapping_uuids": ["mapping-id"],
+        "queue_urls": ["https://sqs.eu-central-1.amazonaws.com/123456789012/work"],
+        "work_items_table": "ris-dev2-dev-work-items",
+    }
+    target["final_delta_approval_id"] = "APPROVAL-1"
+    terraform_vars, _ = _validate(target)
+    assert "upgrade_runtime_inventory" not in terraform_vars
+    assert "final_delta_approval_id" not in terraform_vars
+
+
 @pytest.mark.parametrize("field", [
     "external_cognito_user_pool_arn",
     "external_cognito_issuer",
