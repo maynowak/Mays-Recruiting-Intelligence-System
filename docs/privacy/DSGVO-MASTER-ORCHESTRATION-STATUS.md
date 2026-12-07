@@ -260,6 +260,23 @@ consent cannot be served or treated as active. Do not build another ledger or
 change the existing data model without separate scope. No live restore or
 enablement is authorized.
 
+**Upgrade-path implementation checkpoint:** the separate B04/B05/B06 path now
+reuses the archive deletion ledger as a staging filter, rejects duplicate or
+conflicting ledger IDs, refuses a final delta that drops prior tombstones, and
+keeps final reconciliation ahead of partner acceptance/write release. Final
+reconciliation also blocks a same-key consent transition from withdrawn to
+granted and is replayable after a synthetic interruption. These are local
+upgrade contracts only; they do not wire the RIS public C1A/C1B runtime to the
+durable AWS ledger, prove the export is current, or authorize staging promotion.
+That runtime wiring and fresh owner-bound ledger evidence remain blockers.
+Upgrade branch checkpoint: `feature/ris-upgrader-old-f4-reuse` at
+`dd171ff72d362f1e3dec5e1e152ab876cd462813` (local restore/reconcile/delta/
+pipeline selection: 26 passed; no AWS calls). The existing R08 erasure/restore
+selection also remains 49 passed. No live temporary-environment status read was
+performed for this task; DEV2's last documented read-only evidence is
+2026-12-01 and is stale for any current acceptance. There is no live test window
+or cleanup authorization in this checkpoint.
+
 ### Provider and transfer status — source-evidenced, not contract-cleared
 
 - **RIS internal path:** API Gateway/Lambda → DynamoDB/SQS/S3/CloudWatch/
@@ -299,7 +316,7 @@ region setting.
 | Blocker | Class / owner | Closure evidence | Gate disposition |
 |---|---|---|---|
 | Approve per-class periods, legal-hold triggers/review, lawful bases and payload scope; resolve documented source-vs-proposal deviations above | OWNER_DECISION_REQUIRED — Product/data owners + Privacy/Legal + Audit | Signed decision in existing inventory/decision package; no configuration change implicit | STOP before retention/cleanup mutation, live processing or B07 REMOVE |
-| Bind existing durable deletion ledger to C1A/C1B and make restore reconciliation an actual pre-serving gate, including consent-withdrawal preservation | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/privacy + platform | Exact-SHA synthetic contract tests; fail-closed missing-ledger/unknown inventory; no restored erased/withdrawn item served; phase evidence | STOP before restore promotion, lifecycle activation or production erasure claim |
+| Bind existing durable deletion ledger to C1A/C1B and make restore reconciliation an actual pre-serving gate, including consent-withdrawal preservation | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/privacy + platform | Exact-SHA synthetic contract tests; fail-closed missing-ledger/unknown inventory; no restored erased/withdrawn item served; phase evidence | STOP before restore promotion, lifecycle activation or production erasure claim; upgrade B04/B05/B06 local contracts are now tightened but do not close this runtime gate |
 | Production C1B adapter/fencing/quiescence wiring and complete category inventory remain absent/unsupported | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/platform | Existing DEV2 readiness report's explicit gates; current package provenance and approved environment preflight | STOP; do not switch default-off gates |
 | Current DEV2 deployment state, synthetic-only isolation, source/package hash, owners/window and rollback/cleanup responsibility | TECHNICAL_EVIDENCE_REQUIRED + OWNER_DECISION_REQUIRED — DEV2 operator/release owner | Fresh owner-authorized read-only preflight and exact approval artifact; historical 2026-12-01 run cannot substitute | STOP; no AWS calls were made in this task |
 | Executed DPAs/subprocessor and actual deployment/transfer map for AWS, Vercel/Jobsearch, Mays-Orders and enabled external providers | PROVIDER_EVIDENCE_REQUIRED — procurement/provider/service owners | Current signed documents + exact enabled endpoint/payload/location map + applicable transfer mechanism | STOP before real-data transfer or upgrade approval |
