@@ -1576,20 +1576,23 @@ def _build_public_erasure_lifecycle():
         'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
         'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
         'ERASURE_S3_QUIESCENCE_ENABLED',
-        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED',
+        'DELETION_LEDGER_ENABLED')
     if any(os.environ.get(name, 'false').strip().lower() != 'true'
            for name in required_flags):
         return None
     required_env = (
         'ERASURE_OPERATION_TABLE', 'PARTNER_PROFILE_TABLE',
         'ERASURE_S3_PHASE_TABLE', 'UPLOAD_TICKET_LEDGER_TABLE',
-        'UPLOAD_CUTOVER_TABLE', 'UPLOAD_CUTOVER_ID', 'DOCUMENTS_BUCKET')
+        'UPLOAD_CUTOVER_TABLE', 'UPLOAD_CUTOVER_ID', 'DOCUMENTS_BUCKET',
+        'DELETION_LEDGER_TABLE')
     if any(not os.environ.get(name) for name in required_env):
         return None
 
     try:
         import boto3
         from agents.ecosystem.privacy_document_erasure import DocumentErasureIntegration
+        from agents.ecosystem.privacy_durable_deletion_ledger import DurableDeletionLedger
         from agents.ecosystem.privacy_erasure_contract import (
             FREEZE_ACTIVE, STATUS_RUNNING, ErasureExecutionContextV1,
             freeze_resource_id)
@@ -1619,6 +1622,9 @@ def _build_public_erasure_lifecycle():
         operation_repo = ErasureOperationRepository(
             table=dynamodb.Table(operation_table_name),
             table_name=operation_table_name, enabled=True)
+        deletion_ledger = DurableDeletionLedger(
+            table=dynamodb.Table(os.environ['DELETION_LEDGER_TABLE']),
+            table_name=os.environ['DELETION_LEDGER_TABLE'], enabled=True)
         freezes = WriteFreezeRepository(
             table=dynamodb.Table(profile_table_name),
             table_name=profile_table_name, enabled=True)
@@ -1633,7 +1639,8 @@ def _build_public_erasure_lifecycle():
                 user_id=context.user_id, tenant_id=context.tenant_id,
                 partner_application_id=context.partner_application_id,
                 issuer=context.issuer, scope='USER')
-            client.transact_write_items(TransactItems=[
+            try:
+                client.transact_write_items(TransactItems=[
                 {'ConditionCheck': {
                     'TableName': profile_table_name,
                     'Key': {'resourceId': {'S': key}},
@@ -1657,12 +1664,33 @@ def _build_public_erasure_lifecycle():
                     'ConditionExpression': 'tenantId = :tenant',
                     'ExpressionAttributeValues': {':tenant': {'S': tenant_id}},
                 }},
-            ])
+                ])
+            except Exception:
+                # A crash after the conditional delete but before the ledger's
+                # ABSENT mark is replayable only after consistent evidence of
+                # both the active operation freeze and the item's absence.
+                owner = {
+                    'userId': context.user_id,
+                    'tenantId': context.tenant_id,
+                    'partnerApplicationId': context.partner_application_id,
+                    'issuer': context.issuer,
+                }
+                current = operation_repo.get(context.operation_id, owner)
+                current_freeze = freezes.get(current, owner)
+                existing = client.get_item(
+                    TableName=os.environ['USER_PROFILE_TABLE'],
+                    Key={'userId': {'S': user_id}}, ConsistentRead=True)
+                if (current.status != STATUS_RUNNING
+                        or current_freeze.state != FREEZE_ACTIVE
+                        or current_freeze.operation_id != context.operation_id
+                        or existing.get('Item') is not None):
+                    raise
 
         profile_executor = ProfileOnlyErasureExecutor(
             profile_repository=profiles, operation_repository=operation_repo,
             delete_user_profile=delete_user_profile,
-            application_repository=applications)
+            application_repository=applications,
+            deletion_ledger=deletion_ledger)
         phases = S3ErasurePhaseRepository(
             client=client, phase_table_name=phase_table_name,
             guard_table_name=profile_table_name,

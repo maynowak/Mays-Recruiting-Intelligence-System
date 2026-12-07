@@ -232,6 +232,8 @@ class DocumentErasureIntegration:
         affected = old.affected
         for document, ref in docs:
             try:
+                self.profile_executor._ledger_mark(
+                    operation, "CV_DOCUMENT", ref.resource_id, complete=False)
                 result = self.profiles.delete(
                     ref.resource_id, user_id=operation.user_id,
                     tenant_id=operation.tenant_id,
@@ -246,6 +248,8 @@ class DocumentErasureIntegration:
                                                 operation.issuer)
                     if current is not None:
                         raise DocumentErasureIntegrationError("document metadata mutation conflict")
+                self.profile_executor._ledger_mark(
+                    operation, "CV_DOCUMENT", ref.resource_id, complete=True)
             except Exception as exc:
                 raise DocumentErasureIntegrationError("document metadata deletion failed") from exc
             affected += 1
@@ -298,6 +302,9 @@ class DocumentErasureIntegration:
         previous_adapter = self.s3.adapter
         self.s3.adapter = scoped
         try:
+            for _, ref in docs:
+                self.profile_executor._ledger_mark(
+                    operation, "S3_OBJECT", ref.key, complete=False)
             phase = self._phase(context)
             expected = phase.version if phase is not None else 0
             if phase is not None and phase.phase == "COMPLETED":
@@ -308,6 +315,9 @@ class DocumentErasureIntegration:
             self.last_s3_result = s3_result
             if not s3_result.get("complete"):
                 return self._mark_partial(operation, error_code=DOCUMENT_RETRY)
+            for _, ref in docs:
+                self.profile_executor._ledger_mark(
+                    operation, "S3_OBJECT", ref.key, complete=True)
             if self.quiescence:
                 final_proof = (final_assessment() if callable(final_assessment)
                                else final_assessment)

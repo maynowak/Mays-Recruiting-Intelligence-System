@@ -98,7 +98,9 @@ class RecoveryPlanV1:
             raise RecoveryContractError("PROMOTION_REQUIRES_COMPLETED_PHASES")
 
     def complete_phase(self, phase: str, *, now: str, expected_version: int,
-                       cursor_ref: str | None = None) -> "RecoveryPlanV1":
+                       cursor_ref: str | None = None,
+                       restore_reconciliation: object | None = None
+                       ) -> "RecoveryPlanV1":
         if expected_version != self.version:
             raise RecoveryContractError("STALE_RECOVERY_VERSION")
         if phase not in PHASES:
@@ -109,6 +111,11 @@ class RecoveryPlanV1:
                                    and phases[candidate].state == "COMPLETED")), None)
         if phase != next_phase:
             raise RecoveryContractError("INVALID_PHASE_ORDER")
+        if phase == "PROMOTION_GATE" and (
+                getattr(restore_reconciliation, "status", None) != "CLEAN"
+                or getattr(restore_reconciliation, "error_code", None) is not None
+                or getattr(restore_reconciliation, "inventory_complete", False) is not True):
+            raise RecoveryContractError("RESTORE_LEDGER_GATE_BLOCKED")
         phases[phase] = RecoveryCheckpointV1(
             phase=phase, state="COMPLETED", cursor_ref=cursor_ref,
             attempt=(phases[phase].attempt + 1 if phase in phases else 1),

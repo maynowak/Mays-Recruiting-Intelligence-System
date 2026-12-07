@@ -78,6 +78,26 @@ class PublicErasureLifecycle:
                 user_context: Mapping[str, Any]):
         return self.operations.get(operation_id, self._scope(user_context))
 
+    def pre_serving_restore_gate(self, *, operation_id: str,
+                                 user_context: Mapping[str, Any],
+                                 restored_resources: Any,
+                                 inventory_complete: bool):
+        """Require durable ledger reconciliation before restored data serves."""
+        scope = self._scope(user_context)
+        executor = getattr(self.document_integration, "profile_executor", None)
+        ledger = getattr(executor, "deletion_ledger", None)
+        if ledger is None:
+            raise PublicErasureLifecycleError("restore ledger is unavailable")
+        from agents.ecosystem.privacy_deletion_ledger import LedgerScope
+        return ledger.require_restore_clean(
+            operation_id=operation_id,
+            scope=LedgerScope(
+                user_id=scope["userId"], tenant_id=scope["tenantId"],
+                partner_application_id=scope["partnerApplicationId"],
+                issuer=scope["issuer"], scope="USER"),
+            restored_resources=restored_resources,
+            inventory_complete=inventory_complete)
+
     def _run(self, operation: Any, scope: Mapping[str, Any]):
         # A retry after a process crash reuses the active scoped freeze. It may
         # never create a second operation or issue execution for a foreign one.

@@ -111,6 +111,7 @@ class ProfileOnlyErasureExecutor:
     def __init__(self, *, profile_repository: Any, operation_repository: Any,
                  delete_user_profile: Optional[Callable[..., Any]] = None,
                  application_repository: Any = None,
+                 deletion_ledger: Any = None,
                  page_size: int = 50):
         if not isinstance(page_size, int) or isinstance(page_size, bool) or page_size < 1:
             raise ValueError("page_size must be positive")
@@ -118,6 +119,7 @@ class ProfileOnlyErasureExecutor:
         self.operations = operation_repository
         self.delete_user_profile = delete_user_profile
         self.applications = application_repository
+        self.deletion_ledger = deletion_ledger
         self.page_size = page_size
         self._last_operation: Optional[ErasureOperationV1] = None
 
@@ -163,8 +165,34 @@ class ProfileOnlyErasureExecutor:
                      operation: ErasureOperationV1) -> ErasureExecutionContextV1:
         return replace(context, operation_version=operation.version)
 
-    def _delete(self, resource: Any, operation: ErasureOperationV1) -> None:
+    @staticmethod
+    def _ledger_resource_type(resource_type: str) -> str:
+        if resource_type == "CVDocument":
+            return "CV_DOCUMENT"
+        if resource_type in ("ATSSearchProfile", "CVSearchProfile",
+                             "ManualSearchProfile"):
+            return "PROFILE_RESOURCE"
+        raise ProfileErasureBlocked("resource type has no deletion-ledger contract")
+
+    def _ledger_mark(self, operation: ErasureOperationV1, resource_type: str,
+                     resource_ref: str, *, complete: bool) -> None:
+        if self.deletion_ledger is None:
+            return
+        from agents.ecosystem.privacy_deletion_ledger import LedgerScope
+        self.deletion_ledger.mark_erasure_result(
+            operation_id=operation.operation_id,
+            scope=LedgerScope(
+                user_id=operation.user_id, tenant_id=operation.tenant_id,
+                partner_application_id=operation.partner_application_id,
+                issuer=operation.issuer, scope=operation.scope),
+            resource_type=resource_type, resource_ref=resource_ref,
+            complete=complete)
+
+    def _delete(self, resource: Any, operation: ErasureOperationV1,
+                resource_type: str) -> None:
         rid = _resource_id(resource)
+        ledger_type = self._ledger_resource_type(resource_type)
+        self._ledger_mark(operation, ledger_type, rid, complete=False)
         kwargs = dict(
             user_id=operation.user_id, tenant_id=operation.tenant_id,
             partner_app_id=operation.partner_application_id,
@@ -183,6 +211,7 @@ class ProfileOnlyErasureExecutor:
                                         operation.issuer)
             if current is not None:
                 raise ProfileErasureConflict(CONCURRENT_MUTATION)
+        self._ledger_mark(operation, ledger_type, rid, complete=True)
 
     def _page_by_user(self, resource_type: str, operation: ErasureOperationV1,
                       cursor: Optional[Mapping[str, Any]]):
@@ -212,7 +241,7 @@ class ProfileOnlyErasureExecutor:
             items, next_cursor = self._page_by_user(resource_type, operation, cursor)
             for item in items:
                 self._require_context(operation, context)
-                self._delete(item, operation)
+                self._delete(item, operation, resource_type)
                 affected += 1
                 checkpoint = ErasureCheckpointV1(
                     phase=category, state=CHECKPOINT_IN_PROGRESS,
@@ -259,7 +288,7 @@ class ProfileOnlyErasureExecutor:
                 items, next_ats = self._page_by_parent(current_search, "ATSSearchProfile", operation, ats_cursor)
                 for item in items:
                     self._require_context(operation, context)
-                    self._delete(item, operation)
+                    self._delete(item, operation, "ATSSearchProfile")
                     affected += 1
                     state = {"searchId": current_search,
                              "searchIds": search_ids,
@@ -310,7 +339,7 @@ class ProfileOnlyErasureExecutor:
             items, next_cursor = self._page_by_parent(operation.cv_id, "CVSearchProfile", operation, cursor)
             for item in items:
                 self._require_context(operation, context)
-                self._delete(item, operation)
+                self._delete(item, operation, "CVSearchProfile")
                 affected += 1
                 cp = ErasureCheckpointV1(phase=category, state=CHECKPOINT_IN_PROGRESS,
                     cursor_ref=_cursor_encode(cursor), last_resource_ref=_resource_id(item),
@@ -340,7 +369,11 @@ class ProfileOnlyErasureExecutor:
                 affected=0, checkpoint=cp, error_code="USER_PROFILE_DELETE_UNAVAILABLE", retryable=True)
         self._require_context(operation, context)
         try:
+            self._ledger_mark(operation, "USER_PROFILE", operation.user_id,
+                              complete=False)
             self.delete_user_profile(operation.user_id, operation.tenant_id, context=context)
+            self._ledger_mark(operation, "USER_PROFILE", operation.user_id,
+                              complete=True)
         except Exception as exc:
             if _is_conflict(exc):
                 raise ProfileErasureConflict(FREEZE_LOST) from exc
@@ -382,12 +415,18 @@ class ProfileOnlyErasureExecutor:
             for item in items:
                 self._require_context(operation, context)
                 try:
+                    self._ledger_mark(operation, "APPLICATION",
+                                      str(item["applicationId"]), complete=False)
                     self.applications.delete(item["applicationId"],
                                              item["version"], app_context)
                     affected += 1
                 except ApplicationNotFound:
                     # A prior attempt committed before its checkpoint write.
-                    pass
+                    self._ledger_mark(operation, "APPLICATION",
+                                      str(item["applicationId"]), complete=True)
+                else:
+                    self._ledger_mark(operation, "APPLICATION",
+                                      str(item["applicationId"]), complete=True)
                 cp = ErasureCheckpointV1(
                     phase=category, state=CHECKPOINT_IN_PROGRESS,
                     cursor_ref=_cursor_encode(cursor),

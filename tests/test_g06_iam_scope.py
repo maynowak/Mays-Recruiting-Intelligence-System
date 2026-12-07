@@ -31,6 +31,17 @@ def test_upload_cutover_read_is_allowed_only_on_cutover_table():
     assert '"dynamodb:Query"' not in policy
 
 
+def test_deletion_ledger_restore_scan_is_table_scoped():
+    source = LAMBDA_TF.read_text(encoding="utf-8")
+    policy = _policy_resource(source, "lambda_deletion_ledger")
+    assert '"dynamodb:Scan"' in policy
+    assert '"dynamodb:GetItem"' in policy
+    assert '"dynamodb:PutItem"' in policy
+    assert "var.deletion_ledger_table_arn" in policy
+    assert '"${var.deletion_ledger_table_arn}/index/*"' not in policy
+    assert 'Resource = [var.deletion_ledger_table_arn]' in policy
+
+
 def test_document_version_permissions_are_limited_to_c1b_document_paths():
     source = LAMBDA_TF.read_text(encoding="utf-8")
     policy = _policy_resource(source, "lambda_documents")

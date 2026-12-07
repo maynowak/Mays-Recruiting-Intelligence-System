@@ -12,9 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from dataclasses import replace
 from typing import Any, Iterable, Mapping
 
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr
 
 from agents.ecosystem.privacy_deletion_ledger import (
     DeletionLedgerEntry,
@@ -40,11 +41,12 @@ class DurableDeletionLedgerConflict(DurableDeletionLedgerError):
     """An idempotency or version conflict requires fail-closed handling."""
 
 
-def _ledger_id(operation_id: str, scope: LedgerScope, resource_type: str) -> str:
+def _resource_ledger_id(operation_id: str, scope: LedgerScope,
+                        resource_type: str, digest: str) -> str:
     return hashlib.sha256(
         "|".join((operation_id, scope.tenant_id, scope.user_id,
                    scope.partner_application_id, scope.issuer, scope.scope,
-                   resource_type)).encode("utf-8")
+                   resource_type, digest)).encode("utf-8")
     ).hexdigest()
 
 
@@ -72,6 +74,11 @@ class DurableDeletionLedger:
         if enabled is None:
             enabled = os.environ.get("DELETION_LEDGER_ENABLED", "false").lower() == "true"
         self.enabled = bool(enabled)
+
+    def _ledger_id(self, operation_id: str, scope: LedgerScope,
+                   resource_type: str, resource_ref: str) -> str:
+        return _resource_ledger_id(operation_id, scope, resource_type,
+                                   resource_digest(resource_ref))
 
     def _ensure_available(self) -> None:
         if not self.enabled:
@@ -134,7 +141,8 @@ class DurableDeletionLedger:
         if not operation_id or resource_type not in KNOWN_RESOURCE_TYPES:
             raise DeletionLedgerError("INVALID_LEDGER_INPUT")
         entry = DeletionLedgerEntry(
-            ledger_id=_ledger_id(operation_id, scope, resource_type),
+            ledger_id=self._ledger_id(operation_id, scope, resource_type,
+                                      resource_ref),
             operation_id=operation_id, scope=scope,
             resource_type=resource_type,
             resource_ref_digest=resource_digest(resource_ref),
@@ -149,7 +157,12 @@ class DurableDeletionLedger:
             if not self._conditional_failure(exc):
                 raise DurableDeletionLedgerUnavailable("deletion ledger capture failed") from exc
             existing = self._get(entry.ledger_id)
-            if existing == entry:
+            if (existing is not None
+                    and existing.operation_id == entry.operation_id
+                    and existing.scope == entry.scope
+                    and existing.resource_type == entry.resource_type
+                    and existing.resource_ref_digest == entry.resource_ref_digest
+                    and existing.expected_state == entry.expected_state):
                 return existing
             raise DurableDeletionLedgerConflict("deletion ledger idempotency conflict") from exc
 
@@ -190,12 +203,27 @@ class DurableDeletionLedger:
 
     def _operation_entries(self, operation_id: str) -> tuple[DeletionLedgerEntry, ...]:
         try:
-            response = self.table.query(
-                IndexName="gsi-operation",
-                KeyConditionExpression=Key("operationId").eq(operation_id),
-                ConsistentRead=False,
-            )
-            return tuple(self._parse(item) for item in response.get("Items", ()))
+            items = []
+            request = {
+                # The operation GSI is eventually consistent and therefore
+                # cannot be authoritative at a restore-serving boundary. This
+                # infrequent recovery read uses a strongly consistent base-table
+                # scan, paginated to completion, and then filters by operation.
+                "FilterExpression": Attr("operationId").eq(operation_id),
+                "ConsistentRead": True,
+            }
+            while True:
+                response = self.table.scan(**request)
+                items.extend(response.get("Items", ()))
+                cursor = response.get("LastEvaluatedKey")
+                if not cursor:
+                    break
+                request["ExclusiveStartKey"] = cursor
+            entries = tuple(self._parse(item) for item in items)
+            ids = [entry.ledger_id for entry in entries]
+            if len(ids) != len(set(ids)):
+                raise DurableDeletionLedgerError("conflicting duplicate ledger evidence")
+            return entries
         except DurableDeletionLedgerError:
             raise
         except Exception as exc:
@@ -211,11 +239,18 @@ class DurableDeletionLedger:
         )
         if not relevant:
             return RestoreReconciliation("BLOCKED", error_code="MISSING_LEDGER_EVIDENCE")
+        if any(entry.state == EXPECTED_PRESENT for entry in relevant):
+            return RestoreReconciliation(
+                "BLOCKED", error_code="INCOMPLETE_ERASURE_EVIDENCE")
         restored: list[str] = []
         missing = tuple(entry.ledger_id for entry in relevant
                         if entry.state == EXPECTED_ABSENT)
         for resource in restored_resources:
             if not isinstance(resource, Mapping):
+                return RestoreReconciliation("BLOCKED", error_code="UNKNOWN_INVENTORY")
+            if any(not isinstance(resource.get(field), str) or not resource[field]
+                   for field in ("tenant_id", "user_id",
+                                 "partner_application_id", "issuer")):
                 return RestoreReconciliation("BLOCKED", error_code="UNKNOWN_INVENTORY")
             if any(resource.get(field) != getattr(scope, field) for field in (
                     "tenant_id", "user_id", "partner_application_id", "issuer")):
@@ -235,6 +270,20 @@ class DurableDeletionLedger:
                 unexpected=tuple(restored), error_code="RESTORED_ERASED_RESOURCE",
             )
         return RestoreReconciliation("CLEAN")
+
+    def require_restore_clean(self, *, operation_id: str, scope: LedgerScope,
+                              restored_resources: Iterable[Mapping[str, str]],
+                              inventory_complete: bool = False) -> RestoreReconciliation:
+        """Pre-serving gate: only complete, reconciled inventory returns."""
+        if inventory_complete is not True:
+            raise DurableDeletionLedgerError("MISSING_INVENTORY_COMPLETENESS")
+        result = self.reconcile_restore(
+            operation_id=operation_id, scope=scope,
+            restored_resources=restored_resources)
+        if result.status != "CLEAN" or result.error_code is not None:
+            code = result.error_code or "RESTORE_RECONCILIATION_REQUIRED"
+            raise DurableDeletionLedgerError(code)
+        return replace(result, inventory_complete=True)
 
     def snapshot(self, *, operation_id: str | None = None) -> tuple[dict, ...]:
         self._ensure_available()

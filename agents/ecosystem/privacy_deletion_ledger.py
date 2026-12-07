@@ -19,7 +19,7 @@ EXPECTED_ABSENT = "ABSENT_AFTER_ERASURE"
 LEDGER_STATES = frozenset({EXPECTED_PRESENT, EXPECTED_ABSENT})
 KNOWN_RESOURCE_TYPES = frozenset({
     "USER_PROFILE", "API_PROFILE", "WORK_ITEM", "CV_DOCUMENT",
-    "S3_OBJECT", "APPLICATION",
+    "S3_OBJECT", "APPLICATION", "PROFILE_RESOURCE",
 })
 
 
@@ -65,8 +65,11 @@ class DeletionLedgerEntry:
             raise DeletionLedgerError("UNKNOWN_RESOURCE_TYPE")
         if self.expected_state not in LEDGER_STATES or self.state not in LEDGER_STATES:
             raise DeletionLedgerError("INVALID_LEDGER_STATE")
-        if len(self.resource_ref_digest) != 64:
+        if (len(self.resource_ref_digest) != 64
+                or any(ch not in "0123456789abcdef" for ch in self.resource_ref_digest)):
             raise DeletionLedgerError("INVALID_RESOURCE_DIGEST")
+        if self.state == EXPECTED_ABSENT and self.version < 2:
+            raise DeletionLedgerError("STALE_LEDGER_EVIDENCE")
         if self.version < 1:
             raise DeletionLedgerError("INVALID_VERSION")
 
@@ -94,6 +97,7 @@ class RestoreReconciliation:
     required: tuple[str, ...] = ()
     unexpected: tuple[str, ...] = ()
     error_code: str | None = None
+    inventory_complete: bool = False
 
 
 def resource_digest(resource_ref: str) -> str:
@@ -115,14 +119,20 @@ class LocalDeletionLedger:
         ledger_id = hashlib.sha256(
             f"{operation_id}|{scope.tenant_id}|{scope.user_id}|"
             f"{scope.partner_application_id}|{scope.issuer}|{scope.scope}|"
-            f"{resource_type}".encode("utf-8")).hexdigest()
+            f"{resource_type}|{digest}".encode("utf-8")).hexdigest()
         entry = DeletionLedgerEntry(
             ledger_id=ledger_id, operation_id=operation_id, scope=scope,
             resource_type=resource_type, resource_ref_digest=digest,
         )
         existing = self._entries.get(ledger_id)
-        if existing is not None and existing != entry:
-            raise DeletionLedgerError("LEDGER_CONFLICT")
+        if existing is not None:
+            if (existing.operation_id != entry.operation_id
+                    or existing.scope != entry.scope
+                    or existing.resource_type != entry.resource_type
+                    or existing.resource_ref_digest != entry.resource_ref_digest
+                    or existing.expected_state != entry.expected_state):
+                raise DeletionLedgerError("LEDGER_CONFLICT")
+            return existing
         self._entries[ledger_id] = existing or entry
         return self._entries[ledger_id]
 
@@ -133,6 +143,8 @@ class LocalDeletionLedger:
                              resource_type=resource_type,
                              resource_ref=resource_ref)
         if not complete:
+            return entry
+        if entry.state == EXPECTED_ABSENT:
             return entry
         updated = replace(entry, state=EXPECTED_ABSENT, version=entry.version + 1)
         self._entries[entry.ledger_id] = updated
@@ -146,9 +158,15 @@ class LocalDeletionLedger:
                     if e.operation_id == operation_id and e.scope == scope]
         if not relevant:
             return RestoreReconciliation("BLOCKED", error_code="MISSING_LEDGER_EVIDENCE")
+        if any(e.state == EXPECTED_PRESENT for e in relevant):
+            return RestoreReconciliation("BLOCKED",
+                                         error_code="INCOMPLETE_ERASURE_EVIDENCE")
         restored = []
         for resource in restored_resources:
             if not isinstance(resource, Mapping):
+                return RestoreReconciliation("BLOCKED", error_code="UNKNOWN_INVENTORY")
+            if any(not isinstance(resource.get(field), str) or not resource[field]
+                   for field in ("tenantId", "userId", "partnerApplicationId", "issuer")):
                 return RestoreReconciliation("BLOCKED", error_code="UNKNOWN_INVENTORY")
             if resource.get("tenantId") != scope.tenant_id or resource.get("userId") != scope.user_id:
                 continue
@@ -175,6 +193,19 @@ class LocalDeletionLedger:
         if operation_id is not None:
             entries = (e for e in entries if e.operation_id == operation_id)
         return tuple(e.snapshot() for e in entries)
+
+    def require_restore_clean(self, *, operation_id: str, scope: LedgerScope,
+                              restored_resources: Iterable[Mapping[str, str]],
+                              inventory_complete: bool = False) -> RestoreReconciliation:
+        if inventory_complete is not True:
+            raise DeletionLedgerError("MISSING_INVENTORY_COMPLETENESS")
+        result = self.reconcile_restore(
+            operation_id=operation_id, scope=scope,
+            restored_resources=restored_resources)
+        if result.status != "CLEAN" or result.error_code is not None:
+            raise DeletionLedgerError(
+                result.error_code or "RESTORE_RECONCILIATION_REQUIRED")
+        return replace(result, inventory_complete=True)
 
 
 __all__ = ["DeletionLedgerError", "LedgerScope", "DeletionLedgerEntry",

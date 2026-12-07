@@ -199,9 +199,10 @@ or eligible for live action.
 - **C1A/C1B:** reuse local synthetic preview → execute → persisted checkpoint
   → reconstructed resume → inspect, plus paginated S3 versions/delete-markers,
   owner-prefix/fence checks, metadata-after-object ordering and partial/unknown
-  outcomes. These work packages are not reopened. The production builder still
-  fails closed because its S3 adapter is local/test-only and the approved
-  production fencing/quiescence binding is absent. Existing public inventory
+  outcomes. These work packages are not reopened. Current source now composes
+  the production fenced adapter and durable quiescence path behind opt-in flags;
+  deployed IAM/flags/artifact and complete production inventory are not verified.
+  Existing public inventory
   explicitly marks credentials, API profiles, WorkItems, S3 versions, system
   records and receipts unsupported/incomplete; these categories must not be
   represented as empty or globally erased.
@@ -241,39 +242,59 @@ claim type, commencement, suspension and statutory exceptions must be assessed
 by the responsible owner. No evidence supports a universal statutory CV or
 application-retention period.
 
-### Erasure ledger / restore reconciliation — exact remaining integration
+### Runtime deletion-ledger integration — source/test closure (2026-12-07)
 
-Existing table, IAM/environment contracts, `DurableDeletionLedger`, local
-ledger model, conditional writes and synthetic tests are acknowledged. The
-durable repository defaults disabled; Terraform also defaults
-`r08_pitr_enabled=false` and `DELETION_LEDGER_ENABLED=false`. The reviewed
-application source does not instantiate `DurableDeletionLedger` or call
-`mark_erasure_result`/`reconcile_restore` in the C1A/C1B public execution path.
-`reconcile_restore` returns `RECONCILIATION_REQUIRED`/`BLOCKED`; it does not
-itself remove or restrict restored rows. Therefore the specific outstanding
-technical work is **integration only**: bind the existing ledger to each
-approved resource erase result; make restore promotion/serving consume a
-complete ledger reconciliation and fail closed on missing/unknown evidence;
-ensure re-deletion or restriction is evidenced before access resumes; and add
-synthetic coverage that a restored erased resource and a restored withdrawn
-consent cannot be served or treated as active. Do not build another ledger or
-change the existing data model without separate scope. No live restore or
-enablement is authorized.
+At DSGVO baseline `4ac9ec4`, the public C1A/C1B composition did not instantiate
+the existing durable ledger. The runtime now injects `DurableDeletionLedger`
+into the existing profile/document erasure executors when
+`DELETION_LEDGER_ENABLED` and the existing lifecycle gates are explicitly true.
+Each supported resource is recorded as PRESENT before destructive work and
+conditionally advanced to ABSENT only after deletion is verified; resource
+digests are part of deterministic ledger IDs so multiple same-type descendants
+in one operation do not conflict. Replay after an already-completed mark is
+idempotent. Interrupted/failed erasure leaves PRESENT evidence and blocks
+restore reconciliation. Existing resource types are reused, with
+`PROFILE_RESOURCE` added for profile descendants and recognized by the B04
+restore/delta tombstone filters. Mays-Orders remains outside this RIS ledger and
+service boundary.
+
+`PublicErasureLifecycle.pre_serving_restore_gate` now routes the complete
+restored inventory through the injected durable ledger and returns only a
+complete CLEAN reconciliation; absent ledger wiring or any error raises STOP.
+The existing restore reconciliation now paginates a strongly consistent,
+table-scoped ledger scan rather than trusting the eventually consistent GSI;
+missing evidence, incomplete PRESENT rows, malformed/stale versions, unknown
+inventory, duplicate/conflicting IDs and restored tombstoned resources stop.
+The pre-serving recovery `PROMOTION_GATE` requires a CLEAN reconciliation with
+an explicit complete-inventory attestation. IAM `Scan` is narrowly scoped to
+the existing deletion-ledger table. This is source/test wiring only:
+`DELETION_LEDGER_ENABLED` and PITR remain default-off, and no deployment or
+activation occurred. No new ledger table, installer or consent mechanism was
+introduced. A restored erased item requires reconciliation; promotion cannot
+proceed until it is no longer present and a fresh complete reconciliation is
+CLEAN.
+
+**Synthetic verification at this checkpoint:** affected RIS groups — public
+C1A/C1B lifecycle, durable/local ledger, recovery promotion gate, S3 fencing,
+and the scoped IAM contract — **61 passed**. Upgrade B04/B05/B06 restore,
+reconcile, delta and pipeline groups — **29 passed**. The previously reported
+75 tests remain covered within these reruns; total here is 90 passed, with no
+AWS calls. These do not prove deployed flags/IAM, complete live inventory or
+current DEV2 state.
 
 **Upgrade-path implementation checkpoint:** the separate B04/B05/B06 path now
 reuses the archive deletion ledger as a staging filter, rejects duplicate or
 conflicting ledger IDs, refuses a final delta that drops prior tombstones, and
 keeps final reconciliation ahead of partner acceptance/write release. Final
 reconciliation also blocks a same-key consent transition from withdrawn to
-granted and is replayable after a synthetic interruption. These are local
-upgrade contracts only; they do not wire the RIS public C1A/C1B runtime to the
-durable AWS ledger, prove the export is current, or authorize staging promotion.
-That runtime wiring and fresh owner-bound ledger evidence remain blockers.
+granted and is replayable after a synthetic interruption. These remain local
+upgrade contracts; they do not prove the export is current or authorize staging
+promotion. Runtime source wiring is now implemented and synthetically tested;
+fresh owner-bound deployment and ledger evidence remain blockers.
 Upgrade branch checkpoint: `feature/ris-upgrader-old-f4-reuse` at
-`dd171ff72d362f1e3dec5e1e152ab876cd462813` (local restore/reconcile/delta/
-pipeline selection: 26 passed; no AWS calls). The existing R08 erasure/restore
-selection also remains 49 passed. No live temporary-environment status read was
-performed for this task; DEV2's last documented read-only evidence is
+`46ea55218adf64bab9517a0420c8470f34dca117` (current focused rerun: 29 passed;
+no AWS calls). No live temporary-environment status read was performed for
+this task; DEV2's last documented read-only evidence is
 2026-12-01 and is stale for any current acceptance. There is no live test window
 or cleanup authorization in this checkpoint.
 
@@ -316,8 +337,8 @@ region setting.
 | Blocker | Class / owner | Closure evidence | Gate disposition |
 |---|---|---|---|
 | Approve per-class periods, legal-hold triggers/review, lawful bases and payload scope; resolve documented source-vs-proposal deviations above | OWNER_DECISION_REQUIRED — Product/data owners + Privacy/Legal + Audit | Signed decision in existing inventory/decision package; no configuration change implicit | STOP before retention/cleanup mutation, live processing or B07 REMOVE |
-| Bind existing durable deletion ledger to C1A/C1B and make restore reconciliation an actual pre-serving gate, including consent-withdrawal preservation | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/privacy + platform | Exact-SHA synthetic contract tests; fail-closed missing-ledger/unknown inventory; no restored erased/withdrawn item served; phase evidence | STOP before restore promotion, lifecycle activation or production erasure claim; upgrade B04/B05/B06 local contracts are now tightened but do not close this runtime gate |
-| Production C1B adapter/fencing/quiescence wiring and complete category inventory remain absent/unsupported | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/platform | Existing DEV2 readiness report's explicit gates; current package provenance and approved environment preflight | STOP; do not switch default-off gates |
+| Verify deployed durable-ledger C1A/C1B wiring and pre-serving restore gate; resolve remaining complete-inventory and source/artifact proof | DEPLOYMENT_EVIDENCE_REQUIRED — RIS runtime/privacy + platform | Source closure is implemented; fresh exact-SHA, IAM/flag/table state, complete owner inventory and authorized pre-serving rehearsal required | STOP before restore promotion, lifecycle activation or production erasure claim; B04–B06 and runtime source contracts are locally tested only |
+| C1B deployed authorization and complete category inventory remain unproven; source role still lacks the owner-bound `s3:ListBucketVersions` path | TECHNICAL_EVIDENCE_REQUIRED — RIS runtime/platform | Existing DEV2 readiness report's explicit IAM boundary; reviewed deployed role/package plus complete owner-scoped inventory | STOP; do not switch default-off gates |
 | Current DEV2 deployment state, synthetic-only isolation, source/package hash, owners/window and rollback/cleanup responsibility | TECHNICAL_EVIDENCE_REQUIRED + OWNER_DECISION_REQUIRED — DEV2 operator/release owner | Fresh owner-authorized read-only preflight and exact approval artifact; historical 2026-12-01 run cannot substitute | STOP; no AWS calls were made in this task |
 | Executed DPAs/subprocessor and actual deployment/transfer map for AWS, Vercel/Jobsearch, Mays-Orders and enabled external providers | PROVIDER_EVIDENCE_REQUIRED — procurement/provider/service owners | Current signed documents + exact enabled endpoint/payload/location map + applicable transfer mechanism | STOP before real-data transfer or upgrade approval |
 | Existing Gitleaks 1–17 owner/issuer correlation and eight Trivy HIGHs/exact-head scan disposition | TECHNICAL_EVIDENCE_REQUIRED / OWNER_DECISION_REQUIRED — Security + credential/resource owners | Existing worksheets and scanner evidence; preserve binding no-CMK/no-WAF/no-new-paid direction | Remain open; do not relabel risk acceptance as scanner PASS |
@@ -337,9 +358,28 @@ hash/state mismatch, active/unapproved Analysis path, or uncertain cleanup is
 STOP. Local synthetic tests may be run without AWS but cannot substitute for
 the later DEV2 live synthetic acceptance.
 
-**Next acceptance sequence:** (1) close only local synthetic ledger/restore
-integration evidence; (2) obtain operator/privacy/provider decisions and fresh
-DEV2 authorization; (3) perform DEV2 synthetic acceptance as a separate task;
+**Fresh DEV2 read-only preflight packet prepared for a later authorized task:**
+the 2026-12-01 observations remain historical; no account/profile lookup or
+current temporary-resource/cost check was run here. Before a live preflight,
+obtain a named operator's explicit read-only scope and UTC window, then verify
+the caller/account/region, installation/workspace/backend/state lineage and
+serial, protected-resource baseline, deployed Lambda/API identity, package
+`CodeSha` ↔ reviewed source/bundle SHA, and current runtime flags without
+changing them. Read only the exact existing deletion-ledger table's status,
+scoped IAM actions (including table-only strongly consistent Scan), and C1A/C1B
+flag values; do not invoke routes, run Terraform, create fixtures, renew
+entitlements, or alter flags. Record all outstanding DEV2 resources/cost
+drivers, the named live-test window, cleanup owner/deadline and last read-only
+observation. Any unavailable identity/state, hash mismatch, unknown resource,
+unexpected active analysis/ATS path, enabled unapproved execution flag, missing
+ledger permission/evidence, or absent cleanup owner is STOP. This packet
+prepares only the read-only preflight; it does not authorize synthetic runtime
+acceptance, erasure, deployment, activation or cleanup.
+
+**Next acceptance sequence:** (1) obtain fresh owner-authorized DEV2 read-only
+preflight and verify exact deployment/ledger state; (2) obtain the remaining
+operator/privacy/provider decisions and separate synthetic-acceptance approval;
+(3) perform DEV2 synthetic acceptance as a separate task;
 (4) perform RIS-DEV acceptance separately with its own owner approval and
 baseline; (5) Jobsearch acceptance is separately owned by its repository and
 deployment owner. No cross-environment evidence, main merge, provider pin,

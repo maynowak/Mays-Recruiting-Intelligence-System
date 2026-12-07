@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT / "lambda"))
 
 import handler  # noqa: E402
 from agents.ecosystem.privacy_document_erasure import DocumentErasureIntegration  # noqa: E402
+from agents.ecosystem.privacy_deletion_ledger import (  # noqa: E402
+    DeletionLedgerError, LedgerScope, LocalDeletionLedger,
+)
 from agents.ecosystem.privacy_erasure_repository import (  # noqa: E402
     ErasureOperationRepository, WriteFreezeRepository,
 )
@@ -37,7 +40,8 @@ def test_production_builder_stays_disabled_without_all_explicit_gates():
         'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
         'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
         'ERASURE_S3_QUIESCENCE_ENABLED',
-        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED',
+        'DELETION_LEDGER_ENABLED')
     with patch.dict(os.environ, {name: 'false' for name in flags}, clear=False), \
             patch.object(handler, '_get_dynamodb', side_effect=AssertionError(
                 'disabled composition must not construct clients')):
@@ -49,12 +53,13 @@ def test_production_builder_composes_existing_components_without_live_calls():
         'ERASURE_OPERATION_REPOSITORY_ENABLED', 'ERASURE_WRITE_FREEZE_ENABLED',
         'ERASURE_S3_PHASE_REPOSITORY_ENABLED', 'ERASURE_S3_EXECUTION_ENABLED',
         'ERASURE_S3_QUIESCENCE_ENABLED',
-        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED')
+        'ERASURE_UPLOAD_TICKET_LEDGER_ENABLED', 'ERASURE_UPLOAD_CUTOVER_ENABLED',
+        'DELETION_LEDGER_ENABLED')
     names = (
         'ERASURE_OPERATION_TABLE', 'PARTNER_PROFILE_TABLE',
         'ERASURE_S3_PHASE_TABLE', 'UPLOAD_TICKET_LEDGER_TABLE',
         'UPLOAD_CUTOVER_TABLE', 'UPLOAD_CUTOVER_ID', 'DOCUMENTS_BUCKET',
-        'USER_PROFILE_TABLE')
+        'USER_PROFILE_TABLE', 'DELETION_LEDGER_TABLE')
     environment = {name: 'true' for name in flags}
     environment.update({name: f'local-{name.lower()}' for name in names})
     environment['UPLOAD_CUTOVER_ID'] = 'approved-cutover-06d'
@@ -68,6 +73,7 @@ def test_production_builder_composes_existing_components_without_live_calls():
         lifecycle = handler._build_public_erasure_lifecycle()
     assert isinstance(lifecycle, PublicErasureLifecycle)
     assert isinstance(lifecycle.document_integration, DocumentErasureIntegration)
+    assert lifecycle.document_integration.profile_executor.deletion_ledger.enabled is True
     assert lifecycle.document_integration.adapter.supports_fencing is True
     assert lifecycle.document_integration.adapter.local_only is False
 
@@ -87,7 +93,7 @@ class InterruptAfterC1A:
 
 
 def build_lifecycle(operation_table, freeze_table, profiles, s3_adapter,
-                    phases, *, interrupt=False):
+                    phases, *, interrupt=False, deletion_ledger=None):
     operations = ErasureOperationRepository(
         table=operation_table, table_name="synthetic-erasure-operations",
         enabled=True)
@@ -95,7 +101,8 @@ def build_lifecycle(operation_table, freeze_table, profiles, s3_adapter,
         table=freeze_table, table_name="synthetic-partner-profiles", enabled=True)
     executor = ProfileOnlyErasureExecutor(
         profile_repository=profiles, operation_repository=operations,
-        delete_user_profile=lambda *_args, **_kwargs: None, page_size=1)
+        delete_user_profile=lambda *_args, **_kwargs: None,
+        deletion_ledger=deletion_ledger, page_size=1)
     s3 = FencedS3ErasureOrchestrator(
         phases=phases, adapter=s3_adapter, enabled=True)
     integration = DocumentErasureIntegration(
@@ -137,10 +144,21 @@ def test_public_preview_execute_interrupt_resume_and_inspect():
         S3VersionRef(key, "v1"), S3VersionRef(key, "marker-1", True),
     ])
     phases = PhaseFake()
+    class RecordingDeletionLedger:
+        def __init__(self):
+            self.states = {}
+
+        def mark_erasure_result(self, *, operation_id, scope, resource_type,
+                                resource_ref, complete):
+            self.states[(operation_id, resource_type, resource_ref)] = (
+                "ABSENT_AFTER_ERASURE" if complete else "PRESENT_BEFORE_ERASURE")
+
+    ledger = RecordingDeletionLedger()
     first = build_lifecycle(operation_table, freeze_table, profiles,
-                            s3_adapter, phases, interrupt=True)
+                            s3_adapter, phases, interrupt=True,
+                            deletion_ledger=ledger)
     restarted = build_lifecycle(operation_table, freeze_table, profiles,
-                                s3_adapter, phases)
+                                s3_adapter, phases, deletion_ledger=ledger)
     services = [first, restarted, restarted, restarted]
     factory = lambda: services.pop(0)
     registry = {"status": "ACTIVE", "applicationId": "p1", "tenantId": "t1"}
@@ -193,6 +211,10 @@ def test_public_preview_execute_interrupt_resume_and_inspect():
         assert inspected_body["progress"]["cvDocuments"]["status"] == "COMPLETED"
         assert inspected_body["progress"]["credentials"]["status"] == "PENDING"
         assert profiles.items == {}
+        assert ledger.states
+        assert all(state == "ABSENT_AFTER_ERASURE" for state in ledger.states.values())
+        assert {kind for _, kind, _ in ledger.states} >= {
+            "PROFILE_RESOURCE", "CV_DOCUMENT", "S3_OBJECT", "USER_PROFILE"}
 
 
 def test_public_lifecycle_rejects_foreign_inspect_and_body_identity_override():
@@ -223,6 +245,45 @@ def test_public_execution_fails_closed_without_production_fenced_adapter():
             "execute", body={"idempotencyKey": "idem-unavailable-01"}), None)
     assert response["statusCode"] == 503
     assert "unavailable" in json.loads(response["body"])["error"].lower()
+
+
+def test_public_pre_serving_restore_gate_requires_complete_clean_ledger():
+    operation_table = ConditionalFakeTable()
+    freeze_table = FreezeFakeTable()
+    ledger = LocalDeletionLedger()
+    lifecycle = build_lifecycle(
+        operation_table, freeze_table, Profiles({}), S3Fake([]), PhaseFake(),
+        deletion_ledger=ledger)
+    owner = {"userId": "u1", "tenantId": "t1",
+             "partnerApplicationId": "p1", "issuer": "issuer"}
+    with pytest.raises(DeletionLedgerError, match="MISSING_LEDGER_EVIDENCE"):
+        lifecycle.pre_serving_restore_gate(
+            operation_id="restore-op", user_context=owner,
+            restored_resources=[], inventory_complete=True)
+
+    ledger.mark_erasure_result(
+        operation_id="restore-op",
+        scope=LedgerScope("u1", "t1", "p1", "issuer"),
+        resource_type="PROFILE_RESOURCE", resource_ref="erased-profile",
+        complete=True)
+    with pytest.raises(DeletionLedgerError, match="RESTORED_ERASED_RESOURCE"):
+        lifecycle.pre_serving_restore_gate(
+            operation_id="restore-op", user_context=owner,
+            restored_resources=[{
+                "tenantId": "t1", "userId": "u1",
+                "partnerApplicationId": "p1", "issuer": "issuer",
+                "resourceType": "PROFILE_RESOURCE",
+                "resourceRef": "erased-profile",
+            }], inventory_complete=True)
+    with pytest.raises(DeletionLedgerError, match="MISSING_INVENTORY_COMPLETENESS"):
+        lifecycle.pre_serving_restore_gate(
+            operation_id="restore-op", user_context=owner,
+            restored_resources=[], inventory_complete=False)
+    clean = lifecycle.pre_serving_restore_gate(
+        operation_id="restore-op", user_context=owner,
+        restored_resources=[], inventory_complete=True)
+    assert clean.status == "CLEAN"
+    assert clean.inventory_complete is True
 
 
 def test_parallel_public_execute_requests_for_one_subject_are_freeze_exclusive():
