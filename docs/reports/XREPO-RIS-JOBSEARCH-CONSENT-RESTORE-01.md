@@ -150,7 +150,8 @@ wurde vor dem nächsten sequenziell verifiziert.
 ## 9. GIT
 
 - RIS: Implementierung `faeae4d5a52342c3de2bea117e558444175a3464`,
-  Dokumentation `e2f2d51` — gepusht, Remote-HEAD verifiziert.
+  Dokumentation `e2f2d51`; Branch-HEAD `aa7191d` — gepusht,
+  Remote-HEAD verifiziert.
 - Jobsearch: Dokumentations-Commit auf `feature/xrepo-jm-consent-restore-01`
   (siehe Jobsearch-Report); kein Produktcode.
 - Keine Force-Pushes, kein Rebase, keine Branch-Löschung, kein Main-Merge.
