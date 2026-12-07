@@ -180,6 +180,7 @@ def _validate_target_config(config: dict[str, Any]) -> tuple[dict[str, str], str
 
 def _ledger_tombstones(ledger: list[dict[str, Any]]) -> dict[str, set[str]]:
     result: dict[str, set[str]] = {}
+    seen: dict[str, dict[str, Any]] = {}
     for entry in ledger:
         scoped_fields = ("ledgerId", "operationId", "userId", "tenantId", "partnerApplicationId", "issuer", "scope", "expectedState", "version")
         if any(field not in entry for field in scoped_fields):
@@ -191,10 +192,18 @@ def _ledger_tombstones(ledger: list[dict[str, Any]]) -> dict[str, set[str]]:
             raise RestoreError("deletion ledger entry has invalid scope/version contract")
         if entry.get("schemaVersion") != 1:
             raise RestoreError("deletion ledger contains an unsupported schema version")
+        prior = seen.get(entry["ledgerId"])
+        if prior is not None:
+            if prior != entry:
+                raise RestoreError("deletion ledger contains conflicting evidence for one ledger id")
+            raise RestoreError("deletion ledger contains duplicate evidence")
+        seen[entry["ledgerId"]] = entry
         state = entry.get("state")
         resource_type = entry.get("resourceType")
         digest = entry.get("resourceRefDigest")
-        if resource_type not in TOMBSTONE_FIELDS or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        if (resource_type not in TOMBSTONE_FIELDS
+                or not isinstance(digest, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             raise RestoreError("deletion ledger entry is incomplete or has an unknown resource type")
         if state == EXPECTED_ABSENT:
             result.setdefault(resource_type, set()).add(digest)

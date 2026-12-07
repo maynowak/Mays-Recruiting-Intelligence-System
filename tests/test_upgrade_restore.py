@@ -16,6 +16,7 @@ from scripts.upgrade.restore import (
     MemoryRestoreTarget,
     RestoreError,
     execute_import,
+    _ledger_tombstones,
     prepare_import,
 )
 from tests.test_upgrade_backup import make_snapshot
@@ -143,3 +144,19 @@ def test_manifest_document_mapping_is_required():
         (source / "snapshot.json").write_text(json.dumps(snapshot), encoding="utf-8")
         with pytest.raises(ValueError, match="tenant/owner mapping"):
             create_backup(source, Path(temporary) / "invalid.zip")
+
+
+def test_restore_ledger_rejects_duplicate_and_conflicting_evidence():
+    entry = {
+        "schemaVersion": 1, "ledgerId": "ledger-1", "operationId": "op-1",
+        "userId": "user-1", "tenantId": "tenant-1",
+        "partnerApplicationId": "partner-1", "issuer": "issuer-1",
+        "scope": "USER", "expectedState": "PRESENT_BEFORE_ERASURE",
+        "state": "ABSENT_AFTER_ERASURE", "version": 2,
+        "resourceType": "APPLICATION", "resourceRefDigest": "a" * 64,
+    }
+    with pytest.raises(RestoreError, match="duplicate evidence"):
+        _ledger_tombstones([entry, dict(entry)])
+    contradictory = {**entry, "state": "PRESENT_BEFORE_ERASURE"}
+    with pytest.raises(RestoreError, match="conflicting evidence"):
+        _ledger_tombstones([entry, contradictory])

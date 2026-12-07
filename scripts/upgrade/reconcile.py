@@ -29,6 +29,21 @@ class ReconcileError(ValueError):
     """Final snapshot reconciliation is ambiguous or unsafe."""
 
 
+def _assert_consent_history_monotonic(old_sets, new_sets) -> None:
+    """Never let a final snapshot reactivate a previously withdrawn consent."""
+    withdrawn = {"WITHDRAWN", "REVOKED", "NOT_GRANTED", "DENIED"}
+    allowed = withdrawn | {"GRANTED", "ACTIVE", "PENDING"}
+    before = old_sets.get("consents", {})
+    after = new_sets.get("consents", {})
+    for key in before.keys() & after.keys():
+        prior = str(before[key][1].get("status", "")).upper()
+        current = str(after[key][1].get("status", "")).upper()
+        if prior not in allowed or current not in allowed:
+            raise ReconcileError("consent status is missing or unknown; restore replay is blocked")
+        if prior in withdrawn and current not in withdrawn:
+            raise ReconcileError("final snapshot attempts to reactivate withdrawn consent")
+
+
 def prepare_reconciliation(baseline: Path, current: Path, evidence: Path,
                            current_sha256: str, target_config: dict[str, Any]) -> tuple[dict[str, Any], list, list, list]:
     if hashlib.sha256(current.read_bytes()).hexdigest() != current_sha256:
@@ -45,6 +60,7 @@ def prepare_reconciliation(baseline: Path, current: Path, evidence: Path,
     current_manifest, new_sets, tombstones = _read_archive(current)
     if baseline_manifest.get("source") != current_manifest.get("source"):
         raise ReconcileError("source pins changed between baseline and final snapshot")
+    _assert_consent_history_monotonic(old_sets, new_sets)
 
     tables = target_config.get("restore_tables", {})
     bucket = target_config.get("restore_documents_bucket")

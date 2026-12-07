@@ -119,13 +119,19 @@ retention); receipts and deletion ledger have no TTL; R08 PITR defaults off.
 These are checked-in-source observations, not live AWS configuration.
 
 **Restore/erasure:** reuse existing C1A/C1B and S3 fencing/reconstruction
-evidence; do not reopen those tests wholesale. The existing durable deletion
-ledger repository and table exist, but the public C1A/C1B path does not
-instantiate it, ledger/PITR activation defaults off, and restore reconciliation
-returns a required/blocked outcome rather than applying or gating restored
-data. B04/B05 remain STOP until the existing ledger is integrated as a
-pre-serving restore gate, including synthetic evidence that erased data and
-withdrawn consent cannot be resurrected. No second ledger is proposed.
+evidence; do not reopen those tests wholesale. The separate upgrade restore
+path now strictly validates embedded ledger IDs, refuses duplicate/conflicting
+evidence, filters tombstoned resources before staging import, and the existing
+B05 delta/reconcile chain retains prior tombstones and fails unresolved deletes
+closed. B05 final reconciliation blocks withdrawn→granted replay and can resume
+idempotently after synthetic interruption. B06's existing pipeline consumes
+the final reconcile result before partner acceptance/write release. These are
+local contracts; no AWS read/write or live restore was performed. The RIS
+public C1A/C1B path still does not instantiate the durable ledger, activation
+and PITR default off, and a required/blocked reconciliation result is not itself
+a serving gate. Thus B04 archive restore remains staging-only; B05 final
+reconciliation and B06 acceptance remain STOP until fresh, complete source
+evidence and owner approvals are provided. No second ledger is proposed.
 
 **DEV2 synthetic pre-acceptance:** prepared only; not run and not authorized.
 Reuse the existing RUNTIME-READINESS runbook, with fresh owner approval,
@@ -136,10 +142,11 @@ checkpoint/restart/resume → inspect/negative-identity → verified cleanup, wi
 unsupported inventory reported incomplete. RIS-DEV acceptance and Jobsearch
 acceptance are separate later gates; no evidence transfers between them.
 
-**Local-only focused evidence at this documentation baseline:** the existing
-deletion-ledger, recovery, C1A/C1B and S3 contract selection completed **49
-passed** with no AWS calls. This supports only the existing synthetic contracts;
-it does not close the identified restore integration or authorize DEV2.
+**Local-only focused evidence:** upgrade restore/reconcile/delta/pipeline tests
+completed **26 passed**; existing deletion-ledger, recovery, C1A/C1B and S3
+contracts completed **49 passed**. No AWS calls were made. This proves only
+local synthetic contracts and does not establish current ledger freshness,
+close the RIS public-runtime integration or authorize DEV2.
 
 Provider evidence remains open: the RIS repository review did not locate
 executed DPAs/SCCs or a deployment-bound enabled-provider map for AWS,

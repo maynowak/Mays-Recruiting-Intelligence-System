@@ -7,6 +7,7 @@ import pytest
 from agents.ecosystem.privacy_deletion_ledger import resource_digest
 from scripts.upgrade.reconcile import (
     ReconcileError,
+    _assert_consent_history_monotonic,
     execute_reconciliation,
     prepare_reconciliation,
 )
@@ -154,3 +155,40 @@ def test_final_reconcile_blocks_when_consistent_target_readback_differs():
         with pytest.raises(ReconcileError, match="read-back differs"):
             execute_reconciliation(CorruptReadback(allow_staging_updates=True), plan,
                                    ledger, rows, details)
+
+
+def test_withdrawn_consent_cannot_be_replayed_as_granted():
+    key = "consent-key"
+    before = {key: ("old", {"status": "WITHDRAWN"})}
+    after = {key: ("new", {"status": "GRANTED"})}
+    with pytest.raises(ReconcileError, match="reactivate withdrawn consent"):
+        _assert_consent_history_monotonic({"consents": before}, {"consents": after})
+
+
+def test_interrupted_final_reconcile_is_idempotently_resumable():
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        baseline = _make_archive(base, "baseline", "2026-12-07T08:00:00Z")
+        current = _current_archive(base)
+        evidence = _maintenance_evidence(base / "maintenance.json")
+        config = _target_config()
+        current_sha = __import__("hashlib").sha256(current.read_bytes()).hexdigest()
+        plan, ledger, rows, details = prepare_reconciliation(
+            baseline, current, evidence, current_sha, config)
+
+        class InterruptAfterDelete(MemoryRestoreTarget):
+            interrupted = False
+
+            def delete_if_owned(self, *args, **kwargs):
+                result = super().delete_if_owned(*args, **kwargs)
+                if not self.interrupted:
+                    self.interrupted = True
+                    raise RuntimeError("synthetic interruption")
+                return result
+
+        target = InterruptAfterDelete(allow_staging_updates=True)
+        with pytest.raises(RuntimeError, match="synthetic interruption"):
+            execute_reconciliation(target, plan, ledger, rows, details)
+        result = execute_reconciliation(target, plan, ledger, rows, details)
+        assert result["status"] == "RECONCILED_STAGING_NO_WRITES"
+        assert result["target_readback"]["status"] == "VERIFIED"
