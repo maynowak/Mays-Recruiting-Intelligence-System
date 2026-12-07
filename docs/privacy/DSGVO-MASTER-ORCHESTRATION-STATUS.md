@@ -1,5 +1,35 @@
 # DSGVO Master Orchestration Status
 
+## DEV2 installation/state reconciliation — 2026-12-07
+
+The follow-up read-only reconciliation supersedes the earlier statement that
+DEV2 serial/lineage were still unknown. Exact DEV2 state content now verifies
+lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial **88**, zero resource
+blocks/instances/outputs, latest object version modified `2026-12-06T08:00:51Z`.
+DEV2 is currently **uninstalled**, with its state bucket/lock table and a
+DEV2-named CloudTrail archive bucket retained (tags identify `Owner=ris-dev2`,
+`Purpose=cloudtrail-90-day-archive`; no lifecycle rule was found). The DEV2
+trail is absent. CloudTrail Event History records table/queue/user-pool
+deletions on Dec 6 by
+`devnemo`, after the Dec-5 Phase-A report explicitly said its 274-destroy plan
+was blocked and not applied. The checked-in evidence does not establish a
+matching approval/apply record; this is an owner/operator provenance gap, not
+proof of authorization.
+
+The current `ris-dev-old` resources are **not a renamed or migrated DEV2
+installation**. Upgrade `config.json` explicitly defines OLD as source and DEV2
+as target. OLD has its own backend/state and presently parses as lineage
+`f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial **12**, 258 managed blocks / 261
+instances, including embedded Mays-Orders; the OLD trail is actively logging.
+State-ownership boundaries are clear, but named human data/resource ownership,
+archive disposition, DEV2 destroy authorization, cleanup owner/deadline and
+live-test window remain unverified. Cost Explorer tag attribution returned no
+OLD groups; account-wide Dec 1–6 service charges (~USD 0.543, including tax and
+Cost Explorer fee) cannot be allocated to either project. No state was changed,
+restored, imported or migrated; no cleanup or RIS-DEV action occurred. Full
+chronology, backend tuples, current resource counts and limitations:
+`docs/reports/RIS-DEV2-INSTALLATION-RECONCILIATION-01.md`.
+
 ## DEV2 final read-only preflight — 2026-12-07
 
 At DSGVO `89dd45b` / Upgrade `65e16d0`, the explicitly approved read-only
