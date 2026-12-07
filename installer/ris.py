@@ -1692,10 +1692,13 @@ def _cmd_apply_saved_plan(
     expected_state_serial: Optional[int],
     expected_state_lineage: Optional[str],
     expected_plan_shape: Optional[str],
+    parallelism: Optional[int] = None,
 ) -> List[TerraformResult]:
     """Apply one exact approved saved plan without creating a new plan."""
     if ctx.dry_run:
         raise RuntimeError("refusing apply in dry-run mode (pass --yes)")
+    if parallelism is not None and parallelism < 1:
+        raise ValueError("parallelism must be a positive integer")
     plan_path, digest = _verify_saved_plan(
         out_file, approved_plan_sha256, approval_ref)
     print(f"Saved-plan apply: approval={approval_ref.strip()} sha256={digest}")
@@ -1744,8 +1747,12 @@ def _cmd_apply_saved_plan(
             command=["shared-infra-guard"], returncode=1, stderr=changed)]
     _verify_state_identity(runner, expected_state_serial, expected_state_lineage)
     mirror_project_state(ctx, runner)
+    apply_args = ["apply"]
+    if parallelism is not None:
+        apply_args.append(f"-parallelism={parallelism}")
+    apply_args.append(str(plan_path))
     apply_res = runner.run_and_get_result(
-        ["apply", str(plan_path)], ensure_workspace=True)
+        apply_args, ensure_workspace=True)
     return [init_res, apply_res]
 
 
@@ -1774,6 +1781,15 @@ def _redact_command(command: List[str]) -> str:
 def _print_command(result, prefix: str = "$") -> None:
     print(f"{prefix} {_redact_command(result.command)} "
           f"-> exit {result.returncode}")
+    if result.returncode != 0:
+        if result.stdout:
+            sys.stdout.write(result.stdout)
+            if not result.stdout.endswith("\n"):
+                sys.stdout.write("\n")
+        if result.stderr:
+            sys.stderr.write(result.stderr)
+            if not result.stderr.endswith("\n"):
+                sys.stderr.write("\n")
 
 
 def _cmd_plan(
@@ -2988,6 +3004,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--expected-plan-shape", default=None,
                         help="Expected adds/changes/destroys/replacements, e.g. 4/3/0/0.")
     parser.add_argument(
+        "--parallelism", type=int, default=None,
+        help="Terraform apply graph concurrency (saved-plan apply only).",
+    )
+    parser.add_argument(
         "--state-command",
         default=None,
         choices=[
@@ -3182,8 +3202,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                     expected_state_serial=parsed.expected_state_serial,
                     expected_state_lineage=parsed.expected_state_lineage,
                     expected_plan_shape=parsed.expected_plan_shape,
+                    parallelism=parsed.parallelism,
                 )
             else:
+                if parsed.parallelism is not None:
+                    raise ValueError("--parallelism is supported only with --apply-saved-plan")
                 results = _cmd_apply(ctx, out_file=parsed.out)
         else:
             raise RuntimeError(f"unsupported command: {parsed.command}")

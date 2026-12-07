@@ -5,7 +5,9 @@ temporary file. The central invariant: this path must never call `plan`.
 """
 
 import base64
+import contextlib
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -247,6 +249,16 @@ class SavedPlanCommandTest(unittest.TestCase):
         self.assertEqual(["apply", str(self.plan_path.resolve())],
                          apply_calls[0][1])
 
+    def test_apply_parallelism_is_forwarded_to_terraform(self):
+        self._run_safe(parallelism=1)
+        apply_calls = [call for call in self.runner.calls
+                       if call[0] == "run" and "apply" in call[1]]
+        self.assertEqual(1, len(apply_calls))
+        self.assertEqual(
+            ["apply", "-parallelism=1", str(self.plan_path.resolve())],
+            apply_calls[0][1],
+        )
+
     def test_wrong_hash_or_missing_approval_never_initialises(self):
         with self.assertRaisesRegex(RuntimeError, "SHA mismatch"):
             self._call(approved_plan_sha256="b" * 64)
@@ -324,6 +336,21 @@ class SavedPlanCommandTest(unittest.TestCase):
         self.assertEqual(1, results[-1].returncode)
         self.assertFalse([call for call in self.runner.calls
                           if call[0] == "run" and "apply" in call[1]])
+
+
+class CommandOutputTest(unittest.TestCase):
+    def test_failed_terraform_command_prints_complete_stdout_and_stderr(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        result = completed(
+            ["terraform", "apply", "plan.tfplan"], 1,
+            stdout="Apply progress\nError: throttled\n",
+            stderr="provider diagnostic\n",
+        )
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            ris._print_command(result)
+        self.assertIn("Apply progress\nError: throttled\n", stdout.getvalue())
+        self.assertIn("provider diagnostic\n", stderr.getvalue())
 
 
 if __name__ == "__main__":

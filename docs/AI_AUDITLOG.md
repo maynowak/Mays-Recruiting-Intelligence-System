@@ -5,8 +5,9 @@ Approved source commit: 41626fd2e22a568afba970f219bbdca2244f8a96
 Approved saved plan SHA-256: 200fbbeb47ab9c7b9156844716f617694ae7d5ce6fd5ae460ec8690e91b4cc4d
 Scope: one GA1-authorized saved-plan apply for ris-dev-old; no plan regeneration.
 Pre-apply checks: account 262370457690, eu-central-1, workspace ris-dev-old, backend ris-dev-old-tf-state-dev / ris-dev-old-tf-lock, state serial 1 with empty resources, plan shape 260/0/0/0, bundle hashes and safety gates passed. Approved 24-hour window was active.
-Result: Terraform apply returned exit 1. Do not retry without a new owner approval. Failure detail was not captured in the installer output.
+Result: Terraform apply returned exit 1. Read-only CloudTrail lookup identified an API Gateway `CreateRoute` failure (`TooManyRequestsException`) for `PATCH /orders/{orderId}/status` at 2026-12-07 06:52:03 CET. Do not retry without a new owner approval. The installer had captured but omitted Terraform stdout/stderr.
 Read-only post-failure state check: workspace ris-dev-old, serial 8, lineage f8d2714f-ff09-433d-1f87-0074d2c735d4, 281 state resource blocks / 264 instances. This is a partial apply; no claim of installation success.
+Recovery correction: saved-plan apply now supports an explicit Terraform `--parallelism` limit; failure output is emitted in full. Focused saved-plan tests: 19 passed. Next plan/apply uses concurrency 1 only after current-state plan review and separate apply approval.
 No A06 installation verification, A07 smoke test, test writes, A08 fixture preparation, or fixture insertion was performed.
 Resume point: owner review and explicit recovery/retry authorization required; preserve current partial state. No changes to RIS-DEV, V2, or existing protected resources were authorized.
 
