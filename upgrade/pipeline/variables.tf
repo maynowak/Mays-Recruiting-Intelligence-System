@@ -187,6 +187,52 @@ variable "enable_delta_stage" {
   default     = false
 }
 
+variable "enable_cleanup_stage" {
+  description = "Expose B07 OLD cleanup planning/apply/verification only after the explicit post-write rollback-window closure and separate cleanup approvals. Defaults off."
+  type        = bool
+  default     = false
+}
+
+variable "old_cleanup_role_arn" {
+  description = "Owner-provisioned OLD-account CodeBuild assume-role target, scoped to OLD state and explicitly approved REMOVE resources."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_cleanup_stage || can(regex("^arn:[^:]+:iam::[0-9]{12}:role/.+$", var.old_cleanup_role_arn))
+    error_message = "An owner-provisioned OLD cleanup role ARN is required when B07 is enabled."
+  }
+}
+
+variable "old_cleanup_expected_account_id" {
+  description = "Owner-verified 12-digit AWS account ID for the OLD cleanup assume-role target."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_cleanup_stage || can(regex("^[0-9]{12}$", var.old_cleanup_expected_account_id))
+    error_message = "An explicit OLD AWS account ID is required when B07 is enabled."
+  }
+}
+
+variable "old_cleanup_region" {
+  description = "Owner-verified AWS region for OLD state, source archive, and cleanup SecureString."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_cleanup_stage || can(regex("^[a-z]{2}(-gov)?-[a-z0-9-]+-[0-9]$", var.old_cleanup_region))
+    error_message = "An explicit OLD AWS region is required when B07 is enabled."
+  }
+}
+
+variable "old_cleanup_config_parameter_name" {
+  description = "OLD-account SSM SecureString containing the owner-approved OLD backend, exact Terraform source, resource inventory, retention, cost, and clearance inputs."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_cleanup_stage || startswith(var.old_cleanup_config_parameter_name, "/")
+    error_message = "An absolute OLD-account cleanup configuration SSM parameter name is required when B07 is enabled."
+  }
+}
+
 variable "delta_snapshot_bucket" {
   description = "Owner-provided private bucket containing the exact post-backup OLD snapshot archive."
   type        = string

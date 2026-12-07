@@ -27,6 +27,9 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         "reconcile_apply": "reconcile-apply",
         "release_plan": "release-plan",
         "release_apply": "release-apply",
+        "cleanup_plan": "cleanup-plan",
+        "cleanup_apply": "cleanup-apply",
+        "cleanup_verify": "cleanup-verify",
     }
     for key, buildspec in routine_map.items():
         assert re.search(
@@ -147,3 +150,46 @@ def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release
         assert group in (PIPELINE / "buildspec-release-plan.yml").read_text(encoding="utf-8")
         assert group in (PIPELINE / "buildspec-release-apply.yml").read_text(encoding="utf-8")
     assert "V2WriteRelease" in main
+
+
+def test_b07_cleanup_is_default_disabled_ordered_and_bound_to_exact_artifacts():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    cleanup = (ROOT / "scripts" / "upgrade" / "cleanup.py").read_text(encoding="utf-8")
+    assert 'variable "enable_cleanup_stage"' in variables
+    assert re.search(r'variable "enable_cleanup_stage"\s*\{[^}]*default\s*=\s*false', variables)
+    assert "!var.enable_cleanup_stage || var.enable_delta_stage" in main
+    stages = ("RollbackWindowClosure", "OldCleanupPlan", "OldCleanupApproval",
+              "OldCleanupApply", "OldCleanupVerify")
+    positions = [main.index(f'name = "{stage}"') for stage in stages]
+    assert positions == sorted(positions)
+    assert positions[0] > main.index('name = "V2WriteRelease"')
+    assert 'input_artifacts  = ["source", "deployment_package", "acceptance_evidence", "write_release_evidence"]' in main
+    assert 'output_artifacts = ["old_cleanup_plan"]' in main
+    assert 'input_artifacts  = ["source", "old_cleanup_plan", "acceptance_evidence", "write_release_evidence"]' in main
+    assert 'output_artifacts = ["old_cleanup_apply"]' in main
+    assert 'input_artifacts  = ["source", "old_cleanup_plan", "old_cleanup_apply"]' in main
+    assert 'output_artifacts = ["old_cleanup_report"]' in main
+    assert 'contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build.arn' in main
+    assert "terraform_source_sha256" in cleanup
+    assert "is_plan_safe(plan, \"ris-dev-old\", \"dev\")" in cleanup
+    assert "evaluate_plan(plan)" in cleanup
+    assert "verify_approved_cleanup_plan" in cleanup
+    assert "PASS_OLD_TERRAFORM_CLEANUP_VERIFIED" in cleanup
+    for buildspec in ("cleanup-plan", "cleanup-apply", "cleanup-verify"):
+        text = (PIPELINE / f"buildspec-{buildspec}.yml").read_text(encoding="utf-8")
+        assert "RIS_CLEANUP_ENABLED" in text
+        assert "RIS_OLD_CLEANUP_ROLE_ARN" in text
+        assert "terraform" in text
+    cleanup_outputs = {
+        "cleanup-plan": ("old-cleanup.tfplan", "old-cleanup-manifest.json", "old-terraform.zip"),
+        "cleanup-apply": ("old-cleanup-apply.json",),
+        "cleanup-verify": ("old-cleanup-report.json",),
+    }
+    for buildspec, outputs in cleanup_outputs.items():
+        text = (PIPELINE / f"buildspec-{buildspec}.yml").read_text(encoding="utf-8")
+        assert "artifacts:" in text and "files:" in text
+        for output in outputs:
+            assert f"- {output}" in text
+    assert " apply -input=false -lock-timeout=5m \"$plan_dir/old-cleanup.tfplan\"" in (PIPELINE / "buildspec-cleanup-apply.yml").read_text(encoding="utf-8")
+    assert " state pull > \"$workspace/final-state.json\"" in (PIPELINE / "buildspec-cleanup-verify.yml").read_text(encoding="utf-8")

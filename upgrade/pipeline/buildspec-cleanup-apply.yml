@@ -1,0 +1,80 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$RIS_CLEANUP_ENABLED" = "true" || { echo "OLD CLEANUP APPLY STOP: B07 is disabled" >&2; exit 2; }
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        plan_dir="$CODEBUILD_SRC_DIR_old_cleanup_plan"
+        acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
+        release_dir="$CODEBUILD_SRC_DIR_write_release_evidence"
+        test -s "$plan_dir/old-cleanup.tfplan" -a -s "$plan_dir/old-cleanup-manifest.json" -a -s "$plan_dir/old-terraform.zip"
+        test -s "$acceptance_dir/acceptance-evidence.json" -a -s "$release_dir/write-release-evidence.json"
+        workspace="$(mktemp -d /tmp/ris-old-cleanup-apply.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_OLD_CLEANUP_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-cleanup-apply" --duration-seconds 3600 --region "$RIS_OLD_CLEANUP_REGION" --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+        export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_OLD_CLEANUP_REGION" AWS_REGION="$RIS_OLD_CLEANUP_REGION"
+        test "$(aws sts get-caller-identity --query Account --output text)" = "$RIS_OLD_CLEANUP_EXPECTED_ACCOUNT"
+        aws ssm get-parameter --name "$RIS_OLD_CLEANUP_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/cleanup-config.json"
+        python - "$workspace/cleanup-config.json" "$RIS_OLD_CLEANUP_EXPECTED_ACCOUNT" "$RIS_OLD_CLEANUP_REGION" "$plan_dir/old-terraform.zip" "$workspace/old-terraform.zip" "$workspace/old.auto.tfvars.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        cfg = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        if cfg.get("old_account_id") != sys.argv[2] or cfg.get("old_region") != sys.argv[3]:
+            raise SystemExit("cleanup account/region changed after plan approval")
+        source = pathlib.Path(sys.argv[4])
+        if hashlib.sha256(source.read_bytes()).hexdigest() != cfg.get("terraform_source_sha256"):
+            raise SystemExit("OLD Terraform source changed after cleanup plan approval")
+        vars_bytes = json.dumps(cfg.get("terraform_vars"), sort_keys=True, separators=(",", ":")).encode()
+        if hashlib.sha256(vars_bytes).hexdigest() != cfg.get("terraform_vars_sha256"):
+            raise SystemExit("OLD Terraform variables changed after cleanup plan approval")
+        pathlib.Path(sys.argv[5]).write_bytes(source.read_bytes())
+        pathlib.Path(sys.argv[6]).write_bytes(vars_bytes)
+        PY
+        unzip -q "$workspace/old-terraform.zip" -d "$workspace/old-source"
+        unzip -q "$plan_dir/old-terraform.zip" -d "$workspace/source-package"
+        export PYTHONPATH="$workspace/source-package${PYTHONPATH:+:$PYTHONPATH}"
+        export TF_DATA_DIR="$workspace/tfdata"
+        terraform -chdir="$workspace/old-source/terraform" init -input=false -reconfigure -backend-config="bucket=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["backend_bucket"])' "$workspace/cleanup-config.json")" -backend-config="key=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["backend_key"])' "$workspace/cleanup-config.json")" -backend-config="region=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["backend_region"])' "$workspace/cleanup-config.json")" -backend-config="dynamodb_table=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["backend_lock_table"])' "$workspace/cleanup-config.json")" -backend-config="workspace_key_prefix=env:" -backend-config="encrypt=true"
+        terraform -chdir="$workspace/old-source/terraform" workspace select ris-dev-old
+        terraform -chdir="$workspace/old-source/terraform" state pull > "$workspace/current-state.json"
+        terraform -chdir="$workspace/old-source/terraform" show -json "$plan_dir/old-cleanup.tfplan" > "$workspace/approved-plan.json"
+        python - "$plan_dir/old-cleanup-manifest.json" "$plan_dir/old-cleanup.tfplan" "$workspace/current-state.json" "$workspace/approved-plan.json" "$workspace/cleanup-config.json" "$acceptance_dir/acceptance-evidence.json" "$release_dir/write-release-evidence.json" <<'PY'
+        import json, pathlib, sys
+        from scripts.upgrade.cleanup import verify_approved_cleanup_plan
+        manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        state = json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8"))
+        plan = json.loads(pathlib.Path(sys.argv[4]).read_text(encoding="utf-8"))
+        config = json.loads(pathlib.Path(sys.argv[5]).read_text(encoding="utf-8"))
+        acceptance = json.loads(pathlib.Path(sys.argv[6]).read_text(encoding="utf-8"))
+        release = json.loads(pathlib.Path(sys.argv[7]).read_text(encoding="utf-8"))
+        verify_approved_cleanup_plan(manifest=manifest, plan_file=pathlib.Path(sys.argv[2]),
+                                     plan_json=plan, state=state, config=config,
+                                     acceptance=acceptance, release=release)
+        PY
+        terraform -chdir="$workspace/old-source/terraform" apply -input=false -lock-timeout=5m "$plan_dir/old-cleanup.tfplan"
+        python - "$plan_dir/old-cleanup-manifest.json" "$CODEBUILD_BUILD_ID" <<'PY'
+        import hashlib, json, pathlib, sys
+        manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        receipt = {
+            "schema_version": 1,
+            "status": "OLD_CLEANUP_APPLY_COMPLETE",
+            "plan_sha256": manifest["plan_sha256"],
+            "acceptance_evidence_sha256": manifest["acceptance_evidence_sha256"],
+            "write_release_evidence_sha256": manifest["write_release_evidence_sha256"],
+            "cleanup_config_sha256": manifest["cleanup_config_sha256"],
+            "rollback_window_close_ref": manifest["rollback_window_close_ref"],
+            "pipeline_build_id": sys.argv[2],
+            "writes_performed": True,
+        }
+        receipt["evidence_sha256"] = hashlib.sha256(json.dumps(receipt, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        pathlib.Path("old-cleanup-apply.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        PY
+artifacts:
+  files:
+    - old-cleanup-apply.json

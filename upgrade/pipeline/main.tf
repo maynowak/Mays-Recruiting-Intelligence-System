@@ -17,6 +17,9 @@ locals {
     acceptance      = "upgrade/pipeline/buildspec-acceptance.yml"
     release_plan    = "upgrade/pipeline/buildspec-release-plan.yml"
     release_apply   = "upgrade/pipeline/buildspec-release-apply.yml"
+    cleanup_plan    = "upgrade/pipeline/buildspec-cleanup-plan.yml"
+    cleanup_apply   = "upgrade/pipeline/buildspec-cleanup-apply.yml"
+    cleanup_verify  = "upgrade/pipeline/buildspec-cleanup-verify.yml"
   }
   upgrade_projects = toset(keys(local.upgrade_buildspecs))
 }
@@ -257,11 +260,38 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
   })
 }
 
+resource "aws_iam_role" "cleanup_build" {
+  name = "${var.pipeline_name}-cleanup-build"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+  })
+}
+
+resource "aws_iam_role_policy" "cleanup_build" {
+  name = "${var.pipeline_name}-cleanup-build"
+  role = aws_iam_role.cleanup_build.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for key in ["cleanup_plan", "cleanup_apply", "cleanup_verify"] : "${aws_cloudwatch_log_group.upgrade[key].arn}:log-stream:*"] },
+        { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
+        { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation"], Resource = aws_s3_bucket.artifacts.arn },
+        { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
+      ],
+      var.enable_cleanup_stage ? [
+        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.old_cleanup_role_arn }
+      ] : []
+    )
+  })
+}
+
 resource "aws_codebuild_project" "upgrade" {
   for_each               = local.upgrade_buildspecs
   name                   = "${var.pipeline_name}-${each.key}"
-  service_role           = contains(["plan", "apply", "verify", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply", "delta"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
-  build_timeout          = each.key == "candidate" ? 90 : 60
+  service_role           = contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build.arn : contains(["plan", "apply", "verify", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply", "delta"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
+  build_timeout          = each.key == "candidate" ? 90 : each.key == "cleanup_apply" ? 120 : 60
   queued_timeout         = 30
   auto_retry_limit       = 0
   concurrent_build_limit = 1
@@ -300,6 +330,11 @@ resource "aws_codebuild_project" "upgrade" {
         RIS_OLD_API_BASE_URL                = var.old_api_base_url
         RIS_V2_API_BASE_URL                 = var.target_v2_api_base_url
         RIS_ARTIFACT_BUCKET                 = aws_s3_bucket.artifacts.bucket
+        RIS_CLEANUP_ENABLED                 = tostring(var.enable_cleanup_stage)
+        RIS_OLD_CLEANUP_ROLE_ARN            = var.old_cleanup_role_arn
+        RIS_OLD_CLEANUP_CONFIG_PARAMETER    = var.old_cleanup_config_parameter_name
+        RIS_OLD_CLEANUP_EXPECTED_ACCOUNT    = var.old_cleanup_expected_account_id
+        RIS_OLD_CLEANUP_REGION              = var.old_cleanup_region
       }
       content {
         name  = environment_variable.key
@@ -393,6 +428,10 @@ resource "aws_codepipeline" "upgrade" {
     precondition {
       condition     = !var.enable_delta_stage || var.enable_restore_stage
       error_message = "B05 final reconciliation requires the baseline RestoreIdentity stage to be enabled."
+    }
+    precondition {
+      condition     = !var.enable_cleanup_stage || var.enable_delta_stage
+      error_message = "B07 OLD cleanup requires the complete B05 acceptance and V2 write-release stages to be enabled."
     }
   }
   artifact_store {
@@ -818,6 +857,95 @@ resource "aws_codepipeline" "upgrade" {
         output_artifacts = ["write_release_evidence"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["release_apply"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_cleanup_stage ? [1] : []
+    content {
+      name = "RollbackWindowClosure"
+      action {
+        name     = "OwnerConfirmsRollbackWindowClosed"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Irreversible OLD cleanup gate. Confirm V2 writes are released and stable, B06 acceptance passed, the documented rollback window has ended, and rollback is explicitly closed. Record the owner change/reference ID and close timestamp in the OLD cleanup SecureString. No cleanup is authorized by this approval alone."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_cleanup_stage ? [1] : []
+    content {
+      name = "OldCleanupPlan"
+      action {
+        name             = "ValidateExactOldDestroyScope"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "deployment_package", "acceptance_evidence", "write_release_evidence"]
+        output_artifacts = ["old_cleanup_plan"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["cleanup_plan"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_cleanup_stage ? [1] : []
+    content {
+      name = "OldCleanupApproval"
+      action {
+        name     = "ApproveExactOldDestroyPlan"
+        category = "Approval"
+        owner    = "AWS"
+        provider = "Manual"
+        version  = "1"
+        configuration = {
+          CustomData = "Review old-cleanup-manifest.json: exact OLD account/workspace/state lineage+serial, plan SHA, REMOVE addresses, KEEP transfer receipts, B06/V2 write-release digests, closed rollback window, backup/GDPR clearances, and per-resource remaining/removal cost estimates. Approve only this exact saved plan. Reject any protected/shared/V2-dependent resource or scope mismatch."
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_cleanup_stage ? [1] : []
+    content {
+      name = "OldCleanupApply"
+      action {
+        name             = "ApplyApprovedOldDestroyPlanOnce"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "old_cleanup_plan", "acceptance_evidence", "write_release_evidence"]
+        output_artifacts = ["old_cleanup_apply"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["cleanup_apply"].name
+          PrimarySource = "source"
+        }
+      }
+    }
+  }
+  dynamic "stage" {
+    for_each = var.enable_cleanup_stage ? [1] : []
+    content {
+      name = "OldCleanupVerify"
+      action {
+        name             = "VerifyOldStateEmptyAndReportKeepCosts"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["source", "old_cleanup_plan", "old_cleanup_apply"]
+        output_artifacts = ["old_cleanup_report"]
+        configuration = {
+          ProjectName   = aws_codebuild_project.upgrade["cleanup_verify"].name
           PrimarySource = "source"
         }
       }
