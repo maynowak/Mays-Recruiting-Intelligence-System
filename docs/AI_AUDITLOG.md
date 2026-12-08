@@ -1,19 +1,20 @@
 [RIS-CODEPIPELINE-SOURCE-CORRECTION-01 — 2026-12-08]
 Replaced CodePipeline V1's mandatory CodeStarSourceConnection/GitHub source with
-a manually started, versioned S3 source artifact in the existing pipeline
-bootstrap bucket. PollForSourceChanges=false; ExecutionAuthorization and B03–
-B07 gates retained. Local packaging now binds the committed RIS SHA, integrated
-Mays builder bundle db4f9e7, QA-only Mays candidate bundle 6a52bb3, per-bundle
-hashes, whole-object SHA-256, and the externally recorded exact S3 VersionId.
+a manually started, versioned S3 source artifact. The initial local fix pointed
+at the pipeline State bucket; this was corrected in the package follow-up:
+release artifacts use a separate proposed source bucket, never the State
+bucket. PollForSourceChanges=false; ExecutionAuthorization and B03–B07 gates
+retained. Local packaging binds the committed RIS SHA, integrated Mays builder
+bundle db4f9e7, QA-only Mays candidate bundle 6a52bb3, per-bundle hashes,
+whole-object SHA-256, and the externally recorded exact S3 VersionId.
 Candidate/runtime CodeBuild consumes local Git bundles; no GitHub clone remains
 in upgrade/pipeline. Added source verifier and exact-pin offline Module Builder
 mode. Focused tests: 16 passed; 19 buildspec YAML files parsed; pipeline
 Terraform backend-free init/validate and formatting passed. No source upload,
 AWS mutation, connection mutation, backend init, live Terraform plan/apply,
-pipeline run, target-role/SSM change, or Main merge. A live infrastructure plan
-remains blocked on uploaded artifact VersionId/hash and owner-provided target
-role/state/SSM/KMS inputs; see
-docs/reports/RIS-CODEPIPELINE-SOURCE-CORRECTION-01.md.
+pipeline run, target-role/SSM change, or Main merge. The separate bucket is not
+yet created; see package report for the read-only inventory, exact guarded
+commands and plan inputs.
 
 [RIS-CODEPIPELINE-AWS-BOOTSTRAP-01 — 2026-12-08]
 Scope: User-authorized bootstrap only in account 262370457690, profile default,

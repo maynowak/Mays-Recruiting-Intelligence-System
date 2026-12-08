@@ -14,9 +14,9 @@ variable "approved_source_commit" {
 }
 
 variable "source_bucket" {
-  description = "Existing versioned private S3 bucket holding the approved source archive; may be the separately bootstrapped pipeline state bucket."
+  description = "Separate existing versioned private release/source bucket; never reuse the Terraform state bucket."
   type        = string
-  default     = "ris-upgrade-b01-tfstate-262370457690-eu-central-1"
+  default     = "ris-upgrade-b01-source-262370457690-eu-central-1"
   validation {
     condition     = length(var.source_bucket) > 2 && !strcontains(var.source_bucket, "/")
     error_message = "source_bucket must be an existing S3 bucket name."
