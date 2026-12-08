@@ -67,6 +67,12 @@ def test_candidate_and_ris_source_provenance_are_fail_closed_without_runtime_pin
 
 def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    assert 'pipeline_type  = "V1"' in main
+    assert 'execution_mode = "SUPERSEDED"' in main
+    assert 'concurrent_build_limit = 1' in main
+    assert 'DetectChanges        = "false"' in main
+    assert main.index('name = "ExecutionAuthorization"') > main.index('name = "Source"')
+    assert main.index('name = "ExecutionAuthorization"') < main.index('name = "Preflight"')
     edges = (
         ('output_artifacts = ["candidate_evidence"]', 'input_artifacts  = ["source", "candidate_evidence"]'),
         ('output_artifacts = ["deployment_package"]', 'input_artifacts  = ["deployment_package"]'),
@@ -230,7 +236,7 @@ def test_b07_cleanup_is_default_disabled_ordered_and_bound_to_exact_artifacts():
 def test_end_to_end_lifecycle_order_stop_resume_and_rollback_contract():
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
     ordered_stages = (
-        "Source", "Preflight", "CandidateEvidence", "BuildPackage", "Validate",
+        "Source", "ExecutionAuthorization", "Preflight", "CandidateEvidence", "BuildPackage", "Validate",
         "Plan", "Approval", "Apply", "Verify", "RestorePreflight",
         "RestoreApproval", "RestoreIdentity", "DeltaPlan", "DeltaReview",
         "FinalReconcilePlan", "FinalReconcileApproval", "FinalReconcile",

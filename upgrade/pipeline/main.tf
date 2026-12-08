@@ -537,6 +537,19 @@ resource "aws_codepipeline" "upgrade" {
     }
   }
   stage {
+    name = "ExecutionAuthorization"
+    action {
+      name     = "AuthorizeThisExactSourceExecution"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+      configuration = {
+        CustomData = "Provisioning safeguard: approve only after verifying the exact RISSource revision equals the externally owner-approved approved_source_commit (${var.approved_source_commit}), and confirming this execution is intentionally authorized. Reject executions caused by initial pipeline creation or any unexpected trigger. This approval authorizes technical preflight/build/plan only; the later exact saved-plan approval remains mandatory, and neither approval authorizes data migration."
+      }
+    }
+  }
+  stage {
     name = "Preflight"
     action {
       name             = "ValidatePinnedSource"

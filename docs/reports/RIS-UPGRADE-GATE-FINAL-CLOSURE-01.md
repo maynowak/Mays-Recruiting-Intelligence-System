@@ -479,3 +479,86 @@ source SHA cannot be stated until the changes are committed, and the owner must
 provide the matching `approved_source_commit` value and ensure the exact source
 revision override is used. This working tree has not yet been committed or
 pushed; infrastructure-plan approval package is not yet a final approval.
+
+## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-READINESS-02
+
+AWS execution-mode documentation confirms `SUPERSEDED` is valid for V1 (V2 is
+required for QUEUED/PARALLEL); retain explicit `pipeline_type = "V1"` and
+`execution_mode = "SUPERSEDED"`.
+Reference: <https://docs.aws.amazon.com/codepipeline/latest/userguide/execution-modes.html>.
+`DetectChanges=false` prevents automatic source push detection, and CodeBuild
+projects have `concurrent_build_limit=1`; SUPERSEDED prevents old and new
+pipeline executions from independently proceeding.
+
+**Creation-run guard:** CodePipeline may start an execution when first created.
+An `ExecutionAuthorization` manual approval is inserted immediately after
+Source, before Preflight or any build/plan/deployment stage. Its prompt requires
+checking the execution's resolved RISSource commit against the externally
+approved SHA and rejects unexpected create-time runs. This authorizes only the
+read-only/plan workflow; exact saved-plan approval still gates Apply. Source
+mismatch also fails closed in CodeBuild. No assumption that creation never
+launches an execution is needed.
+
+### Owner decision sheet — exact outstanding values
+
+Suggested defaults from prior evidence: pipeline region `eu-central-1`, name
+`ris-upgrade-b01`, source branch `integration/ris-upgrade-candidate-01`, V1 /
+SUPERSEDED, source push detection off, CodeBuild concurrency 1, no new CMK, and
+SSE-S3 artifact bucket. These are proposals, not inferred account settings.
+The source revision to approve externally is
+`de108a893ca09b98e781c63f6d4ad1162ec2f10c`; pass it as
+`approved_source_commit` in protected tfvars and as the exact `RISSource`
+revision override on any run. Do not edit the source to embed its own SHA.
+
+Owner must supply/approve:
+
+* AWS account/profile authorized for pipeline infrastructure; confirm region;
+  GitHub owner/repository; existing CodeConnections ARN and provider
+  authorization. New connections may require Console OAuth completion.
+* Pipeline state bucket exact name/account/region; proposal
+  `ris-upgrade-b01-tfstate-<account-id>-eu-central-1`; key
+  `pipeline/terraform.tfstate`; S3 lockfile enabled; versioning, SSE-S3, Block
+  Public Access and TLS-only policy. This is separate from target DEV2 state.
+* Existing target account ID, target CodeBuild assume-role ARN with trust
+  scoped to pipeline CodeBuild roles, target SSM SecureString parameter name,
+  and existing KMS key ARN. Target backend bucket/region/DynamoDB lock-table/key
+  values remain distinct from the pipeline backend. Target-state choice remains
+  owner confirmation: provisionally retain only canonical target-bucket key
+  `env:/ris-dev2/dev/terraform.tfstate`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88; classify/protect the other
+  two recorded copies without changing them.
+* Confirm Identity remains `external`, `manage_cognito` and `create_users`
+  remain false, and supply owner-approved target-config values for
+  `external_cognito_user_pool_id`, `external_cognito_account_id`,
+  `external_cognito_user_pool_arn`, `external_cognito_issuer`,
+  `external_cognito_human_client_id`, `external_cognito_m2m_client_id`,
+  `identity_reference_approval_id`, and `backend_reference_approval_id`.
+  Actual current values were not rediscovered and must be confirmed by their
+  owner. No Cognito resource is created, modified, detached, or repointed.
+* Named plan operator/reviewer, authorized infrastructure-only plan window,
+  exact artifact/log retention approval, and separate future migration
+  approval. Open privacy/legal decisions remain unchanged and block future data
+  migration.
+
+Prepared plan command (not run; requires separate explicit plan authorization):
+
+```powershell
+terraform -chdir=upgrade/pipeline plan -input=false `
+  -var-file="owner-approved.auto.tfvars" `
+  -out="pipeline-infrastructure.tfplan"
+```
+
+First initialize only the separately approved pipeline backend using confirmed
+values, e.g. `terraform -chdir=upgrade/pipeline init -input=false
+-backend-config="bucket=<OWNER_PIPELINE_STATE_BUCKET>"
+-backend-config="key=pipeline/terraform.tfstate"
+-backend-config="region=eu-central-1" -backend-config="use_lockfile=true"`.
+The protected tfvars must provide every required input in
+`upgrade/pipeline/variables.tf`; several snapshot/restore/delta metadata inputs
+remain required even when their stages default off. Do not invent values or
+enable those stages to satisfy validation. Expected scope is pipeline
+bucket/security settings, service roles/policies/log groups, preflight and
+default-enabled routine CodeBuild projects, CodePipeline V1, and its initial
+manual gate; optional backup/restore/B05/B07 resources remain absent by
+default. Pipeline infrastructure deployment requires its own separate approval
+and does not authorize later data migration.
