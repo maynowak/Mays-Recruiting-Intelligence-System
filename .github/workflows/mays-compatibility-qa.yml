@@ -3,7 +3,9 @@ name: RIS Mays Compatibility QA (read-only)
 on:
   workflow_dispatch:
   push:
-    branches: [feature/ris-analysis-integration-07]
+    branches:
+      - feature/ris-analysis-integration-07
+      - integration/ris-upgrade-candidate-01
     paths:
       - ".github/workflows/mays-compatibility-qa.yml"
       - "lambda/build_zip.py"
@@ -61,15 +63,65 @@ jobs:
             'PyYAML>=6.0'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
 
-      - name: Fetch exact integrated Mays source read-only
-        env:
-          CURRENT_SHA: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+      - name: Select QA-only Mays revision from the committed version map
         run: |
           set -euo pipefail
-          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-current"
-          git -C "$RUNNER_TEMP/mays-current" checkout --detach "$CURRENT_SHA"
-          test "$(git -C "$RUNNER_TEMP/mays-current" rev-parse HEAD)" = "$CURRENT_SHA"
-          test -z "$(git -C "$RUNNER_TEMP/mays-current" status --porcelain)"
+          python - "$GITHUB_WORKSPACE/installer/mays-orders-test-versions.json" "$GITHUB_REF" "$RUNNER_TEMP/qa/source-selection.json" "$GITHUB_ENV" <<'PY'
+          import json, sys
+          from pathlib import Path
+          versions_path, ref, evidence_path, github_env = map(Path, sys.argv[1:])
+          versions = json.loads(versions_path.read_text(encoding="utf-8"))["versions"]
+          version_key = (
+              "upgrade_candidate_remediated_v5"
+              if ref.as_posix().endswith("integration/ris-upgrade-candidate-01")
+              else "integrated"
+          )
+          entry = versions.get(version_key)
+          if not entry or len(entry.get("commit", "")) != 40:
+              raise SystemExit(f"No exact 40-character Mays SHA registered for {version_key}")
+          if version_key == "upgrade_candidate_remediated_v5" and entry["commit"] != "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4":
+              raise SystemExit("QA candidate version map does not match the authorized exact candidate SHA")
+          if version_key != "integrated" and not entry.get("status", "").startswith("QA_ONLY_"):
+              raise SystemExit(f"Candidate is not explicitly QA-only: {version_key}")
+          selection = {
+              "version_key": version_key,
+              "mays_source_sha": entry["commit"],
+              "status": entry["status"],
+              "ris_workflow_ref": str(ref),
+              "ris_workflow_sha": __import__("os").environ["GITHUB_SHA"],
+          }
+          evidence_path.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+          with github_env.open("a", encoding="utf-8") as stream:
+              stream.write(f"MAYS_VERSION_KEY={version_key}\n")
+              stream.write(f"MAYS_SOURCE_SHA={entry['commit']}\n")
+          print(json.dumps(selection, indent=2))
+          PY
+
+      - name: Fetch exact Mays source read-only
+        env:
+          MAYS_SOURCE_SHA: ${{ env.MAYS_SOURCE_SHA }}
+        run: |
+          set -euo pipefail
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-source"
+          git -C "$RUNNER_TEMP/mays-source" checkout --detach "$MAYS_SOURCE_SHA"
+          test "$(git -C "$RUNNER_TEMP/mays-source" rev-parse HEAD)" = "$MAYS_SOURCE_SHA"
+          test -z "$(git -C "$RUNNER_TEMP/mays-source" status --porcelain)"
+          python - "$RUNNER_TEMP/mays-source" "$RUNNER_TEMP/qa/runner.json" <<'PY'
+          import json, platform, subprocess, sys, zlib
+          from pathlib import Path
+          source = Path(sys.argv[1])
+          runner = {
+              "mays_source_sha": subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip(),
+              "mays_source_clean": not subprocess.check_output(["git", "-C", str(source), "status", "--porcelain"], text=True).strip(),
+              "python": sys.version,
+              "platform": platform.platform(),
+              "zlib_build": zlib.ZLIB_VERSION,
+              "zlib_runtime": zlib.ZLIB_RUNTIME_VERSION,
+              "terraform": subprocess.check_output(["terraform", "version", "-json"], text=True).strip(),
+          }
+          Path(sys.argv[2]).write_text(json.dumps(runner, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(runner, indent=2))
+          PY
 
       - name: Build RIS bundles twice in independent clean clones
         run: |
@@ -100,8 +152,10 @@ jobs:
           # checkout: the existing Unified RIS_NATIVE profile validates them.
           python lambda/build_zip.py --bundle all
 
-      - name: Run required integrated-baseline QA profiles
+      - name: Build candidate module and run exact-source QA gate
         env:
+          MAYS_VERSION_KEY: ${{ env.MAYS_VERSION_KEY }}
+          MAYS_SOURCE_SHA: ${{ env.MAYS_SOURCE_SHA }}
           PYTHONPATH: ""
           MO_ORDERS_SRC: ""
           AWS_PROFILE: ""
@@ -129,14 +183,14 @@ jobs:
             exit 2
           fi
           if [ -L "$ris_source_alias" ]; then rm "$ris_source_alias"; fi
-          ln -s "$RUNNER_TEMP/mays-current" "$ris_source_alias"
+          ln -s "$RUNNER_TEMP/mays-source" "$ris_source_alias"
           ris_native_alias="$GITHUB_WORKSPACE/installer/projects/mays_orders"
           if [ -e "$ris_native_alias" ] && [ ! -L "$ris_native_alias" ]; then
             echo "Refusing to replace pre-existing path: $ris_native_alias"
             exit 2
           fi
           if [ -L "$ris_native_alias" ]; then rm "$ris_native_alias"; fi
-          ln -s "$RUNNER_TEMP/mays-current" "$ris_native_alias"
+          ln -s "$RUNNER_TEMP/mays-source" "$ris_native_alias"
           fail=0
           run_profile() {
             name="$1"; version="$2"; source="$3"; extra="$4"
@@ -152,28 +206,59 @@ jobs:
             fi
           }
 
-          # Build one disposable module from the immutable integrated source.
+          # Build one disposable module from the immutable, SHA-verified source.
           # No module is installed into RIS and no Mays source is modified.
-          source="$RUNNER_TEMP/mays-current"
+          source="$RUNNER_TEMP/mays-source"
           if [ -L "$source_alias" ]; then rm "$source_alias"; fi
           sudo ln -s "$source" "$source_alias"
-          build_source="$RUNNER_TEMP/mays-module-build-current"
+          build_source="$RUNNER_TEMP/mays-module-build"
           git clone --no-hardlinks --no-checkout "$source" "$build_source"
           git -C "$build_source" checkout --detach "$(git -C "$source" rev-parse HEAD)"
           (cd "$build_source" && python lambda/build_zip.py)
-          (cd "$build_source" && python -m module_builder build --target "$RUNNER_TEMP/generated/current" --project-name "ris-mays-current-qa" --preset orders-service --source "$build_source") || fail=1
-          if [ -d "$RUNNER_TEMP/generated/current" ]; then
-            terraform -chdir="$RUNNER_TEMP/generated/current" fmt -check -recursive || fail=1
-            TF_DATA_DIR="$RUNNER_TEMP/tfdata-current" terraform -chdir="$RUNNER_TEMP/generated/current" init -backend=false -input=false -no-color || fail=1
-            TF_DATA_DIR="$RUNNER_TEMP/tfdata-current" terraform -chdir="$RUNNER_TEMP/generated/current" validate -no-color || fail=1
+          generated="$RUNNER_TEMP/generated/$MAYS_VERSION_KEY"
+          mkdir -p "$generated"
+          (cd "$build_source" && python -m module_builder build --target "$generated" --project-name "ris-mays-candidate-qa" --preset orders-service --source "$build_source") || fail=1
+          if [ -d "$generated" ]; then
+            python - "$generated" "$RUNNER_TEMP/qa/module-hashes.json" <<'PY' || fail=1
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          files = {}
+          tree = hashlib.sha256()
+          for path in sorted(root.rglob("*")):
+              if path.is_symlink():
+                  raise SystemExit(f"Unexpected symlink in generated module: {path}")
+              if path.is_file():
+                  relative = path.relative_to(root).as_posix()
+                  content = path.read_bytes()
+                  files[relative] = hashlib.sha256(content).hexdigest()
+                  tree.update(relative.encode("utf-8") + b"\0" + bytes.fromhex(files[relative]))
+          manifest_path = root / "module-builder.manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          data = {
+              "source_commit": manifest["source"]["commit"],
+              "lambda_zip_sha256": manifest["artifacts_sha256"]["lambda/dist/lambda.zip"],
+              "module_manifest_sha256": files["module-builder.manifest.json"],
+              "module_tree_sha256": tree.hexdigest(),
+              "file_count": len(files),
+              "files_sha256": files,
+          }
+          Path(sys.argv[2]).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(data, indent=2))
+          PY
+            terraform -chdir="$generated" fmt -check -recursive || fail=1
+            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" init -backend=false -input=false -no-color -lockfile=readonly || fail=1
+            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" validate -no-color || fail=1
           fi
-          for profile in RIS_NATIVE MAYS_MODULE MODULE_BUILD XREPO_CONTRACT XREPO_E2E FULL; do
-            extra=""
-            if [ "$profile" = MODULE_BUILD ] || [ "$profile" = FULL ]; then
-              extra="$RUNNER_TEMP/generated/current"
-            fi
-            run_profile "$profile" integrated "$source" "$extra"
-          done
+          if [ "$MAYS_VERSION_KEY" = "integrated" ]; then
+            for profile in RIS_NATIVE MAYS_MODULE MODULE_BUILD XREPO_CONTRACT XREPO_E2E FULL; do
+              extra=""
+              if [ "$profile" = MODULE_BUILD ] || [ "$profile" = FULL ]; then extra="$generated"; fi
+              run_profile "$profile" integrated "$source" "$extra"
+            done
+          else
+            run_profile UPGRADE_GATE "$MAYS_VERSION_KEY" "$source" "$generated"
+          fi
           sudo rm -f "$source_alias"
           rm -f "$ris_source_alias"
           rm -f "$ris_native_alias"
