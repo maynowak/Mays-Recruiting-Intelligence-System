@@ -1,3 +1,23 @@
+[RIS-CODEPIPELINE-SOURCE-UPLOAD-01 — 2026-12-08]
+Under explicit G01/G02 scope, verified default/devnemo in account 262370457690,
+created only source bucket ris-upgrade-b01-source-262370457690-eu-central-1 with
+BucketOwnerEnforced, versioning, AES256 SSE-S3, all four Public Access Block
+flags and a read-back-verified aws:SecureTransport deny policy. No CMK created.
+Rechecked RIS 50cd88e source ZIP (59,728,760 bytes, SHA-256
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0), runtime
+Mays db4f9e7 bundle/hash, QA-only Mays 6a52bb3 bundle/hash and manifest before
+the sole PUT to pipeline-source/ris-upgrade-source.zip. Captured VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM; fetched that exact version and matched size,
+SSE-S3, SHA and metadata; version inventory has exactly one object version.
+Read-only G03 checks confirm DEV2 candidate state bucket/lock table in
+262370457690 but target account approval remains open; proposed role and SSM
+parameter are absent. Existing alias/aws/ssm resolves to AWS-managed key
+arn:aws:kms:eu-central-1:262370457690:key/cd475924-f361-4413-b9b2-9350bc134597;
+owner approval required before using it. No backend init, Terraform plan/apply,
+pipeline run, pin promotion or runtime change. See
+docs/reports/RIS-CODEPIPELINE-SOURCE-UPLOAD-01.md. Report/audit changes pending
+commit/push.
+
 [RIS-CODEPIPELINE-SOURCE-CORRECTION-01 — 2026-12-08]
 Replaced CodePipeline V1's mandatory CodeStarSourceConnection/GitHub source with
 a manually started, versioned S3 source artifact. The initial local fix pointed
