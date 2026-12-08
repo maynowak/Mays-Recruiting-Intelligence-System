@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "preflight_id": "RIS-AWS-CODEPIPELINE-PREFLIGHT-02",
+  "baseline_commit": "8f98aeeb2e4b2bfad7216204d33943ee35e7b83b",
+  "observed_at": "2026-12-08T10:30:13+01:00",
+  "scope": "AWS_READ_ONLY_PREFLIGHT",
+  "aws_cli_version": "aws-cli/2.38.5",
+  "profile": "default",
+  "configured_region": "eu-central-1",
+  "caller": {
+    "account_id": "262370457690",
+    "arn": "arn:aws:iam::262370457690:user/devnemo",
+    "credential_source": "shared-credentials-file",
+    "assumed_role": false
+  },
+  "backends": [
+    {
+      "installation": "ris-dev-old",
+      "kind": "canonical",
+      "bucket": "ris-dev-old-tf-state-dev",
+      "region": "eu-central-1",
+      "key": "env:/ris-dev-old/dev/terraform.tfstate",
+      "lock_table": "ris-dev-old-tf-lock",
+      "lock_table_status": "ACTIVE",
+      "lock_table_billing_mode": "PAY_PER_REQUEST",
+      "lock_table_scan_lock_rows": 0,
+      "state_lineage": "f8d2714f-ff09-433d-1f87-0074d2c735d4",
+      "state_serial": 12,
+      "terraform_version": "1.17.0",
+      "resource_blocks": 275,
+      "state_bytes": 883910,
+      "last_modified": "2026-12-07T07:37:36Z",
+      "server_side_encryption": "AES256",
+      "bucket_versioning": "Enabled",
+      "block_public_access_all_four": true
+    },
+    {
+      "installation": "ris-dev2",
+      "kind": "canonical-current-target",
+      "bucket": "ris-dev2-tf-state-dev",
+      "region": "eu-central-1",
+      "key": "env:/ris-dev2/dev/terraform.tfstate",
+      "lock_table": "ris-dev2-tf-lock",
+      "lock_table_status": "ACTIVE",
+      "lock_table_billing_mode": "PAY_PER_REQUEST",
+      "lock_table_scan_lock_rows": 0,
+      "state_lineage": "a0bd361d-5cd1-a207-a8c0-e6888f0be082",
+      "state_serial": 88,
+      "terraform_version": "1.17.0",
+      "resource_blocks": 0,
+      "state_bytes": 8708,
+      "last_modified": "2026-12-06T08:00:51Z",
+      "server_side_encryption": "AES256",
+      "bucket_versioning": "Enabled",
+      "block_public_access_all_four": true
+    },
+    {
+      "installation": "ris-dev2",
+      "kind": "legacy-duplicate-in-target-bucket",
+      "bucket": "ris-dev2-tf-state-dev",
+      "region": "eu-central-1",
+      "key": "env/ris-dev2/dev/terraform.tfstate",
+      "state_lineage": "ac0c40a7-c138-7c4f-da56-81814fafea89",
+      "state_serial": 13,
+      "resource_blocks": 0,
+      "state_bytes": 3088,
+      "last_modified": "2026-10-30T16:39:32Z"
+    },
+    {
+      "installation": "ris-dev2",
+      "kind": "empty-duplicate-in-old-bucket",
+      "bucket": "ris-dev-old-tf-state-dev",
+      "region": "eu-central-1",
+      "key": "env:/ris-dev2/dev/terraform.tfstate",
+      "state_lineage": "7a59e178-e81d-142d-c7ee-2a938ed8926f",
+      "state_serial": 1,
+      "resource_blocks": 0,
+      "state_bytes": 181
+    }
+  ],
+  "pipeline_prerequisites": {
+    "codeconnections_in_eu_central_1": 0,
+    "codepipelines_in_eu_central_1": 0,
+    "matching_codebuild_projects": 0,
+    "matching_ssm_parameter_metadata": 0,
+    "matching_deployment_roles_returned": 0,
+    "pipeline_backend_declared_in_terraform": false,
+    "pipeline_local_state_file_present": false,
+    "ris_source_sha_is_hard_gated_by_buildspec": false,
+    "approved_source_candidate_matches_configured_pipeline_pin": false,
+    "configured_pipeline_mays_pin": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "approved_qa_candidate_mays_pin": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
+  },
+  "cognito": [
+    {
+      "name": "ris-dev-old-dev-users",
+      "user_pool_id": "eu-central-1_VPpZNBApa",
+      "human_client_id": "3fgggt52dtiutdh77j3qcr5g6t",
+      "m2m_client_id": "264974bgssvn6vk07bn9h50mga",
+      "domain_status": "ACTIVE",
+      "deletion_protection": "INACTIVE",
+      "m2m_scope": "ris-api/m2m:execute"
+    },
+    {
+      "name": "ris-dev-old-mays-orders-users",
+      "user_pool_id": "eu-central-1_39shWcyWa",
+      "client_id": "vaub1554miasd9drmt6qped3r",
+      "deletion_protection": "INACTIVE"
+    },
+    {
+      "name": "ris-agent-dev-users",
+      "user_pool_id": "eu-central-1_zgJ4lWjhL",
+      "human_client_id": "44cbpj9srurke2gh5gajutdhg4",
+      "m2m_client_id": "4jmgkmf8cqre7fv1ta8o5unv77",
+      "deletion_protection": "INACTIVE",
+      "target_reference_confirmed": false
+    }
+  ],
+  "other_protected_infrastructure": {
+    "cloudfront_distributions": [
+      {
+        "id": "EVCWG1XM0O797",
+        "domain_name": "d1da5zu4o157e6.cloudfront.net",
+        "enabled": true,
+        "aliases": []
+      }
+    ],
+    "route53_hosted_zones": 0,
+    "acm_certificates": {
+      "eu-central-1": 0,
+      "us-east-1": 0
+    },
+    "cloudfront_route53_acm_addresses_in_old_state": 0
+  },
+  "cost_explorer": {
+    "period_start": "2026-11-01",
+    "period_end_exclusive": "2026-12-01",
+    "scope": "account-wide, not allocated to RIS or pipeline",
+    "aws_kms_usd": "0",
+    "amazon_cloudwatch_usd": "3.7225926104",
+    "codebuild_codepipeline_s3_rows_returned": false
+  },
+  "operation_boundary": {
+    "terraform_plan": false,
+    "terraform_apply": false,
+    "pipeline_execution": false,
+    "aws_mutation": false,
+    "pin_promotion": false,
+    "destroy": false,
+    "main_merge": false,
+    "next_step_requires_separate_plan_approval": true
+  }
+}

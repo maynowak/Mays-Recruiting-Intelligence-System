@@ -2,10 +2,11 @@
 
 ## Disposition
 
-**UPGRADE CANDIDATE VERIFIED — READY FOR OWNER REVIEW. DEV2 execution remains
-NOT AUTHORIZED.** The exact candidate passed the full isolated Ubuntu gate.
-No AWS operation, CodePipeline execution, target install, pin promotion,
-cleanup, or Main merge was performed.
+**UPGRADE CANDIDATE VERIFIED; READ-ONLY AWS PREFLIGHT COMPLETE; NEXT PLAN
+REMAINS NOT AUTHORIZED.** The exact candidate passed the full isolated Ubuntu
+gate. The approved read-only AWS checks below were performed on 2026-12-08.
+No AWS mutation, Terraform plan/apply, CodePipeline execution, target install,
+pin promotion, cleanup, or Main merge was performed.
 
 The tested Mays-Orders candidate is exact commit
 `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, registered only as
@@ -67,8 +68,9 @@ Local-only checks completed:
 - In `upgrade/pipeline`, `terraform init -backend=false -input=false
   -lockfile=readonly` and `terraform validate`: PASS.
 
-These are source/configuration checks only. The existing AWS CodePipeline was
-not started, and no plan/apply or AWS-backed preflight was run.
+These are source/configuration checks only. No AWS CodePipeline was started and
+no Terraform plan/apply was run. The separately authorized read-only AWS
+preflight findings are recorded below.
 
 ## DEV2 execution approval package — owner action required
 
@@ -109,10 +111,11 @@ disposition for historical delete events and no live-test window. These are
 historical facts to reverify, not values to feed to a live command. The source
 report is `docs/reports/RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md`.
 
-**Live boundary:** stop before AWS identity/state reads, `start-pipeline`,
-Terraform plan/apply, restore, activation, B05 write release, or B07 cleanup
-until the named owner/operator supplies the above current evidence and explicit
-operation-specific approval. No such approval is inferred here.
+**Live boundary:** the approved read-only identity/state/resource checks are
+complete. Stop before Terraform plan, `start-pipeline`, role assumption for a
+plan, restore, activation, B05 write release, or B07 cleanup. These require the
+remaining owner/operator inputs and separate operation-specific approval; no
+such approval is inferred here.
 
 ## CodePipeline Terraform deployment preflight (local only)
 
@@ -158,4 +161,142 @@ digest. Include the cost estimate above, a bounded test window with start/end
 and named operator, rollback/stop criteria, and named cleanup owner with
 retention/deletion dates for pipeline, buckets, KMS key and logs. Until these
 inputs and approvals are recorded, deployment resources, costs, test window
-and cleanup date remain **TBD by owner**; no plan or AWS lookup is authorized.
+and cleanup date remain **TBD by owner**; AWS read-only discovery is complete,
+but no Terraform plan or deployment operation is authorized.
+
+## Approved AWS read-only preflight — 2026-12-08
+
+The operator approved AWS read-only preflight against the existing context.
+All AWS calls used CLI profile `default` in `eu-central-1`; `aws configure
+list-profiles` returned only `default`. STS resolved to account
+`262370457690`, ARN `arn:aws:iam::262370457690:user/devnemo`; `aws configure
+list` reports credentials from the shared credentials file and this session
+did not assume a role. AWS CLI is `2.38.5`. This is the verified live context,
+not an authorization to use another account/profile or to provision resources.
+
+### Backend and state observations
+
+| Installation/state copy | Bucket / region / object key | Current state metadata | Lock table |
+|---|---|---|---|
+| RIS-DEV-OLD canonical | `ris-dev-old-tf-state-dev` / `eu-central-1` / `env:/ris-dev-old/dev/terraform.tfstate` | lineage `f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12, Terraform 1.17.0, 883,910 bytes, modified 2026-12-07 07:37:36Z | `ris-dev-old-tf-lock`, ACTIVE, PAY_PER_REQUEST, `LockID` HASH key |
+| RIS-DEV2 current target | `ris-dev2-tf-state-dev` / `eu-central-1` / `env:/ris-dev2/dev/terraform.tfstate` | lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, Terraform 1.17.0, zero resources, 8,708 bytes, modified 2026-12-06 08:00:51Z | `ris-dev2-tf-lock`, ACTIVE, PAY_PER_REQUEST, `LockID` HASH key |
+| RIS-DEV2 legacy copy in target bucket | `ris-dev2-tf-state-dev` / `eu-central-1` / `env/ris-dev2/dev/terraform.tfstate` | lineage `ac0c40a7-c138-7c4f-da56-81814fafea89`, serial 13, zero resources, 3,088 bytes, modified 2026-10-30 16:39:32Z | Table scan contains its `-md5` digest entry |
+| RIS-DEV2 empty copy in OLD bucket | `ris-dev-old-tf-state-dev` / `eu-central-1` / `env:/ris-dev2/dev/terraform.tfstate` | lineage `7a59e178-e81d-142d-c7ee-2a938ed8926f`, serial 1, zero resources, 181 bytes | OLD lock table contains its `-md5` digest entry |
+
+Both canonical state buckets report versioning enabled, SSE-S3 (`AES256`), and
+all four S3 Block Public Access controls enabled. The two lock-table scans
+returned only `-md5` checksum rows, no active Terraform lock row. The three
+distinct empty DEV2 state copies have different lineages/serials. The current
+target copy is the `env:/...` object in `ris-dev2-tf-state-dev` per the latest
+reconciliation, but the duplicate copies remain a state-ownership/recovery
+gate: do not initialize, migrate, recover, or plan against any copy until the
+owner confirms the canonical state and its protection policy. The legacy
+`mays-ris-tf-state-dev` bucket returned S3 403 and `mays-ris-tf-lock` is absent
+in the verified account; neither is an eligible substitute.
+
+### Roles, pipeline prerequisites and source pins
+
+- The active CLI principal is the IAM user above, not an assumed deployment
+  role. The existing `ris-dev-old-dev-agent` role is Lambda-trusted runtime
+  identity, not a deployment role. No `ris-dev2`, `ris-upgrade`, pipeline, or
+  deploy role was returned by the scoped IAM role listing; no owner-provided
+  target execution-role ARN was present in local inputs.
+- `eu-central-1` has no CodeConnections connections, no CodePipeline pipelines,
+  and no CodeBuild project with the `ris-upgrade-b01` prefix. SSM parameter
+  metadata search for RIS/upgrade names returned no target config parameter.
+  Thus connection status/ARN, repository owner/name, target SecureString/KMS
+  reference and target role/trust are **not provisioned or verified**.
+- The pipeline Terraform requires a pre-existing CodeConnections ARN and
+  explicit target role/account/backend inputs. No `backend.tf` is present in
+  `upgrade/pipeline`; the directory also has no local state file. The
+  deployment-plan backend/workspace is therefore unspecified and must be
+  owner-approved separately from DEV2's application state.
+- The local source action tracks a branch (default
+  `integration/ris-upgrade-candidate-01`) with change detection disabled; it
+  does not itself pin RIS to `82cfee9…`. CodeBuild records the resolved source
+  revision in artifacts/manifests, but the reviewed buildspecs contain no
+  comparison that fails the build when that value differs from the approved
+  RIS SHA. More importantly,
+  `upgrade/config.json` and `buildspec-candidate.yml` still validate the
+  integrated Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and identify
+  `452993a…` as an older blocked optional candidate. They do not execute the
+  Ubuntu-approved Mays candidate `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`.
+  No pin was changed. The current pipeline candidate job is not an exact-candidate
+  acceptance path for this approval record; resolve through a separately
+  authorized source/config change before proposing deployment or execution.
+
+### Protected resources and Cognito identity
+
+The live OLD state has the recorded lineage/serial above and contains the
+protected Cognito addresses; live read-only Cognito discovery found:
+
+| Pool | User-pool ID | Client references | Read-only observations |
+|---|---|---|---|
+| `ris-dev-old-dev-users` (OLD managed pool) | `eu-central-1_VPpZNBApa` | Human `3fgggt52dtiutdh77j3qcr5g6t`; M2M `264974bgssvn6vk07bn9h50mga` | Prefix domain `ris-dev-old-dev` is ACTIVE; deletion protection INACTIVE; human flow reports password/refresh; M2M flow is `client_credentials`, scope `ris-api/m2m:execute` |
+| `ris-dev-old-mays-orders-users` (separate Orders boundary) | `eu-central-1_39shWcyWa` | `vaub1554miasd9drmt6qped3r` | Separate pool; deletion protection INACTIVE |
+| `ris-agent-dev-users` (separate existing pool) | `eu-central-1_zgJ4lWjhL` | Human `44cbpj9srurke2gh5gajutdhg4`; M2M `4jmgkmf8cqre7fv1ta8o5unv77` | Separate pool; deletion protection INACTIVE |
+
+No `ris-dev2` pool appeared in the region. The live pools are observations, not
+proof of which one the owner intends as DEV2's external Identity reference; the
+owner-configured DEV2 pool ARN/issuer/human/M2M client IDs and approval evidence
+remain absent. No users were enumerated. Existing OLD/Orders/agent Identity,
+domains and clients are protected: no plan may create, update, replace, repoint
+or delete them under this preflight authorization. Deletion protection being
+INACTIVE is not permission to change or delete a pool.
+
+Additional protected-infrastructure inventory (read-only): CloudFront returned
+one enabled distribution `EVCWG1XM0O797` (`d1da5zu4o157e6.cloudfront.net`, no
+aliases); Route 53 returned zero hosted zones; ACM returned zero certificates
+in `eu-central-1` and `us-east-1`. The OLD state has no CloudFront, Route 53 or
+ACM resource address. Treat the live distribution as shared/protected and
+require a plan proving no action against it; the empty DNS/certificate listings
+do not establish ownership or rule out resources in other accounts/regions.
+
+### Resources, cost and next-plan gate
+
+The Terraform source defines one CodePipeline, 17 always-declared routine
+CodeBuild projects plus preflight (18 total), and an optional backup CodeBuild
+project; two S3 buckets (artifact and backup) are declared, versioned and
+public-access-blocked; one customer-managed KMS key; and CloudWatch log groups
+with 14-day preflight/backup and 30-day routine retention. Optional backup,
+restore, B05 delta/write-release and B07 cleanup flags default off, but the
+base pipeline still has a manual saved-plan approval followed by Apply. No such
+resources exist live under this prefix in the verified region.
+
+Cost Explorer for the completed month 2026-11 (account-wide, not project-tagged)
+returned AWS KMS `$0.00` and AmazonCloudWatch `$3.7225926104`; it returned no
+CodeBuild/CodePipeline/S3 rows in the selected result set. This is not a
+resource allocation or pipeline forecast. For a future deployment the known
+fixed list-price components are one KMS key at `$1/month` and, because
+`aws_codepipeline` omits `pipeline_type` (default V1), up to `$1/month` for an
+active pipeline after its first 30 days (one active V1 pipeline per account is
+covered by AWS Free Tier). CodeBuild projects have no idle compute charge;
+builds charge per rounded-up on-demand minute, with 1 small preflight and 6
+medium routine builds in the default B03 execution. Actual build durations,
+S3 object/storage/request volume, KMS request volume and CloudWatch log volume
+are unknown, so a defensible total/month or per-run total cannot be stated yet.
+The Terraform also creates a new CMK, conflicting with the existing
+no-additional-CMK/no-new-paid-resource direction in the release matrix; owner
+must resolve this before the deployment plan. Cost sources: [CodePipeline
+pricing](https://aws.amazon.com/codepipeline/pricing/), [CodeBuild
+pricing](https://aws.amazon.com/codebuild/pricing/), [KMS
+pricing](https://aws.amazon.com/kms/pricing/), [S3
+pricing](https://aws.amazon.com/s3/pricing/), [CloudWatch
+pricing](https://aws.amazon.com/cloudwatch/pricing/).
+
+The exact next-plan approval remains **NOT READY FOR EXECUTION** until the
+owner supplies: pipeline deployment account/role and explicit deployment
+backend/workspace; accepted canonical DEV2 state copy and duplicate-copy
+disposition; source/repository/connection and exact candidate-build resolution;
+target execution role and SSM/KMS references; verified external Identity
+references; approved resource/cost exception or source-level resolution for
+the new CMK; resource-level plan boundary; cost inputs/run frequency; named
+test window/operator and rollback; and cleanup owner/date. Then, and only after
+a separate authorization for a Terraform plan, generate a saved plan and
+present its SHA-256, full action summary, workspace/state lineage+serial,
+account/region, source pins, reviewer and independent exact-digest approval.
+Existing unresolved owner/legal gates—including Dec-6 deletion-event
+disposition, legal basis, retention, third-party transfer, full erasure,
+backup/PITR/restore reconciliation, source fence/drain, live-test window and
+cleanup ownership—remain open. No plan, pipeline run, mutation, pin promotion,
+destroy or Main merge was performed.
