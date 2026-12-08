@@ -2,9 +2,10 @@
 
 ## Disposition
 
-**Local UPGRADE_GATE: PASS. DEV2 execution: PREPARED FOR OWNER REVIEW / NOT
-AUTHORIZED.** No AWS operation, CodePipeline execution, target install, pin
-promotion, cleanup, or Main merge was performed.
+**UPGRADE CANDIDATE VERIFIED — READY FOR OWNER REVIEW. DEV2 execution remains
+NOT AUTHORIZED.** The exact candidate passed the full isolated Ubuntu gate.
+No AWS operation, CodePipeline execution, target install, pin promotion,
+cleanup, or Main merge was performed.
 
 The tested Mays-Orders candidate is exact commit
 `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, registered only as
@@ -15,18 +16,21 @@ The tested Mays-Orders candidate is exact commit
 
 ## Exact local evidence
 
-- RIS source branch checkpoint before this closure: `integration/ris-upgrade-candidate-01` at `14e8e746f0eed88fa0f11b0aef232fcb76cf80ae`; the closure commit contains only the QA version-map entry, nondeterministic test correction, and this report.
+- RIS QA workflow source: `integration/ris-upgrade-candidate-01` at tested SHA `82cfee9987293fe33aa596ddc31cae26f2b6d095`; report/evidence update is a subsequent documentation-only checkpoint.
 - Mays source: exact pushed commit above; clean branch `feature/mo-upgrade-candidate-remediation-02`.
-- Generated module manifest: `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-upgrade-candidate-01\mays-orders-remediated-6a52bb3-module\module-builder.manifest.json`.
-- Manifest `source.commit`: `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`.
-- Generated Lambda ZIP SHA-256: `c95c94e77929743a4ade0a9b15ebca37e79e0c187480a1489661aa096e983627`.
-- Full gate JSON: `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-upgrade-candidate-01\UPGRADE_GATE-6a52bb3-final.results.json`.
+- Ubuntu GitHub Actions run: [48026582627](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48026582627), job `147340664434`, conclusion **success**.
+- Uploaded evidence artifact ID `16152356413`, SHA-256 `c5d143955e3c1546af2198ba32f981d895d0ba5a90d9db2270eda9bd1e3e25de`.
+- Committed machine-readable evidence: `docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/` (`source-selection.json`, `runner.json`, `module-hashes.json`, `bundle-reproducibility.json`, `UPGRADE_GATE-results.json`).
+- Ubuntu: Python `3.14.10`; Linux `7.0.0-1018-aws-x86_64`, glibc `2.43`; Terraform `1.17.0`, `linux_amd64`; zlib build/runtime `1.3.1`.
+- Source-selection evidence binds RIS workflow SHA `82cfee9987293fe33aa596ddc31cae26f2b6d095` to Mays source SHA `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`; clean checkout verified.
+- Fresh Ubuntu candidate module: 47 files; manifest SHA-256 `443ed5f5d6c3b2bdde03420e3487dd9bac90ceb23d30feaba71b57f5a841af99`; module tree SHA-256 `e349412c272c8250bc6780706cb0f3ae8bd39156f0f52eb57f36cff11615600a`; `lambda/dist/lambda.zip` SHA-256 `1df44a8d110e3b60604bdc55c9311a027d7a53f18177dac1b58810466bf3f656`.
+- Independent Ubuntu RIS bundle builds matched: `terraform/lambda.zip` `5b47bf0a80e6e528461de47204f69175e5e9001110dc1d8241462dfa2ac9e208`; `terraform/analysis-lambda.zip` `464af292bb7e56038ad1faae2b626929b0d3eb29f5c8f6cf91631b0e9f818bc4`; `lambda/dist/orders-reader.zip` `3b11abfb8087bb7681a2bf667fc2f8b2dfa17a034516e69b6eea53608f2ff20a`.
 
-| Gate group | Result |
+| Gate group (Ubuntu run 48026582627) | Result |
 |---|---:|
-| RIS Native | 3399 passed, 0 failed, 145 skipped, 455 subtests passed |
+| RIS Native | 3410 passed, 0 failed, 134 skipped, 455 subtests passed |
 | Mays Lambda | 577 passed, 0 failed |
-| Mays Module Builder (Windows) | 152 passed, 0 failed |
+| Mays Module Builder (Linux) | 152 passed, 0 failed |
 | Mays Installer | 98 passed, 0 failed |
 | Mays Seed Tools | 28 passed, 0 failed |
 | Mays Cognito Backup | 2 passed, 0 failed |
@@ -35,17 +39,22 @@ The tested Mays-Orders candidate is exact commit
 | RIS Builder Contract | 57 passed, 0 failed |
 | Generated Module Artifact | 9 passed, 0 failed |
 
+All 10 groups passed; candidate provenance is **VERIFIED**. Ubuntu-generated
+module Terraform `fmt -check`, backend-disabled `init`, and `validate` passed.
+The earlier Windows full gate remains separately recorded in the historical
+local result; Linux acceptance is now evidenced by the run and committed files
+above.
+
 The earlier RIS Native failure was an unrelated probabilistic test asserting
 that uniformly random secrets could not contain two-character fragments `u1`
 or `t1`. In 1,000 samples these incidental fragments appeared 21 times. The
 test now checks long opaque identifier sentinels instead; its security intent
 is retained and the final full gate passes.
 
-Linux execution of the complete Mays Builder suite remains **NOT RUN**: this
-Windows host has no WSL or Docker/Podman runtime. The Windows suite passes
-152/152, including junction-based path traversal rejection, portable interpreter
-selection, dynamic temporary paths, and line-ending-independent artifact
-rebuilds. No system runtime was installed to manufacture Linux evidence.
+Linux complete Module Builder acceptance is **PASS (152/152)**, including
+junction/symlink path protection, portable interpreter invocation, dynamic
+temporary paths, and line-ending-independent artifact rebuilding. This is the
+Ubuntu runner result, not a local Windows emulation.
 
 ## Local CodePipeline artifact chain and B03–B07 acceptance
 
@@ -104,3 +113,49 @@ report is `docs/reports/RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md`.
 Terraform plan/apply, restore, activation, B05 write release, or B07 cleanup
 until the named owner/operator supplies the above current evidence and explicit
 operation-specific approval. No such approval is inferred here.
+
+## CodePipeline Terraform deployment preflight (local only)
+
+The reviewed configuration is `upgrade/pipeline/` (pipeline name default
+`ris-upgrade-b01`, region default `eu-central-1`). It defines a CodePipeline,
+CodeBuild projects/build roles, CloudWatch log groups, an artifact S3 bucket,
+an optional backup S3 bucket, and a KMS key. Both buckets are versioned and
+public-access-blocked; artifact and backup transport policies deny insecure
+HTTP. CodeBuild uses Linux `aws/codebuild/standard:7.0`, medium compute for
+the upgrade routines and small compute for preflight/backup. Log retention is
+14 days for preflight/backup and 30 days for upgrade projects. Conditional
+resources/stages include backup (off by default), restore (off), B05 delta and
+V2 write release (off), and B07 OLD cleanup (off). The Terraform-created
+artifact/backup buckets and KMS key are persistent billable resources; no
+monthly estimate is supportable until account/region, run frequency and data
+retention/volume are owner-specified. Owner must attach a pricing estimate for
+S3 storage/requests, KMS requests/key, CodePipeline executions, CodeBuild
+minutes by compute type, and CloudWatch ingestion/storage before deployment.
+
+Source/provider review: the source action uses an existing CodeConnections
+ARN and `CodeStarSourceConnection`, configured repository and branch, with
+`DetectChanges=false`; it does not pin the action to a commit itself. The
+default branch is `integration/ris-upgrade-candidate-01`, so the plan package
+must prove the resolved source is exactly RIS
+`82cfee9987293fe33aa596ddc31cae26f2b6d095`, and the candidate build must
+independently enforce Mays
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4` from the checked-in config/pin.
+No pin was changed. Do not start an execution from a moving branch until the
+owner approves the exact source revision and the run's source-resolution
+evidence. The code defines manual approvals at saved plan, restore, delta,
+final reconciliation, partner switch/acceptance, V2 write release and OLD
+cleanup boundaries; these do not substitute for external owner/legal gates.
+
+Exact next-plan approval package: before a deployment Terraform plan, attach
+the approving owner/operator and change ID; verified deployment account and
+region/profile; repository/connection ARN and connection status; approved
+source revision; all non-secret Terraform input values and enabled-stage
+booleans; deployment state backend/workspace and protected-resource baseline;
+Terraform version/provider lock selections; and the planned resource/change
+summary. Require a saved plan plus SHA-256, plan JSON/resource actions, state
+lineage/serial, independent reviewer and explicit approval for that exact
+digest. Include the cost estimate above, a bounded test window with start/end
+and named operator, rollback/stop criteria, and named cleanup owner with
+retention/deletion dates for pipeline, buckets, KMS key and logs. Until these
+inputs and approvals are recorded, deployment resources, costs, test window
+and cleanup date remain **TBD by owner**; no plan or AWS lookup is authorized.
