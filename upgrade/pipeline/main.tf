@@ -300,15 +300,22 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
   role = aws_iam_role.upgrade_deploy.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
-      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
-      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
-      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
-      { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
-      { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
-      { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json", "arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}", "arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}.manifest.json"] }
-    ]
+    Statement = concat(
+      [
+        { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
+        { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
+        { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
+        { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
+        { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
+        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
+      ],
+      var.enable_restore_stage ? [
+        { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json"] }
+      ] : [],
+      var.enable_delta_stage ? [
+        { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}", "arn:aws:s3:::${var.delta_snapshot_bucket}/${var.delta_snapshot_key}.manifest.json"] }
+      ] : []
+    )
   })
 }
 

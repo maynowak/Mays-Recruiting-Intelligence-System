@@ -49,36 +49,40 @@ variable "enable_backup_stage" {
 variable "snapshot_bucket" {
   description = "Existing private bucket containing a pre-exported snapshot bundle; never read by local checks."
   type        = string
+  default     = ""
   validation {
-    condition     = length(var.snapshot_bucket) > 2 && !strcontains(var.snapshot_bucket, "/")
-    error_message = "snapshot_bucket must be a bucket name, not a path or ARN."
+    condition     = !var.enable_backup_stage || (length(var.snapshot_bucket) > 2 && !strcontains(var.snapshot_bucket, "/"))
+    error_message = "snapshot_bucket must be a bucket name, not a path or ARN, when the backup stage is enabled."
   }
 }
 
 variable "snapshot_object_key" {
   description = "Content-addressed object key of a pre-exported snapshot ZIP in a versioned private input bucket."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^snapshots/[0-9a-f]{64}\\.zip$", var.snapshot_object_key)) && trimsuffix(basename(var.snapshot_object_key), ".zip") == var.snapshot_object_sha256
-    error_message = "Use snapshots/<approved-lowercase-sha256>.zip, with the key digest matching snapshot_object_sha256."
+    condition     = !var.enable_backup_stage || (can(regex("^snapshots/[0-9a-f]{64}\\.zip$", var.snapshot_object_key)) && trimsuffix(basename(var.snapshot_object_key), ".zip") == var.snapshot_object_sha256)
+    error_message = "When backup is enabled, use snapshots/<approved-lowercase-sha256>.zip matching snapshot_object_sha256."
   }
 }
 
 variable "snapshot_object_sha256" {
   description = "Approved SHA-256 of the exact snapshot ZIP; checked before unpacking."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[0-9a-f]{64}$", var.snapshot_object_sha256))
-    error_message = "snapshot_object_sha256 must be a full lowercase SHA-256 digest."
+    condition     = !var.enable_backup_stage || can(regex("^[0-9a-f]{64}$", var.snapshot_object_sha256))
+    error_message = "snapshot_object_sha256 must be a full lowercase SHA-256 digest when backup is enabled."
   }
 }
 
 variable "snapshot_kms_key_arn" {
   description = "KMS key ARN encrypting the pre-exported snapshot ZIP in its input bucket."
   type        = string
+  default     = ""
   validation {
-    condition     = startswith(var.snapshot_kms_key_arn, "arn:")
-    error_message = "Provide the owner-verified KMS key ARN for the input snapshot."
+    condition     = !var.enable_backup_stage || can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$", var.snapshot_kms_key_arn))
+    error_message = "Provide the existing owner-verified KMS key ARN for the input snapshot when backup is enabled; no key is created."
   }
 }
 
@@ -120,11 +124,11 @@ variable "state_lock_table" {
 }
 
 variable "state_key" {
-  description = "Exact workspace-scoped state-key suffix (for example dev/terraform.tfstate); the installer prefixes env:/ris-dev2/."
+  description = "Exact relative DEV2 backend key suffix. With fixed project ris-dev2 and workspace_key_prefix env:, the only accepted full key is env:/ris-dev2/dev/terraform.tfstate."
   type        = string
   validation {
-    condition     = length(var.state_key) > 0 && !strcontains(var.state_key, "..") && !startswith(var.state_key, "/")
-    error_message = "state_key must be a non-empty relative state-key suffix without parent traversal."
+    condition     = var.state_key == "dev/terraform.tfstate"
+    error_message = "state_key must be exactly dev/terraform.tfstate; with workspace ris-dev2 and prefix env: this resolves to env:/ris-dev2/dev/terraform.tfstate."
   }
 }
 
@@ -165,29 +169,41 @@ variable "enable_restore_stage" {
 variable "restore_backup_bucket" {
   description = "Owner-approved private bucket containing the exact B02 backup archive."
   type        = string
+  default     = ""
   validation {
-    condition     = length(var.restore_backup_bucket) > 2 && !strcontains(var.restore_backup_bucket, "/")
-    error_message = "restore_backup_bucket must be a bucket name."
+    condition     = !var.enable_restore_stage || (length(var.restore_backup_bucket) > 2 && !strcontains(var.restore_backup_bucket, "/"))
+    error_message = "restore_backup_bucket must be a bucket name when Restore is enabled."
   }
 }
 
 variable "restore_backup_key" {
   description = "Immutable B02 archive key; SHA-256 is validated in CodeBuild."
   type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_restore_stage || (length(var.restore_backup_key) > 0 && !startswith(var.restore_backup_key, "/") && !strcontains(var.restore_backup_key, ".."))
+    error_message = "restore_backup_key must be a safe immutable object key when Restore is enabled."
+  }
 }
 
 variable "restore_backup_sha256" {
   description = "Owner-approved full SHA-256 of the B02 archive."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[0-9a-f]{64}$", var.restore_backup_sha256))
-    error_message = "restore_backup_sha256 must be a full lowercase SHA-256 digest."
+    condition     = !var.enable_restore_stage || can(regex("^[0-9a-f]{64}$", var.restore_backup_sha256))
+    error_message = "restore_backup_sha256 must be a full lowercase SHA-256 digest when Restore is enabled."
   }
 }
 
 variable "target_documents_bucket" {
   description = "Existing RIS-DEV2 documents bucket; must be verified at runtime and is never created by restore."
   type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_restore_stage || (length(var.target_documents_bucket) > 2 && !strcontains(var.target_documents_bucket, "/"))
+    error_message = "target_documents_bucket must be an existing bucket name when Restore is enabled."
+  }
 }
 
 variable "enable_delta_stage" {
@@ -245,58 +261,69 @@ variable "old_cleanup_config_parameter_name" {
 variable "delta_snapshot_bucket" {
   description = "Owner-provided private bucket containing the exact post-backup OLD snapshot archive."
   type        = string
+  default     = ""
   validation {
-    condition     = length(var.delta_snapshot_bucket) > 2 && !strcontains(var.delta_snapshot_bucket, "/")
-    error_message = "delta_snapshot_bucket must be a bucket name."
+    condition     = !var.enable_delta_stage || (length(var.delta_snapshot_bucket) > 2 && !strcontains(var.delta_snapshot_bucket, "/"))
+    error_message = "delta_snapshot_bucket must be a bucket name when Delta is enabled."
   }
 }
 
 variable "delta_snapshot_key" {
   description = "Immutable key for the current exported OLD snapshot ZIP."
   type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_delta_stage || (length(var.delta_snapshot_key) > 0 && !startswith(var.delta_snapshot_key, "/") && !strcontains(var.delta_snapshot_key, ".."))
+    error_message = "delta_snapshot_key must be a safe immutable object key when Delta is enabled."
+  }
 }
 
 variable "delta_snapshot_sha256" {
   description = "Owner-approved SHA-256 for the current OLD snapshot archive."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[0-9a-f]{64}$", var.delta_snapshot_sha256))
-    error_message = "delta_snapshot_sha256 must be a full lowercase SHA-256 digest."
+    condition     = !var.enable_delta_stage || can(regex("^[0-9a-f]{64}$", var.delta_snapshot_sha256))
+    error_message = "delta_snapshot_sha256 must be a full lowercase SHA-256 digest when Delta is enabled."
   }
 }
 
 variable "old_maintenance_evidence_key" {
   description = "Owner-uploaded read-only OLD maintenance/drain evidence object key inside the CodePipeline artifact bucket."
   type        = string
+  default     = ""
   validation {
-    condition     = length(var.old_maintenance_evidence_key) > 0 && !strcontains(var.old_maintenance_evidence_key, "..") && !startswith(var.old_maintenance_evidence_key, "/")
-    error_message = "old_maintenance_evidence_key must be a safe relative object key."
+    condition     = !var.enable_delta_stage || (length(var.old_maintenance_evidence_key) > 0 && !strcontains(var.old_maintenance_evidence_key, "..") && !startswith(var.old_maintenance_evidence_key, "/"))
+    error_message = "old_maintenance_evidence_key must be a safe relative object key when Delta is enabled."
   }
 }
 
 variable "old_maintenance_evidence_sha256" {
   description = "Owner-approved SHA-256 for the technical OLD maintenance/drain evidence artifact."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[0-9a-f]{64}$", var.old_maintenance_evidence_sha256))
-    error_message = "old_maintenance_evidence_sha256 must be a full lowercase SHA-256 digest."
+    condition     = !var.enable_delta_stage || can(regex("^[0-9a-f]{64}$", var.old_maintenance_evidence_sha256))
+    error_message = "old_maintenance_evidence_sha256 must be a full lowercase SHA-256 digest when Delta is enabled."
   }
 }
 
 variable "old_api_base_url" {
   description = "Owner-verified OLD API endpoint presented for the existing partner RIS_API_BASE_URL switch. No partner config is changed by RIS."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^https://[^/@]+(/[^?#]*)?$", var.old_api_base_url))
-    error_message = "old_api_base_url must be an explicit HTTPS URL without userinfo or query."
+    condition     = !var.enable_delta_stage || can(regex("^https://[^/@]+(/[^?#]*)?$", var.old_api_base_url))
+    error_message = "old_api_base_url must be an explicit HTTPS URL without userinfo or query when Delta is enabled."
   }
 }
 
 variable "target_v2_api_base_url" {
   description = "Owner-verified HTTPS V2 API endpoint; Pipeline verifies this equals the endpoint returned by target verification and shows it at partner approval."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^https://[^/@]+(/[^?#]*)?$", var.target_v2_api_base_url))
-    error_message = "target_v2_api_base_url must be an explicit HTTPS URL without userinfo or query."
+    condition     = !var.enable_delta_stage || can(regex("^https://[^/@]+(/[^?#]*)?$", var.target_v2_api_base_url))
+    error_message = "target_v2_api_base_url must be an explicit HTTPS URL without userinfo or query when Delta is enabled."
   }
 }
