@@ -362,24 +362,31 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
                             module_dir=module_dir, module_sha=module_sha,
                             source_commit=source_commit, sandbox_dir=sandbox_dir)
     preparation = None
-    if job.repository == "MAYS_ORDERS" and job.key == "mays_module_builder":
-        build_script = Path(job.cwd) / "lambda" / "build_zip.py"
-        if build_script.is_file():
+    if job.repository == "MAYS_ORDERS" and job.key in ("mays_lambda", "mays_module_builder"):
+        build_dir = Path(job.cwd) / "lambda"
+        preparation = {"actions": []}
+        for script_name, artifact_name in (
+            ("build_zip.py", "lambda/dist/lambda.zip"),
+            ("build_cognito_backup_zip.py", "lambda/dist/cognito_backup.zip"),
+        ):
+            build_script = build_dir / script_name
+            if not build_script.is_file():
+                continue
             prepared = subprocess.run(
-                [python, "build_zip.py"], cwd=build_script.parent, env=env,
+                [python, script_name], cwd=build_dir, env=env,
                 capture_output=True, text=True, check=False,
             )
-            preparation = {
-                "action": "rebuild lambda/dist/lambda.zip in disposable exact-commit test clone",
+            preparation["actions"].append({
+                "action": f"rebuild {artifact_name} in disposable exact-commit test clone",
                 "return_code": prepared.returncode,
                 "stdout_tail": prepared.stdout[-1500:],
                 "stderr_tail": prepared.stderr[-1500:],
-            }
+            })
             if prepared.returncode:
                 sandbox_context.cleanup()
                 return {
                     "group": job.key, "repository": job.repository,
-                    "status": "BLOCKED", "reason": "candidate source artifact preparation failed",
+                    "status": "BLOCKED", "reason": f"candidate artifact preparation failed: {artifact_name}",
                     "source_commit": source_commit,
                     "source_mode": "temporary_detached_git_clone",
                     "preparation": preparation,
@@ -398,7 +405,7 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     if job.repository == "MAYS_ORDERS":
         result["source_commit"] = source_commit
         result["source_mode"] = (
-            "temporary_detached_git_clone_with_rebuilt_lambda_artifact"
+            "temporary_detached_git_clone_with_rebuilt_lambda_artifacts"
             if preparation else "temporary_detached_git_clone"
         )
         if preparation:

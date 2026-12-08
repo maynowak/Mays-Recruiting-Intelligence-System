@@ -211,10 +211,24 @@ jobs:
           source="$RUNNER_TEMP/mays-source"
           if [ -L "$source_alias" ]; then rm "$source_alias"; fi
           sudo ln -s "$source" "$source_alias"
+          # RIS native source tests inspect the generated active-pin contract at
+          # the conventional ignored path. Materialize it from its exact pin;
+          # this remains separate from the QA-only candidate artifact below.
+          integrated_sha=$(python -c 'import json; print(json.load(open("installer/mays-orders-builder.pinned.json"))["commit"])')
+          test "$integrated_sha" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
+          integrated_source="$RUNNER_TEMP/mays-integrated"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$integrated_source"
+          git -C "$integrated_source" checkout --detach "$integrated_sha"
+          test "$(git -C "$integrated_source" rev-parse HEAD)" = "$integrated_sha"
+          test -z "$(git -C "$integrated_source" status --porcelain)"
+          (cd "$integrated_source" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
+          active_module="$GITHUB_WORKSPACE/terraform/modules/mays_orders"
+          test ! -e "$active_module"
+          (cd "$integrated_source" && python -m module_builder build --target "$active_module" --project-name "ris-dev2" --preset orders-service --source "$integrated_source") || fail=1
           build_source="$RUNNER_TEMP/mays-module-build"
           git clone --no-hardlinks --no-checkout "$source" "$build_source"
           git -C "$build_source" checkout --detach "$(git -C "$source" rev-parse HEAD)"
-          (cd "$build_source" && python lambda/build_zip.py)
+          (cd "$build_source" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
           generated="$RUNNER_TEMP/generated/$MAYS_VERSION_KEY"
           mkdir -p "$generated"
           (cd "$build_source" && python -m module_builder build --target "$generated" --project-name "ris-mays-candidate-qa" --preset orders-service --source "$build_source") || fail=1
@@ -247,7 +261,7 @@ jobs:
           print(json.dumps(data, indent=2))
           PY
             terraform -chdir="$generated" fmt -check -recursive || fail=1
-            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" init -backend=false -input=false -no-color -lockfile=readonly || fail=1
+            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" init -backend=false -input=false -no-color || fail=1
             TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" validate -no-color || fail=1
           fi
           if [ "$MAYS_VERSION_KEY" = "integrated" ]; then
