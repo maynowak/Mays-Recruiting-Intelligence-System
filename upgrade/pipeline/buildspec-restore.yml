@@ -67,7 +67,8 @@ phases:
             raise SystemExit("B04 restore plan contains an out-of-scope switch or Identity mutation")
         plan["runtime_identity_backend_preflight"] = preflight
         plan["target_state"] = state
-        plan["source_revision"] = __import__("os").environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION", "")
+        plan["source_revision"] = __import__("os").environ["RIS_APPROVED_SOURCE_COMMIT"]
+        plan["source_s3_version_id"] = __import__("os").environ["RIS_APPROVED_SOURCE_VERSION_ID"]
         pathlib.Path("restore-plan.json").write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         PY
 artifacts:

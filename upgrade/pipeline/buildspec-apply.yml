@@ -14,13 +14,16 @@ phases:
         trap 'rm -rf "$workspace"' EXIT
         unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip" -d "$workspace/source"
         manifest="$CODEBUILD_SRC_DIR/plan-manifest.json"
-        python - "$manifest" "$CODEBUILD_SRC_DIR/ris-dev2-plan.tfplan" "$RIS_EXPECTED_ACCOUNT" "$RIS_PROJECT_NAME" <<'PY'
+        python - "$manifest" "$CODEBUILD_SRC_DIR/ris-dev2-plan.tfplan" "$RIS_EXPECTED_ACCOUNT" "$RIS_PROJECT_NAME" "$RIS_APPROVED_SOURCE_COMMIT" "$RIS_APPROVED_SOURCE_VERSION_ID" "$RIS_SOURCE_ARTIFACT_SHA256" <<'PY'
         import hashlib, json, pathlib, sys
         manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
         plan = pathlib.Path(sys.argv[2])
         runtime = manifest.get("runtime_preflight", {})
         assert hashlib.sha256(plan.read_bytes()).hexdigest() == manifest.get("plan_sha256"), "saved plan hash mismatch"
         assert manifest.get("expected_account") == sys.argv[3] and manifest.get("workspace") == sys.argv[4], "approved plan target identity mismatch"
+        assert manifest.get("source_revision") == sys.argv[5], "approved plan RIS source SHA mismatch"
+        assert manifest.get("source_s3_version_id") == sys.argv[6], "approved plan S3 source VersionId mismatch"
+        assert manifest.get("source_artifact_sha256") == sys.argv[7], "approved plan source artifact hash mismatch"
         assert runtime.get("identity_reference_status") == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT", "Identity runtime preflight evidence missing"
         assert runtime.get("backend_status") == "EXISTING_STATE_OBJECT_AND_ACTIVE_LOCK_TABLE", "backend runtime preflight evidence missing"
         assert runtime.get("identity_owner_approval_id") and runtime.get("backend_owner_approval_id"), "owner approval evidence IDs missing"

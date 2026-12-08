@@ -10,12 +10,24 @@ phases:
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
         python - "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" "$CODEBUILD_RESOLVED_SOURCE_VERSION" <<'PY'
         import hashlib, json, os, pathlib, sys
-        from scripts.upgrade.pipeline_provenance import require_source_revision
+        from scripts.upgrade.pipeline_provenance import require_s3_source
         config_path = pathlib.Path(sys.argv[1])
         config = json.loads(config_path.read_text(encoding="utf-8"))
         handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
         expected = os.environ["RIS_APPROVED_SOURCE_COMMIT"]
-        require_source_revision(sys.argv[3], expected)
+        source = require_s3_source(
+            pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "ris-source-manifest.json",
+            resolved_version_id=sys.argv[3],
+            expected_version_id=os.environ["RIS_APPROVED_SOURCE_VERSION_ID"],
+            expected_ris_commit=expected,
+            expected_runtime_mays_commit=os.environ["RIS_APPROVED_RUNTIME_MAYS_COMMIT"],
+            expected_candidate_mays_commit=os.environ["RIS_APPROVED_CANDIDATE_MAYS_COMMIT"],
+            expected_artifact_sha256=os.environ["RIS_SOURCE_ARTIFACT_SHA256"],
+            source_directory=pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]),
+        )
+        verification = handoff.get("source_verification", {})
+        if verification.get("s3_version_id") != sys.argv[3] or verification.get("ris_source_commit") != source["ris_source_commit"]:
+            raise SystemExit("source artifact differs from the preflight-verified source revision")
         if hashlib.sha256(config_path.read_bytes()).hexdigest() != handoff.get("config_sha256"):
             raise SystemExit("offline preflight artifact does not match the source configuration")
         if handoff.get("pipeline_provenance") != config["pipeline_provenance"]:
@@ -26,20 +38,15 @@ phases:
         version_key="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_version_key"])')"
         lock_path="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_artifact_lock"])')"
         source_dir="$(mktemp -d /tmp/mays-candidate-test.XXXXXX)"
-        builder_dir="$(mktemp -d /tmp/mays-candidate-builder.XXXXXX)"
         module_dir="$(mktemp -d /tmp/mays-candidate-module.XXXXXX)"
         report_dir="$CODEBUILD_SRC_DIR/output"
         mkdir -p "$report_dir"
-        trap 'rm -rf "$source_dir" "$builder_dir" "$module_dir"' EXIT
-        git clone --quiet --filter=blob:none https://github.com/maynowak/mays-order-aws.git "$source_dir"
-        git -C "$source_dir" checkout --quiet --detach "$config"
+        trap 'rm -rf "$source_dir" "$module_dir"' EXIT
+        git clone --quiet "$CODEBUILD_SRC_DIR/mays-candidate.bundle" "$source_dir"
         test "$(git -C "$source_dir" rev-parse HEAD)" = "$config"
         test -z "$(git -C "$source_dir" status --porcelain)"
-        git clone --quiet --filter=blob:none https://github.com/maynowak/mays-order-aws.git "$builder_dir"
-        git -C "$builder_dir" checkout --quiet --detach "$config"
-        test "$(git -C "$builder_dir" rev-parse HEAD)" = "$config"
-        (cd "$builder_dir" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
-        (cd "$builder_dir" && PYTHONPATH="$builder_dir" python -m module_builder build --target "$module_dir" --project-name ris-mays-candidate-qa --preset orders-service --source "$builder_dir")
+        (cd "$source_dir" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
+        (cd "$source_dir" && PYTHONPATH="$source_dir" python -m module_builder build --target "$module_dir" --project-name ris-mays-candidate-qa --preset orders-service --source "$source_dir")
         python - "$module_dir" "$lock_path" "$report_dir/candidate-module-hashes.json" <<'PY'
         import hashlib, json, sys
         from pathlib import Path
@@ -72,13 +79,23 @@ phases:
         python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" "$CODEBUILD_SRC_DIR/upgrade/config.json" "$report_dir/candidate-module-hashes.json" "$report_dir/upgrade-gate.json" "$lock_path" "$report_dir/candidate-evidence.json" <<'PY'
         import json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import (
-            require_source_revision, verify_candidate_artifact,
+            require_s3_source, verify_candidate_artifact,
             verify_candidate_profiles, write_candidate_evidence,
         )
         source_revision, config_path, artifact_path, report_path, lock_path, evidence_path = sys.argv[1:]
         config_path, artifact_path = pathlib.Path(config_path), pathlib.Path(artifact_path)
         config = json.loads(config_path.read_text(encoding="utf-8"))
-        require_source_revision(source_revision, os.environ["RIS_APPROVED_SOURCE_COMMIT"])
+        source = require_s3_source(
+            pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "ris-source-manifest.json",
+            resolved_version_id=source_revision,
+            expected_version_id=os.environ["RIS_APPROVED_SOURCE_VERSION_ID"],
+            expected_ris_commit=os.environ["RIS_APPROVED_SOURCE_COMMIT"],
+            expected_runtime_mays_commit=os.environ["RIS_APPROVED_RUNTIME_MAYS_COMMIT"],
+            expected_candidate_mays_commit=os.environ["RIS_APPROVED_CANDIDATE_MAYS_COMMIT"],
+            expected_artifact_sha256=os.environ["RIS_SOURCE_ARTIFACT_SHA256"],
+            source_directory=pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]),
+        )
+        source_revision = source["ris_source_commit"]
         artifact = verify_candidate_artifact(artifact_path, pathlib.Path(lock_path))
         profile = verify_candidate_profiles(pathlib.Path(report_path), source_revision)
         write_candidate_evidence(pathlib.Path(evidence_path), config_path=config_path,

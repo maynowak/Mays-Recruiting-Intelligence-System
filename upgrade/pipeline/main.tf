@@ -150,16 +150,8 @@ resource "aws_iam_role_policy" "pipeline" {
       [
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
         { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
-        {
-          Effect   = "Allow"
-          Action   = ["codeconnections:UseConnection"]
-          Resource = var.connection_arn
-          Condition = { StringEquals = {
-            "codeconnections:FullRepositoryId" = "${var.github_owner}/${var.github_repo}"
-            "codeconnections:BranchName"       = var.source_branch
-            "codeconnections:ProviderAction"   = ["GetBranch", "GetCommit", "UploadArchive"]
-          } }
-        },
+        { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = "arn:aws:s3:::${var.source_bucket}/${var.source_object_key}" },
+        { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation"], Resource = "arn:aws:s3:::${var.source_bucket}" },
         { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = concat([aws_codebuild_project.preflight.arn], [for project in aws_codebuild_project.upgrade : project.arn]) },
       ],
       var.enable_backup_stage ? [
@@ -197,6 +189,8 @@ resource "aws_iam_role_policy" "build" {
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.preflight.arn}:log-stream:*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
+      { Effect = "Allow", Action = ["s3:GetObjectVersion"], Resource = "arn:aws:s3:::${var.source_bucket}/${var.source_object_key}" },
+      { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = "arn:aws:s3:::${var.source_bucket}" },
     ]
   })
 }
@@ -375,6 +369,12 @@ resource "aws_codebuild_project" "upgrade" {
       for_each = {
         RIS_PROJECT_NAME                    = "ris-dev2"
         RIS_APPROVED_SOURCE_COMMIT          = var.approved_source_commit
+        RIS_APPROVED_SOURCE_VERSION_ID      = var.approved_source_version_id
+        RIS_SOURCE_BUCKET                   = var.source_bucket
+        RIS_SOURCE_OBJECT_KEY               = var.source_object_key
+        RIS_SOURCE_ARTIFACT_SHA256          = var.source_artifact_sha256
+        RIS_APPROVED_RUNTIME_MAYS_COMMIT    = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
+        RIS_APPROVED_CANDIDATE_MAYS_COMMIT  = "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
         RIS_REGION                          = var.aws_region
         RIS_EXPECTED_ACCOUNT                = var.target_account_id
         RIS_TARGET_ROLE_ARN                 = var.target_execution_role_arn
@@ -436,6 +436,30 @@ resource "aws_codebuild_project" "preflight" {
     environment_variable {
       name  = "RIS_APPROVED_SOURCE_COMMIT"
       value = var.approved_source_commit
+    }
+    environment_variable {
+      name  = "RIS_APPROVED_SOURCE_VERSION_ID"
+      value = var.approved_source_version_id
+    }
+    environment_variable {
+      name  = "RIS_SOURCE_BUCKET"
+      value = var.source_bucket
+    }
+    environment_variable {
+      name  = "RIS_SOURCE_OBJECT_KEY"
+      value = var.source_object_key
+    }
+    environment_variable {
+      name  = "RIS_SOURCE_ARTIFACT_SHA256"
+      value = var.source_artifact_sha256
+    }
+    environment_variable {
+      name  = "RIS_APPROVED_RUNTIME_MAYS_COMMIT"
+      value = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
+    }
+    environment_variable {
+      name  = "RIS_APPROVED_CANDIDATE_MAYS_COMMIT"
+      value = "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
     }
   }
   source {
@@ -515,15 +539,13 @@ resource "aws_codepipeline" "upgrade" {
       name             = "RISSource"
       category         = "Source"
       owner            = "AWS"
-      provider         = "CodeStarSourceConnection"
+      provider         = "S3"
       version          = "1"
       output_artifacts = ["source"]
       configuration = {
-        ConnectionArn        = var.connection_arn
-        FullRepositoryId     = "${var.github_owner}/${var.github_repo}"
-        BranchName           = var.source_branch
-        DetectChanges        = "false"
-        OutputArtifactFormat = "CODE_ZIP"
+        S3Bucket             = var.source_bucket
+        S3ObjectKey          = var.source_object_key
+        PollForSourceChanges = "false"
       }
     }
     dynamic "action" {

@@ -12,9 +12,61 @@ SHA1 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def require_source_revision(actual: str, expected: str) -> None:
     if not SHA1.fullmatch(expected) or actual != expected:
         raise ValueError(f"RIS source SHA mismatch: expected {expected}, got {actual or '<missing>'}")
+
+
+def require_s3_source(manifest_path: Path, *, resolved_version_id: str,
+                      expected_version_id: str, expected_ris_commit: str,
+                      expected_runtime_mays_commit: str,
+                      expected_candidate_mays_commit: str,
+                      expected_artifact_sha256: str,
+                      downloaded_object: Path | None = None,
+                      source_directory: Path | None = None) -> dict[str, Any]:
+    """Verify the S3 revision and the immutable source/package provenance."""
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not expected_version_id or resolved_version_id != expected_version_id:
+        raise ValueError(
+            f"S3 source VersionId mismatch: expected {expected_version_id or '<missing>'}, "
+            f"got {resolved_version_id or '<missing>'}"
+        )
+    expected = {
+        "ris_source_commit": expected_ris_commit,
+        "runtime_mays_orders_commit": expected_runtime_mays_commit,
+        "candidate_mays_orders_commit": expected_candidate_mays_commit,
+    }
+    for field, value in expected.items():
+        if not SHA1.fullmatch(value) or manifest.get(field) != value:
+            raise ValueError(f"S3 source provenance mismatch at {field}")
+    if manifest.get("runtime_pin_promoted") is not False:
+        raise ValueError("S3 source must preserve the integrated runtime Mays pin")
+    if manifest.get("candidate_status") != "QA_CANDIDATE_ONLY_NOT_DEPLOY_AUTHORIZATION":
+        raise ValueError("S3 source candidate must remain QA-only")
+    for field, filename in (
+        ("runtime_mays_bundle_sha256", "mays-runtime.bundle"),
+        ("candidate_mays_bundle_sha256", "mays-candidate.bundle"),
+    ):
+        expected_hash = str(manifest.get(field, ""))
+        if not SHA256.fullmatch(expected_hash):
+            raise ValueError(f"invalid S3 source bundle SHA-256: {field}")
+        if source_directory is not None:
+            candidate = source_directory / filename
+            if not candidate.is_file() or _file_sha256(candidate) != expected_hash:
+                raise ValueError(f"S3 source bundle hash mismatch: {filename}")
+    if downloaded_object is not None:
+        actual_hash = _file_sha256(downloaded_object)
+        if not SHA256.fullmatch(expected_artifact_sha256) or actual_hash != expected_artifact_sha256:
+            raise ValueError("S3 source object SHA-256 does not match approved artifact hash")
+    return manifest
 
 
 def verify_candidate_artifact(actual_path: Path, lock_path: Path) -> dict[str, Any]:

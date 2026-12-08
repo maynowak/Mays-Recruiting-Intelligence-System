@@ -4,33 +4,50 @@ variable "aws_region" {
   default     = "eu-central-1"
 }
 
-variable "github_owner" {
-  description = "GitHub organization or owner connected through CodeConnections."
-  type        = string
-}
-
-variable "github_repo" {
-  description = "Repository name connected through CodeConnections."
-  type        = string
-}
-
-variable "source_branch" {
-  description = "CodePipeline source ref; the preflight still requires the exact configured commit."
-  type        = string
-  default     = "integration/ris-upgrade-candidate-01"
-}
-
-variable "connection_arn" {
-  description = "ARN of a pre-existing CodeConnections connection."
-  type        = string
-}
-
 variable "approved_source_commit" {
-  description = "Owner-approved immutable full RIS Git commit SHA. Supply outside the source tree and pin the CodePipeline execution with sourceRevisions; the pipeline fails closed if they differ."
+  description = "Owner-approved RIS Git SHA embedded in the verified, versioned S3 source artifact."
   type        = string
   validation {
     condition     = can(regex("^[0-9a-f]{40}$", var.approved_source_commit))
     error_message = "approved_source_commit must be the full lowercase 40-character RIS commit SHA approved for this pipeline configuration."
+  }
+}
+
+variable "source_bucket" {
+  description = "Existing versioned private S3 bucket holding the approved source archive; may be the separately bootstrapped pipeline state bucket."
+  type        = string
+  default     = "ris-upgrade-b01-tfstate-262370457690-eu-central-1"
+  validation {
+    condition     = length(var.source_bucket) > 2 && !strcontains(var.source_bucket, "/")
+    error_message = "source_bucket must be an existing S3 bucket name."
+  }
+}
+
+variable "source_object_key" {
+  description = "Exact S3 key for the versioned RIS source ZIP; upload/Git changes do not trigger pipeline execution."
+  type        = string
+  default     = "pipeline-source/ris-upgrade-source.zip"
+  validation {
+    condition     = length(var.source_object_key) > 0 && !startswith(var.source_object_key, "/") && !strcontains(var.source_object_key, "..")
+    error_message = "source_object_key must be a safe relative S3 object key."
+  }
+}
+
+variable "approved_source_version_id" {
+  description = "Owner-approved exact S3 VersionId emitted by packaging/upload review and required by the source preflight."
+  type        = string
+  validation {
+    condition     = length(var.approved_source_version_id) > 0 && length(var.approved_source_version_id) <= 1024
+    error_message = "approved_source_version_id must be the exact non-empty S3 VersionId."
+  }
+}
+
+variable "source_artifact_sha256" {
+  description = "Owner-reviewed SHA-256 of the exact source ZIP object version."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.source_artifact_sha256))
+    error_message = "source_artifact_sha256 must be the full lowercase SHA-256 of the source ZIP."
   }
 }
 

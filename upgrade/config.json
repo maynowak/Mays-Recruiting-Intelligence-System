@@ -2,7 +2,7 @@
   "schema_version": 1,
   "upgrade_id": "ris-dev-old-to-ris-dev2",
   "pipeline_provenance": {
-    "approved_ris_source_commit": "82cfee9987293fe33aa596ddc31cae26f2b6d095",
+    "prior_qa_ris_source_commit": "82cfee9987293fe33aa596ddc31cae26f2b6d095",
     "candidate_version_key": "upgrade_candidate_remediated_v5",
     "candidate_mays_orders_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
     "candidate_artifact_lock": "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"

@@ -40,7 +40,9 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
         assert (PIPELINE / f"buildspec-{buildspec}.yml").is_file()
 
     pipeline_variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
-    assert 'default     = "integration/ris-upgrade-candidate-01"' in pipeline_variables
+    assert 'variable "source_bucket"' in pipeline_variables
+    assert 'variable "approved_source_version_id"' in pipeline_variables
+    assert 'variable "source_artifact_sha256"' in pipeline_variables
     assert 'backend "s3" {}' in (PIPELINE / "backend.tf").read_text(encoding="utf-8")
 
 
@@ -50,7 +52,7 @@ def test_candidate_and_ris_source_provenance_are_fail_closed_without_runtime_pin
     build = (PIPELINE / "buildspec-build.yml").read_text(encoding="utf-8")
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
     config = (ROOT / "upgrade" / "config.json").read_text(encoding="utf-8")
-    assert "require_source_revision" in candidate and "require_source_revision" in preflight
+    assert "require_s3_source" in candidate and "pipeline_source.py" in preflight
     assert '"candidate_version_key"' in candidate and "upgrade_candidate_remediated_v5" in config
     assert "UPGRADE_GATE" in candidate and "verify_candidate_artifact" in candidate
     assert "verify_candidate_evidence" in build and "verify_candidate_artifact" in build
@@ -70,7 +72,18 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     assert 'pipeline_type  = "V1"' in main
     assert 'execution_mode = "SUPERSEDED"' in main
     assert 'concurrent_build_limit = 1' in main
-    assert 'DetectChanges        = "false"' in main
+    assert 'provider         = "S3"' in main
+    assert 'PollForSourceChanges = "false"' in main
+    assert 'CodeStarSourceConnection' not in main
+    assert 'codeconnections:UseConnection' not in main
+    assert 'github_owner' not in (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert 'github_repo' not in (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert 'DetectChanges' not in main
+    assert 'name = "ExecutionAuthorization"' in main
+    assert 'GetObjectVersion' in main
+    assert 'git clone --quiet --filter=blob:none https://github.com' not in (PIPELINE / "buildspec-candidate.yml").read_text(encoding="utf-8")
+    assert 'mays-candidate.bundle' in (PIPELINE / "buildspec-candidate.yml").read_text(encoding="utf-8")
+    assert 'mays-runtime.bundle' in (PIPELINE / "buildspec-build.yml").read_text(encoding="utf-8")
     assert main.index('name = "ExecutionAuthorization"') > main.index('name = "Source"')
     assert main.index('name = "ExecutionAuthorization"') < main.index('name = "Preflight"')
     edges = (

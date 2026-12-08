@@ -99,4 +99,4 @@ def test_initial_source_execution_cannot_reach_runtime_actions_without_approval(
     approval = main.index('name = "Approval"')
     assert source < gate < preflight < approval < apply
     assert 'provider = "Manual"' in main[gate:preflight]
-    assert 'DetectChanges        = "false"' in main
+    assert 'PollForSourceChanges = "false"' in main

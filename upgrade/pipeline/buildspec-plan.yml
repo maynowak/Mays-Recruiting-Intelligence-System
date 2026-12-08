@@ -76,7 +76,8 @@ phases:
             counts[key] += 1
             changes.append({"address": resource.get("address"), "actions": actions})
         shape = f"{counts['add']}/{counts['change']}/{counts['destroy']}/{counts['replace']}"
-        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": os.environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION", ""), "runtime_preflight": runtime}
+        build_handoff = json.loads(pathlib.Path(os.environ["CODEBUILD_SRC_DIR"], "build-handoff.json").read_text(encoding="utf-8"))
+        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": build_handoff["source_revision"], "source_s3_version_id": build_handoff["source_s3_version_id"], "source_artifact_sha256": build_handoff["source_artifact_sha256"], "runtime_preflight": runtime}
         out = pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "output"
         out.mkdir(exist_ok=True)
         (out / "plan-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

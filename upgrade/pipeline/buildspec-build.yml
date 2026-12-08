@@ -14,13 +14,25 @@ phases:
         python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-evidence.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-module-hashes.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" <<'PY'
         import hashlib, json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import (
-            require_source_revision, verify_candidate_artifact, verify_candidate_evidence,
+            require_s3_source, verify_candidate_artifact, verify_candidate_evidence,
         )
-        source_revision = sys.argv[1]
+        resolved_version_id = sys.argv[1]
         config_path = pathlib.Path(sys.argv[2])
         config = json.loads(config_path.read_text(encoding="utf-8"))
-        require_source_revision(source_revision, os.environ["RIS_APPROVED_SOURCE_COMMIT"])
         handoff = json.loads(pathlib.Path(sys.argv[5]).read_text(encoding="utf-8"))
+        source = require_s3_source(
+            pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "ris-source-manifest.json",
+            resolved_version_id=resolved_version_id,
+            expected_version_id=os.environ["RIS_APPROVED_SOURCE_VERSION_ID"],
+            expected_ris_commit=os.environ["RIS_APPROVED_SOURCE_COMMIT"],
+            expected_runtime_mays_commit=os.environ["RIS_APPROVED_RUNTIME_MAYS_COMMIT"],
+            expected_candidate_mays_commit=os.environ["RIS_APPROVED_CANDIDATE_MAYS_COMMIT"],
+            expected_artifact_sha256=os.environ["RIS_SOURCE_ARTIFACT_SHA256"],
+            source_directory=pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]),
+        )
+        source_revision = source["ris_source_commit"]
+        if handoff.get("source_verification", {}).get("ris_source_commit") != source_revision:
+            raise SystemExit("source artifact differs from the preflight-verified RIS commit")
         config_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
         if handoff.get("config_sha256") != config_sha:
             raise SystemExit("preflight configuration SHA mismatch; refusing to package")
@@ -34,12 +46,17 @@ phases:
         if config["target"]["mays_orders_commit"] != config["next_stage_gate"]["first_upgrade_test_commit"]:
             raise SystemExit("active runtime pin changed unexpectedly; refusing to package")
         PY
-        python -m installer.build_mays_orders_module --project-name ris-dev2 --force
+        runtime_source="$(mktemp -d /tmp/mays-runtime-source.XXXXXX)"
+        trap 'rm -rf "$runtime_source"' EXIT
+        git clone --quiet "$CODEBUILD_SRC_DIR/mays-runtime.bundle" "$runtime_source"
+        test "$(git -C "$runtime_source" rev-parse HEAD)" = "$RIS_APPROVED_RUNTIME_MAYS_COMMIT"
+        test -z "$(git -C "$runtime_source" status --porcelain)"
+        python -m installer.build_mays_orders_module --project-name ris-dev2 --force --source "$runtime_source"
         python lambda/build_zip.py --bundle all
-        python -c 'import json,pathlib,subprocess; p=pathlib.Path("terraform/modules/mays_orders/module-builder.manifest.json"); d=json.loads(p.read_text()); expected=json.loads(pathlib.Path("upgrade/config.json").read_text())["target"]["mays_orders_commit"]; actual=d.get("source",{}).get("commit",""); resolved=subprocess.run(["git","-C","installer/projects/mays_order_builder","rev-parse","--verify",actual+"^{commit}"],check=True,capture_output=True,text=True).stdout.strip(); raise SystemExit(0 if resolved == expected else f"generated module SHA mismatch: expected {expected}, got {resolved}")'
+        BUILDER_SOURCE="$runtime_source" python -c 'import json,os,pathlib,subprocess; p=pathlib.Path("terraform/modules/mays_orders/module-builder.manifest.json"); d=json.loads(p.read_text()); expected=json.loads(pathlib.Path("upgrade/config.json").read_text())["target"]["mays_orders_commit"]; actual=d.get("source",{}).get("commit",""); resolved=subprocess.run(["git","-C",os.environ["BUILDER_SOURCE"],"rev-parse","--verify",actual+"^{commit}"],check=True,capture_output=True,text=True).stdout.strip(); raise SystemExit(0 if resolved == expected else f"generated module SHA mismatch: expected {expected}, got {actual}")'
         mkdir -p output
         zip -q -r output/deployment-package.zip . -x 'output/*' '.git/*' '*/.git/*' '*/__pycache__/*' '*.pyc' '.pytest_cache/*' '*/.pytest_cache/*' 'terraform/.terraform/*' 'terraform/*.tfplan' 'terraform/*.tfstate*' 'installer/projects/*'
-        python -c 'import hashlib,json,pathlib; p=pathlib.Path("output/deployment-package.zip"); m={"schema_version":1,"package":"RIS_UPGRADE_DEPLOYMENT","source_revision":__import__("os").environ.get("CODEBUILD_RESOLVED_SOURCE_VERSION",""),"package_sha256":hashlib.sha256(p.read_bytes()).hexdigest()}; pathlib.Path("output/build-handoff.json").write_text(json.dumps(m,indent=2)+"\n")'
+        python -c 'import hashlib,json,pathlib,os; p=pathlib.Path("output/deployment-package.zip"); m={"schema_version":1,"package":"RIS_UPGRADE_DEPLOYMENT","source_revision":json.loads(pathlib.Path("ris-source-manifest.json").read_text())["ris_source_commit"],"source_s3_version_id":os.environ["RIS_APPROVED_SOURCE_VERSION_ID"],"source_artifact_sha256":os.environ["RIS_SOURCE_ARTIFACT_SHA256"],"package_sha256":hashlib.sha256(p.read_bytes()).hexdigest()}; pathlib.Path("output/build-handoff.json").write_text(json.dumps(m,indent=2)+"\n")'
 artifacts:
   base-directory: output
   files:

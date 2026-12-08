@@ -552,10 +552,28 @@ def patch_iam_sqs_gate():
 
 # ---- Helper: ensure repo ---------------------------------------------
 
-def ensure_repo():
+def ensure_repo(source_dir: Path | None = None):
     """Sichere dass das Builder-Repository vorhanden ist und auf den
     Builder-Pin gecheckedout ist. Dirty worktree wird abgelehnt (ohne
     automatischer Reset)."""
+    global MAYS_ORDERS_BUILDER_DIR
+    if source_dir is not None:
+        source_dir = source_dir.resolve()
+        actual = subprocess.run(
+            ["git", "-C", str(source_dir), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        if actual != BUILDER_PIN:
+            raise RuntimeError(f"Provided builder source must be exact pinned commit {BUILDER_PIN}")
+        status = subprocess.run(
+            ["git", "-C", str(source_dir), "status", "--porcelain"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        if status:
+            raise RuntimeError("Provided builder source must be a clean Git checkout")
+        MAYS_ORDERS_BUILDER_DIR = source_dir
+        return
+
     INSTALLER_PROJECTS.mkdir(parents=True, exist_ok=True)
     if not MAYS_ORDERS_BUILDER_DIR.exists():
         print(f"Cloning mays-order-aws into {MAYS_ORDERS_BUILDER_DIR}")
@@ -905,6 +923,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="Overwrite existing target module")
     parser.add_argument("--check", action="store_true", help="Nur vereinbarte Checks ohne Build")
     parser.add_argument("--clean", action="store_true", help="Generiertes Modul entfernen und aufräumen")
+    parser.add_argument("--source", type=Path, help="Use an already verified local Git checkout; do not fetch or clone")
     args = parser.parse_args()
 
     if args.clean:
@@ -929,7 +948,7 @@ def main():
         sys.exit(0 if ok else 1)
 
     # 1. Pin prüfen und Repository sichern
-    ensure_repo()
+    ensure_repo(args.source)
 
     # 2. Project name validieren und erwarteten Komponentennamen bestimmen
     expected_component = derive_component_name(args.project_name)

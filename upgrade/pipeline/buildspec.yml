@@ -8,13 +8,19 @@ phases:
       - |
         set -euo pipefail
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
-        python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" <<'PY'
-        import json, os, pathlib, sys
-        from scripts.upgrade.pipeline_provenance import require_source_revision
-        config = json.loads(pathlib.Path("upgrade/config.json").read_text(encoding="utf-8"))
-        require_source_revision(sys.argv[1], os.environ["RIS_APPROVED_SOURCE_COMMIT"])
-        PY
+        workspace="$(mktemp -d /tmp/ris-source.XXXXXX)"
+        trap 'rm -rf "$workspace"' EXIT
+        test "$(aws s3api get-bucket-versioning --bucket "$RIS_SOURCE_BUCKET" --query Status --output text)" = "Enabled"
+        aws s3api get-object --bucket "$RIS_SOURCE_BUCKET" --key "$RIS_SOURCE_OBJECT_KEY" --version-id "$RIS_APPROVED_SOURCE_VERSION_ID" "$workspace/source.zip" >/dev/null
+        python scripts/upgrade/pipeline_source.py --manifest "$CODEBUILD_SRC_DIR/ris-source-manifest.json" --resolved-version-id "$CODEBUILD_RESOLVED_SOURCE_VERSION" --source-directory "$CODEBUILD_SRC_DIR" --downloaded-object "$workspace/source.zip" --output "$workspace/source-verification.json"
         python scripts/upgrade/preflight.py --config upgrade/config.json --output handoff.json
+        python - handoff.json "$workspace/source-verification.json" <<'PY'
+        import json, pathlib, sys
+        handoff_path, source_path = map(pathlib.Path, sys.argv[1:])
+        handoff = json.loads(handoff_path.read_text(encoding="utf-8"))
+        handoff["source_verification"] = json.loads(source_path.read_text(encoding="utf-8"))
+        handoff_path.write_text(json.dumps(handoff, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        PY
 artifacts:
   files:
     - handoff.json

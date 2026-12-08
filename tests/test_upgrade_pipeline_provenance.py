@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import pytest
 
 from scripts.upgrade.pipeline_provenance import (
+    require_s3_source,
     require_source_revision,
     verify_candidate_artifact,
     verify_candidate_evidence,
@@ -24,6 +25,51 @@ def test_source_sha_guard_fails_closed():
         require_source_revision("b" * 40, EXPECTED_RIS)
     with pytest.raises(ValueError, match="RIS source SHA mismatch"):
         require_source_revision(EXPECTED_RIS, "short")
+
+
+def test_s3_source_requires_exact_version_commits_and_all_artifact_hashes():
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        raw_object = root / "source.zip"
+        raw_object.write_bytes(b"versioned-source-archive")
+        runtime = root / "mays-runtime.bundle"
+        candidate = root / "mays-candidate.bundle"
+        runtime.write_bytes(b"runtime-bundle")
+        candidate.write_bytes(b"candidate-bundle")
+        import hashlib
+        manifest = {
+            "schema_version": 1,
+            "ris_source_commit": EXPECTED_RIS,
+            "runtime_mays_orders_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+            "candidate_mays_orders_commit": EXPECTED_MAYS,
+            "runtime_mays_bundle_sha256": hashlib.sha256(runtime.read_bytes()).hexdigest(),
+            "candidate_mays_bundle_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+            "runtime_pin_promoted": False,
+            "candidate_status": "QA_CANDIDATE_ONLY_NOT_DEPLOY_AUTHORIZATION",
+        }
+        manifest_path = root / "ris-source-manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        kwargs = dict(
+            manifest_path=manifest_path,
+            resolved_version_id="approved-version-id",
+            expected_version_id="approved-version-id",
+            expected_ris_commit=EXPECTED_RIS,
+            expected_runtime_mays_commit=manifest["runtime_mays_orders_commit"],
+            expected_candidate_mays_commit=EXPECTED_MAYS,
+            expected_artifact_sha256=hashlib.sha256(raw_object.read_bytes()).hexdigest(),
+            downloaded_object=raw_object,
+            source_directory=root,
+        )
+        assert require_s3_source(**kwargs)["ris_source_commit"] == EXPECTED_RIS
+        with pytest.raises(ValueError, match="VersionId mismatch"):
+            require_s3_source(**{**kwargs, "resolved_version_id": "other-version"})
+        with pytest.raises(ValueError, match="source object SHA-256"):
+            require_s3_source(**{**kwargs, "expected_artifact_sha256": "0" * 64})
+        with pytest.raises(ValueError, match="candidate_mays_orders_commit"):
+            require_s3_source(**{**kwargs, "expected_candidate_mays_commit": "a" * 40})
+        candidate.write_bytes(b"tampered")
+        with pytest.raises(ValueError, match="bundle hash mismatch"):
+            require_s3_source(**kwargs)
 
 
 def test_candidate_artifact_lock_accepts_exact_evidence_and_rejects_drift():

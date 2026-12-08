@@ -33,7 +33,7 @@ def load_config(path: Path) -> dict[str, Any]:
             if not isinstance(entry.get(pin), str) or not SHA.fullmatch(entry[pin]):
                 raise ValueError(f"{side}.{pin} must be a full lowercase commit SHA")
     provenance = config.get("pipeline_provenance", {})
-    if (provenance.get("approved_ris_source_commit") != "82cfee9987293fe33aa596ddc31cae26f2b6d095"
+    if (provenance.get("prior_qa_ris_source_commit") != "82cfee9987293fe33aa596ddc31cae26f2b6d095"
             or provenance.get("candidate_version_key") != "upgrade_candidate_remediated_v5"
             or provenance.get("candidate_mays_orders_commit") != "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
             or provenance.get("candidate_artifact_lock") != "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"):
