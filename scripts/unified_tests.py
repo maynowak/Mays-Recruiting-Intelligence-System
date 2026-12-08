@@ -363,7 +363,7 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
                             source_commit=source_commit, sandbox_dir=sandbox_dir)
     preparation = None
     if job.repository == "MAYS_ORDERS" and job.key in ("mays_lambda", "mays_module_builder"):
-        build_dir = Path(job.cwd) / "lambda"
+        build_dir = Path(job.cwd) if job.key == "mays_lambda" else Path(job.cwd) / "lambda"
         preparation = {"actions": []}
         for script_name, artifact_name in (
             ("build_zip.py", "lambda/dist/lambda.zip"),
