@@ -222,9 +222,13 @@ jobs:
           test "$(git -C "$integrated_source" rev-parse HEAD)" = "$integrated_sha"
           test -z "$(git -C "$integrated_source" status --porcelain)"
           (cd "$integrated_source" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
-          active_module="$GITHUB_WORKSPACE/terraform/modules/mays_orders"
-          test ! -e "$active_module"
+          active_module="$RUNNER_TEMP/generated/integrated-active"
           (cd "$integrated_source" && python -m module_builder build --target "$active_module" --project-name "ris-dev2" --preset orders-service --source "$integrated_source") || fail=1
+          # The checkout intentionally tracks RIS-owned variables.tf in this
+          # directory. Supply only the generated active-pin outputs file that
+          # the static native contract test reads; never overwrite RIS files.
+          test -f "$active_module/outputs.tf"
+          cp "$active_module/outputs.tf" "$GITHUB_WORKSPACE/terraform/modules/mays_orders/outputs.tf"
           build_source="$RUNNER_TEMP/mays-module-build"
           git clone --no-hardlinks --no-checkout "$source" "$build_source"
           git -C "$build_source" checkout --detach "$(git -C "$source" rev-parse HEAD)"
