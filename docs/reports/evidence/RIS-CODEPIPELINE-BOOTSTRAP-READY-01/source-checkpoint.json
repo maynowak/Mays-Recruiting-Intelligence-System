@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "purpose": "Exact external RISSource checkpoint and narrowly scoped local verification for pipeline bootstrap readiness; not deployment authorization.",
+  "source_commit": "3199accc99d97c73e94b94d6bee1db57c8774003",
+  "source_branch": "integration/ris-upgrade-candidate-01",
+  "parent_commit": "67c614ddc4dc3b42382da8a79542814e13757171",
+  "pipeline": {
+    "type": "V1",
+    "execution_mode": "SUPERSEDED",
+    "source_push_detection": false,
+    "initial_execution_manual_gate": "ExecutionAuthorization"
+  },
+  "local_verification": {
+    "focused_command": "python -m pytest tests/test_upgrade_pipeline_optional_inputs.py tests/test_upgrade_pipeline_contract.py tests/test_upgrade_pipeline_provenance.py -q",
+    "focused_result": "15 passed",
+    "terraform_init": "terraform -chdir=upgrade/pipeline init -backend=false -input=false",
+    "terraform_validate": "terraform -chdir=upgrade/pipeline validate",
+    "terraform_result": "PASS; backend-free; no AWS plan/apply",
+    "format": "terraform fmt -recursive upgrade/pipeline; no formatting changes remained",
+    "diff_check": "git diff --check; PASS"
+  },
+  "linked_candidate_qa_evidence": {
+    "path": "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/",
+    "ris_workflow_commit": "82cfee9987293fe33aa596ddc31cae26f2b6d095",
+    "mays_candidate_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
+    "candidate_status": "QA_ONLY_NOT_PROMOTED",
+    "active_runtime_mays_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "qualification": "Historical UPGRADE_GATE evidence for candidate compatibility; the pipeline-specific source checkpoint and tests are recorded above and are not represented as a new UPGRADE_GATE run."
+  },
+  "aws_mutation": false,
+  "backend_initialization": false,
+  "terraform_plan_or_apply": false,
+  "pipeline_execution": false,
+  "pin_promotion": false,
+  "destroy": false
+}

@@ -506,7 +506,7 @@ Suggested defaults from prior evidence: pipeline region `eu-central-1`, name
 SUPERSEDED, source push detection off, CodeBuild concurrency 1, no new CMK, and
 SSE-S3 artifact bucket. These are proposals, not inferred account settings.
 The source revision to approve externally is
-`de108a893ca09b98e781c63f6d4ad1162ec2f10c`; pass it as
+`3199accc99d97c73e94b94d6bee1db57c8774003`; pass it as
 `approved_source_commit` in protected tfvars and as the exact `RISSource`
 revision override on any run. Do not edit the source to embed its own SHA.
 
@@ -553,15 +553,43 @@ values, e.g. `terraform -chdir=upgrade/pipeline init -input=false
 -backend-config="bucket=<OWNER_PIPELINE_STATE_BUCKET>"
 -backend-config="key=pipeline/terraform.tfstate"
 -backend-config="region=eu-central-1" -backend-config="use_lockfile=true"`.
-The protected tfvars must provide every required input in
-`upgrade/pipeline/variables.tf`; several snapshot/restore/delta metadata inputs
-remain required even when their stages default off. Do not invent values or
-enable those stages to satisfy validation. Expected scope is pipeline
+The protected tfvars must provide every required active input in
+`upgrade/pipeline/variables.tf`; snapshot/restore/delta-only fields are optional
+when their stages default off and must be complete when enabled. Do not invent
+values or enable those stages to satisfy validation. Expected scope is pipeline
 bucket/security settings, service roles/policies/log groups, preflight and
 default-enabled routine CodeBuild projects, CodePipeline V1, and its initial
 manual gate; optional backup/restore/B05/B07 resources remain absent by
 default. Pipeline infrastructure deployment requires its own separate approval
 and does not authorize later data migration.
+
+## RIS-CODEPIPELINE-BOOTSTRAP-READY-01 — final local fix
+
+At source checkpoint `3199accc99d97c73e94b94d6bee1db57c8774003`, backup,
+restore and delta inputs default to empty only while their stages are disabled;
+enabling a stage requires validated bucket/key/hash/KMS/API/evidence values.
+Deploy-role S3 read grants for those snapshot objects are conditional on the
+corresponding stage, so disabled inputs create no placeholder data permissions.
+`state_key` is constrained to exactly `dev/terraform.tfstate`; fixed project
+`ris-dev2` plus installer workspace prefix `env:` resolves only to
+`env:/ris-dev2/dev/terraform.tfstate`.
+
+SSM remains an owner-provided SecureString parameter and an existing owner-key
+ARN. The role gets `kms:Decrypt` only on that supplied ARN; pipeline artifact
+storage uses SSE-S3. No KMS key resource or additional CMK is declared.
+`ExecutionAuthorization` remains immediately after Source, before all runtime
+actions; the existing plan approval remains before Apply.
+
+Focused contract/provenance tests: **15 passed**. Pipeline Terraform initialized
+with `-backend=false` and validated successfully; no backend configuration,
+AWS request, plan, apply or pipeline execution was performed. Exact source
+checkpoint, commands and linked historical UPGRADE_GATE candidate evidence are
+recorded in
+`docs/reports/evidence/RIS-CODEPIPELINE-BOOTSTRAP-READY-01/source-checkpoint.json`.
+The linked UPGRADE_GATE evidence remains historical (RIS `82cfee9…`, Mays
+candidate `6a52bb3…`) and is not represented as a new candidate run at this
+pipeline source SHA. The Mays candidate remains QA-only; active runtime pin
+remains `db4f9e7…`.
 
 ## RIS-CODEPIPELINE-OWNER-CONFIGURATION-01 — evidence-derived proposals
 
@@ -586,12 +614,10 @@ credential check was repeated. Current repository checkpoint remains
 | Provisional canonical DEV2 copy | lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial `88` | Owner must affirm; do not modify either duplicate copy |
 
 **Executable source checkpoint for CodePipeline:**
-`de108a893ca09b98e781c63f6d4ad1162ec2f10c`. This is the committed pipeline
-source/buildspec implementation before the separate provisioning-approval
-gate-only commit. It was locally verified with full Python suite
-`3,403 passed, 145 skipped, 455 subtests passed`, focused pipeline/provenance/
-preflight tests `14 passed`, and Terraform pipeline `fmt`,
-`init -backend=false`, `validate`. Supply this full SHA externally as
+`3199accc99d97c73e94b94d6bee1db57c8774003`. It contains the final optional
+input/IAM contract atop the initial-execution manual gate. The focused pipeline
+contract/provenance tests report `15 passed`, and the pipeline Terraform passed
+`init -backend=false` and `validate`. Supply this full SHA externally as
 `approved_source_commit`, and use the exact same SHA for `RISSource` revision
 override. Do not edit the repository to embed that source SHA.
 
@@ -653,10 +679,9 @@ pin promotion or a pipeline execution.
   infrastructure-only plan window. Data migration, writes, pin promotion,
   cleanup and legal/privacy gates remain separate and unapproved.
 
-The current variables file also makes snapshot/restore/delta metadata inputs
-required even with those stages disabled. This needs explicit owner-provided
-values or a later separately reviewed code change to make disabled-stage
-inputs optional; do not substitute dummy ARNs, hashes, buckets or snapshots.
+Snapshot/restore/delta inputs are now empty-defaulted only while their stage is
+disabled; complete values and validation are required when enabled. No dummy
+ARNs, hashes, buckets or snapshots are used.
 
 ### Bootstrap commands prepared, not executed
 
