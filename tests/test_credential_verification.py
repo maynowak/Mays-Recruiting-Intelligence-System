@@ -102,7 +102,14 @@ class TestGenerationDigest(Harness):
         self.assertTrue(valid_secret_format(a))
         self.assertNotEqual(a, b)
         self.assertTrue(a.startswith("ris_"))
-        for leak in ("u1", "prof-1", "t1"):
+        # Use full-length opaque identifiers. Two-character fragments such as
+        # "u1" or "t1" can legitimately occur in a uniformly random bearer
+        # value and made this security regression probabilistically flaky.
+        for leak in (
+            "8f7a2c91d4e6b305a8c1f7e2936d4b0a",
+            "4c9e17a2b6d0385f1a7c4e92d5b8036f",
+            "b3d5f9017a2c4e68f0b1d7935a6c2e84",
+        ):
             self.assertNotIn(leak, a)
 
     def test_malformed_rejected(self):
