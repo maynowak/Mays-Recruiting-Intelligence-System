@@ -7,6 +7,7 @@ phases:
     commands:
       - |
         set -euo pipefail
+        test "$RIS_RUNTIME_TARGET_ACCESS_ENABLED" = "true" || { echo "TARGET ACCESS STOP: runtime target access is disabled" >&2; exit 2; }
         bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
         export PATH="$HOME/.local/bin:$PATH"
         workspace="$(mktemp -d /tmp/ris-verify.XXXXXX)"

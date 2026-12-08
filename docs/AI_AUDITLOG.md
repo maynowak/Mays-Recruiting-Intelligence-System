@@ -1,3 +1,17 @@
+[RIS-CODEPIPELINE-TARGET-BOOTSTRAP-02 — 2026-12-08]
+Based on 26200d6; no AWS writes, backend init, Terraform execution or pipeline
+run. Preserved exact approved S3 VersionId/hash. Added default-off
+enable_runtime_target_access: target role/account/backend/SSM/KMS values are
+optional in bootstrap; deploy-role SSM GetParameter, KMS Decrypt and AssumeRole
+statements are conditional, KMS is constrained by exact PARAMETER_ARN context,
+and all target-sensitive buildspecs stop before SSM/STS. Restore/B05/B07 require
+runtime access. ExecutionAuthorization remains. Owner decision proposals:
+target 262370457690/eu-central-1 and existing AWS-managed alias/aws/ssm; existing
+Cognito pool/client IDs remain explicitly unconfirmed. No dummy SSM or target
+write policy; least-privilege target writes await authorized plan JSON.
+Configuration/tests and plan inputs prepared locally; plan not run. See
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-SOURCE-UPLOAD-01 — 2026-12-08]
 Under explicit G01/G02 scope, verified default/devnemo in account 262370457690,
 created only source bucket ris-upgrade-b01-source-262370457690-eu-central-1 with

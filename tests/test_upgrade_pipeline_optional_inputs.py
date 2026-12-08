@@ -66,7 +66,7 @@ def test_enabled_optional_stages_keep_value_shape_and_digest_guards():
 
 def test_workspace_prefix_is_exact_and_optional_data_permissions_are_gated():
     state_key = variable_block("state_key")
-    assert 'condition     = var.state_key == "dev/terraform.tfstate"' in state_key
+    assert 'condition     = !var.enable_runtime_target_access || var.state_key == "dev/terraform.tfstate"' in state_key
     accepted_suffix = "dev/terraform.tfstate"
     rejected_suffixes = (
         "env:/ris-dev2/dev/terraform.tfstate",
@@ -84,7 +84,16 @@ def test_workspace_prefix_is_exact_and_optional_data_permissions_are_gated():
     assert "var.enable_delta_stage ? [" in main
     assert "aws_kms_key" not in main
     assert "kms_master_key_id" not in main
-    assert 'Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn' in main
+    assert 'variable "enable_runtime_target_access"' in (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert re.search(r'variable "enable_runtime_target_access"\s*\{[^}]*default\s*=\s*false',
+                     (PIPELINE / "variables.tf").read_text(encoding="utf-8"), re.DOTALL)
+    assert "var.enable_runtime_target_access ? [" in main
+    assert 'Action   = ["kms:Decrypt"]' in main
+    assert '"kms:EncryptionContext:PARAMETER_ARN"' in main
+    assert 'Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn' in main
+    assert 'Action = ["ssm:GetParameter"]' in main
+    assert "RIS_RUNTIME_TARGET_ACCESS_ENABLED" in main
+    assert "var.enable_runtime_target_access || !(var.enable_restore_stage || var.enable_delta_stage || var.enable_cleanup_stage)" in main
     assert 'sse_algorithm = "AES256"' in main
     assert 'name  = "RIS_TARGET_CONFIG_PARAMETER"' not in main
     assert 'value = var.target_config_kms_key_arn' not in main
@@ -100,3 +109,36 @@ def test_initial_source_execution_cannot_reach_runtime_actions_without_approval(
     assert source < gate < preflight < approval < apply
     assert 'provider = "Manual"' in main[gate:preflight]
     assert 'PollForSourceChanges = "false"' in main
+
+
+def test_bootstrap_mode_removes_target_iam_and_each_sensitive_buildspec_fails_closed():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    policy = main.split('resource "aws_iam_role_policy" "upgrade_deploy"', 1)[1].split(
+        'resource "aws_iam_role" "cleanup_build"', 1
+    )[0]
+    target_policy = policy.split("var.enable_runtime_target_access ? [", 1)[1].split("] : []", 1)[0]
+    assert '"ssm:GetParameter"' in target_policy
+    assert '"kms:Decrypt"' in target_policy
+    assert '"sts:AssumeRole"' in target_policy
+
+    for filename in (
+        "buildspec-plan.yml", "buildspec-apply.yml", "buildspec-verify.yml",
+        "buildspec-restore.yml", "buildspec-restore-apply.yml",
+        "buildspec-reconcile-plan.yml", "buildspec-reconcile-apply.yml",
+        "buildspec-acceptance.yml", "buildspec-release-plan.yml",
+        "buildspec-release-apply.yml",
+    ):
+        text = (PIPELINE / filename).read_text(encoding="utf-8")
+        stop = 'test "$RIS_RUNTIME_TARGET_ACCESS_ENABLED" = "true"'
+        assert stop in text, filename
+        first_target_call = min(
+            (position for marker in ("aws ssm get-parameter", "aws sts assume-role")
+             if (position := text.find(marker)) >= 0),
+            default=len(text),
+        )
+        assert text.index(stop) < first_target_call, filename
+
+    # The independent human authorization barrier remains ahead of preflight.
+    assert 'name = "ExecutionAuthorization"' in main
+    assert main.index('name = "Source"') < main.index('name = "ExecutionAuthorization"')
+    assert main.index('name = "ExecutionAuthorization"') < main.index('name = "Preflight"')

@@ -299,10 +299,21 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
         { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
         { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
-        { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
-        { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
-        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
       ],
+      var.enable_runtime_target_access ? [
+        { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
+        {
+          Effect   = "Allow"
+          Action   = ["kms:Decrypt"]
+          Resource = var.target_config_kms_key_arn
+          Condition = {
+            StringEquals = {
+              "kms:EncryptionContext:PARAMETER_ARN" = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}"
+            }
+          }
+        },
+        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
+      ] : [],
       var.enable_restore_stage ? [
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json"] }
       ] : [],
@@ -376,6 +387,7 @@ resource "aws_codebuild_project" "upgrade" {
         RIS_APPROVED_RUNTIME_MAYS_COMMIT    = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
         RIS_APPROVED_CANDIDATE_MAYS_COMMIT  = "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
         RIS_REGION                          = var.aws_region
+        RIS_RUNTIME_TARGET_ACCESS_ENABLED   = tostring(var.enable_runtime_target_access)
         RIS_EXPECTED_ACCOUNT                = var.target_account_id
         RIS_TARGET_ROLE_ARN                 = var.target_execution_role_arn
         RIS_BACKEND_BUCKET                  = var.state_bucket
@@ -527,6 +539,10 @@ resource "aws_codepipeline" "upgrade" {
     precondition {
       condition     = !var.enable_cleanup_stage || var.enable_delta_stage
       error_message = "B07 OLD cleanup requires the complete B05 acceptance and V2 write-release stages to be enabled."
+    }
+    precondition {
+      condition     = var.enable_runtime_target_access || !(var.enable_restore_stage || var.enable_delta_stage || var.enable_cleanup_stage)
+      error_message = "Restore, B05, and cleanup stages require enable_runtime_target_access=true; bootstrap mode provisions them disabled."
     }
   }
   artifact_store {

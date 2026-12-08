@@ -103,67 +103,81 @@ variable "snapshot_kms_key_arn" {
   }
 }
 
+variable "enable_runtime_target_access" {
+  description = "Allow target-config SSM/KMS reads and AssumeRole from runtime CodeBuild jobs. Keep false while bootstrapping the pipeline infrastructure."
+  type        = bool
+  default     = false
+}
+
 variable "target_execution_role_arn" {
   description = "Owner-provisioned target execution role; trust must be limited to this pipeline's CodeBuild roles."
   type        = string
+  default     = ""
   validation {
-    condition     = startswith(var.target_execution_role_arn, "arn:")
-    error_message = "Provide the explicit owner-approved target execution role ARN."
+    condition     = !var.enable_runtime_target_access || can(regex("^arn:[^:]+:iam::[0-9]{12}:role/.+$", var.target_execution_role_arn))
+    error_message = "Provide the explicit owner-approved target execution role ARN when runtime target access is enabled."
   }
 }
 
 variable "target_account_id" {
   description = "Expected target AWS account ID, verified after role assumption."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[0-9]{12}$", var.target_account_id))
-    error_message = "target_account_id must be a 12-digit account ID."
+    condition     = !var.enable_runtime_target_access || can(regex("^[0-9]{12}$", var.target_account_id))
+    error_message = "target_account_id must be a 12-digit account ID when runtime target access is enabled."
   }
 }
 
 variable "state_bucket" {
   description = "Existing target Terraform state bucket; no default is inferred."
   type        = string
+  default     = ""
 }
 
 variable "state_region" {
   description = "AWS region of the existing Terraform state bucket."
   type        = string
+  default     = ""
   validation {
-    condition     = can(regex("^[a-z]{2}(-gov)?-[a-z0-9-]+-[0-9]$", var.state_region))
-    error_message = "Provide the explicit AWS region for the target state bucket."
+    condition     = !var.enable_runtime_target_access || can(regex("^[a-z]{2}(-gov)?-[a-z0-9-]+-[0-9]$", var.state_region))
+    error_message = "Provide the explicit AWS region for the target state bucket when runtime target access is enabled."
   }
 }
 
 variable "state_lock_table" {
   description = "Existing target Terraform lock table; no default is inferred."
   type        = string
+  default     = ""
 }
 
 variable "state_key" {
   description = "Exact relative DEV2 backend key suffix. With fixed project ris-dev2 and workspace_key_prefix env:, the only accepted full key is env:/ris-dev2/dev/terraform.tfstate."
   type        = string
+  default     = ""
   validation {
-    condition     = var.state_key == "dev/terraform.tfstate"
-    error_message = "state_key must be exactly dev/terraform.tfstate; with workspace ris-dev2 and prefix env: this resolves to env:/ris-dev2/dev/terraform.tfstate."
+    condition     = !var.enable_runtime_target_access || var.state_key == "dev/terraform.tfstate"
+    error_message = "When runtime target access is enabled, state_key must be exactly dev/terraform.tfstate; with workspace ris-dev2 and prefix env: this resolves to env:/ris-dev2/dev/terraform.tfstate."
   }
 }
 
 variable "target_config_parameter_name" {
   description = "Owner-provisioned SSM SecureString with Terraform variables plus Identity/backend approval evidence for runtime preflight."
   type        = string
+  default     = ""
   validation {
-    condition     = startswith(var.target_config_parameter_name, "/")
-    error_message = "target_config_parameter_name must be an absolute SSM parameter name."
+    condition     = !var.enable_runtime_target_access || startswith(var.target_config_parameter_name, "/")
+    error_message = "target_config_parameter_name must be an absolute SSM parameter name when runtime target access is enabled."
   }
 }
 
 variable "target_config_kms_key_arn" {
   description = "Owner-verified KMS key ARN for the SSM SecureString target configuration."
   type        = string
+  default     = ""
   validation {
-    condition     = startswith(var.target_config_kms_key_arn, "arn:")
-    error_message = "Provide the KMS key ARN used by the target configuration parameter."
+    condition     = !var.enable_runtime_target_access || can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$", var.target_config_kms_key_arn))
+    error_message = "Provide the owner-verified KMS key ARN when runtime target access is enabled."
   }
 }
 
