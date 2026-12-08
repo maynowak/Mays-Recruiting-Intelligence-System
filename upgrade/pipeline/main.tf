@@ -3,25 +3,35 @@ data "aws_caller_identity" "current" {}
 locals {
   artifact_bucket_name = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
   upgrade_buildspecs = {
-    candidate       = "upgrade/pipeline/buildspec-candidate.yml"
-    build           = "upgrade/pipeline/buildspec-build.yml"
-    validate        = "upgrade/pipeline/buildspec-validate.yml"
-    plan            = "upgrade/pipeline/buildspec-plan.yml"
-    apply           = "upgrade/pipeline/buildspec-apply.yml"
-    verify          = "upgrade/pipeline/buildspec-verify.yml"
-    restore_plan    = "upgrade/pipeline/buildspec-restore.yml"
-    restore_apply   = "upgrade/pipeline/buildspec-restore-apply.yml"
-    delta           = "upgrade/pipeline/buildspec-delta.yml"
-    reconcile_plan  = "upgrade/pipeline/buildspec-reconcile-plan.yml"
-    reconcile_apply = "upgrade/pipeline/buildspec-reconcile-apply.yml"
-    acceptance      = "upgrade/pipeline/buildspec-acceptance.yml"
-    release_plan    = "upgrade/pipeline/buildspec-release-plan.yml"
-    release_apply   = "upgrade/pipeline/buildspec-release-apply.yml"
-    cleanup_plan    = "upgrade/pipeline/buildspec-cleanup-plan.yml"
-    cleanup_apply   = "upgrade/pipeline/buildspec-cleanup-apply.yml"
-    cleanup_verify  = "upgrade/pipeline/buildspec-cleanup-verify.yml"
+    candidate       = "buildspec-candidate.yml"
+    build           = "buildspec-build.yml"
+    validate        = "buildspec-validate.yml"
+    plan            = "buildspec-plan.yml"
+    apply           = "buildspec-apply.yml"
+    verify          = "buildspec-verify.yml"
+    restore_plan    = "buildspec-restore.yml"
+    restore_apply   = "buildspec-restore-apply.yml"
+    delta           = "buildspec-delta.yml"
+    reconcile_plan  = "buildspec-reconcile-plan.yml"
+    reconcile_apply = "buildspec-reconcile-apply.yml"
+    acceptance      = "buildspec-acceptance.yml"
+    release_plan    = "buildspec-release-plan.yml"
+    release_apply   = "buildspec-release-apply.yml"
+    cleanup_plan    = "buildspec-cleanup-plan.yml"
+    cleanup_apply   = "buildspec-cleanup-apply.yml"
+    cleanup_verify  = "buildspec-cleanup-verify.yml"
   }
-  upgrade_projects = toset(keys(local.upgrade_buildspecs))
+  enabled_upgrade_projects = setunion(
+    toset(["candidate", "build", "validate", "plan", "apply", "verify"]),
+    var.enable_restore_stage ? toset(["restore_plan", "restore_apply"]) : toset([]),
+    var.enable_delta_stage ? toset(["delta", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply"]) : toset([]),
+    var.enable_cleanup_stage ? toset(["cleanup_plan", "cleanup_apply", "cleanup_verify"]) : toset([]),
+  )
+  enabled_upgrade_buildspecs = {
+    for key, buildspec in local.upgrade_buildspecs : key => buildspec
+    if contains(local.enabled_upgrade_projects, key)
+  }
+  upgrade_projects = toset(keys(local.enabled_upgrade_buildspecs))
 }
 
 resource "aws_s3_bucket" "artifacts" {
@@ -68,18 +78,21 @@ resource "aws_s3_bucket_policy" "artifacts_tls" {
 }
 
 resource "aws_s3_bucket" "backups" {
+  count  = var.enable_backup_stage ? 1 : 0
   bucket = "${var.pipeline_name}-backup-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
 }
 
 resource "aws_s3_bucket_versioning" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  count  = var.enable_backup_stage ? 1 : 0
+  bucket = aws_s3_bucket.backups[0].id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_public_access_block" "backups" {
-  bucket                  = aws_s3_bucket.backups.id
+  count                   = var.enable_backup_stage ? 1 : 0
+  bucket                  = aws_s3_bucket.backups[0].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -87,7 +100,8 @@ resource "aws_s3_bucket_public_access_block" "backups" {
 }
 
 resource "aws_s3_bucket_policy" "backups_tls" {
-  bucket = aws_s3_bucket.backups.id
+  count  = var.enable_backup_stage ? 1 : 0
+  bucket = aws_s3_bucket.backups[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -95,14 +109,15 @@ resource "aws_s3_bucket_policy" "backups_tls" {
       Effect    = "Deny"
       Principal = "*"
       Action    = "s3:*"
-      Resource  = [aws_s3_bucket.backups.arn, "${aws_s3_bucket.backups.arn}/*"]
+      Resource  = [aws_s3_bucket.backups[0].arn, "${aws_s3_bucket.backups[0].arn}/*"]
       Condition = { Bool = { "aws:SecureTransport" = "false" } }
     }]
   })
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  count  = var.enable_backup_stage ? 1 : 0
+  bucket = aws_s3_bucket.backups[0].id
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -113,8 +128,16 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
 resource "aws_iam_role" "pipeline" {
   name = "${var.pipeline_name}-pipeline"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codepipeline.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codepipeline.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codepipeline:${var.aws_region}:${data.aws_caller_identity.current.account_id}:${var.pipeline_name}" }
+      }
+    }]
   })
 }
 
@@ -127,7 +150,16 @@ resource "aws_iam_role_policy" "pipeline" {
       [
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
         { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
-        { Effect = "Allow", Action = ["codeconnections:UseConnection"], Resource = var.connection_arn },
+        {
+          Effect   = "Allow"
+          Action   = ["codeconnections:UseConnection"]
+          Resource = var.connection_arn
+          Condition = { StringEquals = {
+            "codeconnections:FullRepositoryId" = "${var.github_owner}/${var.github_repo}"
+            "codeconnections:BranchName"       = var.source_branch
+            "codeconnections:ProviderAction"   = ["GetBranch", "GetCommit", "UploadArchive"]
+          } }
+        },
         { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = concat([aws_codebuild_project.preflight.arn], [for project in aws_codebuild_project.upgrade : project.arn]) },
       ],
       var.enable_backup_stage ? [
@@ -143,8 +175,16 @@ resource "aws_iam_role_policy" "pipeline" {
 resource "aws_iam_role" "build" {
   name = "${var.pipeline_name}-build"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codebuild.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codebuild:${var.aws_region}:${data.aws_caller_identity.current.account_id}:project/${var.pipeline_name}-*" }
+      }
+    }]
   })
 }
 
@@ -162,23 +202,33 @@ resource "aws_iam_role_policy" "build" {
 }
 
 resource "aws_iam_role" "backup_build" {
-  name = "${var.pipeline_name}-backup-build"
+  count = var.enable_backup_stage ? 1 : 0
+  name  = "${var.pipeline_name}-backup-build"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codebuild.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codebuild:${var.aws_region}:${data.aws_caller_identity.current.account_id}:project/${var.pipeline_name}-backup" }
+      }
+    }]
   })
 }
 
 resource "aws_iam_role_policy" "backup_build" {
-  name = "${var.pipeline_name}-backup-build"
-  role = aws_iam_role.backup_build.id
+  count = var.enable_backup_stage ? 1 : 0
+  name  = "${var.pipeline_name}-backup-build"
+  role  = aws_iam_role.backup_build[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.backup.arn}:log-stream:*" },
+      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.backup[0].arn}:log-stream:*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
-      { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.backups.arn}/b02/*" },
+      { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.backups[0].arn}/b02/*" },
     ]
   })
 }
@@ -189,6 +239,7 @@ resource "aws_cloudwatch_log_group" "preflight" {
 }
 
 resource "aws_cloudwatch_log_group" "backup" {
+  count             = var.enable_backup_stage ? 1 : 0
   name              = "/aws/codebuild/${var.pipeline_name}-backup"
   retention_in_days = 14
 }
@@ -202,8 +253,16 @@ resource "aws_cloudwatch_log_group" "upgrade" {
 resource "aws_iam_role" "upgrade_build" {
   name = "${var.pipeline_name}-upgrade-build"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codebuild.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codebuild:${var.aws_region}:${data.aws_caller_identity.current.account_id}:project/${var.pipeline_name}-*" }
+      }
+    }]
   })
 }
 
@@ -223,8 +282,16 @@ resource "aws_iam_role_policy" "upgrade_build" {
 resource "aws_iam_role" "upgrade_deploy" {
   name = "${var.pipeline_name}-upgrade-deploy"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codebuild.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codebuild:${var.aws_region}:${data.aws_caller_identity.current.account_id}:project/${var.pipeline_name}-*" }
+      }
+    }]
   })
 }
 
@@ -246,16 +313,26 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
 }
 
 resource "aws_iam_role" "cleanup_build" {
-  name = "${var.pipeline_name}-cleanup-build"
+  count = var.enable_cleanup_stage ? 1 : 0
+  name  = "${var.pipeline_name}-cleanup-build"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "codebuild.amazonaws.com" }, Action = "sts:AssumeRole" }]
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "codebuild.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:codebuild:${var.aws_region}:${data.aws_caller_identity.current.account_id}:project/${var.pipeline_name}-cleanup-*" }
+      }
+    }]
   })
 }
 
 resource "aws_iam_role_policy" "cleanup_build" {
-  name = "${var.pipeline_name}-cleanup-build"
-  role = aws_iam_role.cleanup_build.id
+  count = var.enable_cleanup_stage ? 1 : 0
+  name  = "${var.pipeline_name}-cleanup-build"
+  role  = aws_iam_role.cleanup_build[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = concat(
@@ -272,9 +349,9 @@ resource "aws_iam_role_policy" "cleanup_build" {
 }
 
 resource "aws_codebuild_project" "upgrade" {
-  for_each               = local.upgrade_buildspecs
+  for_each               = local.enabled_upgrade_buildspecs
   name                   = "${var.pipeline_name}-${each.key}"
-  service_role           = contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build.arn : contains(["plan", "apply", "verify", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply", "delta"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
+  service_role           = contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build[0].arn : contains(["plan", "apply", "verify", "reconcile_plan", "reconcile_apply", "acceptance", "release_plan", "release_apply", "delta"], each.key) ? aws_iam_role.upgrade_deploy.arn : aws_iam_role.upgrade_build.arn
   build_timeout          = each.key == "candidate" ? 90 : each.key == "cleanup_apply" ? 120 : 60
   queued_timeout         = 30
   auto_retry_limit       = 0
@@ -290,6 +367,7 @@ resource "aws_codebuild_project" "upgrade" {
     dynamic "environment_variable" {
       for_each = {
         RIS_PROJECT_NAME                    = "ris-dev2"
+        RIS_APPROVED_SOURCE_COMMIT          = var.approved_source_commit
         RIS_REGION                          = var.aws_region
         RIS_EXPECTED_ACCOUNT                = var.target_account_id
         RIS_TARGET_ROLE_ARN                 = var.target_execution_role_arn
@@ -328,7 +406,7 @@ resource "aws_codebuild_project" "upgrade" {
   }
   source {
     type      = "CODEPIPELINE"
-    buildspec = each.value
+    buildspec = file("${path.module}/${each.value}")
   }
   logs_config {
     cloudwatch_logs {
@@ -348,10 +426,14 @@ resource "aws_codebuild_project" "preflight" {
     image                       = "aws/codebuild/standard:7.0"
     type                        = "LINUX_CONTAINER"
     image_pull_credentials_type = "CODEBUILD"
+    environment_variable {
+      name  = "RIS_APPROVED_SOURCE_COMMIT"
+      value = var.approved_source_commit
+    }
   }
   source {
     type      = "CODEPIPELINE"
-    buildspec = "upgrade/pipeline/buildspec.yml"
+    buildspec = file("${path.module}/buildspec.yml")
   }
   logs_config {
     cloudwatch_logs {
@@ -364,7 +446,7 @@ resource "aws_codebuild_project" "preflight" {
 resource "aws_codebuild_project" "backup" {
   count         = var.enable_backup_stage ? 1 : 0
   name          = "${var.pipeline_name}-backup"
-  service_role  = aws_iam_role.backup_build.arn
+  service_role  = aws_iam_role.backup_build[0].arn
   build_timeout = 60
   artifacts { type = "NO_ARTIFACTS" }
   environment {
@@ -374,7 +456,7 @@ resource "aws_codebuild_project" "backup" {
     image_pull_credentials_type = "CODEBUILD"
     environment_variable {
       name  = "RIS_BACKUP_BUCKET"
-      value = aws_s3_bucket.backups.bucket
+      value = aws_s3_bucket.backups[0].bucket
     }
     environment_variable {
       name  = "RIS_BACKUP_INPUT_BASENAME"
@@ -391,19 +473,21 @@ resource "aws_codebuild_project" "backup" {
   }
   source {
     type      = "CODEPIPELINE"
-    buildspec = "upgrade/pipeline/buildspec-backup.yml"
+    buildspec = file("${path.module}/buildspec-backup.yml")
   }
   logs_config {
     cloudwatch_logs {
-      group_name = aws_cloudwatch_log_group.backup.name
+      group_name = aws_cloudwatch_log_group.backup[0].name
       status     = "ENABLED"
     }
   }
 }
 
 resource "aws_codepipeline" "upgrade" {
-  name     = var.pipeline_name
-  role_arn = aws_iam_role.pipeline.arn
+  name           = var.pipeline_name
+  role_arn       = aws_iam_role.pipeline.arn
+  pipeline_type  = "V1"
+  execution_mode = "SUPERSEDED"
   lifecycle {
     precondition {
       condition     = !var.enable_delta_stage || var.enable_restore_stage
@@ -654,7 +738,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "restore_handoff"]
+        input_artifacts  = ["source", "restore_handoff", "restore_result"]
         output_artifacts = ["delta_plan"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["delta"].name
@@ -689,7 +773,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "restore_handoff", "delta_plan"]
+        input_artifacts  = ["source", "restore_handoff", "restore_result", "delta_plan"]
         output_artifacts = ["final_reconcile_plan"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["reconcile_plan"].name
@@ -724,7 +808,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "restore_handoff", "delta_plan", "final_reconcile_plan"]
+        input_artifacts  = ["source", "restore_handoff", "restore_result", "delta_plan", "final_reconcile_plan"]
         output_artifacts = ["reconcile_result"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["reconcile_apply"].name
@@ -794,7 +878,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "deployment_package", "restore_handoff", "acceptance_evidence"]
+        input_artifacts  = ["source", "deployment_package", "restore_handoff", "restore_result", "acceptance_evidence"]
         output_artifacts = ["release_plan"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["release_plan"].name
@@ -829,7 +913,7 @@ resource "aws_codepipeline" "upgrade" {
         owner            = "AWS"
         provider         = "CodeBuild"
         version          = "1"
-        input_artifacts  = ["source", "release_plan", "acceptance_evidence", "reconcile_result"]
+        input_artifacts  = ["source", "release_plan", "acceptance_evidence", "reconcile_result", "restore_result"]
         output_artifacts = ["write_release_evidence"]
         configuration = {
           ProjectName   = aws_codebuild_project.upgrade["release_apply"].name

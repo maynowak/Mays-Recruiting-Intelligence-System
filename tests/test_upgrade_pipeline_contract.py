@@ -33,7 +33,7 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
     }
     for key, buildspec in routine_map.items():
         assert re.search(
-            rf'^\s*{key}\s+=\s+"upgrade/pipeline/buildspec-{buildspec}\.yml"$',
+            rf'^\s*{key}\s+=\s+"buildspec-{buildspec}\.yml"$',
             main, re.MULTILINE,
         )
         assert f'aws_codebuild_project.upgrade["{key}"]' in main
@@ -150,13 +150,13 @@ def test_upgrade_maintenance_switch_blocks_api_writes_and_pauses_both_sqs_mappin
 
 def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release():
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
-    assert 'reconcile_plan  = "upgrade/pipeline/buildspec-reconcile-plan.yml"' in main
-    assert 'reconcile_apply = "upgrade/pipeline/buildspec-reconcile-apply.yml"' in main
+    assert 'reconcile_plan  = "buildspec-reconcile-plan.yml"' in main
+    assert 'reconcile_apply = "buildspec-reconcile-apply.yml"' in main
     for stage in ("FinalReconcilePlan", "FinalReconcileApproval", "FinalReconcile",
                   "PartnerSwitch", "PartnerAcceptanceCheck", "PartnerAcceptanceApproval",
                   "V2WriteRelease"):
         assert f'name = "{stage}"' in main
-    assert 'input_artifacts  = ["source", "restore_handoff", "delta_plan", "final_reconcile_plan"]' in main
+    assert 'input_artifacts  = ["source", "restore_handoff", "restore_result", "delta_plan", "final_reconcile_plan"]' in main
     assert 'output_artifacts = ["reconcile_result"]' in main
     assert 'output_artifacts = ["acceptance_evidence"]' in main
     reconcile_apply = (PIPELINE / "buildspec-reconcile-apply.yml").read_text(encoding="utf-8")
@@ -168,7 +168,10 @@ def test_b05_pipeline_wires_final_reconcile_partner_acceptance_and_write_release
     acceptance = (PIPELINE / "buildspec-acceptance.yml").read_text(encoding="utf-8")
     assert "partner_acceptance.py" in acceptance
     assert "acceptance_suite.py" in acceptance
+    assert '"$receipt_dir/restore-result.json"' in acceptance
+    assert "restore-result.json" in (PIPELINE / "buildspec-reconcile-apply.yml").read_text(encoding="utf-8")
     assert 'input_artifacts  = ["source", "candidate_evidence", "restore_handoff", "delta_plan", "reconcile_result"]' in main
+    assert 'input_artifacts  = ["source", "restore_handoff", "restore_result"]' in main
     for group in ("ris_mays_integration", "gdpr_consent_erasure",
                   "security_identity_tenant", "upgrade_data_integrity"):
         assert group in (ROOT / "scripts" / "upgrade" / "acceptance_suite.py").read_text(encoding="utf-8")
@@ -199,7 +202,7 @@ def test_b07_cleanup_is_default_disabled_ordered_and_bound_to_exact_artifacts():
     assert 'output_artifacts = ["old_cleanup_apply"]' in main
     assert 'input_artifacts  = ["source", "old_cleanup_plan", "old_cleanup_apply"]' in main
     assert 'output_artifacts = ["old_cleanup_report"]' in main
-    assert 'contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build.arn' in main
+    assert 'contains(["cleanup_plan", "cleanup_apply", "cleanup_verify"], each.key) ? aws_iam_role.cleanup_build[0].arn' in main
     assert "terraform_source_sha256" in cleanup
     assert "is_plan_safe(plan, \"ris-dev-old\", \"dev\")" in cleanup
     assert "evaluate_plan(plan)" in cleanup

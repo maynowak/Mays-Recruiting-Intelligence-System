@@ -25,6 +25,15 @@ variable "connection_arn" {
   type        = string
 }
 
+variable "approved_source_commit" {
+  description = "Owner-approved immutable full RIS Git commit SHA. Supply outside the source tree and pin the CodePipeline execution with sourceRevisions; the pipeline fails closed if they differ."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.approved_source_commit))
+    error_message = "approved_source_commit must be the full lowercase 40-character RIS commit SHA approved for this pipeline configuration."
+  }
+}
+
 variable "pipeline_name" {
   description = "Name prefix for the B03 CodePipeline and its per-routine CodeBuild projects."
   type        = string

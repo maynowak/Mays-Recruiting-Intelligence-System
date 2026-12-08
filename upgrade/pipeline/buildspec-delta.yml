@@ -9,6 +9,14 @@ phases:
         set -euo pipefail
         test "$RIS_DELTA_ENABLED" = "true" || { echo "DELTA STOP: stage is disabled" >&2; exit 2; }
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        restore_result="$CODEBUILD_SRC_DIR_restore_result/restore-result.json"
+        test -s "$restore_result"
+        python - "$restore_result" <<'PY'
+        import json, pathlib, sys
+        result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        if result.get("status") != "RESTORE_STAGING_IMPORT_COMPLETE" or result.get("state") != "STAGING_ONLY_NO_SWITCH" or result.get("identity_mutation") != "NONE":
+            raise SystemExit("B04 restore result is absent, incomplete, or crossed the staging-only boundary")
+        PY
         workspace="$(mktemp -d /tmp/ris-delta.XXXXXX)"
         trap 'rm -rf "$workspace"' EXIT
         aws s3 cp --only-show-errors "s3://$RIS_RESTORE_BACKUP_BUCKET/$RIS_RESTORE_BACKUP_KEY" "$workspace/baseline.zip"

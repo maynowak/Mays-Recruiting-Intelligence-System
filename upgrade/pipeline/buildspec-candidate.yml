@@ -9,12 +9,12 @@ phases:
         set -euo pipefail
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
         python - "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" "$CODEBUILD_RESOLVED_SOURCE_VERSION" <<'PY'
-        import hashlib, json, pathlib, sys
+        import hashlib, json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import require_source_revision
         config_path = pathlib.Path(sys.argv[1])
         config = json.loads(config_path.read_text(encoding="utf-8"))
         handoff = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
-        expected = config["pipeline_provenance"]["approved_ris_source_commit"]
+        expected = os.environ["RIS_APPROVED_SOURCE_COMMIT"]
         require_source_revision(sys.argv[3], expected)
         if hashlib.sha256(config_path.read_bytes()).hexdigest() != handoff.get("config_sha256"):
             raise SystemExit("offline preflight artifact does not match the source configuration")
@@ -70,7 +70,7 @@ phases:
         PY
         python scripts/unified_tests.py UPGRADE_GATE --mays-version "$version_key" --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/upgrade-gate.json"
         python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" "$CODEBUILD_SRC_DIR/upgrade/config.json" "$report_dir/candidate-module-hashes.json" "$report_dir/upgrade-gate.json" "$lock_path" "$report_dir/candidate-evidence.json" <<'PY'
-        import json, pathlib, sys
+        import json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import (
             require_source_revision, verify_candidate_artifact,
             verify_candidate_profiles, write_candidate_evidence,
@@ -78,7 +78,7 @@ phases:
         source_revision, config_path, artifact_path, report_path, lock_path, evidence_path = sys.argv[1:]
         config_path, artifact_path = pathlib.Path(config_path), pathlib.Path(artifact_path)
         config = json.loads(config_path.read_text(encoding="utf-8"))
-        require_source_revision(source_revision, config["pipeline_provenance"]["approved_ris_source_commit"])
+        require_source_revision(source_revision, os.environ["RIS_APPROVED_SOURCE_COMMIT"])
         artifact = verify_candidate_artifact(artifact_path, pathlib.Path(lock_path))
         profile = verify_candidate_profiles(pathlib.Path(report_path), source_revision)
         write_candidate_evidence(pathlib.Path(evidence_path), config_path=config_path,

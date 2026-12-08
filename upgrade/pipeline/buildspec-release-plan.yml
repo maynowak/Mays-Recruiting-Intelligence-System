@@ -12,6 +12,8 @@ phases:
         export PATH="$HOME/.local/bin:$PATH"
         package_dir="$CODEBUILD_SRC_DIR_deployment_package"
         handoff_dir="$CODEBUILD_SRC_DIR_restore_handoff"
+        restore_dir="$CODEBUILD_SRC_DIR_restore_result"
+        test -s "$restore_dir/restore-result.json"
         acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
         test -s "$package_dir/deployment-package.zip"
         test -s "$handoff_dir/restore-handoff.json"

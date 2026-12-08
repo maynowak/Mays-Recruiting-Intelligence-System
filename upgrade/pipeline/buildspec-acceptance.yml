@@ -13,6 +13,13 @@ phases:
         candidate_dir="$CODEBUILD_SRC_DIR_candidate_evidence"
         delta_dir="$CODEBUILD_SRC_DIR_delta_plan"
         receipt_dir="$CODEBUILD_SRC_DIR_reconcile_result"
+        test -s "$receipt_dir/restore-result.json"
+        python - "$receipt_dir/restore-result.json" <<'PY'
+        import json, pathlib, sys
+        result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        if result.get("status") != "RESTORE_STAGING_IMPORT_COMPLETE" or result.get("state") != "STAGING_ONLY_NO_SWITCH" or result.get("identity_mutation") != "NONE":
+            raise SystemExit("B04 restore result is absent or not staging-only")
+        PY
         test -s "$candidate_dir/candidate-evidence.json"
         test -s "$delta_dir/version-switch.json"
         test -s "$delta_dir/delta-plan.json"

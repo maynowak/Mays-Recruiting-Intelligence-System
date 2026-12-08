@@ -12,14 +12,14 @@ phases:
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
         python scripts/upgrade/preflight.py --config upgrade/config.json --output build-handoff.json
         python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-evidence.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-module-hashes.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" <<'PY'
-        import hashlib, json, pathlib, sys
+        import hashlib, json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import (
             require_source_revision, verify_candidate_artifact, verify_candidate_evidence,
         )
         source_revision = sys.argv[1]
         config_path = pathlib.Path(sys.argv[2])
         config = json.loads(config_path.read_text(encoding="utf-8"))
-        require_source_revision(source_revision, config["pipeline_provenance"]["approved_ris_source_commit"])
+        require_source_revision(source_revision, os.environ["RIS_APPROVED_SOURCE_COMMIT"])
         handoff = json.loads(pathlib.Path(sys.argv[5]).read_text(encoding="utf-8"))
         config_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
         if handoff.get("config_sha256") != config_sha:

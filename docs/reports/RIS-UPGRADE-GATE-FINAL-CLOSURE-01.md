@@ -418,3 +418,64 @@ execution, Mays candidate end-to-end build in CodeBuild, test pin promotion,
 state manipulation, Cognito change, Destroy or Main merge was performed. The
 next permitted step is an owner decision package only; this commit does not
 grant deployment authorization.
+
+## RIS-CODEPIPELINE-FINALIZATION-01 — continuation status
+
+On requested base `e8595c063040116e592b7aee7274ee2eaa281091`, local changes now
+make the CodePipeline resource explicitly `V1`, disable source push detection,
+and set `SUPERSEDED` execution semantics. Per-project CodeBuild concurrency is
+1. `approved_source_commit` is a required full SHA Terraform input; no SHA is
+hard-coded in the three source-guard buildspecs. The operator must supply the
+same exact `RISSource` revision override (`sourceRevisions`) when starting a
+run; every preflight/candidate/build guard compares CodeBuild's resolved SHA
+against the external input and fails closed. This is not an automatic pinning
+mechanism: without the external run override, the build guard prevents progress
+but does not guarantee that the approved commit was fetched. Provider-action,
+repository and branch conditions now scope CodeConnections access; the
+service-role trust documents are account/resource-conditioned. Optional backup
+resources and cleanup/restore/B05 CodeBuild projects are count-gated. Buildspec
+files are embedded from Terraform module files rather than looked up as paths
+inside an artifact.
+
+The B04 `restore_result` is consumed and validated by B05 Delta and Reconcile,
+copied through Reconcile output, and verified by Acceptance without exceeding
+the V1 five-input-artifact action limit. It is intentionally not an input to
+RestorePreflight, which runs before RestoreIdentity produces it. No execution
+assumes a successful restore unless the exact output artifact says
+`RESTORE_STAGING_IMPORT_COMPLETE`, `STAGING_ONLY_NO_SWITCH`, and
+`identity_mutation=NONE`.
+
+Owner-facing infrastructure proposal remains: existing authorized GitHub
+connection scoped to the named repository/branch; one V1 pipeline; one private,
+versioned SSE-S3 artifact bucket (TLS-only and public access blocked); minimal
+service roles; required CodeBuild projects only for enabled stages; isolated
+pipeline backend `pipeline/terraform.tfstate`; existing owner-approved target
+execution role and SSM parameter/KMS key. No CMK is created. The provisional
+DEV2 state is still the target-bucket `env:/` copy lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88; owner confirmation and
+classification/protection of the other copies remain required. Cognito remains
+external and unchanged. Pipeline infrastructure approval and any later data
+migration approval are separate. Privacy/legal decisions remain open.
+
+The earlier pricing model is corrected as follows: CodeBuild Free Tier includes
+100 monthly `general1.small` minutes, not merely a reduction of the three-minute
+preflight estimate. A base run uses 3 small minutes and 81 medium minutes and
+costs `$0.825` at the cited example rates before Free Tier; if the allowance is
+available, up to 3 small minutes are waived. One V1 pipeline/account/month is
+free; otherwise `$1/month` after the initial 30-day period. Four sparse base
+runs estimate `$3.30/month` before artifacts/logs, or `$4.30` with a paid active
+pipeline, less applicable remaining small-minute allowance. These remain
+assumption-based estimates; durations, Free Tier remaining balance, artifacts,
+and logs require owner inputs.
+
+Local verification on the uncommitted changes: full Python suite **3,403
+passed, 145 skipped, 455 subtests passed**; focused pipeline/provenance/preflight
+suite **14 passed**; Terraform `fmt`, `init -backend=false`, and `validate`
+passed; `git diff --check` passed. No AWS operation, Terraform plan/apply,
+pipeline run, pin promotion, state change, Destroy or Main merge was performed.
+Independent review found and prompted correction of restore-artifact ordering
+and the V1 action input limit. Remaining gating issue: the exact post-commit
+source SHA cannot be stated until the changes are committed, and the owner must
+provide the matching `approved_source_commit` value and ensure the exact source
+revision override is used. This working tree has not yet been committed or
+pushed; infrastructure-plan approval package is not yet a final approval.
