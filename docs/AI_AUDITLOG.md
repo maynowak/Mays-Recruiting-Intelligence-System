@@ -1,3 +1,21 @@
+[RIS-CODEPIPELINE-AWS-BOOTSTRAP-01 — 2026-12-08]
+Scope: User-authorized bootstrap only in account 262370457690, profile default,
+region eu-central-1. Read-only preflight confirmed caller
+arn:aws:iam::262370457690:user/devnemo, region, requested bucket absent (404),
+and no GitHub CodeConnections. Created isolated pipeline S3 state bucket
+ris-upgrade-b01-tfstate-262370457690-eu-central-1; enabled versioning, all four
+Block Public Access controls, and a TLS-only deny policy. Read-only verification
+confirmed SSE-S3/AES256 (already default-encrypted by S3). The explicit
+put-bucket-encryption call failed locally in AWS CLI JSON parsing before an AWS
+request; it was not retried. Created GitHub CodeConnection
+ris-upgrade-b01-github, ARN
+arn:aws:codeconnections:eu-central-1:262370457690:connection/2abfcc62-d0bd-4102-8b9a-f6ed4aeaaf96.
+Read-only verification returned PENDING; owner must finish GitHub authorization
+at https://eu-central-1.console.aws.amazon.com/codesuite/settings/connections?region=eu-central-1.
+Report: docs/reports/RIS-CODEPIPELINE-AWS-BOOTSTRAP-01.md. No Terraform backend
+init/plan/apply, pipeline run, target-role/SSM/Identity operation, DEV2/OLD/
+RIS-DEV change, resource deletion, or Main merge.
+
 [RIS-AWS-CODEPIPELINE-DEPLOYMENT-READINESS-03 — local-only checkpoint]
 Baseline `bb0f2ecb9603dea763a8fcb634703c6c133d972e`. G01 changes set exact RIS source SHA `82cfee9987293fe33aa596ddc31cae26f2b6d095`, use existing QA-only candidate key `upgrade_candidate_remediated_v5` / Mays SHA `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, and lock generated-module ZIP/manifest/tree/all-file SHA-256 values to prior Ubuntu evidence. Active integrated runtime builder pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Candidate/package provenance checks fail closed on source/config/report/artifact mismatch. Removed pipeline-owned CMK, grants and backup SSE-KMS upload; retain S3 AES256 defaults/backup, CodePipeline service-managed artifact encryption, and owner-supplied input KMS references. B03–B07 gates preserved. G02 proposal: separate owner-provisioned S3 backend `pipeline/terraform.tfstate`, native S3 lockfile, no DEV2/OLD state reuse; provisional DEV2 canonical recommendation is dedicated target bucket `env:/` state lineage `a0bd…`/serial 88, pending owner decision versus two divergent empty copies. Cost model: base controlled run CodeBuild `$0.825`; four sparse monthly runs `$3.30`, plus up to `$1` V1 CodePipeline/month; artifact/log volumes and run times are assumptions. Local verification: 14 focused tests pass; pipeline Terraform fmt/init with backend disabled/validate pass; buildspec YAML and config JSON parse; diff check passes. Candidate end-to-end CodeBuild execution and AWS operations not performed. No plans, pipeline runs, state operations, pin promotion, mutation, or Main merge. Report updated at `docs/reports/RIS-UPGRADE-GATE-FINAL-CLOSURE-01.md`; pending commit/push.
 
