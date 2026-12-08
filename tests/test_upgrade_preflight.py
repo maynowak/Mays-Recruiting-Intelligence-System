@@ -16,7 +16,9 @@ class UpgradePreflightTests(unittest.TestCase):
         self.assertEqual(result["identity"]["policy"], "PRESERVE_EXISTING")
         self.assertEqual(result["target"]["identity_mode"], "external")
         self.assertFalse(result["identity"]["create_users"])
-        self.assertEqual(result["candidate_status"], "FIRST_TEST_PIN_DB4F9E7_NEWER_CANDIDATE_NOT_AUTHORIZED")
+        self.assertEqual(result["candidate_status"], "QA_CANDIDATE_TESTED_NOT_PROMOTED")
+        self.assertEqual(result["pipeline_provenance"]["candidate_mays_orders_commit"], "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4")
+        self.assertEqual(result["target"]["mays_orders_commit"], "db4f9e79980443de1cd3d5b688a33c0cf0eb771f")
 
     def test_rejects_moving_or_short_source_pin(self):
         config = json.loads((ROOT / "upgrade/config.json").read_text(encoding="utf-8"))

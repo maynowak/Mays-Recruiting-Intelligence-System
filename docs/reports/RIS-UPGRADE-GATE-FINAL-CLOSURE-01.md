@@ -275,9 +275,9 @@ builds charge per rounded-up on-demand minute, with 1 small preflight and 6
 medium routine builds in the default B03 execution. Actual build durations,
 S3 object/storage/request volume, KMS request volume and CloudWatch log volume
 are unknown, so a defensible total/month or per-run total cannot be stated yet.
-The Terraform also creates a new CMK, conflicting with the existing
-no-additional-CMK/no-new-paid-resource direction in the release matrix; owner
-must resolve this before the deployment plan. Cost sources: [CodePipeline
+At this preflight baseline the Terraform created a new CMK, conflicting with
+the no-additional-CMK direction. The G01 local unexecuted changes below remove
+that key and use SSE-S3/service-managed artifact encryption. Cost sources: [CodePipeline
 pricing](https://aws.amazon.com/codepipeline/pricing/), [CodeBuild
 pricing](https://aws.amazon.com/codebuild/pricing/), [KMS
 pricing](https://aws.amazon.com/kms/pricing/), [S3
@@ -289,8 +289,7 @@ owner supplies: pipeline deployment account/role and explicit deployment
 backend/workspace; accepted canonical DEV2 state copy and duplicate-copy
 disposition; source/repository/connection and exact candidate-build resolution;
 target execution role and SSM/KMS references; verified external Identity
-references; approved resource/cost exception or source-level resolution for
-the new CMK; resource-level plan boundary; cost inputs/run frequency; named
+references; owner confirmation of the no-CMK encryption behavior; resource-level plan boundary; cost inputs/run frequency; named
 test window/operator and rollback; and cleanup owner/date. Then, and only after
 a separate authorization for a Terraform plan, generate a saved plan and
 present its SHA-256, full action summary, workspace/state lineage+serial,
@@ -300,3 +299,122 @@ disposition, legal basis, retention, third-party transfer, full erasure,
 backup/PITR/restore reconciliation, source fence/drain, live-test window and
 cleanup ownership—remain open. No plan, pipeline run, mutation, pin promotion,
 destroy or Main merge was performed.
+
+## RIS-AWS-CODEPIPELINE-DEPLOYMENT-READINESS-03 — local implementation
+
+Baseline `bb0f2ecb9603dea763a8fcb634703c6c133d972e`; local code changes are
+prepared without AWS access. The pipeline provenance contract now pins the
+approved RIS source SHA `82cfee9987293fe33aa596ddc31cae26f2b6d095`, runs the
+existing `UPGRADE_GATE` against QA-only Mays key
+`upgrade_candidate_remediated_v5` / SHA
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, and verifies the generated module
+against all 47 file hashes plus aggregate ZIP/manifest/tree hashes in the
+existing Ubuntu evidence lock. Candidate evidence is marked QA-only and
+explicitly `runtime_pin_promoted: false`; the deployment package separately
+checks and continues to build from integrated runtime pin
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. A missing/short/mismatched source
+SHA, config handoff, candidate report, version key or any artifact hash fails
+closed before packaging. The RIS source guard is deliberately the previously
+approved `82cfee9…`; the resulting new local source commit will not itself equal
+that SHA, so the owner must explicitly approve the exact deployment source
+revision before any future pipeline source run. Do not weaken the guard to the
+moving branch head without that approval.
+
+The pipeline/backup buckets use S3 SSE-S3 (`AES256`), public-access blocks,
+versioning and TLS-only bucket policy. The pipeline artifact-store-specific KMS
+key, all grants to it, and backup SSE-KMS upload directives are removed. The
+CodePipeline artifact-store encryption key is omitted so CodePipeline uses its
+service-managed default encryption; S3 SSE-S3 is retained for bucket default
+and backup objects. Existing owner-provided KMS references remain only for
+reading encrypted input snapshots and the SSM SecureString target config; no
+key is created. The B03–B07 stage guards/order and default-off optional stages
+are unchanged.
+
+### G02: minimal deployment inventory and proposed isolated backend
+
+Required for the currently configured B03 workflow: one existing, authorized
+GitHub CodeConnections connection; one CodePipeline (V1, default because
+`pipeline_type` is omitted); artifact S3 bucket; pipeline service role; one
+preflight CodeBuild project/role; 17 named routine CodeBuild projects using
+shared build/deploy roles; associated CloudWatch log groups; and owner-supplied
+target role/config parameters only when Plan/deployment stages are enabled.
+The current Terraform also declares a backup bucket/role/log group and
+cleanup/backup projects even when their stages are disabled (the optional
+backup CodeBuild project itself is count-gated). These are existing
+configuration—not new architecture—and should be reviewed as overprovisioned
+for a candidate-only run before a deployment plan. CodeConnections, target
+execution role, target SSM SecureString/KMS key and an independent pipeline
+Terraform state backend do not exist in verified live inventory; Terraform
+provisioning is not authorized by this task.
+
+Backend proposal (owner approval required): a dedicated pipeline-state bucket
+in the pipeline deployment account/region, never either DEV2 bucket and never
+the populated OLD state bucket; bucket name convention
+`ris-upgrade-b01-tfstate-<12-digit-account>-<region>` after checking global
+uniqueness; key `pipeline/terraform.tfstate`; default workspace only; region
+equal to the pipeline region; versioning, SSE-S3, Block Public Access, TLS-only
+policy; S3 native lockfile enabled (`use_lockfile = true`, supported by the
+repository's Terraform 1.17.0); no DEV2 lock table. `upgrade/pipeline/backend.tf`
+declares only `backend "s3" {}` to require operator-supplied backend config;
+before `terraform init`, the owner must provide the exact bucket/account,
+region and key through a protected local backend config. This is separate from
+application target state and makes no live-state choice or copy.
+
+### DEV2 state-copy recommendation (no state operations)
+
+The three DEV2 copies are: target bucket key `env:/ris-dev2/dev/terraform.tfstate`
+(lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, 8,708 bytes);
+legacy key in that same bucket `env/ris-dev2/dev/terraform.tfstate` (lineage
+`ac0c40a7-c138-7c4f-da56-81814fafea89`, serial 13, 3,088 bytes); and the OLD
+bucket key `env:/ris-dev2/dev/terraform.tfstate` (lineage
+`7a59e178-e81d-142d-c7ee-2a938ed8926f`, serial 1, 181 bytes). All three have
+zero resources. Recommend the `a0bd…` target-bucket `env:/` state as the
+provisional canonical DEV2 copy because it is the current workspace-scoped key
+in the dedicated target bucket and matches the latest handoff; reject the
+other two as noncanonical historical/stray copies, not as candidates for
+recovery. This is a reasoned recommendation, **not an authoritative owner
+decision**. Before any plan, owner must confirm it against state lineage/serial
+history and explicitly classify the other object versions/copies for retention
+or quarantine. No state was changed, copied, locked, initialized, migrated or
+deleted.
+
+### One-run and sparse-operation cost model
+
+Planning estimate only; region `eu-central-1`, USD, Linux on-demand CodeBuild
+EC2, round-up to the next build minute; CodeBuild rate assumptions use AWS's
+published example rates `$0.005/build.general1.small-minute` and
+`$0.01/build.general1.medium-minute`. One controlled base run (candidate QA,
+build, validate, plan, reviewed apply, verify; not an authorization to execute)
+assumes preflight 3 min small, candidate 45 min medium, build 8, validate 5,
+plan 10, apply 8, verify 5 medium: 3×$0.005 + 81×$0.01 = **$0.825 CodeBuild**.
+Four similarly sparse runs/month: **$3.30 CodeBuild**. CodePipeline is V1;
+AWS prices one active pipeline at `$1/month` after its first 30 days and offers
+one free active V1 pipeline/account/month. Therefore this model adds `$0` if
+the account's free active pipeline allowance is unused, otherwise `$1`;
+four runs estimated `$3.30–$4.30/month` before artifacts/logs. CodeBuild's 100
+monthly small-build-minute free tier may reduce only the three-minute small
+preflight; no medium-minute waiver is assumed. The estimate excludes S3 object
+storage/requests, CloudWatch ingestion/storage, data transfer, taxes, optional
+backup jobs and existing snapshot/SSM KMS request costs. At these example
+volumes, S3/CloudWatch totals need actual artifact/log sizes; these are not in
+evidence. Candidate/build durations are assumptions, not measured durations;
+replace them with owner-approved run frequency and observed timings before
+budget approval. No additional CMK monthly charge is included.
+
+Pricing references: [CodeBuild](https://aws.amazon.com/codebuild/pricing/)
+(per-minute, rounded-up; 100 small minutes/month free);
+[CodePipeline](https://aws.amazon.com/codepipeline/pricing/)
+(V1 `$1` active/month after 30 days; one active V1 free);
+[S3](https://aws.amazon.com/s3/pricing/) (usage-based storage/requests);
+[CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) (usage-based logs).
+
+### Local validation and final stop
+
+Focused provenance/pipeline-contract/preflight tests: **14 passed**. Pipeline
+Terraform `fmt -check`, `init -backend=false` and `validate`: **PASS**. The four
+active buildspec YAML documents and upgrade config JSON parse successfully;
+`git diff --check`: **PASS**. No AWS operation, Terraform plan/apply, pipeline
+execution, Mays candidate end-to-end build in CodeBuild, test pin promotion,
+state manipulation, Cognito change, Destroy or Main merge was performed. The
+next permitted step is an owner decision package only; this commit does not
+grant deployment authorization.

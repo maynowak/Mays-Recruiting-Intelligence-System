@@ -9,8 +9,31 @@ phases:
         set -euo pipefail
         bash upgrade/pipeline/install-terraform.sh
         export PATH="$HOME/.local/bin:$PATH"
+        export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
         python scripts/upgrade/preflight.py --config upgrade/config.json --output build-handoff.json
-        python -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text()); cfg=json.loads(pathlib.Path("upgrade/config.json").read_text()); expected=cfg["target"]["mays_orders_commit"]; raise SystemExit(0 if d.get("status")=="PASS_INTEGRATED_PIN_ONLY_NOT_DEPLOY_AUTHORIZATION" and d.get("mays_orders_commit")==expected==cfg["next_stage_gate"]["first_upgrade_test_commit"] and all(x.get("status")=="PASS" for x in d.get("profiles",{}).values()) else "integrated-pin evidence missing or mismatched; refusing to package")' "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-evidence.json"
+        python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-evidence.json" "$CODEBUILD_SRC_DIR_candidate_evidence/candidate-module-hashes.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" <<'PY'
+        import hashlib, json, pathlib, sys
+        from scripts.upgrade.pipeline_provenance import (
+            require_source_revision, verify_candidate_artifact, verify_candidate_evidence,
+        )
+        source_revision = sys.argv[1]
+        config_path = pathlib.Path(sys.argv[2])
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        require_source_revision(source_revision, config["pipeline_provenance"]["approved_ris_source_commit"])
+        handoff = json.loads(pathlib.Path(sys.argv[5]).read_text(encoding="utf-8"))
+        config_sha = hashlib.sha256(config_path.read_bytes()).hexdigest()
+        if handoff.get("config_sha256") != config_sha:
+            raise SystemExit("preflight configuration SHA mismatch; refusing to package")
+        evidence = verify_candidate_evidence(pathlib.Path(sys.argv[3]), expected_source=source_revision,
+                                             expected_config_sha256=config_sha)
+        locked = verify_candidate_artifact(pathlib.Path(sys.argv[4]),
+                                           pathlib.Path(config["pipeline_provenance"]["candidate_artifact_lock"]))
+        for field in ("lambda_zip_sha256", "module_manifest_sha256", "module_tree_sha256", "file_count"):
+            if evidence.get("artifact", {}).get(field) != locked[field]:
+                raise SystemExit(f"candidate evidence does not match the Ubuntu-locked artifact field {field}")
+        if config["target"]["mays_orders_commit"] != config["next_stage_gate"]["first_upgrade_test_commit"]:
+            raise SystemExit("active runtime pin changed unexpectedly; refusing to package")
+        PY
         python -m installer.build_mays_orders_module --project-name ris-dev2 --force
         python lambda/build_zip.py --bundle all
         python -c 'import json,pathlib,subprocess; p=pathlib.Path("terraform/modules/mays_orders/module-builder.manifest.json"); d=json.loads(p.read_text()); expected=json.loads(pathlib.Path("upgrade/config.json").read_text())["target"]["mays_orders_commit"]; actual=d.get("source",{}).get("commit",""); resolved=subprocess.run(["git","-C","installer/projects/mays_order_builder","rev-parse","--verify",actual+"^{commit}"],check=True,capture_output=True,text=True).stdout.strip(); raise SystemExit(0 if resolved == expected else f"generated module SHA mismatch: expected {expected}, got {resolved}")'

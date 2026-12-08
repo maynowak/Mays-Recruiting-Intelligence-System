@@ -1,6 +1,12 @@
 {
   "schema_version": 1,
   "upgrade_id": "ris-dev-old-to-ris-dev2",
+  "pipeline_provenance": {
+    "approved_ris_source_commit": "82cfee9987293fe33aa596ddc31cae26f2b6d095",
+    "candidate_version_key": "upgrade_candidate_remediated_v5",
+    "candidate_mays_orders_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
+    "candidate_artifact_lock": "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"
+  },
   "source": {
     "installation": "ris-dev-old",
     "project_name": "ris-dev-old",
@@ -27,11 +33,11 @@
     "modify_or_delete_source_identity": false,
     "requires_owner_verified_target_reference": true
   },
-  "candidate_status": "FIRST_TEST_PIN_DB4F9E7_NEWER_CANDIDATE_NOT_AUTHORIZED",
+  "candidate_status": "QA_CANDIDATE_TESTED_NOT_PROMOTED",
   "source_evidence": "docs/reports/evidence/19F4/UPGRADE_GATE-upgrade_candidate.json",
   "next_stage_gate": {
     "stage": "B03_BUILD_INSTALL",
-    "status": "READY_FOR_B03_INTEGRATION_TEST",
+    "status": "CANDIDATE_EVIDENCE_REQUIRED_BEFORE_ANY_DEPLOYMENT_PACKAGE",
     "first_upgrade_test_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
     "optional_newer_candidate": {
       "commit": "452993aed2f9a1ad313194182de6c79f501dd79c",
@@ -39,8 +45,9 @@
       "fresh_exact_source_test_status": "PARTIAL_PASS_PLATFORM_FAILURES_AND_RIS_CONTRACT_BLOCKED"
     },
     "required": [
-      "CodePipeline Mays original, module-build, XRepo contract, and synthetic E2E profiles PASS against db4f9e7",
-      "generated artifact provenance matches the exact 40-character db4f9e7 SHA",
+      "CodePipeline candidate profile UPGRADE_GATE PASS against exact QA-only 6a52bb3",
+      "generated candidate artifact matches the Ubuntu-locked per-file and aggregate SHA-256 evidence",
+      "active runtime package continues to use the integrated db4f9e7 builder pin until separately approved",
       "owner-verified existing identity references",
       "runtime backend and external Identity preflight PASS",
       "separate deployment authorization"

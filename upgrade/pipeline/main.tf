@@ -39,10 +39,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
   bucket = aws_s3_bucket.artifacts.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.backups.arn
+      sse_algorithm = "AES256"
     }
-    bucket_key_enabled = true
   }
 }
 
@@ -103,20 +101,12 @@ resource "aws_s3_bucket_policy" "backups_tls" {
   })
 }
 
-resource "aws_kms_key" "backups" {
-  description             = "Encryption key for RIS upgrade pipeline artifacts and backups"
-  deletion_window_in_days = 30
-  enable_key_rotation     = true
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
   bucket = aws_s3_bucket.backups.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.backups.arn
+      sse_algorithm = "AES256"
     }
-    bucket_key_enabled = true
   }
 }
 
@@ -139,7 +129,6 @@ resource "aws_iam_role_policy" "pipeline" {
         { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
         { Effect = "Allow", Action = ["codeconnections:UseConnection"], Resource = var.connection_arn },
         { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = concat([aws_codebuild_project.preflight.arn], [for project in aws_codebuild_project.upgrade : project.arn]) },
-        { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
       ],
       var.enable_backup_stage ? [
         { Effect = "Allow", Action = ["codebuild:StartBuild", "codebuild:BatchGetBuilds"], Resource = aws_codebuild_project.backup[0].arn },
@@ -168,7 +157,6 @@ resource "aws_iam_role_policy" "build" {
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.preflight.arn}:log-stream:*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
-      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
     ]
   })
 }
@@ -191,7 +179,6 @@ resource "aws_iam_role_policy" "backup_build" {
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation", "s3:ListBucket"], Resource = aws_s3_bucket.artifacts.arn },
       { Effect = "Allow", Action = ["s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.backups.arn}/b02/*" },
-      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
     ]
   })
 }
@@ -229,7 +216,6 @@ resource "aws_iam_role_policy" "upgrade_build" {
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
-      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
     ]
   })
 }
@@ -251,7 +237,6 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for group in aws_cloudwatch_log_group.upgrade : "${group.arn}:log-stream:*"] },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
       { Effect = "Allow", Action = ["s3:GetBucketVersioning"], Resource = aws_s3_bucket.artifacts.arn },
-      { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn },
       { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
       { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = var.target_config_kms_key_arn },
       { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
@@ -278,7 +263,6 @@ resource "aws_iam_role_policy" "cleanup_build" {
         { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = [for key in ["cleanup_plan", "cleanup_apply", "cleanup_verify"] : "${aws_cloudwatch_log_group.upgrade[key].arn}:log-stream:*"] },
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:AbortMultipartUpload"], Resource = "${aws_s3_bucket.artifacts.arn}/*" },
         { Effect = "Allow", Action = ["s3:GetBucketVersioning", "s3:GetBucketLocation"], Resource = aws_s3_bucket.artifacts.arn },
-        { Effect = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource = aws_kms_key.backups.arn }
       ],
       var.enable_cleanup_stage ? [
         { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.old_cleanup_role_arn }
@@ -393,10 +377,6 @@ resource "aws_codebuild_project" "backup" {
       value = aws_s3_bucket.backups.bucket
     }
     environment_variable {
-      name  = "RIS_BACKUP_KMS_KEY_ARN"
-      value = aws_kms_key.backups.arn
-    }
-    environment_variable {
       name  = "RIS_BACKUP_INPUT_BASENAME"
       value = basename(var.snapshot_object_key)
     }
@@ -437,10 +417,6 @@ resource "aws_codepipeline" "upgrade" {
   artifact_store {
     location = aws_s3_bucket.artifacts.bucket
     type     = "S3"
-    encryption_key {
-      id   = aws_kms_key.backups.arn
-      type = "KMS"
-    }
   }
   stage {
     name = "Source"

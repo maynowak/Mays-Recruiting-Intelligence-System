@@ -5,7 +5,16 @@ phases:
       python: 3.12
   build:
     commands:
-      - python scripts/upgrade/preflight.py --config upgrade/config.json --output handoff.json
+      - |
+        set -euo pipefail
+        export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        python - "$CODEBUILD_RESOLVED_SOURCE_VERSION" <<'PY'
+        import json, pathlib, sys
+        from scripts.upgrade.pipeline_provenance import require_source_revision
+        config = json.loads(pathlib.Path("upgrade/config.json").read_text(encoding="utf-8"))
+        require_source_revision(sys.argv[1], config["pipeline_provenance"]["approved_ris_source_commit"])
+        PY
+        python scripts/upgrade/preflight.py --config upgrade/config.json --output handoff.json
 artifacts:
   files:
     - handoff.json

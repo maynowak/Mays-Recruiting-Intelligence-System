@@ -32,16 +32,22 @@ def load_config(path: Path) -> dict[str, Any]:
         for pin in ("ris_git_commit", "mays_orders_commit", "jobsearch_commit"):
             if not isinstance(entry.get(pin), str) or not SHA.fullmatch(entry[pin]):
                 raise ValueError(f"{side}.{pin} must be a full lowercase commit SHA")
-    if config.get("candidate_status") != "FIRST_TEST_PIN_DB4F9E7_NEWER_CANDIDATE_NOT_AUTHORIZED":
-        raise ValueError("first test must use db4f9e7; newer candidate must remain unauthorized")
+    provenance = config.get("pipeline_provenance", {})
+    if (provenance.get("approved_ris_source_commit") != "82cfee9987293fe33aa596ddc31cae26f2b6d095"
+            or provenance.get("candidate_version_key") != "upgrade_candidate_remediated_v5"
+            or provenance.get("candidate_mays_orders_commit") != "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
+            or provenance.get("candidate_artifact_lock") != "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"):
+        raise ValueError("approved RIS/Mays candidate provenance contract mismatch")
+    if config.get("candidate_status") != "QA_CANDIDATE_TESTED_NOT_PROMOTED":
+        raise ValueError("candidate must remain QA-only and not promoted")
     next_gate = config.get("next_stage_gate", {})
     optional_candidate = next_gate.get("optional_newer_candidate", {})
-    if (next_gate.get("status") != "READY_FOR_B03_INTEGRATION_TEST"
+    if (next_gate.get("status") != "CANDIDATE_EVIDENCE_REQUIRED_BEFORE_ANY_DEPLOYMENT_PACKAGE"
             or next_gate.get("first_upgrade_test_commit") != config["target"]["mays_orders_commit"]
             or not SHA.fullmatch(str(optional_candidate.get("commit", "")))
             or optional_candidate.get("status") != "BLOCKED_RIS_XREPO_AND_GENERATED_MODULE_CONTRACT"
             or optional_candidate.get("fresh_exact_source_test_status") != "PARTIAL_PASS_PLATFORM_FAILURES_AND_RIS_CONTRACT_BLOCKED"):
-        raise ValueError("B03 must use the proven db4f9e7 pin and retain the newer candidate as blocked")
+        raise ValueError("B03 must preserve the integrated pin and require separate QA candidate evidence")
     guards = config.get("guardrails", {})
     if guards.get("aws_mutations_allowed") is not False:
         raise ValueError("B01 preflight must not authorize AWS mutations")
@@ -99,6 +105,7 @@ def preflight(path: Path, source_dir: Path | None = None) -> dict[str, Any]:
         "identity": config["identity"],
         "backup": config["backup"],
         "candidate_status": config["candidate_status"],
+        "pipeline_provenance": config["pipeline_provenance"],
         "next_stage_gate": config["next_stage_gate"],
         "preflight": "PASS_SOURCE_SELECTION_ONLY",
         "aws_mutations_allowed": False,

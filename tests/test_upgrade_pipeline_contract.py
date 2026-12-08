@@ -41,6 +41,28 @@ def test_each_codebuild_routine_has_a_terraform_project_and_buildspec():
 
     pipeline_variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
     assert 'default     = "integration/ris-upgrade-candidate-01"' in pipeline_variables
+    assert 'backend "s3" {}' in (PIPELINE / "backend.tf").read_text(encoding="utf-8")
+
+
+def test_candidate_and_ris_source_provenance_are_fail_closed_without_runtime_pin_promotion():
+    candidate = (PIPELINE / "buildspec-candidate.yml").read_text(encoding="utf-8")
+    preflight = (PIPELINE / "buildspec.yml").read_text(encoding="utf-8")
+    build = (PIPELINE / "buildspec-build.yml").read_text(encoding="utf-8")
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    config = (ROOT / "upgrade" / "config.json").read_text(encoding="utf-8")
+    assert "require_source_revision" in candidate and "require_source_revision" in preflight
+    assert '"candidate_version_key"' in candidate and "upgrade_candidate_remediated_v5" in config
+    assert "UPGRADE_GATE" in candidate and "verify_candidate_artifact" in candidate
+    assert "verify_candidate_evidence" in build and "verify_candidate_artifact" in build
+    assert "PASS_QA_CANDIDATE_ONLY_NOT_DEPLOY_AUTHORIZATION" in (ROOT / "scripts/upgrade/pipeline_provenance.py").read_text(encoding="utf-8")
+    assert "82cfee9987293fe33aa596ddc31cae26f2b6d095" in config
+    assert "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4" in config
+    assert '"mays_orders_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"' in config
+    assert "aws_kms_key" not in main
+    assert "kms_master_key_id" not in main
+    assert 'sse_algorithm = "AES256"' in main
+    assert 'encryption_key {' not in main
+    assert "aws:kms" not in (PIPELINE / "buildspec-backup.yml").read_text(encoding="utf-8")
 
 
 def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
@@ -59,7 +81,7 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
             assert next_input in main
 
     expected_artifact_files = {
-        "candidate": ("candidate-evidence.json", "mays-originals.json", "module-build.json", "xrepo-contract.json", "xrepo-e2e.json"),
+        "candidate": ("candidate-evidence.json", "candidate-module-hashes.json", "upgrade-gate.json"),
         "build": ("deployment-package.zip", "build-handoff.json"),
         "validate": ("validated-package.zip", "build-handoff.json"),
         "plan": ("deployment-package.zip", "ris-dev2-plan.tfplan", "plan-manifest.json", "plan-summary.json"),
