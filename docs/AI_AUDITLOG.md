@@ -1,3 +1,18 @@
+[RIS-CODEPIPELINE-FIRST-EXECUTION-01 — 2026-12-09]
+Preflight passed at clean base 84ed679: default/devnemo account 262370457690,
+eu-central-1; no active executions; V1/SUPERSEDED S3 pipeline, polling false,
+expected stage order and no optional stages; target access false; exact S3
+VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM downloaded and SHA-256 verified as
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. One local
+AWS CLI start invocation was rejected by parameter validation (`--name` is
+required; the command used `--pipeline-name`); no request reached AWS and no new
+execution was started. Per explicit no-retry instruction, STOPPED without a
+second invocation. Read-only listing confirms the only execution remains
+db800f57-c350-4780-8724-47bb53122d13, failed at Source; Authorization remains
+unreached. No gate approval, target activation, Apply, or AWS resource change.
+See docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md. A fresh explicit
+authorization is required before any corrected StartPipelineExecution call.
+
 [RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-02 — 2026-12-09]
 Owner replaced the prior malformed approval hash with the exact 64-char SHA-256
 for the unchanged saved plan. Repeated all G01 checks at base 6b9fe93: clean

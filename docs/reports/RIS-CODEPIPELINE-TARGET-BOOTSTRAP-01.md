@@ -469,3 +469,23 @@ Console: https://eu-central-1.console.aws.amazon.com/codesuite/codepipeline/pipe
 No runtime target access change, approval, manual pipeline execution, pin
 promotion, destroy, or main merge occurred. The automatic CreatePipeline
 execution is the sole execution observed; it failed at Source as described.
+
+## RIS-CODEPIPELINE-FIRST-EXECUTION-01 — STOP before service request (2026-12-09)
+
+At base `84ed6790ffa3057fc930ac33f91973714702e48c`, the pre-start checks
+confirmed the requested AWS identity, no active pipeline execution, the
+expected V1/SUPERSEDED S3-source pipeline and stage ordering, runtime target
+access false, optional stages absent, and the exact source VersionId
+`v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM` with SHA-256
+`5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`.
+
+One `aws codepipeline start-pipeline-execution` command was attempted with the
+CLI option `--pipeline-name`. Local AWS CLI parameter validation rejected it
+before an API request, reporting that `--name` is required. No execution ID
+was returned and no new execution was created. Per the explicit no-retry
+condition, no corrected command was issued. A subsequent read-only check shows
+the sole execution remains `db800f57-c350-4780-8724-47bb53122d13`, failed at
+Source; `ExecutionAuthorization` remains unreached. No gate approval, Apply,
+target activation, or AWS resource mutation occurred. The requested outcome
+`SOURCE PASS — EXECUTION AUTHORIZATION WAITING` was not achieved. A fresh
+explicit authorization is required before another start invocation.
