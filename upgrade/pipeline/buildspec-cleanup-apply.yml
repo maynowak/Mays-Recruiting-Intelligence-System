@@ -13,7 +13,7 @@ phases:
         test "$RIS_CLEANUP_ENABLED" = "true" || { echo "OLD CLEANUP APPLY STOP: B07 is disabled" >&2; exit 2; }
         bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
         export PATH="$HOME/.local/bin:$PATH"
-        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements-pipeline.txt"
         plan_dir="$CODEBUILD_SRC_DIR_old_cleanup_plan"
         acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
         release_dir="$CODEBUILD_SRC_DIR_write_release_evidence"

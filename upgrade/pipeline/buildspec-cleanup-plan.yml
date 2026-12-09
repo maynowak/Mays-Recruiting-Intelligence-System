@@ -14,7 +14,7 @@ phases:
         test -n "$RIS_OLD_CLEANUP_ROLE_ARN" -a -n "$RIS_OLD_CLEANUP_CONFIG_PARAMETER" -a -n "$RIS_OLD_CLEANUP_REGION" -a -n "$RIS_OLD_CLEANUP_EXPECTED_ACCOUNT" || { echo "OLD cleanup owner references are incomplete" >&2; exit 2; }
         bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
         export PATH="$HOME/.local/bin:$PATH"
-        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements.txt"
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements-pipeline.txt"
         package_dir="$CODEBUILD_SRC_DIR_deployment_package"
         acceptance_dir="$CODEBUILD_SRC_DIR_acceptance_evidence"
         release_dir="$CODEBUILD_SRC_DIR_write_release_evidence"

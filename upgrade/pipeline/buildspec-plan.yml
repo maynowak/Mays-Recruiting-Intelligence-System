@@ -10,14 +10,25 @@ phases:
     commands:
       - |
         set -euo pipefail
+        output="$CODEBUILD_SRC_DIR/output"
+        mkdir -p "$output"
+        attempt_status="$output/plan-attempt-status.json"
+        workspace=""
+        printf '{"schema_version":1,"status":"RUNNING"}\n' > "$attempt_status"
+        finish_plan_attempt() {
+          local exit_code=$?
+          local status="SUCCEEDED"
+          if (( exit_code != 0 )); then status="FAILED"; fi
+          printf '{"schema_version":1,"status":"%s","exit_code":%d}\n' "$status" "$exit_code" > "$attempt_status" || true
+          if [[ -n "$workspace" ]]; then rm -rf "$workspace" || true; fi
+          exit "$exit_code"
+        }
+        trap finish_plan_attempt EXIT
         test "$RIS_RUNTIME_TARGET_ACCESS_ENABLED" = "true" || { echo "TARGET ACCESS STOP: runtime target access is disabled" >&2; exit 2; }
         bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
         export PATH="$HOME/.local/bin:$PATH"
         workspace="$(mktemp -d /tmp/ris-plan.XXXXXX)"
         workdirs="$workspace/installer-workdirs"
-        output="$CODEBUILD_SRC_DIR/output"
-        mkdir -p "$output"
-        trap 'rm -rf "$workspace"' EXIT
         unzip -q "$CODEBUILD_SRC_DIR/validated-package.zip" -d "$workspace/source"
         aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
         python "$workspace/source/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
@@ -94,6 +105,7 @@ phases:
 artifacts:
   base-directory: output
   files:
+    - plan-attempt-status.json
     - deployment-package.zip
     - ris-dev2-plan.tfplan
     - plan-manifest.json

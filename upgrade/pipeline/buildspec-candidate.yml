@@ -11,6 +11,22 @@ phases:
       - |
         set -euo pipefail
         export PYTHONPATH="$CODEBUILD_SRC_DIR${PYTHONPATH:+:$PYTHONPATH}"
+        report_dir="$CODEBUILD_SRC_DIR/output"
+        mkdir -p "$report_dir"
+        attempt_status="$report_dir/candidate-attempt-status.json"
+        source_dir=""
+        module_dir=""
+        printf '{"schema_version":1,"status":"RUNNING"}\n' > "$attempt_status"
+        finish_candidate_attempt() {
+          local exit_code=$?
+          local status="SUCCEEDED"
+          if (( exit_code != 0 )); then status="FAILED"; fi
+          printf '{"schema_version":1,"status":"%s","exit_code":%d}\n' "$status" "$exit_code" > "$attempt_status" || true
+          if [[ -n "$source_dir" ]]; then rm -rf "$source_dir" || true; fi
+          if [[ -n "$module_dir" ]]; then rm -rf "$module_dir" || true; fi
+          exit "$exit_code"
+        }
+        trap finish_candidate_attempt EXIT
         python - "$CODEBUILD_SRC_DIR/upgrade/config.json" "$CODEBUILD_SRC_DIR_preflight/handoff.json" "$CODEBUILD_RESOLVED_SOURCE_VERSION" <<'PY'
         import hashlib, json, os, pathlib, sys
         from scripts.upgrade.pipeline_provenance import require_s3_source
@@ -36,15 +52,12 @@ phases:
         if handoff.get("pipeline_provenance") != config["pipeline_provenance"]:
             raise SystemExit("preflight provenance does not match the approved source/candidate pins")
         PY
-        python -m pip install --disable-pip-version-check -r requirements.txt
+        python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements-pipeline.txt"
         config="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_mays_orders_commit"])')"
         version_key="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_version_key"])')"
         lock_path="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_artifact_lock"])')"
         source_dir="$(mktemp -d /tmp/mays-candidate-test.XXXXXX)"
         module_dir="$(mktemp -d /tmp/mays-candidate-module.XXXXXX)"
-        report_dir="$CODEBUILD_SRC_DIR/output"
-        mkdir -p "$report_dir"
-        trap 'rm -rf "$source_dir" "$module_dir"' EXIT
         git clone --quiet "$CODEBUILD_SRC_DIR/mays-candidate.bundle" "$source_dir"
         test "$(git -C "$source_dir" rev-parse HEAD)" = "$config"
         test -z "$(git -C "$source_dir" status --porcelain)"
@@ -107,6 +120,7 @@ phases:
 artifacts:
   base-directory: output
   files:
+    - candidate-attempt-status.json
     - candidate-evidence.json
     - candidate-module-hashes.json
     - upgrade-gate.json
