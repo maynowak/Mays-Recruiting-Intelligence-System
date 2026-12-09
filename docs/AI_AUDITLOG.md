@@ -1,3 +1,30 @@
+[RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-02 — 2026-12-09]
+Owner replaced the prior malformed approval hash with the exact 64-char SHA-256
+for the unchanged saved plan. Repeated all G01 checks at base 6b9fe93: clean
+worktree, STS default/devnemo account 262370457690, eu-central-1, isolated
+TF_DATA_DIR/default workspace, expected S3 backend/key/lockfile, absent state
+and no current lock, exact source VersionId/hash, 28 create/0 change/0 destroy,
+runtime and optional stages false, V1/SUPERSEDED, source polling false, and
+ExecutionAuthorization before Preflight. Applied this saved plan once: 28 added,
+0 changed, 0 destroyed; no retry or cleanup.
+
+Read-only acceptance: state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 1, 28 managed instances plus one data source. Verified pipeline, all
+seven CodeBuild projects, bucket versioning/AES256/PAB/TLS policy and log
+retention; inspected four rendered inline policies. Upgrade-deploy remains
+artifact/log-only, without target SSM/KMS/AssumeRole/write permissions; runtime
+target access false. CreatePipeline generated execution
+db800f57-c350-4780-8724-47bb53122d13, which failed at Source; neither
+ExecutionAuthorization nor Preflight was reached, and no approval/manual run
+occurred. CloudTrail records AccessDenied for the pipeline role's
+s3:GetBucketVersioning on the source bucket at 2026-12-09T11:48:09Z. Apply log
+shows pipeline and pipeline inline policy created concurrently; HCL has no
+depends_on from the pipeline to that policy. This is consistent with the
+automatic execution racing policy creation/availability. Current IAM simulation
+allows required bucket/object source reads. No retry or fix was made; any
+Terraform ordering change needs separate authorization. Console and details:
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-01 — 2026-12-09]
 STOP before Terraform Apply. Preflight confirmed clean base 6afc3a0, default/devnemo
 account 262370457690, region, isolated TF_DATA_DIR/workspace=default, exact S3

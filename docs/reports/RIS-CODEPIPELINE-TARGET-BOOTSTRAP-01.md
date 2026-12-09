@@ -406,3 +406,66 @@ cost estimate. The isolation issue was subsequently resolved as recorded in
 PLAN-03 above: the shared directory remained untouched, a dedicated data
 directory was used, and the effective default-workspace backend key was
 verified. No Apply or pipeline execution was performed.
+
+## RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-02 — Apply and read-only acceptance (2026-12-09)
+
+**Result: APPLY SUCCEEDED.** The owner replaced the malformed hash with the
+exact 64-character SHA-256
+`b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718` for the
+existing saved plan. G01 was repeated at base `6b9fe93c02cc8b6c099944fccfa0ca34e461f12c`:
+clean worktree; STS `devnemo` / account `262370457690`; `eu-central-1`;
+isolated `TF_DATA_DIR`; workspace `default`; backend bucket/key/region and
+lockfile configuration matched; state key was absent and no current lock
+object existed; exact source VersionId `v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM`
+downloaded as 59,728,760 bytes and matched SHA-256
+`5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`; the
+saved plan still contained exactly 28 creates, no changes/deletes, runtime and
+optional stages disabled, V1/SUPERSEDED, source polling disabled, and
+ExecutionAuthorization before Preflight. All checked destination resources
+were absent. The exact plan was applied once; Terraform reported **28 added,
+0 changed, 0 destroyed**. The plan hash remained unchanged. No retry or cleanup
+was performed.
+
+### Read-only acceptance
+
+- Terraform workspace `default`; state lineage
+  `0393159f-3998-0906-6757-dbbde4549931`, serial `1`; 28 managed instances
+  across 28 managed resource addresses plus one data-source address.
+- CodePipeline `ris-upgrade-b01` is V1 / SUPERSEDED, version 1. S3 Source
+  polling is false. All seven expected CodeBuild projects exist, with runtime
+  target access false on target-sensitive projects. Log groups have 14-day
+  preflight or 30-day other retention. Artifact bucket versioning is enabled,
+  default encryption is AES256 (SSE-C blocked), all four public-access-block
+  controls are true, and the bucket policy denies insecure transport.
+- Inspected all four rendered inline IAM policies. Pipeline role has source
+  object read/version and bucket version/location permissions, artifact access,
+  and scoped CodeBuild start/read permissions. The `ris-upgrade-b01-upgrade-deploy`
+  role has artifact S3 and its six CodeBuild log groups only. It has no target
+  SSM read, target KMS decrypt, target-role AssumeRole, or target write access;
+  policy simulation returned implicit deny for those target-sensitive actions.
+  Runtime target access remains disabled.
+- Pipeline creation automatically produced execution
+  `db800f57-c350-4780-8724-47bb53122d13` (`CreatePipeline`). It failed at Source;
+  `ExecutionAuthorization` and Preflight have no execution status. No approval
+  or manual execution was issued. Thus the intended gate is present and remains
+  unapproved, but this execution was **not blocked at that gate**: it never
+  reached it. There is no verification that a running execution pauses there.
+- Targeted read-only CloudTrail evidence resolved the Source failure. At
+  `2026-12-09T11:48:09Z`, the CodePipeline role's `GetBucketVersioning` call on
+  the configured source bucket was denied with `AccessDenied`: no identity-based
+  policy allowed the action. The apply log shows the pipeline policy and
+  CodePipeline being created concurrently; `aws_codepipeline.upgrade` references
+  the role but has no dependency on `aws_iam_role_policy.pipeline`. The inline
+  policy was created during the same apply, after pipeline creation began.
+  This is consistent with the initial execution racing ahead of the role-policy
+  creation/availability. Current read-only IAM simulation allows the bucket
+  `GetBucketVersioning`/`GetBucketLocation` and exact source object
+  `GetObjectVersion` permissions; the source object uses SSE-S3, not SSE-KMS.
+  No pipeline retry was made. Fixing Terraform ordering and validating a future
+  execution requires a separately authorized change; neither was performed.
+
+Console: https://eu-central-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/ris-upgrade-b01/view?region=eu-central-1
+
+No runtime target access change, approval, manual pipeline execution, pin
+promotion, destroy, or main merge occurred. The automatic CreatePipeline
+execution is the sole execution observed; it failed at Source as described.
