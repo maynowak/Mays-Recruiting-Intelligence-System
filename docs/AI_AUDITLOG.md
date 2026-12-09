@@ -1,3 +1,19 @@
+[RIS-CODEPIPELINE-FIRST-EXECUTION-02 — 2026-12-09]
+At base 66ae60e, reran preflight: clean tree; STS default/devnemo account
+262370457690/eu-central-1; actual Source action RISSource; no active executions;
+optional stages absent; target access false; exact source VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM downloaded and SHA-256 matched
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. Locally
+validated the provided CLI arguments in AWS CLI skeleton mode. The single
+approved StartPipelineExecution request was rejected by AWS with
+ValidationException: "Source revisions can only be used with V2 pipelines."
+Pipeline is V1. No execution ID was returned; no new execution was created.
+No retry/alternate call, approval, Terraform, target activation, or resource
+mutation. Read-only check confirms only prior CreatePipeline execution
+db800f57-c350-4780-8724-47bb53122d13 remains failed at Source and Authorization
+unreached. Stop pending a separately approved V1-compatible source pin strategy
+or pipeline-type change. Details in docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-FIRST-EXECUTION-01 — 2026-12-09]
 Preflight passed at clean base 84ed679: default/devnemo account 262370457690,
 eu-central-1; no active executions; V1/SUPERSEDED S3 pipeline, polling false,

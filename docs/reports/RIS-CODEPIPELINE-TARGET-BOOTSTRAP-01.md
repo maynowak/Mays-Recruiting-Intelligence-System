@@ -489,3 +489,26 @@ Source; `ExecutionAuthorization` remains unreached. No gate approval, Apply,
 target activation, or AWS resource mutation occurred. The requested outcome
 `SOURCE PASS — EXECUTION AUTHORIZATION WAITING` was not achieved. A fresh
 explicit authorization is required before another start invocation.
+
+## RIS-CODEPIPELINE-FIRST-EXECUTION-02 — V1 source override rejected (2026-12-09)
+
+At base `66ae60ef5c5c5102b9c4b6f335dd20d7ce848300`, pre-start checks again
+passed: clean tree; STS `default` / `devnemo` / account `262370457690` /
+`eu-central-1`; actual source action `RISSource`; no active execution; optional
+stages absent; runtime target access false; exact S3 VersionId
+`v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM` downloaded at 59,728,760 bytes and
+SHA-256-matched `5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`.
+The exact CLI arguments passed local AWS CLI skeleton validation.
+
+The one explicitly authorized start request used the supplied
+`S3_OBJECT_VERSION_ID` source override. AWS rejected it with
+`ValidationException: Source revisions can only be used with V2 pipelines.`
+The existing pipeline is V1. No execution ID was returned, no new execution
+was created, and no retry or alternate start was attempted. Read-only follow-up
+confirms the only execution remains
+`db800f57-c350-4780-8724-47bb53122d13`, failed at Source; the
+`ExecutionAuthorization` gate remains unreached. No Terraform, gate approval,
+target activation, or AWS resource mutation occurred. The requested outcome
+`SOURCE PASS — EXECUTION AUTHORIZATION WAITING` was not achieved. Stop until a
+V1-compatible exact-source strategy or pipeline-type change is separately
+authorized.
