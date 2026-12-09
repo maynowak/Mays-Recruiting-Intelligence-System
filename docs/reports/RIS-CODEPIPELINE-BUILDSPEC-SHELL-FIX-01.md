@@ -5,6 +5,11 @@
 **Mode:** local fix/verify/continue; no AWS mutation, upload, Terraform apply,
 pipeline execution, or retry.
 
+The status and “not yet uploaded” statements below describe the G02 preparation
+checkpoint. The separately authorized upload and Terraform plan were completed
+later and are documented in
+`docs/reports/RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01.md`.
+
 ## G01 — Bash compatibility
 
 Inspected all 19 `upgrade/pipeline/buildspec*.yml` files. Every file uses

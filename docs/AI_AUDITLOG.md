@@ -1,3 +1,39 @@
+[RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01 — 2026-12-09]
+Owner authorized one versioned upload and Terraform plan. At clean base
+b5879c5446a75fa2d0049ddc9f53cc811e2950b8, reverified default/devnemo caller,
+account 262370457690, package commit 06e58d8da4dc54883f5698ee39c7221e3f089f40,
+ZIP SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea,
+manifest and unchanged Mays bundle pins. S3 bucket versioning Enabled; former
+latest version v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Issued exactly one PutObject
+to the existing bucket/key with SSE-S3 and SHA-256 checksum; no retry. New
+VersionId s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe. Exact-version readback was
+59,804,221 bytes, AES256, and SHA-256 matched; two versions retained, prior
+version present, new version latest, no delete marker. Upload evidence sidecar
+SHA-256 5deba7bb44239f31c10f01f80809ff8940331fa8126d5da8df5f62db796aa205.
+
+Prepared untracked Temp tfvars changing only approved source commit/version/hash;
+runtime target access and backup/restore/delta/cleanup flags all false. Used
+existing isolated TF_DATA_DIR ris-codepipeline-infra-03-tfdata, backend S3
+ris-upgrade-b01-tfstate-262370457690-eu-central-1 / pipeline/terraform.tfstate,
+eu-central-1, native lockfile, workspace default; process-scoped TF/AWS env
+prevented inherited RIS/MO context. State lineage
+0393159f-3998-0906-6757-dbbde4549931 serial 1. One PowerShell-wrapped attempt
+failed without a plan artifact; then one explicit subprocess Terraform 1.17.0
+plan succeeded. Plan saved outside repo at
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-shell-fix-01.tfplan,
+SHA-256 49292e966a24481a3e03fbb71632b1cba595abf88702d5acaa4e5889b291fb84.
+Plan: 0 add, 8 update, 0 destroy. Only seven existing CodeBuild projects and
+aws_codepipeline.upgrade are in-place updates; no IAM, replacement, deletion,
+or new resource. CodePipeline remains V1/SUPERSEDED with same stages; new
+Authorization CustomData/source pins are planned; runtime and optional stage
+flags remain false. All planned CodeBuild buildspecs select bash and source
+pins match. Lock object absent after planning.
+
+No Terraform Apply, pipeline execution/retry, later gate approval, target
+activation or main merge. Exact plan awaits separate Apply approval. Full
+evidence: docs/reports/RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01.md. Follow-up to
+docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md.
+
 [RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01 — 2026-12-09]
 At clean base eb6de89, verified existing execution
 6deae2b8-8948-4359-b7b8-cace42b24384 remains InProgress at
