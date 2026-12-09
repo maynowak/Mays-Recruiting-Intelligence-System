@@ -34,6 +34,39 @@ or pipeline mutation occurred. Awaiting explicit Owner decision after scope and
 cost review. Full evidence in
 docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
 
+[RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01 — 2026-12-09]
+On requested base 22305ef, branch integration/ris-upgrade-candidate-01, audited
+all 19 upgrade/pipeline/buildspec*.yml files. Each uses `set -euo pipefail`;
+Plan and cleanup-plan additionally need mapfile/process substitution. Set
+`env.shell: bash` in all 19 without weakening strict mode or altering their
+guards. Added local shell regression tests: all phase command blocks pass
+`bash -n`; exact Preflight buildspec command executed locally under Bash with
+mocked S3 calls, real provenance/preflight, and verified handoff creation; a
+negative mock confirms failure propagates and no artifact is emitted.
+
+Committed G01 as 06e58d8da4dc54883f5698ee39c7221e3f089f40. Reused the existing
+pipeline source packaging script and verified clean Mays bundles at unchanged
+runtime db4f9e79980443de1cd3d5b688a33c0cf0eb771f and QA candidate
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 (not promoted). Corrected ZIP is
+local only at C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-buildspec-shell-fix-01.zip,
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea,
+59,804,221 bytes. Sidecar SHA-256
+71cc0a40ba21bbfcee35394148b0c02010d75d5c2619534bae006bdaa8e607b6. ZIP
+integrity, embedded bundle hashes/commit heads, repeated-build identical ZIP
+hash, and actual packaged Preflight shell execution/handoff passed. No source
+upload; S3 VersionId remains pending separate authorization.
+
+Prepared prospective pipeline variable updates in
+docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md. Terraform impact:
+existing enabled CodeBuild projects' buildspec source and provenance env vars
+would update in place; approved source commit also changes existing manual
+authorization CustomData. Source bucket/key and stages remain unchanged. The
+new local package alone does not update deployed CodeBuild configs; a separately
+authorized Terraform configuration update/apply is required before use. No
+Terraform plan/apply, AWS mutation, upload, pipeline execution/retry, target
+activation, extra gate approval, or main merge performed. Focused tests: 16
+passed. Detail: docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md.
+
 [RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-02 — 2026-12-09]
 Owner authorized ExecutionAuthorization only for existing execution
 6deae2b8-8948-4359-b7b8-cace42b24384. Before approval, reverified clean base
