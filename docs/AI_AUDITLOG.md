@@ -1,3 +1,16 @@
+[RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-01 — 2026-12-09]
+STOP before Terraform Apply. Preflight confirmed clean base 6afc3a0, default/devnemo
+account 262370457690, region, isolated TF_DATA_DIR/workspace=default, exact S3
+backend key, absent state, and no active lock (latest lock delete marker; current
+HeadObject absent). Exact source VersionId and downloaded SHA-256 matched.
+Apply approval supplied a 63-hex hash
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718; saved plan
+hash is 64-hex
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718. Guard
+stopped before calling apply. No resources created, no retry/cleanup, and no
+post-apply verification. Owner must provide exact valid hash approval. See
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-03 — 2026-12-09]
 Resolved the workspace/data-dir isolation blocker without touching the foreign
 TF_DATA_DIR: inspected only backend metadata, then initialized the existing S3
@@ -5,7 +18,7 @@ backend in a new external data directory with process-scoped TF_WORKSPACE=defaul
 and no state migration. Verified effective key pipeline/terraform.tfstate,
 S3 lockfile, STS default/devnemo in account 262370457690, and exact source ZIP
 VersionId/hash. Saved bootstrap plan outside the repo; SHA-256
-b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718; 28 create,
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718; 28 create,
 0 change, 0 destroy. Read-only conflict checks found all planned resource names
 absent. Plan confirms CodePipeline V1/SUPERSEDED, S3 source/no polling,
 ExecutionAuthorization before Preflight, later exact-plan Approval, and all

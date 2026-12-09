@@ -234,7 +234,7 @@ until a follow-up is authorized.
 
 ## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-03 — isolated plan result
 
-**Plan status:** SAVED — owner Apply review required; no Apply authorized.
+**Plan status:** APPLY BLOCKED — supplied approval hash does not match the saved plan.
 **Configuration commit:** `897a53b25f9585b952a8c894bfd5fc9d347d6e86`
 **Repository base for this request:** `c2c9dfac09f50d746845c150b2b138baa461a0e1`
 
@@ -264,7 +264,7 @@ until a follow-up is authorized.
 
 ```text
 Plan file: C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-infra-03-bootstrap.tfplan
-SHA-256:   b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718
+SHA-256:   b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718
 Actions:   28 to add, 0 to change, 0 to destroy
 ```
 
@@ -337,6 +337,32 @@ Pricing references (consulted 2026-12-09):
 
 No Apply, CodePipeline execution, runtime change, source-pin promotion, or main
 merge occurred. **Stop here for owner review of this exact plan and hash.**
+
+## RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-01 — preflight STOP (2026-12-09)
+
+**Result: BLOCKED BEFORE APPLY.** Preflight reconfirmed base commit
+`6afc3a0d1c5fea84b6570a42526a99a7e90af42e`, clean working tree, STS identity
+`devnemo` in account `262370457690`, region `eu-central-1`, isolated
+`TF_DATA_DIR`, workspace `default`, and the exact backend config/key. The state
+object was absent; for the versioned `.tflock` key, a historical lock version
+was covered by the latest delete marker and `head-object` confirmed no current
+lock. The approved S3 Source VersionId and downloaded SHA-256 matched.
+
+The requested approval hash in RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-01 is
+`b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718` (63 hex
+characters). The saved plan's computed SHA-256 is
+`b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718` (64 hex
+characters). They differ. The local preflight guard stopped before invoking
+`terraform apply`; no Apply, resource creation, automatic retry, or cleanup
+occurred. A first wrapper invocation also stopped in its local Git-status guard
+before Terraform because an empty PowerShell status was null; the corrected
+guard then detected the hash mismatch and also stopped before Apply.
+
+No post-Apply resources, IAM policies, State, or pipeline execution can be
+reported because G02 did not execute. Do not silently substitute the saved
+plan's hash or regenerate a plan. Owner must provide a valid, exact 64-character
+approval hash for this existing plan (or explicitly authorize a different
+plan). No Apply is authorized by the mismatching value.
 
 ## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — G01/G02 execution record
 
