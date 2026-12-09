@@ -178,21 +178,56 @@ infrastructure plan, initialize the already-confirmed separate pipeline S3
 backend (`ris-upgrade-b01-tfstate-262370457690-eu-central-1`, region
 `eu-central-1`, key `pipeline/terraform.tfstate`, native S3 lockfile), then run
 `terraform -chdir=upgrade/pipeline plan -input=false -var-file=<owner-reviewed-bootstrap.tfvars> -out=<protected-plan-file>`.
-These commands are a prepared sequence only and were **not run**; backend
-initialization and Terraform plan remain explicitly outside this authorization.
+This was the prepared sequence at the time of the bootstrap review. The later
+authorized execution and its STOP condition are recorded below.
 
 ## STOP / next approval boundary
 
-No AWS mutation, target-role/SSM change, Terraform command, backend
-initialization, pipeline run, source re-upload, or pin promotion was performed.
-Pipeline Terraform/buildspec/tests were changed locally, but no infrastructure
-plan was produced. Stop here pending owner-provided:
+No AWS resource mutation, target-role/SSM change, Terraform apply, pipeline
+run, source re-upload, or pin promotion was performed. Pipeline
+Terraform/buildspec/tests were changed locally. At this earlier review point,
+stop pending owner-provided:
 
 1. target account and canonical DEV2 state/Identity references;
 2. identity and backend approval IDs required by runtime preflight;
 3. target-role ownership and policy input derived from an authorized target
    plan; and
-4. explicit confirmation of pipeline account/profile and approval to initialize
-   its existing backend and generate/review the infrastructure plan; and
-5. future explicit approval and confirmed values before changing
+4. future explicit approval and confirmed values before changing
    `enable_runtime_target_access` to true.
+
+## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-01 — execution record (2026-12-09)
+
+**Result: BLOCKED — no Terraform plan artifact exists.** The approved
+preconditions were verified before running Terraform:
+
+- Git branch/HEAD: `integration/ris-upgrade-candidate-01` /
+  `780b7e2fec38f09d90cbe3b62f5f1c85185b1278`; working tree was clean.
+- STS caller under profile `default`: account `262370457690`, IAM user
+  `devnemo`; region `eu-central-1`.
+- Pipeline backend bucket `ris-upgrade-b01-tfstate-262370457690-eu-central-1`:
+  region `eu-central-1`, versioning enabled, SSE-S3 AES256, all four public
+  access block settings enabled. The exact prefix
+  `pipeline/terraform.tfstate` had no existing object version; the local
+  `terraform.tfstate.d/ris-dev2` directory was empty.
+- Exact source version `v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM` was read and its
+  computed SHA-256 matched
+  `5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`.
+  Length was 59,728,760 bytes and SSE-S3 AES256.
+
+The S3 backend was initialized with `-reconfigure`, bucket/key/region above,
+and `use_lockfile=true`; no `-migrate-state` was used and no prior state existed
+at the target key. The subsequent approved bootstrap `terraform plan` did not
+produce a plan file. Terraform stopped during configuration evaluation with
+`Inconsistent conditional result types` at `upgrade/pipeline/main.tf:303`:
+the `enable_runtime_target_access` true branch contains three differently
+shaped IAM statement objects, while the false branch is an empty tuple. The
+Terraform diagnostic states the true tuple has length 3 and false tuple length
+0. No correction was made because the instruction requires STOP on deviations.
+
+Consequently there is no plan hash, resource action summary, or reliable
+plan-based cost estimate to present. Resource/IAM/cost review and confirmation
+of `ExecutionAuthorization` and disabled target access against the generated
+plan are **not complete**. There is no plan artifact to approve or apply. No
+Terraform apply, CodePipeline execution, runtime change, source-pin promotion,
+or main merge occurred. Do not retry Terraform or modify the IAM expression
+until a follow-up is authorized.

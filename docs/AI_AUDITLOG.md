@@ -1,3 +1,17 @@
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-01 — 2026-12-09]
+Authorized bootstrap backend init/plan attempt at 780b7e2. Verified default/devnemo
+STS account 262370457690, eu-central-1, pipeline backend bucket/key region,
+versioning, SSE-S3 and public access block; the exact backend state key had no
+versions. Downloaded exact source VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM
+and computed SHA-256 matched 5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0.
+Initialized S3 backend with use_lockfile=true and -reconfigure, no state migration.
+Plan stopped before producing an artifact: Terraform reported inconsistent
+conditional result types for the three differently-shaped IAM statement objects
+versus empty tuple in upgrade/pipeline/main.tf:303. Per instruction STOP, no
+configuration fix or Terraform/AWS retry was made. No plan/hash/resource summary
+or defensible plan cost estimate; no apply or pipeline execution. Details in
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-TARGET-BOOTSTRAP-02 — 2026-12-08]
 Based on 26200d6; no AWS writes, backend init, Terraform execution or pipeline
 run. Preserved exact approved S3 VersionId/hash. Added default-off
