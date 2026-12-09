@@ -1,3 +1,20 @@
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-03 — 2026-12-09]
+Resolved the workspace/data-dir isolation blocker without touching the foreign
+TF_DATA_DIR: inspected only backend metadata, then initialized the existing S3
+backend in a new external data directory with process-scoped TF_WORKSPACE=default
+and no state migration. Verified effective key pipeline/terraform.tfstate,
+S3 lockfile, STS default/devnemo in account 262370457690, and exact source ZIP
+VersionId/hash. Saved bootstrap plan outside the repo; SHA-256
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718; 28 create,
+0 change, 0 destroy. Read-only conflict checks found all planned resource names
+absent. Plan confirms CodePipeline V1/SUPERSEDED, S3 source/no polling,
+ExecutionAuthorization before Preflight, later exact-plan Approval, and all
+runtime target/optional stages false. No target role, SSM, KMS key or target
+write policy. IAM policies are known-after-apply due computed ARNs; HCL/tests
+reviewed gates/actions. S3 lifecycle expiry is not configured; future artifact
+storage can grow. No Apply or pipeline run. Report:
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — 2026-12-09]
 G01 targeted fix committed/pushed as 897a53b: split SSM, KMS and sts:AssumeRole
 into separately typed, individually gated IAM statements; KMS remains limited to

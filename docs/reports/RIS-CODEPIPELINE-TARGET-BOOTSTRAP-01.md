@@ -1,7 +1,7 @@
 # RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01
 
 **Base:** `26200d6c2c96ca6a623d1015f9b4ff2bb4831d6b`
-**Status:** CONFIGURATION READY FOR OWNER REVIEW — STOP BEFORE TERRAFORM PLAN
+**Status:** BOOTSTRAP PLAN SAVED FOR APPLY REVIEW — NO APPLY AUTHORIZED
 
 ## DID / DONE
 
@@ -232,7 +232,116 @@ Terraform apply, CodePipeline execution, runtime change, source-pin promotion,
 or main merge occurred. Do not retry Terraform or modify the IAM expression
 until a follow-up is authorized.
 
+## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-03 — isolated plan result
+
+**Plan status:** SAVED — owner Apply review required; no Apply authorized.
+**Configuration commit:** `897a53b25f9585b952a8c894bfd5fc9d347d6e86`
+**Repository base for this request:** `c2c9dfac09f50d746845c150b2b138baa461a0e1`
+
+### Isolation and verification
+
+- The prior foreign `TF_DATA_DIR` was inspected read-only. Its backend metadata
+  identified S3 bucket `ris-upgrade-b01-tfstate-262370457690-eu-central-1`, key
+  `pipeline/terraform.tfstate`, region `eu-central-1`, and S3 lockfile enabled;
+  it had no state lineage/serial. It was not changed or reused.
+- The retry used a new data directory outside the repository:
+  `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-infra-03-tfdata`.
+  Only the Terraform child process had `TF_WORKSPACE=default`; other inherited
+  `TF_*` / `TERRAFORM*` variables were absent. `AWS_PROFILE=default` and region
+  `eu-central-1` were set in that process only.
+- S3 backend was initialized with `-reconfigure`, no `-migrate-state`, and
+  `use_lockfile=true`. `terraform workspace show` returned `default`; parsed
+  backend metadata matched bucket/key/region/lockfile, and effective key was
+  exactly `pipeline/terraform.tfstate`.
+- After planning, read-only checks showed the state object and `.tflock` object
+  absent; the plan did not write state and the lock was released.
+- STS caller was `arn:aws:iam::262370457690:user/devnemo`. The exact source
+  VersionId `v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM` was downloaded again; computed
+  SHA-256 `5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`
+  matched. No upload or source-pin change occurred.
+
+### Saved plan and actions
+
+```text
+Plan file: C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-infra-03-bootstrap.tfplan
+SHA-256:   b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718
+Actions:   28 to add, 0 to change, 0 to destroy
+```
+
+The saved plan is outside the repository and is not committed. Read-only checks
+found the planned artifact bucket, seven CodeBuild projects, CodePipeline,
+four IAM roles, and seven CloudWatch log groups absent in the account/region;
+no duplicate-name conflict was observed. Resource types/actions:
+
+| Resource type | Count | Planned action |
+|---|---:|---|
+| `aws_codepipeline` | 1 | Create |
+| `aws_codebuild_project` | 7 | Create |
+| `aws_iam_role` / `aws_iam_role_policy` | 4 / 4 | Create |
+| `aws_s3_bucket` and TLS/PAB/SSE-S3/versioning controls | 1 + 4 | Create |
+| `aws_cloudwatch_log_group` | 7 | Create |
+
+No target execution role, SSM parameter, KMS key, backup bucket, restore,
+delta, or cleanup-stage resource is in this plan. No GitHub CodeConnection is
+present. The pipeline is CodePipeline V1 / `SUPERSEDED`; its source is the
+existing pinned S3 bucket/key with `PollForSourceChanges=false`. Stage order is
+Source → `ExecutionAuthorization` → Preflight → CandidateEvidence → BuildPackage
+→ Validate → Plan → manual exact-plan Approval → Apply → Verify.
+
+### IAM and security review
+
+The plan input records `enable_runtime_target_access=false`, and backup,
+restore, delta, and cleanup are also false. The upgrade deploy policy's SSM
+`GetParameter`, KMS `Decrypt`, and target `sts:AssumeRole` statements each sit
+behind separate false-gated conditionals; the contract tests verify all three
+gates. Its bootstrap grants are limited to CodeBuild log streams and the
+pipeline artifact bucket. No target write permission, wildcard IAM policy,
+CMK, or runtime role is planned. The KMS statement remains limited to
+`kms:Decrypt` and exact SSM `PARAMETER_ARN` context if runtime access is enabled
+later.
+
+The saved-plan JSON marks the four inline policy strings `known after apply`,
+because policy resources interpolate ARNs of resources also being created.
+Therefore the full final JSON policy strings cannot be extracted from this
+plan alone; action/resource scoping was cross-checked against the checked-in
+HCL and contract tests. Trust policies are scoped with `aws:SourceAccount` and
+service `aws:SourceArn` conditions. The artifact bucket plan enables versioning,
+SSE-S3 (`AES256`), all four Public Access Block settings, and a deny for
+insecure transport; `force_destroy=false`. Log-group retention is 14 days for
+preflight and 30 days for upgrade projects. No extra KMS key or CodeStar
+connection is present.
+
+### Costs and retention
+
+The infrastructure plan itself ran no CodeBuild project and created no AWS
+resources. The V1 pipeline has no charge for a month with no code changes run;
+AWS lists $1 per active V1 pipeline/month after the first 30 days, with one
+active V1 pipeline/month free. CodeBuild is usage/duration billed; there is no
+compute charge while projects are idle. The new S3 bucket is empty at plan time;
+S3 storage and requests are usage billed. CloudWatch Logs ingestion/storage is
+usage billed; no logs are ingested by this plan, and configured retention
+limits future log storage. IAM resources have no separate hourly charge.
+
+Cost caveat: artifact-bucket versioning is enabled but no lifecycle expiration
+is configured, so retained artifact objects/noncurrent versions can grow and
+incur S3 storage charges after pipeline activity. No monthly usage estimate is
+claimed without execution volume, artifact volume/retention, or account-level
+free-tier usage.
+
+Pricing references (consulted 2026-12-09):
+
+- [CodePipeline pricing](https://aws.amazon.com/codepipeline/pricing/)
+- [CodeBuild pricing](https://aws.amazon.com/codebuild/pricing/)
+- [S3 pricing](https://aws.amazon.com/s3/pricing/)
+- [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/)
+
+No Apply, CodePipeline execution, runtime change, source-pin promotion, or main
+merge occurred. **Stop here for owner review of this exact plan and hash.**
+
 ## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — G01/G02 execution record
+
+**Historical checkpoint:** the G02 STOP below was superseded after the isolation
+issue was resolved in the later PLAN-03 execution record above.
 
 ### G01 — targeted fix completed
 
@@ -266,10 +375,8 @@ directory was not inspected or modified further. The first G02 plan attempt
 had already stopped on the then-present HCL type error; it created no plan
 artifact. No retry was run after discovering the workspace/data-dir mismatch.
 
-Therefore there is still no plan, hash, resource/IAM review, or plan-based cost
-estimate. Do not reuse the contaminated process environment or shared
-`TF_DATA_DIR`. Before G02 can resume, isolate Terraform with the approved
-default workspace and a dedicated data directory, establish that this does not
-overwrite another session's Terraform metadata, and initialize/reconfigure only
-the existing approved backend without migration. Then re-verify the effective
-backend key before planning. No apply or pipeline execution was performed.
+At that checkpoint there was no plan, hash, resource/IAM review, or plan-based
+cost estimate. The isolation issue was subsequently resolved as recorded in
+PLAN-03 above: the shared directory remained untouched, a dedicated data
+directory was used, and the effective default-workspace backend key was
+verified. No Apply or pipeline execution was performed.
