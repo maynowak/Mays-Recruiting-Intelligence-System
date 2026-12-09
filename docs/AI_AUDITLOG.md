@@ -1,3 +1,21 @@
+[RIS-CODEPIPELINE-FIRST-EXECUTION-03 — 2026-12-09]
+Owner authorized one manual V1 start without source-revision override. At base
+e5aabea, reverified clean HEAD, STS default/devnemo 262370457690/eu-central-1,
+no active execution, actual RISSource action, V1/SUPERSEDED stage order with
+ExecutionAuthorization before Preflight, all optional stages absent and runtime
+target access false. S3 object had exactly one version and no delete marker;
+that version was latest and matched approved VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Downloaded 59,728,760 bytes; SHA-256 matched
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. Started
+once using `aws codepipeline start-pipeline-execution --name ris-upgrade-b01
+--profile default --region eu-central-1`; execution
+6deae2b8-8948-4359-b7b8-cace42b24384. Read-only result: Source Succeeded;
+actual artifact revision and S3 external execution ID both equal the approved
+VersionId. ExecutionAuthorization stage/action InProgress with pending manual
+approval; Preflight has not started. STOPPED at gate; no approval, Terraform,
+retry, or target activation. Console:
+https://eu-central-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/ris-upgrade-b01/view?region=eu-central-1
+
 [RIS-CODEPIPELINE-FIRST-EXECUTION-02 — 2026-12-09]
 At base 66ae60e, reran preflight: clean tree; STS default/devnemo account
 262370457690/eu-central-1; actual Source action RISSource; no active executions;

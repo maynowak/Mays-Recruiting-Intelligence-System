@@ -512,3 +512,28 @@ target activation, or AWS resource mutation occurred. The requested outcome
 `SOURCE PASS — EXECUTION AUTHORIZATION WAITING` was not achieved. Stop until a
 V1-compatible exact-source strategy or pipeline-type change is separately
 authorized.
+
+## RIS-CODEPIPELINE-FIRST-EXECUTION-03 — Source pass, authorization waiting (2026-12-09)
+
+Owner authorized one manual start of the existing V1 pipeline without a source
+revision override. At base `e5aabeab589ecdf0f3a90cbae13dd46d5b7ee1c1`,
+preflight reconfirmed clean worktree, STS `default` / `devnemo` / account
+`262370457690` / `eu-central-1`, no active execution, actual source action
+`RISSource`, expected stage order (`ExecutionAuthorization` before `Preflight`),
+no optional stages, and target access false. The source object had exactly one
+version, no delete marker, and the sole version was current:
+`v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM`. The exact version was downloaded
+(59,728,760 bytes) and SHA-256 verified as
+`5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0`.
+
+AWS CLI local skeleton validation passed. Started once using the owner-approved
+command; no retries. Execution ID:
+`6deae2b8-8948-4359-b7b8-cace42b24384`. Read-only verification confirms overall
+status `InProgress`, `RISSource` status `Succeeded`, and the actual source
+artifact revision ID and external execution ID both equal the approved S3
+VersionId. `ExecutionAuthorization` stage/action status is `InProgress`,
+awaiting manual approval; Preflight has not started. No approval was issued.
+Stopped at the authorization gate. Runtime target access remains disabled; no
+optional stages, Terraform, retry, or main merge.
+
+Console: https://eu-central-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/ris-upgrade-b01/view?region=eu-central-1
