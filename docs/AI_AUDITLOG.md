@@ -1,3 +1,39 @@
+[RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01 — 2026-12-09]
+At clean base eb6de89, verified existing execution
+6deae2b8-8948-4359-b7b8-cace42b24384 remains InProgress at
+ExecutionAuthorization. Source action RISSource succeeded; actual artifact
+revision is v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Reconfirmed S3 key has exactly
+one current version and no delete marker; downloaded 59,728,760 bytes and
+SHA-256 matched 5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0.
+No build has started; no build artifacts/hashes/provenance outputs exist yet.
+
+Inspected live pipeline/project configurations: stages are Source, manual
+ExecutionAuthorization, Preflight, CandidateEvidence, BuildPackage, Validate,
+Plan, manual Approval, Apply, Verify. The four intended projects use 1 small
+and 3 medium Linux compute, timeouts 15/90/60/60 minutes. Their CodeBuild roles
+have artifact/log/source access only, no target SSM/KMS/AssumeRole. Runtime
+flag false; plan/apply target role/SSM/account/backend parameters are empty;
+their buildspecs fail closed before target reads/AssumeRole/Terraform. Important:
+Plan follows Validate without a manual gate, so its CodeBuild action is invoked
+automatically after Validate but exits at its first Runtime Target Access=false
+guard. Apply follows separate manual Approval and also has fail-closed runtime
+guard. Thus no runtime plan/apply can execute, but the current graph cannot
+finish exactly at Validate; a Plan guard build attempt is expected.
+
+AWS Price List API CodeBuild Linux On-Demand EC2, EU (Frankfurt), effective
+2026-12-01: small $0.005/build-minute, medium $0.01/build-minute; durations
+round up to minute. At project timeouts, the four requested stages have a
+gross compute ceiling of $2.175 (Preflight $0.075, CandidateEvidence $0.90,
+BuildPackage $0.60, Validate $0.60). Actual durations are not available because
+no builds have run; exclude discounts/free tier, logs, artifacts and data
+charges. If the automatic Plan guard action starts, it is another medium
+CodeBuild (up to $0.60 timeout ceiling, likely fail-fast; not part of the four).
+
+No Authorization approval, CodeBuild start, Terraform, retry, target activation,
+or pipeline mutation occurred. Awaiting explicit Owner decision after scope and
+cost review. Full evidence in
+docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
+
 [RIS-CODEPIPELINE-FIRST-EXECUTION-03 — 2026-12-09]
 Owner authorized one manual V1 start without source-revision override. At base
 e5aabea, reverified clean HEAD, STS default/devnemo 262370457690/eu-central-1,
