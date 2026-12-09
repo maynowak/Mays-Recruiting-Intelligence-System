@@ -149,6 +149,30 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     assert '"partner_config_mutated": False' in delta
 
 
+def test_codepipeline_waits_for_its_source_and_artifact_iam_policy():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    pipeline = re.search(
+        r'resource "aws_codepipeline" "upgrade"\s*\{(.*?)\n\}',
+        main,
+        re.DOTALL,
+    )
+    assert pipeline is not None
+    assert re.search(
+        r"^\s*depends_on\s*=\s*\[aws_iam_role_policy\.pipeline\]\s*$",
+        pipeline.group(1),
+        re.MULTILINE,
+    )
+
+    policy = re.search(
+        r'resource "aws_iam_role_policy" "pipeline"\s*\{(.*?)\n\}',
+        main,
+        re.DOTALL,
+    )
+    assert policy is not None
+    assert '"s3:GetBucketVersioning", "s3:GetBucketLocation"' in policy.group(1)
+    assert "${var.source_bucket}" in policy.group(1)
+
+
 def test_upgrade_maintenance_switch_blocks_api_writes_and_pauses_both_sqs_mappings():
     root_tf = (ROOT / "terraform" / "main.tf").read_text(encoding="utf-8")
     root_vars = (ROOT / "terraform" / "variables.tf").read_text(encoding="utf-8")

@@ -535,6 +535,7 @@ resource "aws_codepipeline" "upgrade" {
   role_arn       = aws_iam_role.pipeline.arn
   pipeline_type  = "V1"
   execution_mode = "SUPERSEDED"
+  depends_on     = [aws_iam_role_policy.pipeline]
   lifecycle {
     precondition {
       condition     = !var.enable_delta_stage || var.enable_restore_stage
