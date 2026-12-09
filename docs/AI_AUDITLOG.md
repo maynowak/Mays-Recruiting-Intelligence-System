@@ -1,3 +1,31 @@
+[RIS-CODEPIPELINE-BUILD-ACCEPTANCE-03 — 2026-12-09]
+At clean base 522a437d96fc5f545eca15245aea1ea75277f724, verified default /
+devnemo / 262370457690 / eu-central-1; no active execution; V1 existing
+ris-upgrade-b01; source bucket/key; latest S3 version
+s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe; exact-version checksum and local readback
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea;
+all active project buildspecs Bash and runtime/optional gates false. Cost
+timeout envelope estimated at $4.33 including $1 S3/log reserve, under $5.
+Started pipeline once with V1 StartPipelineExecution and no revision override;
+execution 06b3ebb5-325c-4a07-892f-8997d8088966. Source succeeded with exact
+version above; verified and issued the single authorized
+ExecutionAuthorization approval at 2026-12-09T20:46:07.322+01:00.
+
+Preflight succeeded (build 06baf41c-039d-48f7-a9fe-b36656b7c29f, 37.836 s);
+CandidateEvidence failed (build 011fdeac-ee51-4ebd-9542-5d75b42f9df3, 19.677
+s). CloudWatch log root cause: pip could not satisfy types-all>=2024.1.0; the
+configured index exposed only version 1.0.0. Artifact upload also reported
+missing output directory. Verified Preflight handoff artifact at S3, 1,772
+bytes, SHA-256 8a2496595ec088dae207c1919ffec40b91bf3a545f29a2c498cf76d317a5dafd;
+handoff source verification PASS with exact commit/version/hash and
+aws_mutations_allowed=false. No candidate artifact; no Candidate profile,
+BuildPackage, Validate, Plan, or later Approval/Apply/Verify was reached.
+Observed CodeBuild charge estimate is $0.018 from one billed minute per each
+of two builds ($0.006 small, $0.012 medium); final billing may lag. Execution
+terminal Failed, no active runs. No retry, fix, further gate approval, runtime
+plan, Apply, target activation, pin promotion, or main merge. Stop condition
+observed and honored. Report: docs/reports/RIS-CODEPIPELINE-BUILD-ACCEPTANCE-03.md.
+
 [RIS-CODEPIPELINE-SHELL-FIX-APPLY-01 — 2026-12-09]
 Owner approved exactly one Apply of saved plan
 C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-shell-fix-01.tfplan
