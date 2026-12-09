@@ -302,6 +302,8 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       ],
       var.enable_runtime_target_access ? [
         { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
+      ] : [],
+      var.enable_runtime_target_access ? [
         {
           Effect   = "Allow"
           Action   = ["kms:Decrypt"]
@@ -312,6 +314,8 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
             }
           }
         },
+      ] : [],
+      var.enable_runtime_target_access ? [
         { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
       ] : [],
       var.enable_restore_stage ? [

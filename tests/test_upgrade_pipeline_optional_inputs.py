@@ -116,10 +116,13 @@ def test_bootstrap_mode_removes_target_iam_and_each_sensitive_buildspec_fails_cl
     policy = main.split('resource "aws_iam_role_policy" "upgrade_deploy"', 1)[1].split(
         'resource "aws_iam_role" "cleanup_build"', 1
     )[0]
-    target_policy = policy.split("var.enable_runtime_target_access ? [", 1)[1].split("] : []", 1)[0]
-    assert '"ssm:GetParameter"' in target_policy
-    assert '"kms:Decrypt"' in target_policy
-    assert '"sts:AssumeRole"' in target_policy
+    target_statements = re.findall(
+        r"var\.enable_runtime_target_access \? \[(.*?)\] : \[\]", policy, re.DOTALL
+    )
+    assert len(target_statements) == 3
+    assert any('"ssm:GetParameter"' in statement for statement in target_statements)
+    assert any('"kms:Decrypt"' in statement for statement in target_statements)
+    assert any('"sts:AssumeRole"' in statement for statement in target_statements)
 
     for filename in (
         "buildspec-plan.yml", "buildspec-apply.yml", "buildspec-verify.yml",
