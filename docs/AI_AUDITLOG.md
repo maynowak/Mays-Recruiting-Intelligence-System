@@ -34,6 +34,39 @@ or pipeline mutation occurred. Awaiting explicit Owner decision after scope and
 cost review. Full evidence in
 docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
 
+[RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-02 — 2026-12-09]
+Owner authorized ExecutionAuthorization only for existing execution
+6deae2b8-8948-4359-b7b8-cace42b24384. Before approval, reverified clean base
+774bfd3c1c8f66a7315772306bcf34dce35bfad8, caller/account, sole active
+execution, source VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM and SHA-256
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0; source
+manifest and CodeBuild provenance pins matched. Runtime target access remained
+false; target inputs empty; Plan guard preceded Terraform/SSM/STS; build roles
+had no target SSM/KMS/AssumeRole permissions. Configured timeout ceiling for
+the four stages plus Plan guard was $2.775 against $5. One authorization was
+approved at 2026-12-09T14:17:46.400+01:00; no later gate was approved.
+
+Execution failed at Preflight, CodeBuild ID
+ris-upgrade-b01-preflight:81ee144e-450e-4971-89fb-ac88b8071397. Build status
+FAILED; BUILD_GENERAL1_SMALL; start 14:17:47.787+01:00, end
+14:17:56.363+01:00 (8.576 seconds); API buildDurationInSeconds null. Log root
+cause: CodeBuild used sh, which rejected `set -euo pipefail` with
+`/codebuild/output/tmp/script.sh: 4: set: Illegal option -o pipefail`, exit 2.
+Artifact upload then failed because handoff.json was absent. Source and auth
+succeeded; CandidateEvidence, BuildPackage, Validate and Plan were not run.
+No generated build artifacts/provenance hashes exist; expected Plan guard was
+not reached. No retry/repair, Terraform, target calls, later approval, Apply,
+target activation or new execution occurred. Execution is terminal Failed.
+
+Cost: Frankfurt Linux small CodeBuild rate is $0.005/build-minute (Price List
+effective 2026-12-01). The 8.576-second measured interval rounds to one billed
+minute, tariff-derived gross compute $0.005, excluding credits/free tier and
+logs/S3/transfer. CodeBuild duration field was null; Cost Explorer for
+2026-12-09 currently reports zero with Estimated=true, so final ledger charge
+is not yet available. Treat $0.005 as tariff-derived billed-compute estimate,
+not settled billing evidence. Detailed report:
+docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
+
 [RIS-CODEPIPELINE-FIRST-EXECUTION-03 — 2026-12-09]
 Owner authorized one manual V1 start without source-revision override. At base
 e5aabea, reverified clean HEAD, STS default/devnemo 262370457690/eu-central-1,
