@@ -231,3 +231,45 @@ plan are **not complete**. There is no plan artifact to approve or apply. No
 Terraform apply, CodePipeline execution, runtime change, source-pin promotion,
 or main merge occurred. Do not retry Terraform or modify the IAM expression
 until a follow-up is authorized.
+
+## RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — G01/G02 execution record
+
+### G01 — targeted fix completed
+
+Commit `897a53b25f9585b952a8c894bfd5fc9d347d6e86` split the SSM read, KMS
+decrypt, and target AssumeRole IAM statements into three separately typed
+conditional lists, all gated by `enable_runtime_target_access`. The KMS
+statement remains constrained to the exact SSM `PARAMETER_ARN`; no target
+write permission or wildcard was added. Contract tests assert all three are
+individually gated. `terraform fmt -check -recursive upgrade/pipeline`,
+`terraform -chdir=upgrade/pipeline validate`, and the two focused pytest files
+passed (13 tests). `ExecutionAuthorization` was not changed.
+
+### G02 — STOP before plan retry
+
+The requested STS and source checks were repeated at `897a53b`; caller remained
+`devnemo` / `262370457690`, and the downloaded exact source VersionId again
+matched the approved SHA-256. Before retrying the plan, environment inspection
+found inherited Terraform variables:
+
+```text
+TF_WORKSPACE=ris-dev2
+TF_DATA_DIR=C:\Users\DCI-Student\AppData\Local\Temp\opencode\mo-ris-dev2-s04-2026-10-25\tfdata-s07
+```
+
+This violates the required backend/workspace isolation. With the S3 backend's
+default workspace key prefix `env:`, workspace `ris-dev2` selects
+`env:/ris-dev2/pipeline/terraform.tfstate`, not the authorized
+`pipeline/terraform.tfstate`. Also, the prior `terraform init` was directed by
+`TF_DATA_DIR` into the unrelated named RIS/MO Terraform data directory. That
+directory was not inspected or modified further. The first G02 plan attempt
+had already stopped on the then-present HCL type error; it created no plan
+artifact. No retry was run after discovering the workspace/data-dir mismatch.
+
+Therefore there is still no plan, hash, resource/IAM review, or plan-based cost
+estimate. Do not reuse the contaminated process environment or shared
+`TF_DATA_DIR`. Before G02 can resume, isolate Terraform with the approved
+default workspace and a dedicated data directory, establish that this does not
+overwrite another session's Terraform metadata, and initialize/reconfigure only
+the existing approved backend without migration. Then re-verify the effective
+backend key before planning. No apply or pipeline execution was performed.

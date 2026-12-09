@@ -1,3 +1,17 @@
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — 2026-12-09]
+G01 targeted fix committed/pushed as 897a53b: split SSM, KMS and sts:AssumeRole
+into separately typed, individually gated IAM statements; KMS remains limited to
+Decrypt and exact SSM PARAMETER_ARN context. ExecutionAuthorization retained.
+terraform fmt -check and validate passed; 13 focused tests passed. G02 source
+VersionId/hash and STS identity were reverified. STOP before plan retry after
+finding inherited TF_WORKSPACE=ris-dev2 and TF_DATA_DIR pointing to another
+named RIS/MO session. That workspace would resolve to env:/ris-dev2/pipeline/
+terraform.tfstate rather than the authorized default-workspace key, and the
+previous init used the unrelated data directory. It was not inspected or
+modified further. No plan/hash/resource summary/cost review exists. Isolate the
+workspace/data directory and verify backend targeting before an authorized
+resume. See docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
 [RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-01 — 2026-12-09]
 Authorized bootstrap backend init/plan attempt at 780b7e2. Verified default/devnemo
 STS account 262370457690, eu-central-1, pipeline backend bucket/key region,
