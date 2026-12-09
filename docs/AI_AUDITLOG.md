@@ -1,3 +1,34 @@
+[RIS-CODEPIPELINE-SHELL-FIX-APPLY-01 — 2026-12-09]
+Owner approved exactly one Apply of saved plan
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-shell-fix-01.tfplan
+(SHA-256 49292e966a24481a3e03fbb71632b1cba595abf88702d5acaa4e5889b291fb84).
+Pre-apply checks confirmed STS default/devnemo/account 262370457690; isolated
+pipeline TF_DATA_DIR and workspace default; S3 backend bucket
+ris-upgrade-b01-tfstate-262370457690-eu-central-1, key
+pipeline/terraform.tfstate, region eu-central-1, lockfile enabled; lineage
+0393159f-3998-0906-6757-dbbde4549931 serial 1; exact plan hash and eight-update
+allowlist; S3 source VersionId s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe read-back
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea;
+no active pipeline execution; V1/manual Authorization and runtime/optional
+gates false. Captured read-only IAM trust/inline/attached-policy baselines for
+four existing roles.
+
+Applied the exact saved plan once, no retry/new plan: Terraform reports 0 add,
+8 change, 0 destroy. Read-only post-apply checks confirmed all seven CodeBuild
+projects now have env.shell bash and exact commit/version/archive provenance;
+runtime access false on six upgrade projects; pipeline Authorization CustomData
+contains approved source commit; V1/SUPERSEDED and ten-stage sequence retained.
+IAM trust/inline/attached policy hashes for all four roles are identical to the
+pre-apply baseline. Terraform state serial advanced to 2 with unchanged lineage.
+
+No active execution after Apply. The latest remains the pre-existing failed
+execution 6deae2b8-8948-4359-b7b8-cace42b24384. Read-only action history shows
+it had already succeeded at manual ExecutionAuthorization, then entered
+Preflight and failed at ValidatePinnedSource; it did not proceed to later
+stages. This historical progression predates this Apply; no new execution or
+approval was triggered. Report: docs/reports/RIS-CODEPIPELINE-SHELL-FIX-APPLY-01.md.
+No target activation, pin promotion, or main merge.
+
 [RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01 — 2026-12-09]
 Owner authorized one versioned upload and Terraform plan. At clean base
 b5879c5446a75fa2d0049ddc9f53cc811e2950b8, reverified default/devnemo caller,
