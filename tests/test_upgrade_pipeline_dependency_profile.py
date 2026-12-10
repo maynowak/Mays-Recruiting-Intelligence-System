@@ -60,6 +60,9 @@ def test_candidate_failure_keeps_exit_code_and_uploadable_status_artifact(tmp_pa
     command = spec["phases"]["build"]["commands"][0]
     assert command.index("mkdir -p \"$report_dir\"") < command.index("python -m pip install")
     assert "candidate-attempt-status.json" in spec["artifacts"]["files"]
+    assert 'git clone --quiet "$source_dir" "$build_source_dir"' in command
+    assert '(cd "$build_source_dir" && python lambda/build_zip.py' in command
+    assert '--mays-source "$source_dir"' in command
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()

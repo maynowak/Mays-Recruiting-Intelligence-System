@@ -15,6 +15,7 @@ phases:
         mkdir -p "$report_dir"
         attempt_status="$report_dir/candidate-attempt-status.json"
         source_dir=""
+        build_source_dir=""
         module_dir=""
         printf '{"schema_version":1,"status":"RUNNING"}\n' > "$attempt_status"
         finish_candidate_attempt() {
@@ -23,6 +24,7 @@ phases:
           if (( exit_code != 0 )); then status="FAILED"; fi
           printf '{"schema_version":1,"status":"%s","exit_code":%d}\n' "$status" "$exit_code" > "$attempt_status" || true
           if [[ -n "$source_dir" ]]; then rm -rf "$source_dir" || true; fi
+          if [[ -n "$build_source_dir" ]]; then rm -rf "$build_source_dir" || true; fi
           if [[ -n "$module_dir" ]]; then rm -rf "$module_dir" || true; fi
           exit "$exit_code"
         }
@@ -57,12 +59,16 @@ phases:
         version_key="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_version_key"])')"
         lock_path="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_artifact_lock"])')"
         source_dir="$(mktemp -d /tmp/mays-candidate-test.XXXXXX)"
+        build_source_dir="$(mktemp -d /tmp/mays-candidate-build.XXXXXX)"
         module_dir="$(mktemp -d /tmp/mays-candidate-module.XXXXXX)"
         git clone --quiet "$CODEBUILD_SRC_DIR/mays-candidate.bundle" "$source_dir"
         test "$(git -C "$source_dir" rev-parse HEAD)" = "$config"
         test -z "$(git -C "$source_dir" status --porcelain)"
-        (cd "$source_dir" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
-        (cd "$source_dir" && PYTHONPATH="$source_dir" python -m module_builder build --target "$module_dir" --project-name ris-mays-candidate-qa --preset orders-service --source "$source_dir")
+        git clone --quiet "$source_dir" "$build_source_dir"
+        test "$(git -C "$build_source_dir" rev-parse HEAD)" = "$config"
+        test -z "$(git -C "$build_source_dir" status --porcelain)"
+        (cd "$build_source_dir" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
+        (cd "$build_source_dir" && PYTHONPATH="$build_source_dir" python -m module_builder build --target "$module_dir" --project-name ris-mays-candidate-qa --preset orders-service --source "$build_source_dir")
         python - "$module_dir" "$lock_path" "$report_dir/candidate-module-hashes.json" <<'PY'
         import json, sys
         from pathlib import Path
