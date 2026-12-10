@@ -1,8 +1,9 @@
 {
+  "hash_policy": "CANONICALIZED_GENERATED_AT_V1",
   "source_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
   "lambda_zip_sha256": "1df44a8d110e3b60604bdc55c9311a027d7a53f18177dac1b58810466bf3f656",
-  "module_manifest_sha256": "443ed5f5d6c3b2bdde03420e3487dd9bac90ceb23d30feaba71b57f5a841af99",
-  "module_tree_sha256": "e349412c272c8250bc6780706cb0f3ae8bd39156f0f52eb57f36cff11615600a",
+  "module_manifest_sha256": "88874bcc0068623a7d53015c6b65de595490faa7a0d0299a161da1383290fe04",
+  "module_tree_sha256": "1703871686fc028a9fb463c249e6ae15a9ab813fec81a404e743c1e4b81f4e0f",
   "file_count": 47,
   "files_sha256": {
     "README.md": "62adcc9534a2dfa806b3aa875d8c14a31385e7aa7fda090d381bc33e8b48d181",
@@ -27,7 +28,7 @@
     "lambda/src/state_machine.py": "ec720c22bb2f950cef64074cc5d12b9cc77c3158043dde78c822aa8b792aa8b7",
     "lambda/src/validation.py": "00e2639e4d513ee2fa6c3ea52bf0d1c0fe0c7a854f3b83733df430a2b39becc6",
     "main.tf": "2016d1e4dc2868371c590841e7f53c0d23f629e7b4ff4015bb425176748cb5d8",
-    "module-builder.manifest.json": "443ed5f5d6c3b2bdde03420e3487dd9bac90ceb23d30feaba71b57f5a841af99",
+    "module-builder.manifest.json": "88874bcc0068623a7d53015c6b65de595490faa7a0d0299a161da1383290fe04",
     "modules/agent_transport/lambda.tf": "c3faa8aa40f3d66c26505a9201520a8be944525da473568577b2da4b615dc088",
     "modules/agent_transport/main.tf": "7f35c31bd0ad8c6fae0761037d21c3b520935d796b5c0d375ff98261aca440fc",
     "modules/api/main.tf": "4836d2c47b53a8c485868f8ea91b8fcd702bb047069b3e43e658f6d9f3053b04",

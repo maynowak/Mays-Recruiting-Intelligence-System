@@ -273,12 +273,24 @@ jobs:
           if [ "$fail" -eq 0 ]; then
             package_root="$RUNNER_TEMP/qa/release-source"
             mkdir -p "$package_root/first" "$package_root/second" "$package_root/release"
+            runtime_package_source="$RUNNER_TEMP/mays-runtime-package-source"
+            git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$runtime_package_source"
+            git -C "$runtime_package_source" checkout --detach "$integrated_sha"
+            test "$(git -C "$runtime_package_source" rev-parse HEAD)" = "$integrated_sha"
+            test -z "$(git -C "$runtime_package_source" status --porcelain)"
+            ris_package_source="$RUNNER_TEMP/ris-package-source"
+            git clone --no-hardlinks --no-checkout "$GITHUB_WORKSPACE" "$ris_package_source"
+            git -C "$ris_package_source" checkout --detach "$GITHUB_SHA"
+            test "$(git -C "$ris_package_source" rev-parse HEAD)" = "$GITHUB_SHA"
+            test -z "$(git -C "$ris_package_source" status --porcelain)"
             python scripts/upgrade/package_pipeline_source.py \
-              --runtime-mays-repo "$RUNNER_TEMP/mays-integrated" \
+              --ris-repo "$ris_package_source" \
+              --runtime-mays-repo "$runtime_package_source" \
               --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
               --output "$package_root/first/ris-upgrade-source.zip"
             python scripts/upgrade/package_pipeline_source.py \
-              --runtime-mays-repo "$RUNNER_TEMP/mays-integrated" \
+              --ris-repo "$ris_package_source" \
+              --runtime-mays-repo "$runtime_package_source" \
               --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
               --output "$package_root/second/ris-upgrade-source.zip"
             python - "$package_root" <<'PY'

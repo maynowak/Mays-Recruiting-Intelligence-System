@@ -78,7 +78,9 @@ def test_candidate_artifact_lock_accepts_exact_evidence_and_rejects_drift():
     lock = ROOT / "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"
     with TemporaryDirectory() as temp:
         actual = Path(temp) / "actual.json"
-        actual.write_bytes(lock.read_bytes())
+        actual_data = json.loads(lock.read_text(encoding="utf-8"))
+        actual_data["raw_module_manifest_sha256"] = "a" * 64
+        actual.write_text(json.dumps(actual_data), encoding="utf-8")
         verified = verify_candidate_artifact(actual, lock)
         assert verified["source_commit"] == EXPECTED_MAYS
         data = json.loads(actual.read_text(encoding="utf-8"))
@@ -178,9 +180,10 @@ def test_candidate_evidence_requires_exact_candidate_source_and_config_digest():
         temp = Path(temp)
         report_path, artifact_path, evidence_path = temp / "report.json", temp / "artifact.json", temp / "evidence.json"
         report_path.write_text(json.dumps(report), encoding="utf-8")
-        artifact_path.write_bytes(lock.read_bytes())
+        artifact_data = json.loads(lock.read_text(encoding="utf-8"))
+        artifact_data["raw_module_manifest_sha256"] = "b" * 64
+        artifact_path.write_text(json.dumps(artifact_data), encoding="utf-8")
         artifact = verify_candidate_artifact(artifact_path, lock)
-        artifact["raw_module_manifest_sha256"] = artifact["module_manifest_sha256"]
         profile = verify_candidate_profiles(report_path, EXPECTED_RIS)
         write_candidate_evidence(evidence_path, config_path=config, source_revision=EXPECTED_RIS,
                                  artifact=artifact, profile=profile)
