@@ -106,6 +106,14 @@ def test_candidate_failure_keeps_exit_code_and_uploadable_status_artifact(tmp_pa
     }
 
 
+def test_terraform_installer_checksum_manifest_uses_downloaded_archive_name():
+    script = (PIPELINE / "install-terraform.sh").read_text(encoding="utf-8")
+    assert 'archive="terraform_${version}_${platform}.zip"' in script
+    assert '"$base/$archive" -o "$tmp/$archive"' in script
+    assert 'grep "$archive$" SHA256SUMS | sha256sum --check --status' in script
+    assert 'unzip -q "$tmp/$archive"' in script
+
+
 def test_build_failure_keeps_exit_code_and_uploadable_status_artifact(tmp_path: Path):
     bash = shutil.which("bash")
     assert bash, "Bash is required for buildspec shell verification"

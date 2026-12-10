@@ -9,10 +9,11 @@ base="https://releases.hashicorp.com/terraform/${version}"
 tmp="$(mktemp -d /tmp/terraform-install.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$HOME/.local/bin"
-curl --fail --silent --show-error --location "$base/terraform_${version}_${platform}.zip" -o "$tmp/terraform.zip"
+archive="terraform_${version}_${platform}.zip"
+curl --fail --silent --show-error --location "$base/$archive" -o "$tmp/$archive"
 curl --fail --silent --show-error --location "$base/terraform_${version}_SHA256SUMS" -o "$tmp/SHA256SUMS"
-(cd "$tmp" && grep "terraform_${version}_${platform}.zip$" SHA256SUMS | sha256sum --check --status)
-unzip -q "$tmp/terraform.zip" -d "$tmp/bin"
+(cd "$tmp" && grep "$archive$" SHA256SUMS | sha256sum --check --status)
+unzip -q "$tmp/$archive" -d "$tmp/bin"
 install -m 0755 "$tmp/bin/terraform" "$HOME/.local/bin/terraform"
 export PATH="$HOME/.local/bin:$PATH"
 terraform version | grep -F "Terraform v${version}"
