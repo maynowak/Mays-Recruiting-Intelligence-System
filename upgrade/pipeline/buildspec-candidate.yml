@@ -67,7 +67,7 @@ phases:
         git -C "$runtime_qa_source" checkout --quiet --detach "$runtime_commit"
         test "$(git -C "$runtime_qa_source" rev-parse HEAD)" = "$runtime_commit"
         test -z "$(git -C "$runtime_qa_source" status --porcelain)"
-        (cd "$runtime_qa_source" && PYTHONPATH="$runtime_qa_source" python -m module_builder build --target "$CODEBUILD_SRC_DIR/terraform/modules/mays_orders" --project-name ris-dev2 --preset orders-service --source "$runtime_qa_source")
+        (cd "$runtime_qa_source" && PYTHONPATH="$runtime_qa_source" python -m module_builder build --target "$CODEBUILD_SRC_DIR/terraform/modules/mays_orders" --project-name ris-dev2 --preset orders-service --source "$runtime_qa_source" --force)
         config="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_mays_orders_commit"])')"
         version_key="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_version_key"])')"
         lock_path="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_artifact_lock"])')"
