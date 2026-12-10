@@ -10,11 +10,11 @@ phases:
     commands:
       - |
         set -euo pipefail
-        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
-        export PATH="$HOME/.local/bin:$PATH"
         workspace="$(mktemp -d /tmp/ris-validate.XXXXXX)"
         trap 'rm -rf "$workspace"' EXIT
         unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip" -d "$workspace/source"
+        bash "$workspace/source/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
         python "$workspace/source/scripts/upgrade/preflight.py" --config "$workspace/source/upgrade/config.json" --output "$workspace/validation-handoff.json"
         terraform -chdir="$workspace/source/terraform" init -backend=false -input=false
         terraform -chdir="$workspace/source/terraform" validate

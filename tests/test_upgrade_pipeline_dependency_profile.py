@@ -150,3 +150,12 @@ def test_disabled_runtime_plan_guard_fails_before_external_commands(tmp_path: Pa
         "status": "FAILED",
         "exit_code": 2,
     }
+
+
+def test_validate_extracts_deployment_before_installing_packaged_terraform_script():
+    spec = yaml.safe_load((PIPELINE / "buildspec-validate.yml").read_text(encoding="utf-8"))
+    command = spec["phases"]["build"]["commands"][0]
+    assert command.index('unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip"') < command.index(
+        'bash "$workspace/source/upgrade/pipeline/install-terraform.sh"'
+    )
+    assert 'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"' not in command

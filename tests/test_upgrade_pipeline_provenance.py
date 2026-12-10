@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 import pytest
 
 from scripts.upgrade.pipeline_provenance import (
+    CANDIDATE_HASH_POLICY,
+    candidate_artifact_hashes,
     require_s3_source,
     require_source_revision,
     verify_candidate_artifact,
@@ -86,6 +88,81 @@ def test_candidate_artifact_lock_accepts_exact_evidence_and_rejects_drift():
             verify_candidate_artifact(actual, lock)
 
 
+def test_candidate_hash_policy_normalizes_only_generated_at_and_retains_raw_hash(tmp_path):
+    import hashlib
+
+    from scripts.upgrade.pipeline_provenance import verify_candidate_artifact
+
+    def build(root: Path, generated_at: str) -> dict:
+        (root / "lambda" / "dist").mkdir(parents=True)
+        zip_path = root / "lambda" / "dist" / "lambda.zip"
+        zip_path.write_bytes(b"locked-linux-lambda-zip")
+        manifest = {
+            "manifest_version": 2,
+            "builder_version": "2.0.0",
+            "preset": "orders-service",
+            "modules": ["api", "lambda"],
+            "project_name": "ris-mays-candidate-qa",
+            "generated_at": generated_at,
+            "source": {"repo": "maynowak/mays-order-aws", "commit": EXPECTED_MAYS},
+            "artifacts_sha256": {
+                "lambda/dist/lambda.zip": hashlib.sha256(zip_path.read_bytes()).hexdigest()
+            },
+            "files_written": ["lambda/dist/lambda.zip"],
+            "files": {"lambda/dist/lambda.zip": hashlib.sha256(zip_path.read_bytes()).hexdigest()},
+            "notes": {"aws_mutations_by_builder": "none"},
+        }
+        (root / "module-builder.manifest.json").write_bytes(
+            (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        )
+        return candidate_artifact_hashes(root)
+
+    first_root, second_root = tmp_path / "first", tmp_path / "second"
+    first_root.mkdir()
+    second_root.mkdir()
+    first = build(first_root, "2026-12-09T20:20:48+00:00")
+    second = build(second_root, "2026-12-10T01:02:03+00:00")
+    assert first["hash_policy"] == CANDIDATE_HASH_POLICY
+    assert first["raw_module_manifest_sha256"] != second["raw_module_manifest_sha256"]
+    for field in (
+        "module_manifest_sha256", "module_tree_sha256", "files_sha256",
+        "file_count", "lambda_zip_sha256",
+    ):
+        assert first[field] == second[field]
+
+    lock_path, actual_path = tmp_path / "lock.json", tmp_path / "actual.json"
+    lock_path.write_text(json.dumps(first), encoding="utf-8")
+    actual_path.write_text(json.dumps(second), encoding="utf-8")
+    verified = verify_candidate_artifact(actual_path, lock_path)
+    assert verified["raw_module_manifest_sha256"] == second["raw_module_manifest_sha256"]
+
+    manifest_path = second_root / "module-builder.manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["notes"]["aws_mutations_by_builder"] = "unexpected"
+    manifest_path.write_bytes((json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    changed_manifest = candidate_artifact_hashes(second_root)
+    actual_path.write_text(json.dumps(changed_manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="module_manifest_sha256|files_sha256|module_tree_sha256"):
+        verify_candidate_artifact(actual_path, lock_path)
+
+    (second_root / "lambda" / "dist" / "lambda.zip").write_bytes(b"tampered-zip")
+    with pytest.raises(ValueError, match="Lambda ZIP hash"):
+        candidate_artifact_hashes(second_root)
+
+
+def test_candidate_manifest_timestamp_must_be_timezone_aware(tmp_path):
+    module = tmp_path / "module"
+    module.mkdir()
+    (module / "module-builder.manifest.json").write_bytes(
+        (json.dumps(
+            {"generated_at": "2026-12-10T01:02:03", "source": {"commit": EXPECTED_MAYS}},
+            indent=2, ensure_ascii=False,
+        ) + "\n").encode("utf-8")
+    )
+    with pytest.raises(ValueError, match="timezone"):
+        candidate_artifact_hashes(module)
+
+
 def test_candidate_evidence_requires_exact_candidate_source_and_config_digest():
     config = ROOT / "upgrade/config.json"
     config_sha = __import__("hashlib").sha256(config.read_bytes()).hexdigest()
@@ -103,12 +180,14 @@ def test_candidate_evidence_requires_exact_candidate_source_and_config_digest():
         report_path.write_text(json.dumps(report), encoding="utf-8")
         artifact_path.write_bytes(lock.read_bytes())
         artifact = verify_candidate_artifact(artifact_path, lock)
+        artifact["raw_module_manifest_sha256"] = artifact["module_manifest_sha256"]
         profile = verify_candidate_profiles(report_path, EXPECTED_RIS)
         write_candidate_evidence(evidence_path, config_path=config, source_revision=EXPECTED_RIS,
                                  artifact=artifact, profile=profile)
         verified = verify_candidate_evidence(evidence_path, expected_source=EXPECTED_RIS,
                                              expected_config_sha256=config_sha)
         assert verified["runtime_pin_promoted"] is False
+        assert verified["artifact"]["raw_module_manifest_sha256"] == artifact["raw_module_manifest_sha256"]
         with pytest.raises(ValueError, match="RIS source SHA mismatch"):
             verify_candidate_evidence(evidence_path, expected_source="a" * 40,
                                      expected_config_sha256=config_sha)

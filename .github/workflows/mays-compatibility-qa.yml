@@ -2,6 +2,15 @@ name: RIS Mays Compatibility QA (read-only)
 
 on:
   workflow_dispatch:
+    inputs:
+      python-version:
+        description: Python version for the isolated Ubuntu QA run
+        required: true
+        type: choice
+        default: "3.14.10"
+        options:
+          - "3.12"
+          - "3.14.10"
   push:
     branches:
       - feature/ris-analysis-integration-07
@@ -38,10 +47,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.14.10
+      - name: Set up requested Python version
         uses: actions/setup-python@v5
         with:
-          python-version: "3.14.10"
+          python-version: ${{ inputs.python-version || '3.14.10' }}
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
@@ -54,14 +63,16 @@ jobs:
           : > "$AWS_CONFIG_FILE"
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           mkdir -p "$RUNNER_TEMP/qa"
-          python -m pip install \
-            'pytest>=8.0.0' \
-            'pytest-subtests>=0.11.0' \
-            'moto[s3,dynamodb,sqs]>=5.0.0' \
-            'requests>=2.31.0' \
-            'boto3>=1.34.0' \
-            'PyYAML>=6.0'
+          python -m pip install -r requirements-pipeline.txt 'PyYAML>=6.0'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
+
+      - name: Run upgrade-pipeline regression contracts
+        run: >-
+          python -m pytest -q
+          tests/test_upgrade_pipeline_dependency_profile.py
+          tests/test_upgrade_buildspec_shell.py
+          tests/test_upgrade_pipeline_contract.py
+          tests/test_upgrade_pipeline_provenance.py
 
       - name: Select QA-only Mays revision from the committed version map
         run: |
@@ -237,30 +248,12 @@ jobs:
           mkdir -p "$generated"
           (cd "$build_source" && python -m module_builder build --target "$generated" --project-name "ris-mays-candidate-qa" --preset orders-service --source "$build_source") || fail=1
           if [ -d "$generated" ]; then
-            python - "$generated" "$RUNNER_TEMP/qa/module-hashes.json" <<'PY' || fail=1
-          import hashlib, json, sys
+          python - "$generated" "$RUNNER_TEMP/qa/module-hashes.json" <<'PY' || fail=1
+          import json, sys
           from pathlib import Path
+          from scripts.upgrade.pipeline_provenance import candidate_artifact_hashes
           root = Path(sys.argv[1])
-          files = {}
-          tree = hashlib.sha256()
-          for path in sorted(root.rglob("*")):
-              if path.is_symlink():
-                  raise SystemExit(f"Unexpected symlink in generated module: {path}")
-              if path.is_file():
-                  relative = path.relative_to(root).as_posix()
-                  content = path.read_bytes()
-                  files[relative] = hashlib.sha256(content).hexdigest()
-                  tree.update(relative.encode("utf-8") + b"\0" + bytes.fromhex(files[relative]))
-          manifest_path = root / "module-builder.manifest.json"
-          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          data = {
-              "source_commit": manifest["source"]["commit"],
-              "lambda_zip_sha256": manifest["artifacts_sha256"]["lambda/dist/lambda.zip"],
-              "module_manifest_sha256": files["module-builder.manifest.json"],
-              "module_tree_sha256": tree.hexdigest(),
-              "file_count": len(files),
-              "files_sha256": files,
-          }
+          data = candidate_artifact_hashes(root)
           Path(sys.argv[2]).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(data, indent=2))
           PY
@@ -277,10 +270,60 @@ jobs:
           else
             run_profile UPGRADE_GATE "$MAYS_VERSION_KEY" "$source" "$generated"
           fi
+          if [ "$fail" -eq 0 ]; then
+            package_root="$RUNNER_TEMP/qa/release-source"
+            mkdir -p "$package_root/first" "$package_root/second" "$package_root/release"
+            python scripts/upgrade/package_pipeline_source.py \
+              --runtime-mays-repo "$RUNNER_TEMP/mays-integrated" \
+              --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
+              --output "$package_root/first/ris-upgrade-source.zip"
+            python scripts/upgrade/package_pipeline_source.py \
+              --runtime-mays-repo "$RUNNER_TEMP/mays-integrated" \
+              --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
+              --output "$package_root/second/ris-upgrade-source.zip"
+            python - "$package_root" <<'PY'
+          import hashlib, json, shutil, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          first = root / "first" / "ris-upgrade-source.zip"
+          second = root / "second" / "ris-upgrade-source.zip"
+          digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          if digest(first) != digest(second):
+              raise SystemExit("independent Linux source-package ZIP hashes differ")
+          destination = root / "release"
+          manifest_path = first.with_suffix(first.suffix + ".manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          shutil.copy2(first, destination / first.name)
+          shutil.copy2(manifest_path, destination / (first.name + ".manifest.json"))
+          (destination / "source-package-reproducibility.json").write_text(
+              json.dumps({
+                  "reproducible": True,
+                  "sha256": digest(first),
+                  "ris_source_commit": manifest["ris_source_commit"],
+                  "runtime_mays_orders_commit": manifest["runtime_mays_orders_commit"],
+                  "runtime_mays_bundle_sha256": manifest["runtime_mays_bundle_sha256"],
+                  "candidate_mays_orders_commit": manifest["candidate_mays_orders_commit"],
+                  "candidate_mays_bundle_sha256": manifest["candidate_mays_bundle_sha256"],
+                  "runtime_pin_promoted": manifest["runtime_pin_promoted"],
+                  "candidate_status": manifest["candidate_status"],
+              }, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"reproducible_linux_source_zip_sha256={digest(first)}")
+          shutil.rmtree(root / "first")
+          shutil.rmtree(root / "second")
+          PY
+          fi
           sudo rm -f "$source_alias"
           rm -f "$ris_source_alias"
           rm -f "$ris_native_alias"
           exit "$fail"
+
+      - name: Run actual buildspec stages with local-only source shim
+        run: >-
+          python scripts/upgrade/local_buildspec_acceptance.py
+          --source-zip "$RUNNER_TEMP/qa/release-source/release/ris-upgrade-source.zip"
+          --work-dir "$RUNNER_TEMP/qa/local-buildspec-acceptance-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
       - name: Upload machine-readable QA evidence
         if: always()

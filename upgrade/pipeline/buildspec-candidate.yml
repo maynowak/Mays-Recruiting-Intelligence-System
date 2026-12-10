@@ -64,31 +64,12 @@ phases:
         (cd "$source_dir" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
         (cd "$source_dir" && PYTHONPATH="$source_dir" python -m module_builder build --target "$module_dir" --project-name ris-mays-candidate-qa --preset orders-service --source "$source_dir")
         python - "$module_dir" "$lock_path" "$report_dir/candidate-module-hashes.json" <<'PY'
-        import hashlib, json, sys
+        import json, sys
         from pathlib import Path
+        from scripts.upgrade.pipeline_provenance import candidate_artifact_hashes, verify_candidate_artifact
         root = Path(sys.argv[1])
-        files = {}
-        tree = hashlib.sha256()
-        for path in sorted(root.rglob("*")):
-            if path.is_symlink():
-                raise SystemExit(f"unexpected symlink in generated candidate: {path}")
-            if path.is_file():
-                relative = path.relative_to(root).as_posix()
-                content = path.read_bytes()
-                files[relative] = hashlib.sha256(content).hexdigest()
-                tree.update(relative.encode("utf-8") + b"\0" + bytes.fromhex(files[relative]))
-        manifest_path = root / "module-builder.manifest.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        actual = {
-            "source_commit": manifest["source"]["commit"],
-            "lambda_zip_sha256": manifest["artifacts_sha256"]["lambda/dist/lambda.zip"],
-            "module_manifest_sha256": files["module-builder.manifest.json"],
-            "module_tree_sha256": tree.hexdigest(),
-            "file_count": len(files),
-            "files_sha256": files,
-        }
-        Path(sys.argv[3]).write_text(json.dumps(actual, indent=2) + "\n", encoding="utf-8")
-        from scripts.upgrade.pipeline_provenance import verify_candidate_artifact
+        actual = candidate_artifact_hashes(root)
+        Path(sys.argv[3]).write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         verify_candidate_artifact(Path(sys.argv[3]), Path(sys.argv[2]))
         PY
         python scripts/unified_tests.py UPGRADE_GATE --mays-version "$version_key" --mays-source "$source_dir" --module-artifact-dir "$module_dir" --json-report "$report_dir/upgrade-gate.json"
