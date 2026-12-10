@@ -16,6 +16,7 @@ phases:
         attempt_status="$report_dir/candidate-attempt-status.json"
         source_dir=""
         build_source_dir=""
+        runtime_qa_source=""
         module_dir=""
         printf '{"schema_version":1,"status":"RUNNING"}\n' > "$attempt_status"
         finish_candidate_attempt() {
@@ -25,6 +26,7 @@ phases:
           printf '{"schema_version":1,"status":"%s","exit_code":%d}\n' "$status" "$exit_code" > "$attempt_status" || true
           if [[ -n "$source_dir" ]]; then rm -rf "$source_dir" || true; fi
           if [[ -n "$build_source_dir" ]]; then rm -rf "$build_source_dir" || true; fi
+          if [[ -n "$runtime_qa_source" ]]; then rm -rf "$runtime_qa_source" || true; fi
           if [[ -n "$module_dir" ]]; then rm -rf "$module_dir" || true; fi
           exit "$exit_code"
         }
@@ -52,9 +54,20 @@ phases:
         if hashlib.sha256(config_path.read_bytes()).hexdigest() != handoff.get("config_sha256"):
             raise SystemExit("offline preflight artifact does not match the source configuration")
         if handoff.get("pipeline_provenance") != config["pipeline_provenance"]:
-            raise SystemExit("preflight provenance does not match the approved source/candidate pins")
+          raise SystemExit("preflight provenance does not match the approved source/candidate pins")
         PY
         python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements-pipeline.txt"
+        # RIS-native tests assert the canonical worker bundle and the generated
+        # module for the pinned runtime Mays source. Build these only inside this
+        # disposable QA source workspace; they are not deployment/promotion inputs.
+        python "$CODEBUILD_SRC_DIR/lambda/build_zip.py" --bundle agent
+        runtime_commit="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["runtime_mays_orders_commit"])')"
+        runtime_qa_source="$(mktemp -d /tmp/mays-runtime-qa.XXXXXX)"
+        git clone --quiet "$CODEBUILD_SRC_DIR/mays-runtime.bundle" "$runtime_qa_source"
+        git -C "$runtime_qa_source" checkout --quiet --detach "$runtime_commit"
+        test "$(git -C "$runtime_qa_source" rev-parse HEAD)" = "$runtime_commit"
+        test -z "$(git -C "$runtime_qa_source" status --porcelain)"
+        (cd "$runtime_qa_source" && PYTHONPATH="$runtime_qa_source" python -m module_builder build --target "$CODEBUILD_SRC_DIR/terraform/modules/mays_orders" --project-name ris-dev2 --preset orders-service --source "$runtime_qa_source")
         config="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_mays_orders_commit"])')"
         version_key="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_version_key"])')"
         lock_path="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["candidate_artifact_lock"])')"

@@ -63,6 +63,9 @@ def test_candidate_failure_keeps_exit_code_and_uploadable_status_artifact(tmp_pa
     assert 'git clone --quiet "$source_dir" "$build_source_dir"' in command
     assert '(cd "$build_source_dir" && python lambda/build_zip.py' in command
     assert '--mays-source "$source_dir"' in command
+    assert 'python "$CODEBUILD_SRC_DIR/lambda/build_zip.py" --bundle agent' in command
+    assert '"$CODEBUILD_SRC_DIR/mays-runtime.bundle"' in command
+    assert 'terraform/modules/mays_orders' in command
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()

@@ -68,9 +68,17 @@ class ProfileIsolationTests(unittest.TestCase):
         self.assertEqual("true", env["MODE"])
 
     def test_provenance_mismatch_blocks_stale_local_checkout(self):
-        _, errors = unified.verify_provenance(
-            unified.DEFAULT_MAYS, "upgrade_candidate", unified.load_versions()
-        )
+        with tempfile.TemporaryDirectory() as sandbox:
+            repo = Path(sandbox)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            (repo / "source.txt").write_text("deliberately stale source\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "source.txt"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "stale fixture"], check=True)
+            _, errors = unified.verify_provenance(
+                repo, "upgrade_candidate", unified.load_versions()
+            )
         self.assertTrue(any("!= required" in error for error in errors))
 
     def test_short_module_manifest_sha_resolves_to_exact_checkout_commit(self):
