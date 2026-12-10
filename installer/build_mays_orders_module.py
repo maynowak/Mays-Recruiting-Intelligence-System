@@ -40,12 +40,7 @@ def _terraform_exe() -> str:
     """Ermittle den Terraform-Executable-Pfad."""
     if TERRAFORM_EXE and os.path.isfile(TERRAFORM_EXE):
         return TERRAFORM_EXE
-    result = subprocess.run(
-        ["where", "terraform"], capture_output=True, text=True
-    )
-    if result.returncode == 0 and result.stdout.strip():
-        return result.stdout.strip().split("\r\n")[0]
-    return "terraform.exe"
+    return shutil.which("terraform") or ("terraform.exe" if os.name == "nt" else "terraform")
 
 
 def _tf_run(args: list, cwd=None) -> subprocess.CompletedProcess:
