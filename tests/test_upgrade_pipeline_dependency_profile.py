@@ -173,3 +173,5 @@ def test_validate_extracts_deployment_before_installing_packaged_terraform_scrip
         'bash "$workspace/source/upgrade/pipeline/install-terraform.sh"'
     )
     assert 'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"' not in command
+    assert 'test -s "$CODEBUILD_SRC_DIR/build-handoff.json"' in command
+    assert 'cp "$CODEBUILD_SRC_DIR/build-handoff.json" build-handoff.json' not in command

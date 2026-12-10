@@ -22,7 +22,7 @@ phases:
         terraform -chdir="$workspace/source/terraform/modules/mays_orders" init -backend=false -input=false
         terraform -chdir="$workspace/source/terraform/modules/mays_orders" validate
         cp "$CODEBUILD_SRC_DIR/deployment-package.zip" validated-package.zip
-        cp "$CODEBUILD_SRC_DIR/build-handoff.json" build-handoff.json
+        test -s "$CODEBUILD_SRC_DIR/build-handoff.json"
 artifacts:
   files:
     - validated-package.zip
