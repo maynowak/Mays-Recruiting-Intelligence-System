@@ -61,7 +61,7 @@ phases:
         # module for the pinned runtime Mays source. Build these only inside this
         # disposable QA source workspace; they are not deployment/promotion inputs.
         python "$CODEBUILD_SRC_DIR/lambda/build_zip.py" --bundle agent
-        runtime_commit="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["pipeline_provenance"]["runtime_mays_orders_commit"])')"
+        runtime_commit="$(python -c 'import json; print(json.load(open("upgrade/config.json"))["target"]["mays_orders_commit"])')"
         runtime_qa_source="$(mktemp -d /tmp/mays-runtime-qa.XXXXXX)"
         git clone --quiet "$CODEBUILD_SRC_DIR/mays-runtime.bundle" "$runtime_qa_source"
         git -C "$runtime_qa_source" checkout --quiet --detach "$runtime_commit"
