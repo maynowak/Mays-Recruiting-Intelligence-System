@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "recorded_date": "2026-12-11",
-  "status": "PREPARED_UPLOAD_AND_TERRAFORM_PLAN_PENDING_SEPARATE_APPROVALS",
+  "status": "G01_COMPLETE_G02_PLAN_REVIEWED_APPLY_NOT_AUTHORIZED",
   "qa": {
     "workflow_run_id": "48533096989",
     "workflow_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989",
@@ -38,20 +38,59 @@
     "validated_package_sha256": "218b2e13b3622960d5e98eacdb75c828b84ed871e8e1ac364204683d35d3abf2"
   },
   "s3": {
-    "upload_performed": false,
-    "version_id": null,
-    "readback_sha256": null,
-    "reason": "Explicit owner approval not provided; fixture placeholder is not S3 evidence"
+    "upload_performed": true,
+    "profile": "default",
+    "iam_user": "devnemo",
+    "account_id": "262370457690",
+    "region": "eu-central-1",
+    "bucket": "ris-upgrade-b01-source-262370457690-eu-central-1",
+    "key": "pipeline-source/ris-upgrade-source.zip",
+    "version_id": "QhwPJWkwVuItqJLln6wiABDuF3TbrRVG",
+    "size_bytes": 67309752,
+    "readback_sha256": "82facc007419546869c4c818bc2a7e4bc71d8920c5b8ff41a9cbd38fedc7b6b8",
+    "s3_checksum_sha256_base64": "gvrMAHQZVGhpxMgYvCp+S8cdiSDFuP9BqcvTj+3Htrg=",
+    "server_side_encryption": "AES256",
+    "versioning_enabled": true,
+    "all_prior_versions_retained": true,
+    "delete_markers": false,
+    "poll_for_source_changes": false,
+    "bucket_notifications": "NONE",
+    "pipeline_execution_started": false
   },
   "terraform": {
-    "plan_created": false,
-    "plan_sha256": null,
-    "apply_performed": false,
-    "reason": "Separate plan approval not provided"
-  },
-  "guardrails": {
+    "plan_created": true,
+    "plan_path": "%LOCALAPPDATA%/Temp/opencode/ris-upgrade-linux-verified-deployment-01.tfplan",
+    "plan_bytes": 58734,
+    "plan_sha256": "729b6accb86f760c744a4f8638c972d0279851a21af60f93a7df65e7d8f47065",
+    "terraform_version": "1.17.0",
+    "workspace": "default",
+    "backend_bucket": "ris-upgrade-b01-tfstate-262370457690-eu-central-1",
+    "backend_key": "pipeline/terraform.tfstate",
+    "state_lineage": "0393159f-3998-0906-6757-dbbde4549931",
+    "state_serial": 2,
+    "plan_shape": {
+      "add": 0,
+      "change": 8,
+      "destroy": 0,
+      "replace": 0
+    },
+    "changed_resources": [
+      "aws_codebuild_project.preflight",
+      "aws_codebuild_project.upgrade[apply]",
+      "aws_codebuild_project.upgrade[build]",
+      "aws_codebuild_project.upgrade[candidate]",
+      "aws_codebuild_project.upgrade[plan]",
+      "aws_codebuild_project.upgrade[validate]",
+      "aws_codebuild_project.upgrade[verify]",
+      "aws_codepipeline.upgrade"
+    ],
+    "iam_changes": 0,
     "runtime_target_access": false,
     "optional_stages_enabled": false,
+    "apply_performed": false,
+    "reason": "Plan reviewed; separate exact-plan apply approval required"
+  },
+  "guardrails": {
     "iam_expansion": false,
     "resources_created_or_deleted": false,
     "codepipeline_execution": false,
