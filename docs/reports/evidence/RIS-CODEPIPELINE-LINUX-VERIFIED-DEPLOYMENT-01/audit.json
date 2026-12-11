@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "recorded_date": "2026-12-11",
-  "status": "LINUX_VERIFIED_SOURCE_DEPLOYED_READY_FOR_LIVE_BUILD_ACCEPTANCE",
+  "status": "LIVE_BUILD_ACCEPTANCE_FAILED_FORMATTER_FIX_PENDING_OWNER_APPROVAL",
   "qa": {
     "workflow_run_id": "48533096989",
     "workflow_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989",
@@ -112,5 +112,33 @@
     "resources_created_or_deleted": false,
     "codepipeline_execution": false,
     "main_merge": false
+  },
+  "live_acceptance": {
+    "execution_id": "ec49e6be-df77-482b-8517-c3877e5eaa09",
+    "source_version_id": "QhwPJWkwVuItqJLln6wiABDuF3TbrRVG",
+    "source_revision_verified": true,
+    "execution_status": "FAILED",
+    "execution_authorization_approved_for_technical_build_plan_only": true,
+    "candidate_build_id": "ris-upgrade-b01-candidate:5e0fdac3-3579-4368-80fa-c2a81a1eb49a",
+    "source_and_preflight": "PASS",
+    "candidate_evidence": "FAILED",
+    "failure": "Ambient Terraform formatter changed generated main.tf and variables.tf hashes relative to the locked artifact",
+    "retry_performed": false,
+    "fix": "Candidate buildspec installs checksum-verified Terraform 1.17.0 before module builds",
+    "focused_test": "tests/test_upgrade_pipeline_dependency_profile.py: 7 passed",
+    "terraform_fix_plan": {
+      "path": "%LOCALAPPDATA%/Temp/opencode/ris-codepipeline-candidate-terraform-fmt-fix-01.tfplan",
+      "sha256": "522b0a5c6a9b797270db0c5218a179f1ff3a0baf222b2e742a0175d68df9529e",
+      "shape": {"add": 0, "change": 1, "destroy": 0, "replace": 0},
+      "only_changed_resource": "aws_codebuild_project.upgrade[\"candidate\"]",
+      "action": "update_in_place",
+      "json_allowlist_verified": true,
+      "applied": false,
+      "owner_approval_required": true
+    },
+    "exact_plan_pipeline_gate_approved": false,
+    "dev2_target_access_enabled": false,
+    "optional_stages_enabled": false,
+    "candidate_pin_promoted": false
   }
 }

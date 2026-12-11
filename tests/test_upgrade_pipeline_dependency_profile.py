@@ -59,6 +59,15 @@ def test_candidate_failure_keeps_exit_code_and_uploadable_status_artifact(tmp_pa
     spec = yaml.safe_load((PIPELINE / "buildspec-candidate.yml").read_text(encoding="utf-8"))
     command = spec["phases"]["build"]["commands"][0]
     assert command.index("mkdir -p \"$report_dir\"") < command.index("python -m pip install")
+    terraform_install = command.index(
+        'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"'
+    )
+    assert command.index("python -m pip install") < terraform_install
+    assert terraform_install < command.index(
+        'python -m module_builder build --target "$CODEBUILD_SRC_DIR/terraform/modules/mays_orders"'
+    )
+    assert terraform_install < command.index('python -m module_builder build --target "$module_dir"')
+    assert 'terraform version | grep -F "Terraform v1.17.0"' in command
     assert "candidate-attempt-status.json" in spec["artifacts"]["files"]
     assert 'git clone --quiet "$source_dir" "$build_source_dir"' in command
     assert '(cd "$build_source_dir" && python lambda/build_zip.py' in command

@@ -1,6 +1,6 @@
 # RIS CodePipeline Linux Verified Deployment Checkpoint
 
-**Status:** LINUX VERIFIED SOURCE DEPLOYED — READY FOR LIVE BUILD ACCEPTANCE
+**Status:** LIVE BUILD ACCEPTANCE FAILED — FORMATTER FIX READY FOR OWNER APPROVAL
 **Recorded:** 2026-12-11
 **QA run:** [48533096989](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989)
 
@@ -145,9 +145,58 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
 - No Mays pin change, main merge, or runtime promotion. Report and audit updates
   are documentation-only.
 
-## NEXT
+## LIVE ACCEPTANCE — 2026-12-11
 
-1. Separately authorize the live build acceptance and any required pipeline
-   start/manual gate actions.
-2. No pin promotion, target activation, or main merge is authorized by this
-   deployment record.
+### DID
+
+- Confirmed no active execution before starting exactly one authorized live
+  acceptance execution, `ec49e6be-df77-482b-8517-c3877e5eaa09`, against the
+  exact S3 source VersionId above. The V1 pipeline rejected the V2-only source
+  revision parameter before execution creation; the subsequent start used the
+  V1-compatible call and the resulting execution resolved to the expected
+  VersionId.
+- Approved only that execution's `ExecutionAuthorization` gate, whose scope
+  was technical preflight/build/plan acceptance. The exact-plan approval gate
+  was not approved.
+- Source and Preflight passed. CandidateEvidence failed in CodeBuild
+  `ris-upgrade-b01-candidate:5e0fdac3-3579-4368-80fa-c2a81a1eb49a`; its
+  CloudWatch log and uploaded failure artifact were inspected.
+- Diagnosed Terraform formatting drift: the generated module's only differing
+  locked files were `main.tf` and `variables.tf`. Candidate Builder invokes
+  `terraform fmt` when available. Terraform 1.17.0 locally reproduced both
+  approved LF-normalized hashes; the build image's ambient formatter had
+  rewritten them. No retry was run.
+- Updated `upgrade/pipeline/buildspec-candidate.yml` to install the existing
+  checksum-verified Terraform 1.17.0 before module builds and added ordering /
+  version regression assertions in
+  `tests/test_upgrade_pipeline_dependency_profile.py`.
+- Focused test: `7 passed`. Created and inspected a saved Terraform plan; its
+  SHA-256 is
+  `522b0a5c6a9b797270db0c5218a179f1ff3a0baf222b2e742a0175d68df9529e`.
+
+### DONE / FAILED / FIXED
+
+- **FAILED:** live CandidateEvidence for the approved source execution; no
+  candidate evidence or subsequent pipeline stages were accepted.
+- **FIXED locally:** formatter is pinned to 1.17.0, matching the version used
+  to generate the locked candidate artifact. Focused test passed; this fix has
+  not yet been deployed to AWS.
+- **Plan ready, not applied:** exactly one in-place change to
+  `aws_codebuild_project.upgrade["candidate"]`; 0 add / 1 change / 0 destroy.
+  JSON inspection confirmed the exact resource/action allowlist, and the saved
+  plan hash was rechecked. The plan is
+  `%LOCALAPPDATA%/Temp/opencode/ris-codepipeline-candidate-terraform-fmt-fix-01.tfplan`.
+- AWS apply and another acceptance attempt are blocked pending owner approval
+  of this exact plan. DEV2 target access, the exact-plan pipeline gate, optional
+  stages, and candidate pin promotion remain untouched.
+
+### NEXT
+
+1. Obtain owner approval for the exact saved plan/hash, then apply once and
+   verify the live candidate CodeBuild configuration.
+2. Continue/retry the existing failed execution only after that approval and
+   deployment; do not create a duplicate pipeline execution.
+3. If CandidateEvidence passes, proceed only through the already authorized
+   gates; stop at the exact-plan approval before any target-side mutation.
+4. No pin promotion, DEV2 target activation, optional stage enablement, or main
+   merge is authorized by this checkpoint.

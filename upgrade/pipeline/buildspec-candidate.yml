@@ -57,6 +57,13 @@ phases:
           raise SystemExit("preflight provenance does not match the approved source/candidate pins")
         PY
         python -m pip install --disable-pip-version-check -r "$CODEBUILD_SRC_DIR/requirements-pipeline.txt"
+        # The candidate module builder runs `terraform fmt` when Terraform is
+        # available. Pin the formatter to the version used to create the locked
+        # candidate artifact; the CodeBuild standard image's ambient Terraform
+        # version must not rewrite main.tf/variables.tf and invalidate the lock.
+        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        terraform version | grep -F "Terraform v1.17.0"
         # RIS-native tests assert the canonical worker bundle and the generated
         # module for the pinned runtime Mays source. Build these only inside this
         # disposable QA source workspace; they are not deployment/promotion inputs.
