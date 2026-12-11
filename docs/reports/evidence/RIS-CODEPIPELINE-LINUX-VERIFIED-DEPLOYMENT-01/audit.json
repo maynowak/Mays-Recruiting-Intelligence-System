@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "recorded_date": "2026-12-11",
+  "status": "PREPARED_UPLOAD_AND_TERRAFORM_PLAN_PENDING_SEPARATE_APPROVALS",
+  "qa": {
+    "workflow_run_id": "48533096989",
+    "workflow_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989",
+    "python": "3.12.16",
+    "ris_source_commit": "5d8928fabd6e79459a94c59622b532cd187e0f44",
+    "runtime_mays_orders_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "candidate_mays_orders_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
+    "runtime_pin_promoted": false,
+    "candidate_artifact_lock": {
+      "file_count": 47,
+      "module_manifest_sha256": "88874bcc0068623a7d53015c6b65de595490faa7a0d0299a161da1383290fe04",
+      "module_tree_sha256": "1703871686fc028a9fb463c249e6ae15a9ab813fec81a404e743c1e4b81f4e0f",
+      "lambda_zip_sha256": "1df44a8d110e3b60604bdc55c9311a027d7a53f18177dac1b58810466bf3f656"
+    },
+    "upgrade_gate": "PASS",
+    "ris_native": {
+      "passed": 3434,
+      "failed": 0,
+      "skipped": 134
+    },
+    "local_buildspec_simulation": {
+      "status": "PASS_LOCAL_SIMULATION_NOT_S3_EVIDENCE",
+      "preflight": "PASS",
+      "candidate_evidence": "PASS",
+      "build_package": "PASS",
+      "validate": "PASS",
+      "disabled_plan_guard": "EXPECTED_FAIL_CLOSED_EXIT_2"
+    }
+  },
+  "artifacts": {
+    "source_zip_sha256": "82facc007419546869c4c818bc2a7e4bc71d8920c5b8ff41a9cbd38fedc7b6b8",
+    "source_manifest_sha256": "231417458d5d23b3abff9e1b5253e6fdb909d2bf2a5f95aa1ec843bcd9ac3934",
+    "deployment_package_sha256": "218b2e13b3622960d5e98eacdb75c828b84ed871e8e1ac364204683d35d3abf2",
+    "validated_package_sha256": "218b2e13b3622960d5e98eacdb75c828b84ed871e8e1ac364204683d35d3abf2"
+  },
+  "s3": {
+    "upload_performed": false,
+    "version_id": null,
+    "readback_sha256": null,
+    "reason": "Explicit owner approval not provided; fixture placeholder is not S3 evidence"
+  },
+  "terraform": {
+    "plan_created": false,
+    "plan_sha256": null,
+    "apply_performed": false,
+    "reason": "Separate plan approval not provided"
+  },
+  "guardrails": {
+    "runtime_target_access": false,
+    "optional_stages_enabled": false,
+    "iam_expansion": false,
+    "resources_created_or_deleted": false,
+    "codepipeline_execution": false,
+    "main_merge": false
+  }
+}
