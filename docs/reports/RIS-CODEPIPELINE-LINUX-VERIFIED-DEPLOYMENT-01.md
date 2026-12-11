@@ -1,6 +1,6 @@
 # RIS CodePipeline Linux Verified Deployment Checkpoint
 
-**Status:** G01 COMPLETE; G02 PLAN REVIEWED — saved plan only, no apply authorized
+**Status:** LINUX VERIFIED SOURCE DEPLOYED — READY FOR LIVE BUILD ACCEPTANCE
 **Recorded:** 2026-12-11
 **QA run:** [48533096989](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989)
 
@@ -17,7 +17,9 @@
 - Completed the explicitly approved one-time S3 source upload and exact-version
   read-back; recorded the immutable receipt in the audit log.
 - Generated and reviewed the saved Terraform plan against the approved resource
-  and guardrail allowlist. No apply or pipeline execution occurred.
+  and guardrail allowlist before apply.
+- Applied exactly the explicitly approved saved plan once, then performed only
+  read-only AWS verification. No pipeline execution or build was started.
 
 ## DONE
 
@@ -37,8 +39,8 @@
   seed tools 28, Cognito backup 2, XRepo Contract 133 (+4 subtests),
   XRepo E2E 40, RIS Builder Contract 58, generated artifact 9.
 - No Linux QA was rerun. G01 was the only AWS mutation: one versioned source
-  object upload. No CodePipeline execution, Terraform apply, or pin change
-  occurred.
+  object upload. G02 applied the reviewed pipeline configuration. No
+  CodePipeline execution or pin change occurred.
 
 ## ARTIFACTS
 
@@ -98,9 +100,42 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
 - `PollForSourceChanges=false`; the `ExecutionAuthorization` and exact saved-plan
   `Approval` gates remain. Runtime target access and optional Backup, Restore,
   Delta and Cleanup flags are false; no optional stages appear in the pipeline.
-- Plan is reviewed and applyable but **not approved for apply**. Stop before
-  apply, pipeline execution, pin promotion, or main merge. A separate exact-plan
-  apply approval would be required.
+- The saved plan was applied once under the separate exact-plan approval
+  recorded below. No further apply is authorized by this record.
+
+## G02/G03 — approved apply and read-only acceptance (2026-12-11)
+
+- Pre-apply checks matched the approval: branch HEAD `6e34915bfb726351c9c655344bfcd8bba5506cd6`,
+  profile `default` caller `devnemo` / account `262370457690`, region
+  `eu-central-1`, workspace `default`, state lineage
+  `0393159f-3998-0906-6757-dbbde4549931`, serial 2, no active lock, and exact
+  plan SHA-256
+  `729b6accb86f760c744a4f8638c972d0279851a21af60f93a7df65e7d8f47065`.
+- Terraform applied that saved plan exactly once: **0 added, 8 changed,
+  0 destroyed**. The state advanced to serial 3 with the same lineage.
+- Read-only CodeBuild comparison matched all seven live project configurations
+  to the reviewed plan. Each project carries source commit
+  `5d8928fabd6e79459a94c59622b532cd187e0f44`, S3 VersionId
+  `QhwPJWkwVuItqJLln6wiABDuF3TbrRVG`, source SHA-256
+  `82facc007419546869c4c818bc2a7e4bc71d8920c5b8ff41a9cbd38fedc7b6b8`,
+  runtime Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, and candidate
+  pin `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`.
+- The applied Bash buildspecs use `env.shell: bash`. The candidate buildspec
+  installs from the corrected `requirements-pipeline.txt` operational
+  dependency profile. This is configuration verification only; no build was
+  run.
+- Live checks matched all four existing inline IAM policies to the pre-apply
+  state and found no attached-policy changes. Runtime target access and optional
+  Restore/Delta/Cleanup flags remain `false`; pipeline is V1, source polling is
+  `false`, and both `ExecutionAuthorization` and `ApproveExactSavedPlan` gates
+  remain.
+- CodePipeline still reports only the three prior, completed Failed execution
+  IDs; no new execution was started by apply. Source object version and
+  read-back SHA remain as recorded above. Runtime/candidate pins were not
+  promoted or changed.
+- **Acceptance boundary:** configuration deployment is verified and ready for
+  a separately authorized live build acceptance. This task did not trigger the
+  pipeline, approve a gate, or run a build.
 
 ## COMMITS
 
@@ -112,6 +147,7 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
 
 ## NEXT
 
-1. Retain the report, audit and exact saved-plan SHA as the review record.
-2. Stop here pending a separate explicit authorization of this exact plan for
-   apply; do not execute the pipeline as part of this task.
+1. Separately authorize the live build acceptance and any required pipeline
+   start/manual gate actions.
+2. No pin promotion, target activation, or main merge is authorized by this
+   deployment record.
