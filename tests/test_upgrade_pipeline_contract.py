@@ -176,6 +176,43 @@ def test_codepipeline_waits_for_its_source_and_artifact_iam_policy():
     assert "${var.source_bucket}" in policy.group(1)
 
 
+def test_dev2_target_role_and_ssm_string_are_terraform_managed_and_minimal():
+    main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
+    variables = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    role = re.search(
+        r'resource "aws_iam_role" "dev2_target_execution"\s*\{(.*?)\n\}',
+        main, re.DOTALL,
+    )
+    policy = re.search(
+        r'resource "aws_iam_role_policy" "dev2_target_plan"\s*\{(.*?)\n\}',
+        main, re.DOTALL,
+    )
+    parameter = re.search(
+        r'resource "aws_ssm_parameter" "dev2_target_configuration"\s*\{(.*?)\n\}',
+        main, re.DOTALL,
+    )
+    deploy_policy = re.search(
+        r'resource "aws_iam_role_policy" "upgrade_deploy"\s*\{(.*?)\n\}',
+        main, re.DOTALL,
+    )
+    assert role and policy and parameter and deploy_policy
+    assert 'count = var.enable_runtime_target_access ? 1 : 0' in role.group(1)
+    assert 'aws_iam_role.upgrade_deploy.arn' in role.group(1)
+    assert 'aws_ssm_parameter.dev2_target_configuration[0].arn' not in main
+    for action in ('"s3:GetObject"', '"s3:GetObjectVersion"', '"s3:ListBucket"',
+                   '"dynamodb:DescribeTable"', '"dynamodb:GetItem"',
+                   '"dynamodb:PutItem"', '"dynamodb:DeleteItem"'):
+        assert action in policy.group(1)
+    assert '"s3:PutObject"' not in policy.group(1)
+    assert '"Resource" = "*"' not in policy.group(1)
+    assert 'type        = "String"' in parameter.group(1)
+    assert 'jsonencode(var.target_configuration)' in parameter.group(1)
+    assert '"kms:Decrypt"' not in deploy_policy.group(1)
+    assert '"target_configuration"' in variables
+    assert 'target_configuration.enable_cloudtrail == false' in variables
+    assert 'target_configuration.orders_lifecycle == "disabled"' in variables
+
+
 def test_upgrade_maintenance_switch_blocks_api_writes_and_pauses_both_sqs_mappings():
     root_tf = (ROOT / "terraform" / "main.tf").read_text(encoding="utf-8")
     root_vars = (ROOT / "terraform" / "variables.tf").read_text(encoding="utf-8")

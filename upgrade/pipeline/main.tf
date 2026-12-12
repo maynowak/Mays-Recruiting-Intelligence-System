@@ -1,7 +1,9 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  artifact_bucket_name = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  artifact_bucket_name    = "${var.pipeline_name}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  target_state_object_arn = "arn:aws:s3:::${var.state_bucket}/env:/ris-dev2/${var.state_key}"
+  target_state_bucket_arn = "arn:aws:s3:::${var.state_bucket}"
   upgrade_buildspecs = {
     candidate       = "buildspec-candidate.yml"
     build           = "buildspec-build.yml"
@@ -289,6 +291,69 @@ resource "aws_iam_role" "upgrade_deploy" {
   })
 }
 
+resource "aws_iam_role" "dev2_target_execution" {
+  count = var.enable_runtime_target_access ? 1 : 0
+  name  = "ris-dev2-upgrade-execution"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = aws_iam_role.upgrade_deploy.arn }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  lifecycle {
+    precondition {
+      condition     = data.aws_caller_identity.current.account_id == var.target_account_id
+      error_message = "The Terraform caller account must be the approved DEV2 target account."
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "dev2_target_plan" {
+  count = var.enable_runtime_target_access ? 1 : 0
+  name  = "ris-dev2-upgrade-plan-backend"
+  role  = aws_iam_role.dev2_target_execution[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = local.target_state_object_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = local.target_state_bucket_arn
+        Condition = {
+          StringLike = { "s3:prefix" = ["env:/ris-dev2/${var.state_key}"] }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetBucketLocation", "s3:GetBucketVersioning"]
+        Resource = local.target_state_bucket_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+        Resource = "arn:aws:dynamodb:${var.state_region}:${var.target_account_id}:table/${var.state_lock_table}"
+      }
+    ]
+  })
+}
+
+resource "aws_ssm_parameter" "dev2_target_configuration" {
+  count       = var.enable_runtime_target_access ? 1 : 0
+  name        = var.target_config_parameter_name
+  description = "Non-secret RIS DEV2 Terraform runtime configuration and owner approval references."
+  type        = "String"
+  tier        = "Standard"
+  value       = jsonencode(var.target_configuration)
+}
+
 resource "aws_iam_role_policy" "upgrade_deploy" {
   name = "${var.pipeline_name}-upgrade-deploy"
   role = aws_iam_role.upgrade_deploy.id
@@ -303,20 +368,8 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       var.enable_runtime_target_access ? [
         { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
       ] : [],
-      var.enable_runtime_target_access && var.target_config_parameter_type == "SecureString" ? [
-        {
-          Effect   = "Allow"
-          Action   = ["kms:Decrypt"]
-          Resource = var.target_config_kms_key_arn
-          Condition = {
-            StringEquals = {
-              "kms:EncryptionContext:PARAMETER_ARN" = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}"
-            }
-          }
-        },
-      ] : [],
       var.enable_runtime_target_access ? [
-        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn },
+        { Effect = "Allow", Action = ["sts:AssumeRole"], Resource = aws_iam_role.dev2_target_execution[0].arn },
       ] : [],
       var.enable_restore_stage ? [
         { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = ["arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}", "arn:aws:s3:::${var.restore_backup_bucket}/${var.restore_backup_key}.manifest.json"] }
@@ -393,7 +446,7 @@ resource "aws_codebuild_project" "upgrade" {
         RIS_REGION                          = var.aws_region
         RIS_RUNTIME_TARGET_ACCESS_ENABLED   = tostring(var.enable_runtime_target_access)
         RIS_EXPECTED_ACCOUNT                = var.target_account_id
-        RIS_TARGET_ROLE_ARN                 = var.target_execution_role_arn
+        RIS_TARGET_ROLE_ARN                 = var.enable_runtime_target_access ? aws_iam_role.dev2_target_execution[0].arn : ""
         RIS_BACKEND_BUCKET                  = var.state_bucket
         RIS_BACKEND_REGION                  = var.state_region
         RIS_BACKEND_LOCK_TABLE              = var.state_lock_table

@@ -104,18 +104,18 @@ variable "snapshot_kms_key_arn" {
 }
 
 variable "enable_runtime_target_access" {
-  description = "Allow target-config SSM/KMS reads and AssumeRole from runtime CodeBuild jobs. Keep false while bootstrapping the pipeline infrastructure."
+  description = "Enable the explicitly scoped DEV2 runtime reference, target role, and pipeline variables after approval."
   type        = bool
   default     = false
 }
 
 variable "target_execution_role_arn" {
-  description = "Owner-provisioned target execution role; trust must be limited to this pipeline's CodeBuild roles."
+  description = "Exact DEV2 target execution role ARN managed by this Terraform module."
   type        = string
   default     = ""
   validation {
-    condition     = !var.enable_runtime_target_access || can(regex("^arn:[^:]+:iam::[0-9]{12}:role/.+$", var.target_execution_role_arn))
-    error_message = "Provide the explicit owner-approved target execution role ARN when runtime target access is enabled."
+    condition     = !var.enable_runtime_target_access || var.target_execution_role_arn == "arn:aws:iam::${var.target_account_id}:role/ris-dev2-upgrade-execution"
+    error_message = "target_execution_role_arn must exactly match the Terraform-managed DEV2 target role."
   }
 }
 
@@ -124,8 +124,8 @@ variable "target_account_id" {
   type        = string
   default     = ""
   validation {
-    condition     = !var.enable_runtime_target_access || can(regex("^[0-9]{12}$", var.target_account_id))
-    error_message = "target_account_id must be a 12-digit account ID when runtime target access is enabled."
+    condition     = !var.enable_runtime_target_access || var.target_account_id == "262370457690"
+    error_message = "DEV2 target_account_id must match the approved account 262370457690."
   }
 }
 
@@ -133,6 +133,10 @@ variable "state_bucket" {
   description = "Existing target Terraform state bucket; no default is inferred."
   type        = string
   default     = ""
+  validation {
+    condition     = !var.enable_runtime_target_access || var.state_bucket == "ris-dev2-tf-state-dev"
+    error_message = "DEV2 must use the existing approved backend bucket ris-dev2-tf-state-dev."
+  }
 }
 
 variable "state_region" {
@@ -140,8 +144,8 @@ variable "state_region" {
   type        = string
   default     = ""
   validation {
-    condition     = !var.enable_runtime_target_access || can(regex("^[a-z]{2}(-gov)?-[a-z0-9-]+-[0-9]$", var.state_region))
-    error_message = "Provide the explicit AWS region for the target state bucket when runtime target access is enabled."
+    condition     = !var.enable_runtime_target_access || var.state_region == "eu-central-1"
+    error_message = "DEV2 must use the existing approved backend region eu-central-1."
   }
 }
 
@@ -149,6 +153,10 @@ variable "state_lock_table" {
   description = "Existing target Terraform lock table; no default is inferred."
   type        = string
   default     = ""
+  validation {
+    condition     = !var.enable_runtime_target_access || var.state_lock_table == "ris-dev2-tf-lock"
+    error_message = "DEV2 must use the existing approved lock table ris-dev2-tf-lock."
+  }
 }
 
 variable "state_key" {
@@ -162,36 +170,84 @@ variable "state_key" {
 }
 
 variable "target_config_parameter_name" {
-  description = "Owner-provisioned SSM parameter with non-secret Terraform variables plus Identity/backend approval evidence for runtime preflight."
+  description = "Terraform-managed SSM String with non-secret DEV2 variables plus Identity/backend approval evidence."
   type        = string
   default     = ""
   validation {
-    condition     = !var.enable_runtime_target_access || startswith(var.target_config_parameter_name, "/")
-    error_message = "target_config_parameter_name must be an absolute SSM parameter name when runtime target access is enabled."
+    condition     = !var.enable_runtime_target_access || var.target_config_parameter_name == "/ris-upgrade-b01/targets/ris-dev2"
+    error_message = "DEV2 must use the exact approved SSM parameter name."
   }
 }
 
 variable "target_config_parameter_type" {
-  description = "SSM target configuration type. Use String for non-secret inputs; SecureString is only for approved secret-bearing inputs."
+  description = "SSM target configuration type. DEV2 accepts only String because all configured values are non-secret."
   type        = string
   default     = "String"
   validation {
-    condition     = contains(["String", "SecureString"], var.target_config_parameter_type)
-    error_message = "target_config_parameter_type must be String or SecureString."
+    condition     = var.target_config_parameter_type == "String"
+    error_message = "DEV2 target configuration must use SSM String; SecureString and KMS are out of scope."
   }
 }
 
 variable "target_config_kms_key_arn" {
-  description = "Existing owner-approved KMS key ARN, required only when target_config_parameter_type is SecureString."
+  description = "Must remain empty: the DEV2 target configuration is a non-secret SSM String."
   type        = string
   default     = ""
   validation {
-    condition = !var.enable_runtime_target_access || (
-      var.target_config_parameter_type == "String"
-      ? var.target_config_kms_key_arn == ""
-      : can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$", var.target_config_kms_key_arn))
+    condition     = var.target_config_kms_key_arn == ""
+    error_message = "DEV2 SSM String must not configure a KMS key."
+  }
+}
+
+variable "target_configuration" {
+  description = "Non-secret DEV2 Terraform variables and owner approval references stored as SSM String."
+  type = object({
+    project_name                         = string
+    environment                          = string
+    aws_region                           = string
+    identity_mode                        = string
+    owner_verified_identity_reference    = bool
+    identity_reference_approval_id       = string
+    backend_reference_approval_id        = string
+    empty_state_installation_approval_id = string
+    external_cognito_user_pool_id        = string
+    external_cognito_account_id          = string
+    external_cognito_user_pool_arn       = string
+    external_cognito_issuer              = string
+    external_cognito_human_client_id     = string
+    external_cognito_m2m_client_id       = string
+    enable_cloudtrail                    = bool
+    orders_lifecycle                     = string
+    enable_agent_transport               = bool
+    enable_analysis_runtime              = bool
+  })
+  default = null
+  validation {
+    condition = var.target_configuration == null || (
+      var.target_configuration.project_name == "ris-dev2" &&
+      var.target_configuration.environment == "dev" &&
+      var.target_configuration.aws_region == var.aws_region &&
+      var.target_configuration.identity_mode == "external" &&
+      var.target_configuration.owner_verified_identity_reference &&
+      var.target_configuration.identity_reference_approval_id == "RIS-DEV2-IDENTITY-REFERENCE-01" &&
+      var.target_configuration.backend_reference_approval_id == "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME" &&
+      var.target_configuration.empty_state_installation_approval_id == "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME" &&
+      var.target_configuration.external_cognito_user_pool_id == "eu-central-1_VPpZNBApa" &&
+      var.target_configuration.external_cognito_account_id == var.target_account_id &&
+      var.target_configuration.external_cognito_user_pool_arn == "arn:aws:cognito-idp:eu-central-1:262370457690:userpool/eu-central-1_VPpZNBApa" &&
+      var.target_configuration.external_cognito_issuer == "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_VPpZNBApa" &&
+      var.target_configuration.external_cognito_human_client_id == "3fgggt52dtiutdh77j3qcr5g6t" &&
+      var.target_configuration.external_cognito_m2m_client_id == "264974bgssvn6vk07bn9h50mga" &&
+      var.target_configuration.enable_cloudtrail == false &&
+      var.target_configuration.orders_lifecycle == "disabled" &&
+      var.target_configuration.enable_agent_transport == false &&
+      var.target_configuration.enable_analysis_runtime == false
     )
-    error_message = "String parameters must not configure a KMS key; SecureString requires an explicit existing KMS key ARN."
+    error_message = "target_configuration must match the approved DEV2-only, external-identity, no-shared-resources configuration."
+  }
+  validation {
+    condition     = !var.enable_runtime_target_access || var.target_configuration != null
+    error_message = "Provide the approved non-secret target_configuration when runtime target access is enabled."
   }
 }
 

@@ -93,9 +93,9 @@ The identity tuple and approval ID are now owner-dispositioned. Publish only as
 SSM `String` after the IAM/parameter change approval. Use synthetic application
 test records only; do not create or alter Cognito users or clients.
 
-## PROPOSED IAM DELTA
+## TERRAFORM-MANAGED TARGET IAM / SSM DELTA
 
-1. Create target role
+1. Terraform manages target role
    `arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution`, trusting only
    the existing CodeBuild service role
    `arn:aws:iam::262370457690:role/ris-upgrade-b01-upgrade-deploy`.
@@ -110,10 +110,9 @@ test records only; do not create or alter Cognito users or clients.
      `arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-tf-lock`.
    This initial role policy can lock/read the approved backend but cannot write
    Terraform state or mutate application resources.
-3. Use the existing pipeline Terraform implementation for the caller-side
-   additions, scoped to the exact proposed parameter and target role:
-   `ssm:GetParameter` and `sts:AssumeRole` on only the proposed target-role
-   ARN. `kms:Decrypt` is omitted because the parameter is `String`.
+3. The existing pipeline Terraform manages caller-side additions, scoped to
+   the exact SSM parameter and created target-role ARN: `ssm:GetParameter` and
+   `sts:AssumeRole`. `kms:Decrypt` is absent because the parameter is `String`.
 4. **Do not attach AdministratorAccess or guessed service wildcards.** First
    run only the saved Plan with the backend-only target policy. The resource
    mutation policy and S3 `PutObject` state permission must be generated from
@@ -181,7 +180,7 @@ and S3 `PutObject` permission are deferred until the actual Plan exists.
 
 ## CONFLICT / REQUIRED CODE-SCOPE APPROVALS
 
-The source change now prepared in this branch extends `runtime_preflight.py` to
+The source change prepared in this branch extends `runtime_preflight.py` to
 validate and strip the empty-state metadata, then allow an empty inventory
 **only** when lineage is `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial is `88`,
 and the owner disposition is present in runtime evidence. Non-empty-state checks
@@ -213,12 +212,14 @@ role, SSM `String`, and pipeline inputs exist and the live plan runs.
 
 ## LIVE PLAN BLOCKER / PIPELINE INPUT DELTA
 
-Read-only AWS verification confirms the existing Plan/Apply/Verify CodeBuild
-projects still have Runtime Target Access `false`, empty target/backend
-variables, and the shared service role. The proposed target role returns
-`NoSuchEntity`; the proposed SSM parameter returns `ParameterNotFound`. Thus the
-existing V1 pipeline cannot run a target plan without the proposed IAM, SSM and
-CodeBuild-configuration changes. No caller-role bypass was used.
+Read-only AWS verification before this implementation confirmed the existing
+Plan/Apply/Verify CodeBuild projects had Runtime Target Access `false`, empty
+target/backend variables, and the shared service role. The target role and SSM
+parameter were absent. This branch now declares the target IAM role/policy and
+SSM `String` in Terraform and connects their ARNs/names to existing CodeBuild
+configuration. They remain unapplied; the live target plan cannot run until the
+separate exact-plan review and authorized infrastructure Apply. No caller-role
+bypass was used.
 
 The V1 pipeline source is S3-pinned to the previous artifact
 `QhwPJWkwVuItqJLln6wiABDuF3TbrRVG`; that archive predates these guard/config
@@ -240,9 +241,9 @@ built/uploaded.
 - [x] Use the owner instruction reference
   `RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME` for the backend and
   empty-state disposition evidence.
-- [ ] Approve creation of the proposed target IAM role and exact backend policy;
-  approve the caller-side SSM/AssumeRole policy additions and proposed SSM
-  `String` parameter name. No KMS changes are included.
+- [x] Approve local Terraform implementation of the target role/backend-only
+  policy, caller SSM/AssumeRole permissions, and SSM `String`. The generated
+  infrastructure plan still requires exact-plan approval before Apply.
 - [ ] Approve the new source archive version at the existing S3 bucket/key and
   updating only the existing CodeBuild source-pin/runtime variables; retain
   CodePipeline V1 and current CodeBuild sizes.
@@ -259,5 +260,5 @@ built/uploaded.
   current DEV2 RESUME instruction.
 
 Local fail-closed code/config support is prepared in this branch. No role, SSM
-parameter, pipeline variable, trust/policy, Terraform state, or application
-resource was changed. No live plan, Apply, or pipeline execution was run.
+parameter, pipeline setting, Terraform state, or application resource was
+changed. No live plan, Apply, or pipeline execution was run.
