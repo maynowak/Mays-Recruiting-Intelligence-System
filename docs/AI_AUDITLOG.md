@@ -1,3 +1,17 @@
+[RIS-DEV2-PROVENANCE-APPLY-55E66DB — G01 COMPLETE / G02 RUNNING — 2026-12-12]
+Applied the exact approved provenance plan once: verified account
+262370457690, default workspace, state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 11, exact plan SHA-256, and
+0-create / 8-in-place / 0-delete / 0-replace scope. Terraform reported 0 added,
+8 changed, 0 destroyed; serial is now 12. Live read-back of all seven CodeBuild
+projects and the V1 pipeline matches the approved source commit, S3 VersionId,
+artifact SHA-256, runtime/candidate pins, and exact-plan gate.
+Started exactly one V1 execution without override:
+3fc3b712-e09a-4ad6-8b80-4e3c03b55607. Exact source was confirmed; initial
+ExecutionAuthorization was approved once. Preflight succeeded. CandidateEvidence
+is currently running. No Exact-Plan Approval or DEV2 application Apply occurred.
+Execution log: `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
 [RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01 — COMPLETE — 2026-12-12]
 Reconciled the current CodePipeline history, reports, Git commits, execution and
 retry outcomes, source uploads, plans, technical fixes, test evidence, cost
@@ -1221,6 +1235,7 @@ The following tasks have been completed with reports in docs/reports/:
 
 | Datum | Bericht | Status | Kurzfassung |
 |---|---|---|---|
+| 2026-12-12 | [DEV2 Provenance Apply 55E66DB — Execution Log](reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md) | G01 abgeschlossen; G02 läuft | Einmaliger Provenance-Apply verifiziert; eine V1-Execution autorisiert, Preflight PASS, CandidateEvidence läuft |
 | 2026-12-12 | [CodePipeline History Reconciliation](reports/RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01.md) | abgeschlossen | Ausführungen, Retries, Uploads, Pläne, Fixes, Evidenz und Kostenstatus abgeglichen; Provenance-Apply bleibt separat freigabepflichtig |
 | 2026-10-18 | [Cleanup & Verify](reports/2026-10-18-AWS-CLEANUP-AND-VERIFY.md) | abgeschlossen | Dev-Ressourcen gelÃ¶scht, Quittierungen gesichert (Rekonstruktion aus Root-Twin `AWS_CLEANUP_FINAL.md`) |
 | 2026-10-19 | [Cleanup-Verifikation](reports/2026-10-19-CLEANUP-VERIFICATION.md) | abgeschlossen | Bereinigung verifiziert, Quittierungen gesichert (Rekonstruktion aus Root-Twin `CLEANUP_VERIFICATION.md`) |
