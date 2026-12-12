@@ -88,9 +88,14 @@ def test_workspace_prefix_is_exact_and_optional_data_permissions_are_gated():
     assert re.search(r'variable "enable_runtime_target_access"\s*\{[^}]*default\s*=\s*false',
                      (PIPELINE / "variables.tf").read_text(encoding="utf-8"), re.DOTALL)
     assert "var.enable_runtime_target_access ? [" in main
-    assert 'Action   = ["kms:Decrypt"]' in main
-    assert '"kms:EncryptionContext:PARAMETER_ARN"' in main
-    assert 'Action = ["sts:AssumeRole"], Resource = var.target_execution_role_arn' in main
+    target_policy = main.split('resource "aws_iam_role_policy" "upgrade_deploy"', 1)[1].split(
+        'resource "aws_iam_role" "cleanup_build"', 1
+    )[0]
+    assert 'Action = ["ssm:GetParameter"]' in target_policy
+    assert 'Action = ["sts:AssumeRole"]' in target_policy
+    assert "kms:Decrypt" not in target_policy
+    assert 'target_config_kms_key_arn == ""' in (PIPELINE / "variables.tf").read_text(encoding="utf-8")
+    assert 'Action = ["sts:AssumeRole"], Resource = local.target_execution_role_arn' in target_policy
     assert 'Action = ["ssm:GetParameter"]' in main
     assert "RIS_RUNTIME_TARGET_ACCESS_ENABLED" in main
     assert "var.enable_runtime_target_access || !(var.enable_restore_stage || var.enable_delta_stage || var.enable_cleanup_stage)" in main
@@ -119,10 +124,10 @@ def test_bootstrap_mode_removes_target_iam_and_each_sensitive_buildspec_fails_cl
     target_statements = re.findall(
         r"var\.enable_runtime_target_access \? \[(.*?)\] : \[\]", policy, re.DOTALL
     )
-    assert len(target_statements) == 3
+    assert len(target_statements) == 2
     assert any('"ssm:GetParameter"' in statement for statement in target_statements)
-    assert any('"kms:Decrypt"' in statement for statement in target_statements)
     assert any('"sts:AssumeRole"' in statement for statement in target_statements)
+    assert all("kms:Decrypt" not in statement for statement in target_statements)
 
     for filename in (
         "buildspec-plan.yml", "buildspec-apply.yml", "buildspec-verify.yml",

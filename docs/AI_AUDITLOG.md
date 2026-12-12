@@ -1,3 +1,38 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PROVENANCE APPLY / G02 FAILURE — 2026-12-12]
+The saved pipeline-provenance plan SHA-256
+925ed985ac16c74571f38cc739ab305dbf462c54b0283df079190e55fea1f4d5 was
+reverified against AWS account 262370457690, pipeline-state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 6, and the 0-create / 8-in-place /
+0-delete / 0-replace scope. It was applied exactly once: 0 added, 8 changed,
+0 destroyed. Serial advanced to 7. Live verification confirmed all seven
+CodeBuild projects and the V1 ExecutionAuthorization text pin RIS commit
+8cdd190fb830c7e92ef552ed78083abc82f8717f, source VersionId
+jfVoCt.xZ0gUm26COWOX6xGXSz9gl0RN, and ZIP SHA-256
+975a7b1f7ba5c32adbfe7083c6785c9ec41c9b26c359d51274725334550e3684.
+
+Exactly one authorized Pipeline V1 execution was started:
+`fffb4e3f-fb8c-4360-8d72-b662fb6ae45a`. Its S3 source revision matched the
+approved VersionId; initial ExecutionAuthorization was approved once. Preflight
+passed. CandidateEvidence failed in CodeBuild
+`ris-upgrade-b01-candidate:6410b712-0036-4d5d-9e44-a3bf31e6fccc` after the
+UPGRADE_GATE report showed the Mays Lambda (577), module builder (152),
+installer (98), seed tools (28), Cognito backup (2), XRepo contract (133),
+XRepo E2E (40), RIS builder contract (58), and generated module artifact (9)
+groups passing, but RIS_NATIVE had 2 failures (3,446 passed, 134 skipped, 455
+subtests passed). The preserved output archive is
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-candidate-fffb4e3f-output.zip`.
+Focused local reproduction identified the stale assertions in
+`tests/test_upgrade_pipeline_optional_inputs.py`: tests required KMS decrypt /
+parameter encryption-context permissions and three conditional target-policy
+blocks. The actual policy intentionally contains only SSM GetParameter and
+target AssumeRole blocks, with no KMS decrypt permission. Corrected the tests
+to assert that exact least-privilege implementation; both targeted tests pass.
+No Validate or Plan stage ran, no DEV2 application plan exists, and no DEV2
+application Apply or resource mutation occurred. No retry or second execution
+was started. The corrected test source requires a new committed source ZIP,
+versioned upload, updated Terraform provenance plan/approval, and new explicit
+execution authorization; the used one-time approvals do not cover those.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SOURCE UPLOAD / PROVENANCE — 2026-12-12]
 Owner-approved ZIP `ris-dev2-source-8cdd190.zip` was verified locally before
 upload: 60,076,566 bytes, SHA-256
