@@ -1,3 +1,35 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN VAR FIX APPLY / RUNTIME PLAN BLOCKER — 2026-12-12]
+Applied the exact approved Terraform plan
+`ris-codepipeline-plan-var-quoting-fix-089e47b.tfplan` once after verifying
+caller devnemo/account 262370457690, plan SHA-256
+8655057000231e8abb5cebd73f0ce07e23c4ffc07af7374e3df3cca43d603c49, scope
+0 create / 1 in-place update / 0 delete / 0 replace, and pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 9. Terraform reported 0 added /
+1 changed / 0 destroyed; serial advanced to 10.
+
+Read-only live CodeBuild project inspection confirmed the Plan buildspec passes
+string Terraform variables without embedded quotes and uses compact JSON only
+for structured values. Apply and Verify buildspecs contain no dynamically
+JSON-quoted Terraform variables and use the extracted-package installer path.
+The explicitly approved one-time Plan-stage retry ran in existing execution
+021d2bab-b318-4456-80d4-5c4caad5b9c8, still pinned to S3 VersionId
+DH8Jsz7lq.iNsSmW7r27cgEtMRHTs2Lp. CodeBuild
+`ris-upgrade-b01-plan:20ef4b39-d4d0-4009-a6b8-6332e7df43f5` reached Terraform
+planning; string values and AWS region were accepted. It then failed with two
+`Conflicting configuration arguments` errors for
+`module.sqs.aws_sqs_queue.dlq` in `modules/sqs/main.tf`: setting
+`sqs_managed_sse_enabled` conflicts with `kms_master_key_id`. No valid saved
+DEV2 plan or Plan artifact was produced; Exact-Plan Approval was not reached.
+No DEV2 application Apply, source upload, IAM/security change, or new execution
+occurred. This retry authorization is consumed. Stop pending owner-approved
+remediation of the SQS Terraform configuration and a newly authorized run.
+
+The retry build took 33 seconds; estimated CodeBuild cost is approximately
+$0.012 for one billed medium minute, subject to billing rounding/lag. No
+persistent resources were created by the failed Terraform plan; actual billing
+was not queried. No valid DEV2 resource-change list or application IAM
+requirements can be reported from this failed plan.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-STAGE RETRY / VAR FIX — 2026-12-12]
 Applied the exact owner-approved CodeBuild buildspec plan
 `ris-codepipeline-buildspec-fix-c74b822.tfplan` (SHA-256
