@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_MAYS = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
 CANDIDATE_MAYS = "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4"
 SHA1_LENGTH = 40
+CRLF = bytes((13, 10))
 
 
 def git(repo: Path, *args: str) -> str:
@@ -37,6 +38,29 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def validate_source_zip(path: Path) -> dict[str, int]:
+    """Fail closed if a packaged shell script has CRLF or bundle bytes drift."""
+    shell_scripts = 0
+    with zipfile.ZipFile(path) as archive:
+        corrupt_member = archive.testzip()
+        if corrupt_member is not None:
+            raise ValueError(f"source ZIP CRC check failed: {corrupt_member}")
+        for name in archive.namelist():
+            if name.lower().endswith(".sh"):
+                shell_scripts += 1
+                if CRLF in archive.read(name):
+                    raise ValueError(f"source ZIP shell script contains CRLF: {name}")
+        manifest = json.loads(archive.read("ris-source-manifest.json"))
+        for field, member in (
+            ("runtime_mays_bundle_sha256", "mays-runtime.bundle"),
+            ("candidate_mays_bundle_sha256", "mays-candidate.bundle"),
+        ):
+            actual = hashlib.sha256(archive.read(member)).hexdigest()
+            if actual != manifest.get(field):
+                raise ValueError(f"source ZIP embedded bundle hash mismatch: {member}")
+    return {"shell_scripts": shell_scripts}
 
 
 def package(ris_repo: Path, runtime_repo: Path, candidate_repo: Path,
@@ -84,9 +108,12 @@ def package(ris_repo: Path, runtime_repo: Path, candidate_repo: Path,
                 source = tf.extractfile(member)
                 if source is None:
                     raise ValueError(f"cannot read committed source file {member.name}")
+                content = source.read()
+                if member.name.lower().endswith(".sh") and CRLF in content:
+                    raise ValueError(f"source archive shell script contains CRLF: {member.name}")
                 info = zipfile.ZipInfo(member.name, date_time=(2020, 1, 1, 0, 0, 0))
                 info.external_attr = (member.mode & 0xFFFF) << 16
-                zf.writestr(info, source.read())
+                zf.writestr(info, content)
         for path, name in ((runtime_bundle, "mays-runtime.bundle"),
                            (candidate_bundle, "mays-candidate.bundle")):
             info = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
@@ -96,6 +123,7 @@ def package(ris_repo: Path, runtime_repo: Path, candidate_repo: Path,
     temp_tar.unlink()
     runtime_bundle.unlink()
     candidate_bundle.unlink()
+    validate_source_zip(output)
     output_hash = sha256(output)
     sidecar = {
         **manifest,

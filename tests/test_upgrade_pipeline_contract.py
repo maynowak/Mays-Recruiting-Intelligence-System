@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 import re
+import hashlib
+import json
+import zipfile
 from pathlib import Path
+
+import pytest
+
+from scripts.upgrade.package_pipeline_source import validate_source_zip
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,9 +74,28 @@ def test_candidate_and_ris_source_provenance_are_fail_closed_without_runtime_pin
     assert "aws:kms" not in (PIPELINE / "buildspec-backup.yml").read_text(encoding="utf-8")
 
 
-def test_packaged_terraform_installer_is_pinned_to_lf_line_endings():
+def test_all_shell_scripts_are_pinned_to_lf_line_endings():
     attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
-    assert "upgrade/pipeline/install-terraform.sh text eol=lf" in attributes.splitlines()
+    assert "*.sh text eol=lf" in attributes.splitlines()
+
+
+def test_source_zip_shell_script_crlf_regression_guard(tmp_path):
+    archive_path = tmp_path / "source.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("clean.sh", b"#!/usr/bin/env bash" + bytes((10,)) + b"true" + bytes((10,)))
+        archive.writestr("mays-runtime.bundle", b"runtime")
+        archive.writestr("mays-candidate.bundle", b"candidate")
+        manifest = {
+            "runtime_mays_bundle_sha256": hashlib.sha256(b"runtime").hexdigest(),
+            "candidate_mays_bundle_sha256": hashlib.sha256(b"candidate").hexdigest(),
+        }
+        archive.writestr("ris-source-manifest.json", json.dumps(manifest))
+    assert validate_source_zip(archive_path) == {"shell_scripts": 1}
+
+    with zipfile.ZipFile(archive_path, "a") as archive:
+        archive.writestr("nested/bad.sh", b"#!/usr/bin/env bash" + bytes((13, 10)) + b"false" + bytes((13, 10)))
+    with pytest.raises(ValueError, match=re.escape("shell script contains CRLF: nested/bad.sh")):
+        validate_source_zip(archive_path)
 
 
 def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
