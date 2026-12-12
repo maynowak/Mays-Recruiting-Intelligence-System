@@ -26,11 +26,14 @@ CodeBuild `ris-upgrade-b01-candidate:3a50850e-f148-4da9-8dfc-56d5df97b0b4`:
 name`. The canonical Git blob is LF, but the Windows package archive emitted
 CRLF for this script. Validate and Plan were not reached; no target application
 plan, no Apply, no retry, and no second pipeline execution. Approximate billed
-CodeBuild cost for the two completed builds is $0.018 (one small and one medium
-minute; billing may lag), within the owner's $5 limit. Failure report updated in
-`docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md`. A narrowly scoped `.gitattributes`
-LF fix is being prepared; new source upload and another pipeline execution need
-separate approval. Existing exact-plan approval gate remains unchanged.
+CodeBuild cost for the two completed builds is approximately $0.018 (one small
+and one medium minute; billing may lag), within the owner's $5 limit. Failure
+report updated in `docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md`. The narrowly
+scoped `.gitattributes` LF fix was committed as `5840433`; 37 focused tests and
+Terraform pipeline validation pass. A locally repackaged source archive has
+the installer with 19 LF and 0 CRLF, and preserves runtime/candidate Mays pins.
+The new source upload and another pipeline execution need separate approval.
+Existing exact-plan approval gate remains unchanged.
 
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — DEV2 PLAN — 2026-12-12]
 At clean base a55ef19, verified AWS caller `arn:aws:iam::262370457690:user/devnemo`

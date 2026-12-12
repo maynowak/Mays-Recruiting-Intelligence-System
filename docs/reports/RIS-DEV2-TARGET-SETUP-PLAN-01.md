@@ -94,5 +94,8 @@ and `sts:AssumeRole` on
   `/upgrade/pipeline/install-terraform.sh: line 2: set: pipefail\r: invalid option
   name`; Validate and Plan were not reached. No DEV2 application mutation or
   Apply occurred. Exact logs and failure evidence are in `docs/AI_AUDITLOG.md`.
+  Fix commit `5840433` pins this script to LF via `.gitattributes`; the new local
+  ZIP was verified to contain 19 LF and 0 CRLF line endings for that script.
+  New source upload and another Pipeline V1 execution require separate approval.
 - This saved plan is already applied and must never be applied again. Future
   changes require a new plan and approval.
