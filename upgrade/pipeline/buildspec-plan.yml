@@ -25,11 +25,11 @@ phases:
         }
         trap finish_plan_attempt EXIT
         test "$RIS_RUNTIME_TARGET_ACCESS_ENABLED" = "true" || { echo "TARGET ACCESS STOP: runtime target access is disabled" >&2; exit 2; }
-        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
-        export PATH="$HOME/.local/bin:$PATH"
         workspace="$(mktemp -d /tmp/ris-plan.XXXXXX)"
         workdirs="$workspace/installer-workdirs"
         unzip -q "$CODEBUILD_SRC_DIR/validated-package.zip" -d "$workspace/source"
+        bash "$workspace/source/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
         parameter_type="$(aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --query Parameter.Type --output text)"
         test "$parameter_type" = "$RIS_TARGET_CONFIG_PARAMETER_TYPE" || { echo "TARGET CONFIG STOP: expected SSM type $RIS_TARGET_CONFIG_PARAMETER_TYPE, got $parameter_type" >&2; exit 2; }
         if [[ "$parameter_type" == "SecureString" ]]; then

@@ -11,12 +11,12 @@ phases:
       - |
         set -euo pipefail
         test "$RIS_RUNTIME_TARGET_ACCESS_ENABLED" = "true" || { echo "TARGET ACCESS STOP: runtime target access is disabled" >&2; exit 2; }
-        bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"
-        export PATH="$HOME/.local/bin:$PATH"
         workspace="$(mktemp -d /tmp/ris-apply.XXXXXX)"
         workdirs="$workspace/installer-workdirs"
         trap 'rm -rf "$workspace"' EXIT
         unzip -q "$CODEBUILD_SRC_DIR/deployment-package.zip" -d "$workspace/source"
+        bash "$workspace/source/upgrade/pipeline/install-terraform.sh"
+        export PATH="$HOME/.local/bin:$PATH"
         manifest="$CODEBUILD_SRC_DIR/plan-manifest.json"
         python - "$manifest" "$CODEBUILD_SRC_DIR/ris-dev2-plan.tfplan" "$RIS_EXPECTED_ACCOUNT" "$RIS_PROJECT_NAME" "$RIS_APPROVED_SOURCE_COMMIT" "$RIS_APPROVED_SOURCE_VERSION_ID" "$RIS_SOURCE_ARTIFACT_SHA256" <<'PY'
         import hashlib, json, pathlib, sys

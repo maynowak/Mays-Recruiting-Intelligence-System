@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import yaml
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,3 +185,21 @@ def test_validate_extracts_deployment_before_installing_packaged_terraform_scrip
     assert 'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"' not in command
     assert 'test -s "$CODEBUILD_SRC_DIR/build-handoff.json"' in command
     assert 'cp "$CODEBUILD_SRC_DIR/build-handoff.json" build-handoff.json' not in command
+
+
+@pytest.mark.parametrize(
+    ("buildspec", "package"),
+    [
+        ("buildspec-plan.yml", "validated-package.zip"),
+        ("buildspec-apply.yml", "deployment-package.zip"),
+        ("buildspec-verify.yml", "deployment-package.zip"),
+    ],
+)
+def test_runtime_stages_extract_package_before_installing_terraform(buildspec, package):
+    spec = yaml.safe_load((PIPELINE / buildspec).read_text(encoding="utf-8"))
+    command = spec["phases"]["build"]["commands"][0]
+    extraction = f'unzip -q "$CODEBUILD_SRC_DIR/{package}" -d "$workspace/source"'
+    install = 'bash "$workspace/source/upgrade/pipeline/install-terraform.sh"'
+
+    assert command.index(extraction) < command.index(install)
+    assert 'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"' not in command
