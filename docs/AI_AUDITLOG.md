@@ -1,3 +1,41 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-STAGE RETRY / VAR FIX — 2026-12-12]
+Applied the exact owner-approved CodeBuild buildspec plan
+`ris-codepipeline-buildspec-fix-c74b822.tfplan` (SHA-256
+2f44a0f4c9e4b1d7b99ce2aeb36e1a8b4fd10c5c750b81373a8e86ad8bb2665f) once after
+rechecking caller devnemo/account 262370457690, pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 8, hash, and exact three-project
+scope. Terraform reported 0 add / 3 change / 0 destroy. Live Plan, Apply, and
+Verify CodeBuild project readbacks confirm extraction precedes the packaged
+Terraform installer. Read-only inspection of execution 021d2bab's existing
+validated artifact confirms `validated-package.zip` contains
+`upgrade/pipeline/install-terraform.sh`; no new source upload was made.
+
+The one expressly approved retry of the Plan stage in execution
+021d2bab-b318-4456-80d4-5c4caad5b9c8 passed the missing-installer failure but
+failed during Terraform validation. CloudWatch evidence shows string variables
+were passed as `name="value"` with literal embedded quote characters; Terraform
+reported invalid AWS Region `eu-central-1` and `identity_mode` equal to
+`"external"` instead of `external`. No valid DEV2 saved plan or Exact-Plan
+Approval was produced; no application Apply occurred. The one authorized retry
+is consumed.
+
+Corrected Plan argument rendering to pass strings unquoted and retain compact
+JSON encoding only for non-string values. Focused dependency/optional-input
+tests pass (11 + 5). Commit `089e47b7e01b696f0a6c9a66fede95cfd57465cd` was pushed.
+Pipeline state remains lineage 0393159f-3998-0906-6757-dbbde4549931 / serial 9.
+Saved the narrowly scoped follow-up Terraform plan
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-plan-var-quoting-fix-089e47b.tfplan`,
+SHA-256 `8655057000231e8abb5cebd73f0ce07e23c4ffc07af7374e3df3cca43d603c49`:
+0 create / 1 in-place update / 0 delete / 0 replace, only
+`aws_codebuild_project.upgrade["plan"]`. Awaiting exact-plan approval. No Apply,
+second retry, new execution, source upload, IAM/security expansion, or DEV2
+application mutation is authorized by this record.
+
+The Plan CodeBuild attempts completed in under one minute each; estimated
+marginal CodeBuild cost is approximately $0.02–$0.03 at the existing medium
+build rate, subject to billing rounding/lag. The three-project configuration
+Apply created no billable resources; actual account billing was not queried.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — TEST FIX / SOURCE / PLAN — 2026-12-12]
 Reviewed DEV2 pipeline contract coverage, optional-input guards, source
 provenance, runtime preflight, and buildspec shell contracts. Updated stale tests
