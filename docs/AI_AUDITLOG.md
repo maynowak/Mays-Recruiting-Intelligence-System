@@ -1,3 +1,37 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — TEST FIX / SOURCE / PLAN — 2026-12-12]
+Reviewed DEV2 pipeline contract coverage, optional-input guards, source
+provenance, runtime preflight, and buildspec shell contracts. Updated stale tests
+to match the implemented least-privilege target role: only SSM GetParameter and
+the exact target AssumeRole; no KMS decrypt/key or parameter encryption-context
+permission. No buildspec gate or provenance check was removed or weakened. The
+6 focused contract files pass: 55 passed. The previous actual CodeBuild
+CandidateEvidence run built the runtime/candidate modules and verified the
+candidate artifact hash; all Mays/XRepo/build-contract groups passed. Its only
+UPGRADE_GATE failures were the two corrected RIS_NATIVE contract assertions,
+which both pass in focused reruns. A local Windows full-stage replay cannot
+reproduce the Linux-canonical generated module manifest/hash; the CI gate and
+its immutable lock were not altered to accommodate host line endings.
+
+Conditional approval was exercised only after source, pins, CRLF, and focused
+test checks: ZIP `ris-dev2-source-0a2904d.zip`, 60,080,340 bytes, SHA-256
+1c664e80254e02519d4f7e2a5272816b1c985f6478c7d4b0f36b4fcbc8802e1e, 4 shell
+files / 0 CRLF, ZIP CRC pass. Source commit
+0a2904d4306bccc51f65d8440fbd30f4d54658d2; runtime pin remains
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; QA-only candidate remains
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 and unpromoted. Uploaded once with
+SSE-S3 to the existing versioned source bucket; new VersionId
+DH8Jsz7lq.iNsSmW7r27cgEtMRHTs2Lp. Exact-version read-back SHA/length match;
+earlier versions were retained.
+
+Saved provenance Terraform plan:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-pipeline-provenance-0a2904d.tfplan`,
+SHA-256 `a416ebd6268de5263a132ae7209982c75ecbd38e0f72b0cccc5bd9d5f03205ad`.
+Scope 0 create / 8 in-place updates / 0 delete or replace; exactly the 7
+CodeBuild source pin sets and V1 authorization text. Pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931, serial 7. No Apply has occurred for this
+plan, and no execution has been started for this uploaded source version; both
+wait for their separate approvals.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PROVENANCE APPLY / G02 FAILURE — 2026-12-12]
 The saved pipeline-provenance plan SHA-256
 925ed985ac16c74571f38cc739ab305dbf462c54b0283df079190e55fea1f4d5 was
