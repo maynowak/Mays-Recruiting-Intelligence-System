@@ -199,17 +199,25 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
   0 replace. Plan path:
   `%LOCALAPPDATA%/Temp/opencode/ris-codepipeline-buildpackage-preflight-input-01.tfplan`;
   SHA-256 `9274bcf4edbf4a7fb0dd6ca35ceed3fd0ad076322c8ba1461da64a1846d88e8f`.
-- This second plan has **not** been applied. A new owner approval is required
-  before applying it or retrying `BuildPackage`. DEV2 target access, exact-plan
-  pipeline gate, optional stages, and candidate pin promotion remain untouched.
+- Applied this second approved plan exactly once: 0 add / 1 change / 0 destroy;
+  state serial advanced to 5. Live pipeline version 4 now declares all three
+  expected BuildPackage inputs (`source`, `candidate_evidence`, `preflight`),
+  and Preflight outputs the `preflight` artifact.
+- The failed BuildPackage action belongs to execution pipeline version 3.
+  The one requested retry was rejected with `StageNotRetryableException`
+  because the pipeline definition changed after the action failed. No retry
+  action ran, and no new pipeline execution was started. Resuming this exact
+  execution is technically blocked; a new execution would conflict with the
+  no-duplicate instruction and requires separate explicit authorization.
+- DEV2 target access, exact-plan pipeline gate, optional stages, and candidate
+  pin promotion remain untouched.
 
 ### NEXT
 
-1. Obtain owner approval for the exact BuildPackage pipeline plan/hash above,
-   then apply once and verify the live action input artifacts.
-2. Retry only the failed `BuildPackage` stage on the existing execution after
-   approval; do not create a duplicate pipeline execution.
-3. Continue only through authorized non-mutating gates; stop at exact-plan
+1. Decide whether to authorize one new acceptance execution on the exact
+   unchanged S3 source version; the failed v3 execution cannot be retried after
+   the pipeline update. No execution will be started without that authorization.
+2. Continue only through authorized non-mutating gates; stop at exact-plan
    approval before any target-side mutation.
 4. No pin promotion, DEV2 target activation, optional stage enablement, or main
    merge is authorized by this checkpoint.

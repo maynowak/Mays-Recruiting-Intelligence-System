@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "recorded_date": "2026-12-11",
-  "status": "CANDIDATE_EVIDENCE_PASS_BUILDPACKAGE_FAILED_PIPELINE_FIX_PENDING_OWNER_APPROVAL",
+  "status": "CANDIDATE_EVIDENCE_PASS_BUILDPACKAGE_RETRY_BLOCKED_BY_PIPELINE_VERSION",
   "qa": {
     "workflow_run_id": "48533096989",
     "workflow_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989",
@@ -117,7 +117,7 @@
     "execution_id": "ec49e6be-df77-482b-8517-c3877e5eaa09",
     "source_version_id": "QhwPJWkwVuItqJLln6wiABDuF3TbrRVG",
     "source_revision_verified": true,
-    "execution_status": "FAILED_AT_BUILDPACKAGE_AFTER_CANDIDATE_EVIDENCE_PASS",
+    "execution_status": "FAILED_AT_BUILDPACKAGE_RETRY_NOT_ALLOWED_AFTER_PIPELINE_UPDATE",
     "execution_authorization_approved_for_technical_build_plan_only": true,
     "candidate_build_id": "ris-upgrade-b01-candidate:5e0fdac3-3579-4368-80fa-c2a81a1eb49a",
     "source_and_preflight": "PASS",
@@ -149,8 +149,26 @@
       "only_changed_resource": "aws_codepipeline.upgrade",
       "action": "update_in_place",
       "json_allowlist_verified": true,
-      "applied": false,
-      "owner_approval_required": true
+      "applied": true,
+      "apply_count": 1,
+      "apply_result": "SUCCESS_0_ADDED_1_CHANGED_0_DESTROYED",
+      "state_lineage": "0393159f-3998-0906-6757-dbbde4549931",
+      "state_serial_after_apply": 5,
+      "owner_approval_required": false
+    },
+    "live_pipeline_artifact_wiring": {
+      "pipeline_version": 4,
+      "preflight_outputs_artifact": "preflight",
+      "buildpackage_inputs": ["source", "candidate_evidence", "preflight"],
+      "verified": true
+    },
+    "failed_buildpackage_execution_pipeline_version": 3,
+    "buildpackage_retry": {
+      "attempted": true,
+      "accepted": false,
+      "api_error": "StageNotRetryableException: pipeline definition has changed since the action failed",
+      "reason": "Existing failed execution is pinned to pipeline version 3 while live pipeline is version 4",
+      "new_execution_started": false
     },
     "exact_plan_pipeline_gate_approved": false,
     "dev2_target_access_enabled": false,
