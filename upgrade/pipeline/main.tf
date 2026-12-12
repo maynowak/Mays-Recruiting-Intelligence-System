@@ -656,7 +656,7 @@ resource "aws_codepipeline" "upgrade" {
       owner            = "AWS"
       provider         = "CodeBuild"
       version          = "1"
-      input_artifacts  = ["source", "candidate_evidence"]
+      input_artifacts  = ["source", "candidate_evidence", "preflight"]
       output_artifacts = ["deployment_package"]
       configuration = {
         ProjectName   = aws_codebuild_project.upgrade["build"].name

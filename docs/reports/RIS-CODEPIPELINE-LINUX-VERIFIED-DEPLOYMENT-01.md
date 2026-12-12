@@ -1,6 +1,6 @@
 # RIS CodePipeline Linux Verified Deployment Checkpoint
 
-**Status:** LIVE BUILD ACCEPTANCE FAILED — FORMATTER FIX READY FOR OWNER APPROVAL
+**Status:** LIVE ACCEPTANCE BLOCKED AT BUILDPACKAGE — PIPELINE WIRING FIX AWAITS OWNER APPROVAL
 **Recorded:** 2026-12-11
 **QA run:** [48533096989](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989)
 
@@ -176,27 +176,40 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
 
 ### DONE / FAILED / FIXED
 
-- **FAILED:** live CandidateEvidence for the approved source execution; no
-  candidate evidence or subsequent pipeline stages were accepted.
-- **FIXED locally:** formatter is pinned to 1.17.0, matching the version used
-  to generate the locked candidate artifact. Focused test passed; this fix has
-  not yet been deployed to AWS.
-- **Plan ready, not applied:** exactly one in-place change to
-  `aws_codebuild_project.upgrade["candidate"]`; 0 add / 1 change / 0 destroy.
-  JSON inspection confirmed the exact resource/action allowlist, and the saved
-  plan hash was rechecked. The plan is
-  `%LOCALAPPDATA%/Temp/opencode/ris-codepipeline-candidate-terraform-fmt-fix-01.tfplan`.
-- AWS apply and another acceptance attempt are blocked pending owner approval
-  of this exact plan. DEV2 target access, the exact-plan pipeline gate, optional
-  stages, and candidate pin promotion remain untouched.
+- **Initial attempt FAILED:** live CandidateEvidence; see the failure evidence
+  above. Its retry SUCCEEDED after the formatter fix was applied.
+- **FIXED and deployed:** candidate formatter is pinned to checksum-verified
+  Terraform 1.17.0. The exact approved plan changed only
+  `aws_codebuild_project.upgrade["candidate"]`; apply completed once with
+  0 add / 1 change / 0 destroy, advancing the same state lineage to serial 4.
+  Read-only live inspection confirmed the 1.17.0 install/version check precedes
+  both module builds.
+- Retried `CandidateEvidence` once on the same execution (no duplicate). The
+  Candidate CodeBuild retry succeeded for the same S3 source VersionId.
+- The following `BuildPackage` stage then FAILED: its buildspec reads
+  `$CODEBUILD_SRC_DIR_preflight/handoff.json`, but the pipeline did not declare
+  `preflight` as an input artifact. CodeBuild reported `CODEBUILD_SRC_DIR_preflight:
+  unbound variable`. Logs were inspected immediately.
+- **FIXED locally:** `BuildPackage` now declares the existing `preflight`
+  artifact as an input; the pipeline contract test covers this dependency.
+  Focused pipeline tests: **16 passed**.
+- Saved and inspected a separate Terraform plan for this wiring fix. It changes
+  only `aws_codepipeline.upgrade` in place to add the existing `preflight`
+  artifact to `BuildPackage`; plan shape is 0 add / 1 change / 0 destroy /
+  0 replace. Plan path:
+  `%LOCALAPPDATA%/Temp/opencode/ris-codepipeline-buildpackage-preflight-input-01.tfplan`;
+  SHA-256 `9274bcf4edbf4a7fb0dd6ca35ceed3fd0ad076322c8ba1461da64a1846d88e8f`.
+- This second plan has **not** been applied. A new owner approval is required
+  before applying it or retrying `BuildPackage`. DEV2 target access, exact-plan
+  pipeline gate, optional stages, and candidate pin promotion remain untouched.
 
 ### NEXT
 
-1. Obtain owner approval for the exact saved plan/hash, then apply once and
-   verify the live candidate CodeBuild configuration.
-2. Continue/retry the existing failed execution only after that approval and
-   deployment; do not create a duplicate pipeline execution.
-3. If CandidateEvidence passes, proceed only through the already authorized
-   gates; stop at the exact-plan approval before any target-side mutation.
+1. Obtain owner approval for the exact BuildPackage pipeline plan/hash above,
+   then apply once and verify the live action input artifacts.
+2. Retry only the failed `BuildPackage` stage on the existing execution after
+   approval; do not create a duplicate pipeline execution.
+3. Continue only through authorized non-mutating gates; stop at exact-plan
+   approval before any target-side mutation.
 4. No pin promotion, DEV2 target activation, optional stage enablement, or main
    merge is authorized by this checkpoint.

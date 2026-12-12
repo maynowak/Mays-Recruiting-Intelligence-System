@@ -87,7 +87,10 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     assert main.index('name = "ExecutionAuthorization"') > main.index('name = "Source"')
     assert main.index('name = "ExecutionAuthorization"') < main.index('name = "Preflight"')
     edges = (
-        ('output_artifacts = ["candidate_evidence"]', 'input_artifacts  = ["source", "candidate_evidence"]'),
+        (
+            'output_artifacts = ["candidate_evidence"]',
+            'input_artifacts  = ["source", "candidate_evidence", "preflight"]',
+        ),
         ('output_artifacts = ["deployment_package"]', 'input_artifacts  = ["deployment_package"]'),
         ('output_artifacts = ["validated_package"]', 'input_artifacts  = ["validated_package"]'),
         ('output_artifacts = ["saved_plan"]', 'input_artifacts  = ["saved_plan"]'),
