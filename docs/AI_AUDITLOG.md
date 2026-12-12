@@ -1,3 +1,41 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SQS SSE CONFLICT FIX / SOURCE PREP — 2026-12-12]
+Fixed the SQS provider-schema conflict in `terraform/modules/sqs/main.tf` by
+separating SSE-SQS and SSE-KMS queues into mutually exclusive resource
+families. Five core queues/DLQ use SSE-SQS for the DEV2 runtime; the default
+KMS branch continues to use the existing AWS-managed `alias/aws/sqs` key.
+Added state moves for the five legacy KMS queue addresses. Added a DEV2 runtime
+preflight gate that requires and emits `sqs_managed_sse_enabled=true`; an
+explicit false value is rejected. Reviewed every `aws_sqs_queue` in the
+Terraform tree, including optional dispatch queues; no resource sets both
+provider-conflicting arguments. No production queue or AWS resource was
+modified.
+
+Focused tests: 30 passed across the SQS encryption contract and runtime
+preflight suites. `terraform fmt -check -recursive` passed. Local
+`terraform init -backend=false` and `terraform validate` passed; only existing
+DynamoDB `range_key` deprecation warnings remain. No backend state, AWS
+resource, IAM permission, S3 object, or pipeline configuration was mutated.
+Fix commit `a46df0e56e14566f30247176c30a37cd5620cb0f` was pushed.
+
+Prepared source archive
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-a46df0e.zip`:
+60,093,583 bytes; SHA-256
+40908d59785d9288a3cddd104fd1c3db11e6ac57511c73bf9f40a252ba6ed71d; 2,220
+files; four shell scripts and zero CRLF. Embedded and sidecar provenance bind
+the RIS commit above, runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f,
+candidate-only/unpromoted Mays 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4,
+runtime bundle SHA-256
+8765216de407de2a4bf1a0d3622532571dc561f74731ed8fba9fc143aa0bdcd5 and
+candidate bundle SHA-256 4f76ac271a8df4823fb3dceda583faf54e678a81e0afa6b9ac6eadd2d6f5702e.
+
+The approved source commit and artifact hash are ready for a provenance update.
+No S3 upload was performed because that is an AWS mutation and no upload
+approval/version ID was supplied. Consequently no Terraform provenance plan
+was fabricated: the exact `approved_source_version_id` must be recorded after
+an authorized versioned upload, then the provenance plan must be generated and
+approved separately. No new pipeline execution or DEV2 application plan/Apply
+was started.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN VAR FIX APPLY / RUNTIME PLAN BLOCKER — 2026-12-12]
 Applied the exact approved Terraform plan
 `ris-codepipeline-plan-var-quoting-fix-089e47b.tfplan` once after verifying
