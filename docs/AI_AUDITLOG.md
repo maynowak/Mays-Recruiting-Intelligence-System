@@ -1,3 +1,13 @@
+[RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01 — COMPLETE — 2026-12-12]
+Reconciled the current CodePipeline history, reports, Git commits, execution and
+retry outcomes, source uploads, plans, technical fixes, test evidence, cost
+labels, and frozen decisions. No AWS/Terraform/pipeline operation was run.
+Actual billing for the reviewed history remains UNKNOWN; individual estimates
+remain estimates. The latest SSE-S3 source upload exact-version read-back
+matched, and its 0-create / 8-in-place provenance plan remains unapplied pending
+separate exact-plan approval. No DEV2 application Apply is authorized.
+Report: `docs/reports/RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01.md`.
+
 [RIS-DEV2-SOURCE-UPLOAD-ENCRYPTION-ACCEPTANCE-01 — PROVENANCE PLAN READY — 2026-12-12]
 Verified AWS caller devnemo/account 262370457690, branch
 `integration/ris-upgrade-candidate-01` at `dc8b76b`, archive
@@ -1202,8 +1212,8 @@ CHECKPOINT: YYYY-MM-DD HH:MM UTC â€” [THEMA] (Branch: [branch], HEAD: [sha]
 ==================================================
 ## AUDIT LOG INDEX
 
-Current Branch: main
-Latest HEAD: a846288
+Current Branch: integration/ris-upgrade-candidate-01
+Latest HEAD: b05b554 (baseline before this documentation reconciliation)
 
 Alle Audits/Reports liegen in `docs/reports/`. Bei inhaltlicher Doppelung mit einem Root-Dokument gehÃ¶rt der Report nach `docs/reports/`; das Root-Dokument bleibt Evidence-Kopie bzw. wird nach Absprache entfernt.
 
@@ -1211,6 +1221,7 @@ The following tasks have been completed with reports in docs/reports/:
 
 | Datum | Bericht | Status | Kurzfassung |
 |---|---|---|---|
+| 2026-12-12 | [CodePipeline History Reconciliation](reports/RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01.md) | abgeschlossen | Ausführungen, Retries, Uploads, Pläne, Fixes, Evidenz und Kostenstatus abgeglichen; Provenance-Apply bleibt separat freigabepflichtig |
 | 2026-10-18 | [Cleanup & Verify](reports/2026-10-18-AWS-CLEANUP-AND-VERIFY.md) | abgeschlossen | Dev-Ressourcen gelÃ¶scht, Quittierungen gesichert (Rekonstruktion aus Root-Twin `AWS_CLEANUP_FINAL.md`) |
 | 2026-10-19 | [Cleanup-Verifikation](reports/2026-10-19-CLEANUP-VERIFICATION.md) | abgeschlossen | Bereinigung verifiziert, Quittierungen gesichert (Rekonstruktion aus Root-Twin `CLEANUP_VERIFICATION.md`) |
 | 2026-10-19 | [AI_AUDITLOG-Struktur-Check](reports/2026-10-19-AI-AUDITLOG-STRUCTUR-CHECK.md) | abgeschlossen | Template-konforme Struktur geprÃ¼ft, Index nachgetragen, LÃ¶schung/Wiederherstellung der datierten Reports dokumentiert; Index anschlieÃŸend auf vollstÃ¤ndigen Report-Bestand ergÃ¤nzt |
