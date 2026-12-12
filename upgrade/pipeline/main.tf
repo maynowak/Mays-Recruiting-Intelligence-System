@@ -303,7 +303,7 @@ resource "aws_iam_role_policy" "upgrade_deploy" {
       var.enable_runtime_target_access ? [
         { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.target_config_parameter_name}" },
       ] : [],
-      var.enable_runtime_target_access ? [
+      var.enable_runtime_target_access && var.target_config_parameter_type == "SecureString" ? [
         {
           Effect   = "Allow"
           Action   = ["kms:Decrypt"]
@@ -399,6 +399,7 @@ resource "aws_codebuild_project" "upgrade" {
         RIS_BACKEND_LOCK_TABLE              = var.state_lock_table
         RIS_BACKEND_KEY                     = var.state_key
         RIS_TARGET_CONFIG_PARAMETER         = var.target_config_parameter_name
+        RIS_TARGET_CONFIG_PARAMETER_TYPE    = var.target_config_parameter_type
         RIS_TERRAFORM_PARALLELISM           = tostring(var.terraform_parallelism)
         RIS_PIPELINE_NAME                   = var.pipeline_name
         RIS_RESTORE_ENABLED                 = tostring(var.enable_restore_stage)

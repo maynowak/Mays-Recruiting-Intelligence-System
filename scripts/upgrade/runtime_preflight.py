@@ -12,6 +12,12 @@ import re
 from pathlib import Path
 from typing import Any
 
+DEV2_IDENTITY_APPROVAL_ID = "RIS-DEV2-IDENTITY-REFERENCE-01"
+DEV2_BACKEND_APPROVAL_ID = "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME"
+DEV2_EMPTY_STATE_APPROVAL_ID = "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME"
+DEV2_EMPTY_STATE_LINEAGE = "a0bd361d-5cd1-a207-a8c0-e6888f0be082"
+DEV2_EMPTY_STATE_SERIAL = 88
+
 
 def validate_runtime_inputs(
     target: dict[str, Any], *, region: str, expected_account: str,
@@ -52,6 +58,7 @@ def validate_runtime_inputs(
         "external_cognito_user_pool_arn", "external_cognito_issuer",
         "external_cognito_human_client_id", "external_cognito_m2m_client_id",
         "identity_reference_approval_id", "backend_reference_approval_id",
+        "empty_state_installation_approval_id",
     )
     missing = [key for key in required if not isinstance(target.get(key), str) or not target[key].strip()]
     if missing:
@@ -68,10 +75,17 @@ def validate_runtime_inputs(
         "external_cognito_m2m_client_id": r"[A-Za-z0-9]+",
         "identity_reference_approval_id": r"[A-Za-z0-9._:/-]{1,128}",
         "backend_reference_approval_id": r"[A-Za-z0-9._:/-]{1,128}",
+        "empty_state_installation_approval_id": r"[A-Za-z0-9._:/-]{1,128}",
     }
     invalid = [key for key, pattern in expected.items() if not re.fullmatch(pattern, target[key])]
     if invalid:
         raise ValueError(f"owner-verified runtime reference malformed or inconsistent: {', '.join(invalid)}")
+    if target["identity_reference_approval_id"] != DEV2_IDENTITY_APPROVAL_ID:
+        raise ValueError("identity approval ID does not match the DEV2 owner disposition")
+    if target["backend_reference_approval_id"] != DEV2_BACKEND_APPROVAL_ID:
+        raise ValueError("backend approval ID does not match the DEV2 owner disposition")
+    if target["empty_state_installation_approval_id"] != DEV2_EMPTY_STATE_APPROVAL_ID:
+        raise ValueError("empty-state approval ID does not match the DEV2 owner disposition")
     if target.get("identity_mode") != "external":
         raise ValueError("runtime Identity mode must be external")
     if target.get("owner_verified_identity_reference") is not True:
@@ -84,10 +98,19 @@ def validate_runtime_inputs(
         raise ValueError("runtime target environment must be dev")
     if target.get("aws_region") not in (None, region):
         raise ValueError("runtime target region mismatch")
+    if target.get("enable_cloudtrail") is not False:
+        raise ValueError("DEV2 test must explicitly disable the new account-wide CloudTrail")
+    if target.get("orders_lifecycle") != "disabled":
+        raise ValueError("DEV2 test must keep the separate Mays-Orders lifecycle disabled")
+    if target.get("enable_agent_transport") is not False:
+        raise ValueError("DEV2 test must keep optional agent transport disabled")
+    if target.get("enable_analysis_runtime") is not False:
+        raise ValueError("DEV2 test must keep optional analysis runtime disabled")
 
     metadata_keys = {
         "owner_verified_identity_reference", "identity_reference_approval_id",
         "backend_reference_approval_id", "manage_cognito", "create_users",
+        "empty_state_installation_approval_id",
         "restore_owner_approval_id", "restore_tables", "restore_documents_bucket",
         "old_operating_window_approval_id",
         "old_operating_window_status", "old_operating_window_expires_at",
@@ -99,6 +122,9 @@ def validate_runtime_inputs(
         "identity_reference_status": "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT",
         "identity_owner_approval_id": target["identity_reference_approval_id"],
         "backend_owner_approval_id": target["backend_reference_approval_id"],
+        "empty_state_owner_approval_id": target["empty_state_installation_approval_id"],
+        "expected_empty_state_lineage": DEV2_EMPTY_STATE_LINEAGE,
+        "expected_empty_state_serial": DEV2_EMPTY_STATE_SERIAL,
         "backend_status": "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING",
         "backend_bucket": backend_bucket,
         "backend_region": backend_region,
@@ -108,6 +134,27 @@ def validate_runtime_inputs(
         "workspace": workspace,
     }
     return terraform_vars, evidence
+
+
+def validate_plan_state(state: dict[str, Any], evidence: dict[str, Any]) -> str:
+    """Permit only the explicitly owner-approved DEV2 empty initial state."""
+    if not isinstance(state, dict):
+        raise ValueError("remote target state must be a JSON object")
+    lineage = state.get("lineage")
+    serial = state.get("serial")
+    resources = state.get("resources")
+    outputs = state.get("outputs", {})
+    if not isinstance(lineage, str) or not lineage or not isinstance(serial, int) or serial <= 0:
+        raise ValueError("remote target state lineage/serial is missing")
+    if not isinstance(resources, list) or not isinstance(outputs, dict):
+        raise ValueError("remote target state inventory/output shape is invalid")
+    if resources:
+        return "EXISTING_NON_EMPTY_STATE"
+    if evidence.get("empty_state_owner_approval_id") != DEV2_EMPTY_STATE_APPROVAL_ID:
+        raise ValueError("empty remote state lacks the explicit DEV2 owner disposition")
+    if lineage != DEV2_EMPTY_STATE_LINEAGE or serial != DEV2_EMPTY_STATE_SERIAL or outputs:
+        raise ValueError("empty remote state does not match the approved DEV2 lineage/serial/output baseline")
+    return "OWNER_APPROVED_DEV2_EMPTY_INSTALLATION_STATE"
 
 
 def main() -> int:

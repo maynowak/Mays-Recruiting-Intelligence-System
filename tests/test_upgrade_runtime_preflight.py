@@ -6,7 +6,15 @@ import json
 
 import pytest
 
-from scripts.upgrade.runtime_preflight import validate_runtime_inputs
+from scripts.upgrade.runtime_preflight import (
+    DEV2_BACKEND_APPROVAL_ID,
+    DEV2_EMPTY_STATE_APPROVAL_ID,
+    DEV2_EMPTY_STATE_LINEAGE,
+    DEV2_EMPTY_STATE_SERIAL,
+    DEV2_IDENTITY_APPROVAL_ID,
+    validate_plan_state,
+    validate_runtime_inputs,
+)
 
 
 def _target() -> dict:
@@ -16,8 +24,10 @@ def _target() -> dict:
         "aws_region": "eu-central-1",
         "identity_mode": "external",
         "owner_verified_identity_reference": True,
-        "identity_reference_approval_id": "IAM-OWNER-APR-01",
-        "backend_reference_approval_id": "BACKEND-OWNER-APR-01",
+        "identity_reference_approval_id": DEV2_IDENTITY_APPROVAL_ID,
+        "backend_reference_approval_id": DEV2_BACKEND_APPROVAL_ID,
+        "empty_state_installation_approval_id": DEV2_EMPTY_STATE_APPROVAL_ID,
+        "enable_cloudtrail": False,
         "external_cognito_user_pool_id": "eu-central-1_AbC123",
         "external_cognito_account_id": "123456789012",
         "external_cognito_user_pool_arn": "arn:aws:cognito-idp:eu-central-1:123456789012:userpool/eu-central-1_AbC123",
@@ -25,6 +35,8 @@ def _target() -> dict:
         "external_cognito_human_client_id": "humanClient123",
         "external_cognito_m2m_client_id": "machineClient456",
         "orders_lifecycle": "disabled",
+        "enable_agent_transport": False,
+        "enable_analysis_runtime": False,
     }
 
 
@@ -47,6 +59,8 @@ def test_valid_owner_verified_identity_and_backend_inputs_are_separated():
     assert terraform_vars["identity_mode"] == "external"
     assert "owner_verified_identity_reference" not in terraform_vars
     assert "identity_reference_approval_id" not in terraform_vars
+    assert "empty_state_installation_approval_id" not in terraform_vars
+    assert terraform_vars["enable_cloudtrail"] is False
     assert evidence["identity_reference_status"] == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT"
     assert evidence["workspace_state_key"] == "env:/ris-dev2/dev/terraform.tfstate"
     assert evidence["backend_status"] == "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING"
@@ -94,6 +108,76 @@ def test_managed_identity_mode_is_rejected():
     target["identity_mode"] = "managed"
     with pytest.raises(ValueError, match="must be external"):
         _validate(target)
+
+
+def test_non_owner_approved_identity_reference_id_is_rejected():
+    target = _target()
+    target["identity_reference_approval_id"] = "OTHER-APPROVAL"
+    with pytest.raises(ValueError, match="identity approval ID"):
+        _validate(target)
+
+
+def test_cloudtrail_must_be_explicitly_disabled_for_dev2():
+    target = _target()
+    target["enable_cloudtrail"] = True
+    with pytest.raises(ValueError, match="disable the new account-wide CloudTrail"):
+        _validate(target)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("orders_lifecycle", "managed"),
+    ("enable_agent_transport", True),
+    ("enable_analysis_runtime", True),
+])
+def test_shared_and_optional_boundaries_must_remain_disabled(field, value):
+    target = _target()
+    target[field] = value
+    with pytest.raises(ValueError):
+        _validate(target)
+
+
+def test_only_the_owner_approved_empty_dev2_state_is_permitted():
+    state = {
+        "lineage": DEV2_EMPTY_STATE_LINEAGE,
+        "serial": DEV2_EMPTY_STATE_SERIAL,
+        "resources": [],
+        "outputs": {},
+    }
+    _, evidence = _validate()
+    assert validate_plan_state(state, evidence) == "OWNER_APPROVED_DEV2_EMPTY_INSTALLATION_STATE"
+
+
+@pytest.mark.parametrize("override", [
+    {"serial": DEV2_EMPTY_STATE_SERIAL + 1},
+    {"lineage": "00000000-0000-0000-0000-000000000000"},
+    {"outputs": {"unexpected": {"value": "x"}}},
+])
+def test_empty_state_with_unapproved_baseline_fails(override):
+    _, evidence = _validate()
+    state = {
+        "lineage": DEV2_EMPTY_STATE_LINEAGE,
+        "serial": DEV2_EMPTY_STATE_SERIAL,
+        "resources": [],
+        "outputs": {},
+        **override,
+    }
+    with pytest.raises(ValueError, match="approved DEV2 lineage/serial/output baseline"):
+        validate_plan_state(state, evidence)
+
+
+def test_empty_state_without_owner_evidence_fails():
+    with pytest.raises(ValueError, match="lacks the explicit DEV2 owner disposition"):
+        validate_plan_state(
+            {"lineage": DEV2_EMPTY_STATE_LINEAGE, "serial": DEV2_EMPTY_STATE_SERIAL, "resources": [], "outputs": {}},
+            {},
+        )
+
+
+def test_non_empty_state_keeps_existing_upgrade_path():
+    assert validate_plan_state(
+        {"lineage": "existing-lineage", "serial": 12, "resources": [{"mode": "managed"}], "outputs": {}},
+        {},
+    ) == "EXISTING_NON_EMPTY_STATE"
 
 
 @pytest.mark.parametrize("field,value", [

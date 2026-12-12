@@ -357,6 +357,7 @@ module "monitoring_orders" {
 
 module "cloudtrail" {
   source = "./modules/cloudtrail"
+  count  = var.enable_cloudtrail ? 1 : 0
 
   project_name = var.project_name
   tags         = var.tags
@@ -370,6 +371,11 @@ module "documents" {
   environment             = var.environment
   browser_allowed_origins = var.project_name == "ris-dev-old" ? var.ris_dev_old_documents_test_origins : ["https://www.mays-job-matcher.app"]
   tags                    = var.tags
+}
+
+moved {
+  from = module.cloudtrail
+  to   = module.cloudtrail[0]
 }
 
 # Dedicated analysis runtime identity + private temporary job storage

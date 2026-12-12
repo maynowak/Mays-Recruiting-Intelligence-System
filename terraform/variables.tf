@@ -602,6 +602,12 @@ variable "enable_agent_transport" {
   default     = false
 }
 
+variable "enable_cloudtrail" {
+  description = "Create this installation's account-wide multi-region CloudTrail. Disable only for an explicitly scoped test installation."
+  type        = bool
+  default     = true
+}
+
 variable "upgrade_maintenance_mode" {
   description = "Fail closed on RIS writes and disable RIS worker/dispatch SQS polling for the controlled OLD-to-V2 maintenance window."
   type        = bool

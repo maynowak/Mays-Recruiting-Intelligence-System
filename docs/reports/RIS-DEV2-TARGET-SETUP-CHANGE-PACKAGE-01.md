@@ -48,15 +48,21 @@ after approval:
 | `state_key` / `RIS_BACKEND_KEY` | `dev/terraform.tfstate` |
 | Effective workspace object | `env:/ris-dev2/dev/terraform.tfstate` |
 | `target_execution_role_arn` | `arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution` (new role; proposed name) |
-| `target_config_parameter_name` | `/ris-upgrade-b01/targets/ris-dev2` (new SecureString; proposed name) |
-| `target_config_kms_key_arn` | `arn:aws:kms:eu-central-1:262370457690:key/cd475924-f361-4413-b9b2-9350bc134597` (`alias/aws/ssm`, enabled AWS-managed key) |
+| `target_config_parameter_name` | `/ris-upgrade-b01/targets/ris-dev2` (new SSM `String`; proposed name) |
+| `target_config_parameter_type` | `String` |
+| `target_config_kms_key_arn` | empty; unused for `String` |
+| Root `enable_cloudtrail` | `false` for this DEV2 test |
+| Root `orders_lifecycle` | `disabled` (separate Mays-Orders system stays outside scope) |
+| Root `enable_agent_transport` / `enable_analysis_runtime` | `false` |
 | Restore / Delta / Cleanup | `false` |
 
 The state bucket has versioning enabled and AES256 encryption. The existing lock
 table is ACTIVE and PAY_PER_REQUEST. The proposed SSM parameter does not exist.
-The proposed KMS key is existing; no key creation or policy edit is proposed.
+All target inputs are identifiers, flags and approval references, not secrets;
+SSM `String` is sufficient. No KMS key, CMK, key policy, or `kms:Decrypt`
+permission is required or proposed.
 
-SSM value schema (approval IDs are intentionally not invented):
+SSM value schema:
 
 ```json
 {
@@ -71,20 +77,21 @@ SSM value schema (approval IDs are intentionally not invented):
   "external_cognito_human_client_id": "3fgggt52dtiutdh77j3qcr5g6t",
   "external_cognito_m2m_client_id": "264974bgssvn6vk07bn9h50mga",
   "owner_verified_identity_reference": true,
-  "identity_reference_approval_id": "<owner-provided-id>",
+  "identity_reference_approval_id": "RIS-DEV2-IDENTITY-REFERENCE-01",
   "backend_reference_approval_id": "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME",
   "empty_state_installation_approval_id": "RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME",
-  "expected_empty_state_lineage": "a0bd361d-5cd1-a207-a8c0-e6888f0be082",
-  "expected_empty_state_serial": 88,
+  "enable_cloudtrail": false,
+  "orders_lifecycle": "disabled",
+  "enable_agent_transport": false,
+  "enable_analysis_runtime": false,
   "manage_cognito": false,
   "create_users": false
 }
 ```
 
-Do not publish this value to SSM until the identity owner approves the tuple and
-provides its approval ID. The backend/empty-state reference is the owner
-instruction cited below. Use synthetic application test records only; do not
-create or alter Cognito users or clients.
+The identity tuple and approval ID are now owner-dispositioned. Publish only as
+SSM `String` after the IAM/parameter change approval. Use synthetic application
+test records only; do not create or alter Cognito users or clients.
 
 ## PROPOSED IAM DELTA
 
@@ -104,10 +111,9 @@ create or alter Cognito users or clients.
    This initial role policy can lock/read the approved backend but cannot write
    Terraform state or mutate application resources.
 3. Use the existing pipeline Terraform implementation for the caller-side
-   additions, scoped to the exact proposed parameter, key and target role:
-   `ssm:GetParameter`, `kms:Decrypt` with the exact SSM
-   `PARAMETER_ARN` encryption-context condition, and `sts:AssumeRole` on only
-   the proposed target-role ARN.
+   additions, scoped to the exact proposed parameter and target role:
+   `ssm:GetParameter` and `sts:AssumeRole` on only the proposed target-role
+   ARN. `kms:Decrypt` is omitted because the parameter is `String`.
 4. **Do not attach AdministratorAccess or guessed service wildcards.** First
    run only the saved Plan with the backend-only target policy. The resource
    mutation policy and S3 `PutObject` state permission must be generated from
@@ -119,40 +125,115 @@ could call `AssumeRole` if it receives the target-role ARN. Existing optional
 stages remain disabled; the target policy is resource-specific. No new
 CodeBuild role architecture is proposed.
 
+### Plan-only target role policy (exact backend scope)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+      "Resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::ris-dev2-tf-state-dev",
+      "Condition": {"StringLike": {"s3:prefix": ["env:/ris-dev2/dev/terraform.tfstate"]}}
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:GetBucketVersioning"],
+      "Resource": "arn:aws:s3:::ris-dev2-tf-state-dev"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+      "Resource": "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-tf-lock"
+    }
+  ]
+}
+```
+
+Trust principal is exactly
+`arn:aws:iam::262370457690:role/ris-upgrade-b01-upgrade-deploy`, with
+`sts:AssumeRole`. Caller-side actions are only `ssm:GetParameter` on
+`arn:aws:ssm:eu-central-1:262370457690:parameter/ris-upgrade-b01/targets/ris-dev2`
+and `sts:AssumeRole` on
+`arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution`. No KMS action.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"AWS": "arn:aws:iam::262370457690:role/ris-upgrade-b01-upgrade-deploy"},
+    "Action": "sts:AssumeRole"
+  }]
+}
+```
+
+The root Terraform has no AWS resource data sources other than caller identity
+and region (plus local IAM policy-document data). This Plan-only role cannot
+write target state or mutate application resources. The resource mutation policy
+and S3 `PutObject` permission are deferred until the actual Plan exists.
+
 ## CONFLICT / REQUIRED CODE-SCOPE APPROVALS
 
-The owner has approved the empty serial-88 State as a test-install starting
-point, but the currently deployed Plan buildspec still rejects every empty
-Terraform inventory at `upgrade/pipeline/buildspec-plan.yml:68`. The source
-change in the approved package must extend `runtime_preflight.py` to validate
-and strip the empty-state metadata above, then allow an empty inventory **only**
-when lineage is `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial is `88`, and the
-owner disposition is present in runtime evidence. Non-empty-state checks remain
-strict for every other case. The plan must still be saved, hashed, reviewed, and
-separately approved before Apply.
+The source change now prepared in this branch extends `runtime_preflight.py` to
+validate and strip the empty-state metadata, then allow an empty inventory
+**only** when lineage is `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial is `88`,
+and the owner disposition is present in runtime evidence. Non-empty-state checks
+remain strict for every other case. Plan policy is create-only: updates,
+deletes, replacements, Cognito, CloudTrail, WAF, KMS key and Mays-Orders
+resources fail closed. Runtime input also requires CloudTrail off, Orders
+disabled, and optional agent/analysis modules off. The plan must still be saved,
+hashed, reviewed, and separately approved before Apply.
 
-There is a second account-scope item: `terraform/main.tf` unconditionally creates
-a CloudTrail module. That module creates a **multi-region account-wide trail**
-for all management events and a new bucket named
-`ris-dev2-cloudtrail-262370457690`. Live inspection found existing multi-region
-trails `ris-dev-old-trail` and `ris-agent-trail`; the retained bucket
-`ris-dev2-cloudtrail-archive-262370457690` is a different name. The proposed new
-bucket was not found (S3 `HeadBucket` returned 404). Owner must choose one:
+The original root configuration unconditionally created a **multi-region,
+account-wide CloudTrail**. This branch adds `enable_cloudtrail` (default `true`
+for other installs) and requires `false` for the DEV2 runtime config. No new
+CloudTrail or bucket is in scope. Existing `ris-dev-old-trail`, `ris-agent-trail`,
+the archive bucket, and all Cognito pools remain untouched. `orders_lifecycle`
+is disabled so Terraform cannot manage Mays-Orders; agent transport and analysis
+runtime remain off. The Terraform source contains no WAF or KMS-key resources,
+and the plan guard blocks their future addition.
 
-- explicitly approve this additional account-wide DEV2 trail and its logging
-  scope; or
-- approve excluding CloudTrail from this test installation via a narrowly scoped
-  code/config gate.
+## TERRAFORM PLAN SCOPE — CONFIGURATION-BASED, NOT YET LIVE
 
-Neither choice is assumed. The other existing Cognito pools, trails and archive
-bucket remain untouched. Plan must have no delete/replace or unexpected action
-against any protected resource.
+With `identity_mode=external`, `orders_lifecycle=disabled`, optional agent and
+analysis features off, and `enable_cloudtrail=false`, the plan must not manage
+Cognito, Mays-Orders, CloudTrail, WAF or KMS keys. Expected DEV2-only creation
+scope is the RIS stack's project-named API/Lambda, SQS/DynamoDB, IAM, logs and
+alarms, private documents, and enabled health resources. The plan guard permits
+only creates (plus data-source reads), no updates/deletes/replacements. Exact
+resource addresses and counts are not available until the approved Plan-only
+role, SSM `String`, and pipeline inputs exist and the live plan runs.
+
+## LIVE PLAN BLOCKER / PIPELINE INPUT DELTA
+
+Read-only AWS verification confirms the existing Plan/Apply/Verify CodeBuild
+projects still have Runtime Target Access `false`, empty target/backend
+variables, and the shared service role. The proposed target role returns
+`NoSuchEntity`; the proposed SSM parameter returns `ParameterNotFound`. Thus the
+existing V1 pipeline cannot run a target plan without the proposed IAM, SSM and
+CodeBuild-configuration changes. No caller-role bypass was used.
+
+The V1 pipeline source is S3-pinned to the previous artifact
+`QhwPJWkwVuItqJLln6wiABDuF3TbrRVG`; that archive predates these guard/config
+changes. A new archive for the approved source commit must be uploaded to the
+same source bucket/key and its generated VersionId/SHA pinned in the existing
+pipeline IaC. This is an S3 object/pipeline configuration change and is included
+in the approval boundary; Pipeline V1 and CodeBuild compute types stay unchanged.
+Those new artifact values cannot be stated until the approved source archive is
+built/uploaded.
 
 ## OWNER APPROVAL CHECKLIST — SINGLE BUNDLE
 
-- [ ] Approve the live `ris-dev-old-dev-users` pool/client tuple above for
-  **reference-only** use by DEV2; no pool/client/user changes. Otherwise provide
-  a different live owner-verified tuple and approval ID.
+- [x] Approve the live `ris-dev-old-dev-users` pool/client tuple above for
+  **reference-only** use by DEV2; no pool/client/user changes. Identity approval
+  ID: `RIS-DEV2-IDENTITY-REFERENCE-01`.
 - [x] Existing backend reuse and serial-88 empty-state starting point are
   owner-dispositioned in the current DEV2 RESUME instruction; preserve the
   existing backend and do not restore/import state.
@@ -160,21 +241,23 @@ against any protected resource.
   `RIS-PIPELINE-END-TO-END-ACCEPTANCE-01/DEV2-RESUME` for the backend and
   empty-state disposition evidence.
 - [ ] Approve creation of the proposed target IAM role and exact backend policy;
-  approve the caller-side SSM/KMS/AssumeRole policy additions and proposed SSM
-  name/key.
+  approve the caller-side SSM/AssumeRole policy additions and proposed SSM
+  `String` parameter name. No KMS changes are included.
+- [ ] Approve the new source archive version at the existing S3 bucket/key and
+  updating only the existing CodeBuild source-pin/runtime variables; retain
+  CodePipeline V1 and current CodeBuild sizes.
 - [ ] Approve the target-service permission policy only after the resource
   action list has been generated from the exact Terraform plan; no wildcard
   administrator policy. This is bundled with, but remains separate from,
   approval of the saved plan itself.
-- [ ] Approve the narrow empty-state guard/runtime-preflight change described
+- [x] Apply the narrow empty-state guard/runtime-preflight change described
   above; it enforces the owner-approved lineage/serial and does not permit
   arbitrary empty states.
-- [ ] At exact-plan review, approve or reject creation of the additional
-  multi-region account-wide CloudTrail trail; no trail is enabled before that
-  review.
+- [x] No new CloudTrail/WAF/KMS key; CloudTrail is explicitly disabled for this
+  DEV2 test, without changing the existing RIS-DEV-OLD or RIS-Agent trails.
 - [x] Synthetic application data only; no production/RIS-DEV changes, per the
   current DEV2 RESUME instruction.
 
-No role, SSM parameter, pipeline variable, trust/policy, Terraform state, or
-application resource was changed in preparing this package. No plan, Apply, or
-pipeline execution was run.
+Local fail-closed code/config support is prepared in this branch. No role, SSM
+parameter, pipeline variable, trust/policy, Terraform state, or application
+resource was changed. No live plan, Apply, or pipeline execution was run.

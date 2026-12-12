@@ -162,7 +162,7 @@ variable "state_key" {
 }
 
 variable "target_config_parameter_name" {
-  description = "Owner-provisioned SSM SecureString with Terraform variables plus Identity/backend approval evidence for runtime preflight."
+  description = "Owner-provisioned SSM parameter with non-secret Terraform variables plus Identity/backend approval evidence for runtime preflight."
   type        = string
   default     = ""
   validation {
@@ -171,13 +171,27 @@ variable "target_config_parameter_name" {
   }
 }
 
+variable "target_config_parameter_type" {
+  description = "SSM target configuration type. Use String for non-secret inputs; SecureString is only for approved secret-bearing inputs."
+  type        = string
+  default     = "String"
+  validation {
+    condition     = contains(["String", "SecureString"], var.target_config_parameter_type)
+    error_message = "target_config_parameter_type must be String or SecureString."
+  }
+}
+
 variable "target_config_kms_key_arn" {
-  description = "Owner-verified KMS key ARN for the SSM SecureString target configuration."
+  description = "Existing owner-approved KMS key ARN, required only when target_config_parameter_type is SecureString."
   type        = string
   default     = ""
   validation {
-    condition     = !var.enable_runtime_target_access || can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$", var.target_config_kms_key_arn))
-    error_message = "Provide the owner-verified KMS key ARN when runtime target access is enabled."
+    condition = !var.enable_runtime_target_access || (
+      var.target_config_parameter_type == "String"
+      ? var.target_config_kms_key_arn == ""
+      : can(regex("^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$", var.target_config_kms_key_arn))
+    )
+    error_message = "String parameters must not configure a KMS key; SecureString requires an explicit existing KMS key ARN."
   }
 }
 

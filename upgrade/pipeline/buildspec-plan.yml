@@ -30,7 +30,13 @@ phases:
         workspace="$(mktemp -d /tmp/ris-plan.XXXXXX)"
         workdirs="$workspace/installer-workdirs"
         unzip -q "$CODEBUILD_SRC_DIR/validated-package.zip" -d "$workspace/source"
-        aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        parameter_type="$(aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --query Parameter.Type --output text)"
+        test "$parameter_type" = "$RIS_TARGET_CONFIG_PARAMETER_TYPE" || { echo "TARGET CONFIG STOP: expected SSM type $RIS_TARGET_CONFIG_PARAMETER_TYPE, got $parameter_type" >&2; exit 2; }
+        if [[ "$parameter_type" == "SecureString" ]]; then
+          aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --with-decryption --query Parameter.Value --output text > "$workspace/target-config.json"
+        else
+          aws ssm get-parameter --name "$RIS_TARGET_CONFIG_PARAMETER" --query Parameter.Value --output text > "$workspace/target-config.json"
+        fi
         python "$workspace/source/scripts/upgrade/runtime_preflight.py" --target-config "$workspace/target-config.json" --region "$RIS_REGION" --expected-account "$RIS_EXPECTED_ACCOUNT" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" --workspace "$RIS_PROJECT_NAME" --terraform-vars-output "$workspace/target.auto.tfvars.json" --evidence-output "$workspace/runtime-preflight.json"
         read -r access_key secret_key session_token <<< "$(aws sts assume-role --role-arn "$RIS_TARGET_ROLE_ARN" --role-session-name "${RIS_PIPELINE_NAME}-plan" --duration-seconds 3600 --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
         export AWS_ACCESS_KEY_ID="$access_key" AWS_SECRET_ACCESS_KEY="$secret_key" AWS_SESSION_TOKEN="$session_token" AWS_DEFAULT_REGION="$RIS_REGION" AWS_REGION="$RIS_REGION"
@@ -65,7 +71,14 @@ phases:
         cp "$workspace/source/terraform/target.auto.tfvars.json" "$plan_dir/target.auto.tfvars.json"
         TF_DATA_DIR="$workdirs/$RIS_PROJECT_NAME/dev/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME" terraform -chdir="$plan_dir" show -json "$RIS_PROJECT_NAME-plan.tfplan" > "$workspace/plan.json"
         TF_DATA_DIR="$workdirs/$RIS_PROJECT_NAME/dev/tfdata" TF_WORKSPACE="$RIS_PROJECT_NAME" terraform -chdir="$plan_dir" state pull > "$workspace/state.json"
-        python -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s.get("lineage") and s.get("serial",0)>0 and s.get("resources"), "remote target state is empty or lacks lineage/inventory"' "$workspace/state.json"
+        PYTHONPATH="$workspace/source" python - "$workspace/state.json" "$workspace/runtime-preflight.json" <<'PY'
+        import json, pathlib, sys
+        from scripts.upgrade.runtime_preflight import validate_plan_state
+        state = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        runtime = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+        inventory_status = validate_plan_state(state, runtime)
+        pathlib.Path(sys.argv[2]).write_text(json.dumps({**runtime, "state_inventory_status": inventory_status}, indent=2) + "\n", encoding="utf-8")
+        PY
         python - "$plan_dir/$RIS_PROJECT_NAME-plan.tfplan" "$workspace/plan.json" "$workspace/state.json" "$workspace/runtime-preflight.json" <<'PY'
         import hashlib, json, os, pathlib, sys
         plan_file = pathlib.Path(sys.argv[1])
@@ -76,8 +89,21 @@ phases:
         changes = []
         for resource in plan.get("resource_changes", []):
             actions = resource.get("change", {}).get("actions", [])
+            if resource.get("mode") == "data":
+                if actions not in (["read"], [], ["no-op"]):
+                    raise SystemExit(f"unexpected Terraform data-source action: {resource.get('address')}: {actions}")
+                continue
             if actions in ([], ["no-op"]):
                 continue
+            resource_type = resource.get("type", "")
+            address = resource.get("address", "")
+            if address.startswith(("module.mays_orders", "module.orders_reader", "module.monitoring_orders")):
+                raise SystemExit(f"Mays-Orders is outside the DEV2 test scope: {address}")
+            if (resource_type.startswith(("aws_cloudtrail", "aws_wafv2_", "aws_waf_", "aws_kms_key", "aws_kms_alias", "aws_cognito_user_pool"))
+                    or resource_type in {"aws_cognito_user", "aws_cognito_user_in_group", "aws_cognito_group"}):
+                raise SystemExit(f"protected service is outside the DEV2 test scope: {address} ({resource_type})")
+            if actions != ["create"]:
+                raise SystemExit(f"DEV2 empty-state installation allows create-only changes; blocked {address}: {actions}")
             if "delete" in actions and "create" in actions:
                 key = "replace"
             elif actions == ["create"]:
@@ -92,7 +118,7 @@ phases:
             changes.append({"address": resource.get("address"), "actions": actions})
         shape = f"{counts['add']}/{counts['change']}/{counts['destroy']}/{counts['replace']}"
         build_handoff = json.loads(pathlib.Path(os.environ["CODEBUILD_SRC_DIR"], "build-handoff.json").read_text(encoding="utf-8"))
-        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": build_handoff["source_revision"], "source_s3_version_id": build_handoff["source_s3_version_id"], "source_artifact_sha256": build_handoff["source_artifact_sha256"], "runtime_preflight": runtime}
+        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "state_inventory_status": runtime["state_inventory_status"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": build_handoff["source_revision"], "source_s3_version_id": build_handoff["source_s3_version_id"], "source_artifact_sha256": build_handoff["source_artifact_sha256"], "runtime_preflight": runtime}
         out = pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "output"
         out.mkdir(exist_ok=True)
         (out / "plan-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
