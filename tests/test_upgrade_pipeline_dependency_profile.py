@@ -203,3 +203,10 @@ def test_runtime_stages_extract_package_before_installing_terraform(buildspec, p
 
     assert command.index(extraction) < command.index(install)
     assert 'bash "$CODEBUILD_SRC_DIR/upgrade/pipeline/install-terraform.sh"' not in command
+
+
+def test_plan_passes_plain_strings_and_json_encodes_structured_terraform_vars():
+    spec = yaml.safe_load((PIPELINE / "buildspec-plan.yml").read_text(encoding="utf-8"))
+    command = spec["phases"]["build"]["commands"][0]
+
+    assert "rendered = value if isinstance(value, str) else json.dumps(value, separators=(\",\", \":\"))" in command

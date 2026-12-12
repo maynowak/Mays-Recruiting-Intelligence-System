@@ -62,7 +62,8 @@ phases:
         import json, sys
         data = json.load(open(sys.argv[1], encoding="utf-8"))
         for key, value in data.items():
-            print(f"--var\n{key}={json.dumps(value, separators=(',', ':'))}")
+            rendered = value if isinstance(value, str) else json.dumps(value, separators=(",", ":"))
+            print(f"--var\n{key}={rendered}")
         PY
         )
         python -m installer.ris --project-name "$RIS_PROJECT_NAME" --environment dev --region "$RIS_REGION" --terraform-dir "$workspace/source/terraform" --workdir-base "$workdirs" --backend-bucket "$RIS_BACKEND_BUCKET" --backend-region "$RIS_BACKEND_REGION" --backend-lock-table "$RIS_BACKEND_LOCK_TABLE" --backend-key "$RIS_BACKEND_KEY" "${target_vars[@]}" plan --out "$RIS_PROJECT_NAME-plan.tfplan"
