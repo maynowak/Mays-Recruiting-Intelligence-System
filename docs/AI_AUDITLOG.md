@@ -1,3 +1,34 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — DEV2 PLAN — 2026-12-12]
+At clean base a55ef19, verified AWS caller `arn:aws:iam::262370457690:user/devnemo`
+in account 262370457690 / eu-central-1; local source ZIP SHA-256
+66d0dd9e49df037f2a57882bb57c6b7aa25a8124f246e07d631b67beca8d4477; embedded
+and sidecar provenance both identify RIS a55ef19552825ff2bdc9e7b80e21e9dfc5c58590,
+runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f, candidate-only Mays
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4; no runtime pin promotion. Source
+bucket versioning Enabled; latest before upload was
+QhwPJWkwVuItqJLln6wiABDuF3TbrRVG, SSE-S3. Per the explicit one-time approval,
+issued exactly one `PutObject` to the existing bucket/key, SSE-S3, CLI retries
+disabled. New VersionId mWEsuMw.5LLS2seogagGC7vhmSi6J3wD; S3 checksum
+ZtDdnknfA38qV4grtXxreqJagSTyRuB9YxtnvsqNRHc=; exact-version read-back 59,870,269
+bytes, SHA-256 matched. Previous source versions remain listed and intact.
+
+Generated the saved Terraform plan with Terraform 1.17.0, AWS profile default,
+workspace default, pipeline backend
+ris-upgrade-b01-tfstate-262370457690-eu-central-1 / pipeline/terraform.tfstate,
+eu-central-1, native S3 lockfile. State lineage
+0393159f-3998-0906-6757-dbbde4549931, serial 5. Final saved plan:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-target-setup-a55ef19-final.tfplan;
+SHA-256 770220187da484b110a1599143154194bee01ac47f135c2fafc376e6078742f3;
+3 add, 9 in-place update, 0 destroy/replace. Exact resource and permission
+details are recorded in docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md. Plan
+includes a backend-read/lock-only target role, SSM Standard String, exact SSM
+GetParameter and target-role AssumeRole additions, CodeBuild runtime/backend
+configuration, and the source revision pin. No Cognito/CloudTrail/WAF/KMS-key
+action; no SSM KMS permission; no pipeline execution or Apply. An initial plan
+was superseded before review because its caller policy was unknown until apply;
+the final plan makes that policy fully known. Exact-plan approval and separate
+Apply authorization remain required. No runtime target access has been applied.
+
 [RIS-CODEPIPELINE-BUILD-ACCEPTANCE-03 — 2026-12-09]
 At clean base 522a437d96fc5f545eca15245aea1ea75277f724, verified default /
 devnemo / 262370457690 / eu-central-1; no active execution; V1 existing
