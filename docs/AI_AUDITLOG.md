@@ -1,3 +1,30 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SOURCE UPLOAD / PROVENANCE — 2026-12-12]
+Owner-approved ZIP `ris-dev2-source-8cdd190.zip` was verified locally before
+upload: 60,076,566 bytes, SHA-256
+975a7b1f7ba5c32adbfe7083c6785c9ec41c9b26c359d51274725334550e3684, 4 shell
+scripts / 0 CRLF, ZIP CRC pass. The source commit is
+8cdd190fb830c7e92ef552ed78083abc82f8717f. Runtime Mays remains pinned to
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; the candidate remains pinned to
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 and QA-only/unpromoted. Both embedded
+Git bundles passed `git bundle verify` and their refs match those pins.
+
+Uploaded exactly once to the existing versioned source bucket/key with SSE-S3
+(AES256); the owner-approved prior versions were preserved. New S3 VersionId is
+jfVoCt.xZ0gUm26COWOX6xGXSz9gl0RN. Exact-version read-back SHA-256 and length
+match the approved source archive. Pipeline state lineage remains
+0393159f-3998-0906-6757-dbbde4549931, serial 6. The deployed CodeBuild pins still
+refer to a55ef19 / mWEsuMw... / 66d0dd9e..., so no pipeline execution was started.
+
+Saved a Terraform provenance plan at
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-pipeline-provenance-8cdd190.tfplan`,
+SHA-256 `925ed985ac16c74571f38cc739ab305dbf462c54b0283df079190e55fea1f4d5`.
+Scope: 8 in-place updates (7 CodeBuild projects plus V1 CodePipeline approval
+text), 0 creates, 0 deletes/replacements. Changes only set approved RIS source
+commit, S3 VersionId, artifact SHA-256, and the corresponding approval text.
+No Apply has occurred. Await exact-plan Apply approval before updating deployed
+provenance; only after live verification matches the uploaded source may the
+single approved V1 execution begin.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — G01/G02 — 2026-12-12]
 G01 pre-Apply checks at AWS caller devnemo/account 262370457690 confirmed the
 approved plan SHA-256 770220187da484b110a1599143154194bee01ac47f135c2fafc376e6078742f3,
