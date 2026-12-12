@@ -1,3 +1,23 @@
+[RIS-DEV2-SOURCE-UPLOAD-ENCRYPTION-ACCEPTANCE-01 — PROVENANCE PLAN READY — 2026-12-12]
+Verified AWS caller devnemo/account 262370457690, branch
+`integration/ris-upgrade-candidate-01` at `dc8b76b`, archive
+`ris-dev2-source-55e66db.zip` (60,104,598 bytes; SHA-256
+`e41835ac91d1a9fa9377e47dfe81d3cb9382b427903150e8ba5c8a73bf41fad2`), and
+the versioned source bucket/key. Uploaded exactly once with SSE-S3 (`AES256`);
+new VersionId `x33pBNrgDNQu0vPR_nVRrv2F68IKRjVM`. Exact-version read-back size
+and SHA-256 match. All seven prior versions were preserved. Runtime Mays remains
+pinned to `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; the QA candidate remains
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, not promoted. No KMS key or
+permission, CloudTrail, WAF, or DEV2 application resource was changed.
+
+Saved provenance plan:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-provenance-55e66db.tfplan`,
+SHA-256 `7d6a9166ba48eababf138617ee34d83a856be34be04accfab68c6fb37bec84fe`.
+Verified exact scope: seven existing CodeBuild projects and the existing V1
+CodePipeline, all in-place; 0 create / 8 update / 0 delete / 0 replace. Pipeline
+state lineage `0393159f-3998-0906-6757-dbbde4549931`, serial 11. Apply has not
+been performed; this saved plan awaits its separate exact-plan approval.
+
 [RIS-DEV2-SQS-PLAN-REGRESSION-01 — SOURCE ZIP READY FOR UPLOAD APPROVAL — 2026-12-12]
 Packaged source commit `55e66db9e59b51fd05331b76a71fce1bff935f99` as
 `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-55e66db.zip`.
