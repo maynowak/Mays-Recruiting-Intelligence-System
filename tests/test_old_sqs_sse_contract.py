@@ -62,7 +62,20 @@ def test_core_queue_module_keeps_existing_default_and_supports_sse_sqs():
         )
         for block in resource_blocks
     )
-    assert source.count("moved {") == 5
+    moves = {
+        old: new
+        for old, new in re.findall(
+            r"moved \{\s*from\s*=\s*(\S+)\s+to\s*=\s*(\S+)\s*\}",
+            source,
+        )
+    }
+    assert moves == {
+        "aws_sqs_queue.work_queue": 'aws_sqs_queue.sse_kms["work_queue"]',
+        "aws_sqs_queue.dlq": "aws_sqs_queue.sse_kms_dlq[0]",
+        "aws_sqs_queue.agent_cv_queue": 'aws_sqs_queue.sse_kms["agent_cv_queue"]',
+        "aws_sqs_queue.agent_ats_queue": 'aws_sqs_queue.sse_kms["agent_ats_queue"]',
+        "aws_sqs_queue.agent_match_queue": 'aws_sqs_queue.sse_kms["agent_match_queue"]',
+    }
 
 
 def test_all_terraform_sqs_queue_resources_use_one_encryption_mode():

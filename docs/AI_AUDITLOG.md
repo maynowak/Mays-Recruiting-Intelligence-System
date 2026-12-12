@@ -1,3 +1,22 @@
+[RIS-DEV2-SQS-PLAN-REGRESSION-01 — MOCKED QUEUE-GRAPH VERIFICATION — 2026-12-12]
+On branch `integration/ris-upgrade-candidate-01`, base `f165cf4`, added
+Terraform `mock_provider "aws"` plan tests for the frozen DEV2 SSE-SQS queue
+graph and the existing default SSE-KMS graph. DEV2 plans exactly four worker
+queues and one separate SSE-SQS DLQ, with the work-queue name unchanged; no
+SSE-KMS queue is present. The KMS regression plans four worker queues plus one
+separate DLQ, preserving `alias/aws/sqs`; no SSE-SQS resource is present.
+The redrive-policy expressions target the corresponding standalone DLQ
+resources. Static contract tests also pin all five state moves, including the
+legacy DLQ move to `sse_kms_dlq[0]`, and reject provider-conflicting encryption
+arguments. Mock plans and tests make no AWS calls or mutations.
+
+Verification: Terraform mock-provider plans 2 passed; focused SQS/runtime
+Python tests 30 passed; `terraform fmt -check -recursive` and
+`terraform validate` passed (only existing DynamoDB deprecation warnings).
+No AWS plan/apply, source upload, key, IAM, CloudTrail, or WAF change occurred.
+This commit is the source revision for the requested upload-review ZIP; the ZIP
+hash and provenance are recorded in the subsequent audit-only entry.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-BUILD LOG DIAGNOSIS / SQS DLQ FIX — 2026-12-12]
 Retrieved all 3,401 CloudWatch events through the paginated Logs API for
 `/aws/codebuild/ris-upgrade-b01-plan` stream
