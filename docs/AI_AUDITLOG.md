@@ -1,3 +1,38 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — APPROVED PROVENANCE APPLY / G02 PLAN FAILURE — 2026-12-12]
+Verified AWS caller devnemo/account 262370457690, saved provenance plan
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-provenance-a46df0e.tfplan`
+SHA-256 `28181f0d19e7c003862c8a4a2bd610c5edf9b56f61a718ac02a57940068979d`,
+and pipeline Terraform state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 10. The plan was exactly
+0 create / 8 in-place update / 0 delete and applied once: 0 added, 8 changed,
+0 destroyed. Remote state serial advanced to 11. Live read-back of all seven
+existing CodeBuild projects confirmed the approved source commit
+a46df0e56e14566f30247176c30a37cd5620cb0f, source VersionId
+MhwK0w.JI.RSrWWl_eqqXKZbYnSXNJbL, and artifact SHA-256
+40908d59785d9288a3cddd104fd1c3db11e6ac57511c73bf9f40a252ba6ed71d.
+Pipeline remains V1 (version 8), with the exact-source authorization safeguard.
+No new resources or permissions were added by this Apply.
+
+Exactly one authorized V1 execution was started:
+`e476364b-6d1a-43f6-adce-417e2050c309`. Its source action resolved to the
+approved S3 VersionId; the initial ExecutionAuthorization was approved once.
+Source, Preflight, CandidateEvidence, BuildPackage, and Validate succeeded.
+The Plan CodeBuild (`ris-upgrade-b01-plan:3ff56067-d33d-4068-b776-7b6876c1f6f4`)
+failed with `COMMAND_EXECUTION_ERROR` / exit status 1 during its build command.
+No valid saved DEV2 plan or plan manifest was produced; Exact-Plan-Approval,
+DEV2 Apply, and Verify were not reached. The specific terminal command cause
+was not recoverable from the available CodeBuild error summary; the log retrieval
+attempt was blocked by the local AWS CLI Windows character-encoding error.
+DEV2 SQS SSE-SQS was not independently verified by this run. No retry, stage
+retry, second execution, DEV2 application Apply, KMS key, IAM expansion, or
+protected-service change was made. A further attempt requires explicit approval.
+
+Pipeline source/preflight/candidate/build/validate/plan completed before the
+failure; transient CodeBuild billing is estimated well below $1 and within the
+$5 ceiling. Exact billing was not queried. No persistent DEV2 application
+resources were created. Audit update only; no code or deployment configuration
+changed.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SQS SSE CONFLICT FIX / SOURCE PREP — 2026-12-12]
 Fixed the SQS provider-schema conflict in `terraform/modules/sqs/main.tf` by
 separating SSE-SQS and SSE-KMS queues into mutually exclusive resource
