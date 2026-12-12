@@ -1,6 +1,6 @@
 # RIS CodePipeline Linux Verified Deployment Checkpoint
 
-**Status:** LIVE ACCEPTANCE BLOCKED AT BUILDPACKAGE — PIPELINE WIRING FIX AWAITS OWNER APPROVAL
+**Status:** LIVE BUILD ACCEPTANCE PASSED TO EXPECTED TARGET-ACCESS GUARD
 **Recorded:** 2026-12-11
 **QA run:** [48533096989](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989)
 
@@ -212,12 +212,48 @@ hashed; its actual version ID and checksum are recorded below and in the audit.
 - DEV2 target access, exact-plan pipeline gate, optional stages, and candidate
   pin promotion remain untouched.
 
-### NEXT
+### STATUS AT THAT CHECKPOINT
 
-1. Decide whether to authorize one new acceptance execution on the exact
-   unchanged S3 source version; the failed v3 execution cannot be retried after
-   the pipeline update. No execution will be started without that authorization.
-2. Continue only through authorized non-mutating gates; stop at exact-plan
-   approval before any target-side mutation.
-4. No pin promotion, DEV2 target activation, optional stage enablement, or main
-   merge is authorized by this checkpoint.
+- The failed v3 execution could not be retried after the pipeline update. The
+  owner subsequently authorized one new v4 execution; its outcome is recorded
+  in the following section.
+
+## FINAL V4 ACCEPTANCE RUN — 2026-12-12
+
+### DID / DONE
+
+- Confirmed no active execution, source object VersionId, and exact-version
+  read-back SHA-256 before the single v4 start. Source remained
+  `QhwPJWkwVuItqJLln6wiABDuF3TbrRVG`, SHA-256
+  `82facc007419546869c4c818bc2a7e4bc71d8920c5b8ff41a9cbd38fedc7b6b8`.
+- Checked all 15 artifact producer/consumer edges across Source, Preflight,
+  CandidateEvidence, BuildPackage, Validate, Plan, Approval, Apply and Verify.
+  The ExecutionAuthorization and exact-plan Approval gates remain present.
+- Started exactly one pipeline v4 execution:
+  `00c3cc8b-3b49-4d49-99ec-5377c41ba111`. After Source succeeded with the exact
+  approved version, approved only this execution's initial authorization for
+  technical preflight/build/plan.
+- Preflight, CandidateEvidence, BuildPackage and Validate all succeeded.
+  CandidateEvidence succeeded with the pinned formatter; BuildPackage
+  succeeded with the declared `preflight` input; Validate succeeded.
+- Plan stopped as expected, exit code 2, with
+  `TARGET ACCESS STOP: runtime target access is disabled`. CodeBuild logs
+  confirm the guard exits before Terraform initialization, parameter access,
+  role assumption, or target-state access.
+- No Approval, Apply or Verify action ran. Runtime target access remains
+  `false`; Restore/Delta/Cleanup remain `false`; no IAM or target changes.
+
+### COST / FAILED / NEXT
+
+- Before starting, the timeout-bound CodeBuild estimate was $2.775
+  (Preflight 15 min at $0.005/min; CandidateEvidence 90 min, BuildPackage,
+  Validate and Plan 60 min each at $0.01/min). With a 50% reserve and $0.25
+  allowance for logs/artifacts, estimated maximum was **$4.4125**, within the
+  authorized $5 cap. This excludes no pipeline-triggered infrastructure
+  mutations; the Plan guard prevented target calls.
+- **FAILED intentionally at Plan:** this is the configured fail-closed boundary,
+  not an unexplained build failure. The pipeline execution is terminal Failed
+  at Plan, as expected while DEV2 target access is disabled.
+- No further apply, approval, retry or new execution is authorized by this
+  checkpoint. Further DEV2 end-to-end execution requires separate explicit
+  authorization to change/enable target access and approve the exact plan.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "recorded_date": "2026-12-11",
-  "status": "CANDIDATE_EVIDENCE_PASS_BUILDPACKAGE_RETRY_BLOCKED_BY_PIPELINE_VERSION",
+  "status": "LIVE_BUILD_CHAIN_PASSED_TO_EXPECTED_TARGET_ACCESS_GUARD",
   "qa": {
     "workflow_run_id": "48533096989",
     "workflow_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/48533096989",
@@ -110,7 +110,7 @@
   "guardrails": {
     "iam_expansion": false,
     "resources_created_or_deleted": false,
-    "codepipeline_execution": false,
+    "codepipeline_execution": true,
     "main_merge": false
   },
   "live_acceptance": {
@@ -174,5 +174,38 @@
     "dev2_target_access_enabled": false,
     "optional_stages_enabled": false,
     "candidate_pin_promoted": false
+  },
+  "final_v4_acceptance": {
+    "execution_id": "00c3cc8b-3b49-4d49-99ec-5377c41ba111",
+    "pipeline_version": 4,
+    "source_version_id": "QhwPJWkwVuItqJLln6wiABDuF3TbrRVG",
+    "source_sha256": "82facc007419546869c4c818bc2a7e4bc71d8920c5b8ff41a9cbd38fedc7b6b8",
+    "initial_execution_authorization": "APPROVED_AFTER_SOURCE_VERSION_VERIFIED",
+    "stage_results": {
+      "Source": "SUCCEEDED",
+      "ExecutionAuthorization": "SUCCEEDED",
+      "Preflight": "SUCCEEDED",
+      "CandidateEvidence": "SUCCEEDED",
+      "BuildPackage": "SUCCEEDED",
+      "Validate": "SUCCEEDED",
+      "Plan": "FAILED_CLOSED_EXPECTED_EXIT_2_TARGET_ACCESS_DISABLED",
+      "Approval": "NOT_REACHED",
+      "Apply": "NOT_REACHED",
+      "Verify": "NOT_REACHED"
+    },
+    "plan_guard_log": "TARGET ACCESS STOP: runtime target access is disabled",
+    "runtime_target_access_enabled": false,
+    "iam_changed": false,
+    "cost_estimate_usd": {
+      "timeout_bound_compute": 2.775,
+      "reserve_fraction": 0.5,
+      "logs_artifacts_allowance": 0.25,
+      "estimated_maximum": 4.4125,
+      "budget": 5.0,
+      "within_budget": true,
+      "pricing_reference": "https://aws.amazon.com/codebuild/pricing/"
+    },
+    "new_executions_started": 1,
+    "execution_duplicate_started": false
   }
 }
