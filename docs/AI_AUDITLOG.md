@@ -15651,3 +15651,41 @@ Evidence: RIS PR #17 merged at 8b9a706; accepted synthetic Addition result 19 + 
 Privacy: Synthetic technical acceptance is not approval for real personal data. Existing privacy findings remain open. Protected local 19F2 results JSON in the other checkout was not accessed or modified.
 Files: docs/integration/RIS-MAYS-ORDERS-INTEGRATION-DOSSIER.md; docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md; README.md; docs/AI_AUDITLOG.md.
 Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-order-aws/pull/3. RIS documentation PR #18 https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/18. Neither merge is authorized.
+
+## RIS-DEV2-PROVENANCE-APPLY-55E66DB — G02 Exact-Plan Approval boundary — 2026-12-12
+
+- The one authorized CodePipeline V1 execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` completed Preflight,
+  CandidateEvidence (zero failed groups), BuildPackage, Validate, and Plan.
+  Plan CodeBuild `ris-upgrade-b01-plan:f8857f3d-9184-4305-a4c3-93f9adc810b0`
+  succeeded. Source was the approved S3 VersionId
+  `x33pBNrgDNQu0vPR_nVRrv2F68IKRjVM`; no source override or second execution.
+- Exact saved-plan artifact: existing bucket
+  `ris-upgrade-b01-262370457690-eu-central-1`, key
+  `ris-upgrade-b01/saved_plan/oVP9By7`, VersionId
+  `cHWos5gFKPRLmz8bQST3q3avnNDbhk9m`. Saved-plan SHA-256
+  `4480007a4791e24abd51658204a95804256dc9bd22c29b01fd6062fddf26b0e3`;
+  manifest SHA-256
+  `2bf63ddeaa0516001517e49e2e9900d7d2b97734f1a4ef660c03756b5dc514b3`.
+  Manifest account/region/workspace: `262370457690` / `eu-central-1` /
+  `ris-dev2`; state lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial
+  88; plan shape `178/0/0/0`; source revision
+  `55e66db9e59b51fd05331b76a71fce1bff935f99`.
+- Independent saved-plan JSON inspection with Terraform 1.17.0: 178 create,
+  0 change, 0 destroy, 0 replace; two data reads. Five planned S3 encryption
+  configurations use AES256/SSE-S3. Five planned SQS queues use SQS-managed
+  SSE with no customer KMS key. No SSM parameter or KMS key resource appears
+  in the plan. IAM scope is not yet fully reviewed for approval.
+- Existing CodePipeline artifact-store bucket reports AES256 default
+  encryption, while the saved-plan ZIP object itself reports `aws:kms` using
+  an AWS-managed key (not a newly created CMK); bucket versioning is enabled.
+  Treat this as a frozen-encryption-boundary review item. No new key, CloudTrail,
+  WAF, Cognito change, or DEV2 application resource was applied.
+- Pipeline Approval action
+  `e84b557a-2990-470a-b510-323f0e246d37` is pending for this execution.
+  **No Exact-Plan Approval was submitted; no DEV2 application Apply began.**
+  Stop here; do not approve or start another execution absent explicit
+  authorization and completed exact-plan review. Actual billing was not queried;
+  costs remain unknown/estimates.
+- Full checkpoint and evidence notes:
+  `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.

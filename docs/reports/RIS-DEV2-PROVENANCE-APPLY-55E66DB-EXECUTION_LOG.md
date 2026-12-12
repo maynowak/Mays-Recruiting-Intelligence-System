@@ -1,11 +1,13 @@
 # RIS-DEV2-PROVENANCE-APPLY-55E66DB — Execution Log
 
-## Checkpoint 1 — G01 complete; G02 running
+## Checkpoint 2 — G01 complete; G02 stopped at Exact-Plan Approval
 
-- **Current status:** G01 COMPLETE; G02 IN PROGRESS at CandidateEvidence.
+- **Current status:** G01 COMPLETE; G02 PLAN SUCCEEDED; STOPPED at the
+  separate Exact-Plan Approval. Approval was not granted; DEV2 Apply has not
+  started.
 - **Audit date/time:** 2026-12-12, 21:34 CET onward.
 - **Git branch and HEAD:** `integration/ris-upgrade-candidate-01`,
-  `d863fd1ac848d427fa4e8c0fef2871b82d3122c2`. Requested base `b05b554`;
+  `b14ea65` (documentation-only audit update to follow). Requested base `b05b554`;
   compared execution-relevant source paths against that base and found no
   Terraform/pipeline/runtime changes (documentation-only commit after base).
 - **Audit scope:** One explicitly approved Apply of the immutable saved
@@ -14,7 +16,8 @@
   Stop before Exact-Plan Approval and DEV2 application Apply.
 - **Completed audit sections:** G01 prechecks, Apply, and live provenance;
   G02 exact source/active-run prechecks, one V1 start, initial authorization,
-  Source and Preflight.
+  Source, Preflight, CandidateEvidence, BuildPackage, Validate, Plan, and
+  exact-plan inspection.
 
 ### Actual findings
 
@@ -45,10 +48,38 @@
   Started exactly one V1 execution without a source-revision override:
   `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`. Its Source action resolved to the
   approved VersionId. The initial `ExecutionAuthorization` was approved once
-  at 2026-12-12 21:33:09.238 CET. Preflight build
-  `ris-upgrade-b01-preflight:9cf6c311-806d-4379-b37e-7cdf2d8db319` succeeded.
-  Candidate build `ris-upgrade-b01-candidate:251c4bb2-6445-4248-a5d2-e9ee68d9cc0f`
-  is running; no Candidate result is claimed yet.
+  at 2026-12-12 21:33:09.238 CET. Preflight, CandidateEvidence, BuildPackage,
+  Validate, and Plan all succeeded. CandidateEvidence reported zero failed
+  groups. Plan build
+  `ris-upgrade-b01-plan:f8857f3d-9184-4305-a4c3-93f9adc810b0` succeeded.
+- The Approval stage is pending for this execution only; no approval response
+  was submitted. The exact saved-plan artifact is in the existing pipeline
+  artifact bucket, key `ris-upgrade-b01/saved_plan/oVP9By7`, VersionId
+  `cHWos5gFKPRLmz8bQST3q3avnNDbhk9m`. Outer ZIP is 49,840,566 bytes. Its
+  saved Terraform plan SHA-256 is
+  `4480007a4791e24abd51658204a95804256dc9bd22c29b01fd6062fddf26b0e3`;
+  manifest SHA-256 is
+  `2bf63ddeaa0516001517e49e2e9900d7d2b97734f1a4ef660c03756b5dc514b3`.
+  Manifest states account `262370457690`, region `eu-central-1`, workspace
+  `ris-dev2`, lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial `88`,
+  source revision `55e66db9e59b51fd05331b76a71fce1bff935f99`, and plan shape
+  `178/0/0/0`. Terraform 1.17.0 JSON inspection independently confirmed 178
+  creates, 0 updates/deletes/replacements, and 2 data reads.
+- The plan's five S3 server-side-encryption configurations specify AES256
+  (SSE-S3). All five planned SQS queues specify SQS-managed encryption with
+  `kms_master_key_id=null` (SSE-SQS). No SSM parameter or KMS key resource is
+  in the plan. No active DEV2 SSE-KMS configuration is indicated by the
+  inspected plan values. Do not infer this validates all application
+  permissions: the plan introduces numerous IAM roles/policies whose exact
+  effective permissions still require an approval-grade review before any
+  approval.
+- Separate artifact-store observation: the saved-plan ZIP object is encrypted
+  with AWS-managed S3 KMS key
+  `arn:aws:kms:eu-central-1:262370457690:key/43f8f2c4-fe81-4d23-bf96-bd9604367694`
+  (`KeyManager=AWS`), not a newly created customer-managed key. This is the
+  existing CodePipeline artifact-store default; record as a review item against
+  the frozen SSE-S3/SSE-SQS boundary, not as evidence of a new CMK. The artifact
+  bucket also has versioning enabled.
 - No Exact-Plan Approval, DEV2 application Apply, second execution, source
   upload, pin promotion, or new KMS/CMK/CloudTrail/WAF/IAM/Cognito change has
   occurred.
@@ -62,12 +93,13 @@
 - AWS read-only results: STS identity, pipeline state/versions, seven CodeBuild
   project environment variables, S3 object versions, active execution list,
   pipeline state lineage/serial, and build/action statuses.
-- Candidate CodeBuild log group:
-  `/aws/codebuild/ris-upgrade-b01-candidate`, stream
-  `251c4bb2-6445-4248-a5d2-e9ee68d9cc0f`.
+- Plan CodeBuild log group:
+  `/aws/codebuild/ris-upgrade-b01-plan`, stream
+  `f8857f3d-9184-4305-a4c3-93f9adc810b0`.
 
-- **Classification:** YELLOW — G01 passed; G02 is still running; no application
-  plan has yet been reviewed.
+- **Classification:** YELLOW — G01 passed; one V1 execution and plan completed;
+  execution is intentionally held at Exact-Plan Approval. No approval or
+  application Apply.
 - **Terraform checks executed and results:** saved-plan `terraform show -json`
   matched exact scope; backend `terraform state pull` verified the approved
   lineage/serial before Apply and serial 12 after. Apply succeeded once,
@@ -82,12 +114,15 @@
   8 in-place updates is estimated at $0. CodeBuild and storage/log costs remain
   pending final durations and are not represented as actual charges. Existing
   audit entries use estimates, not settled billing.
-- **Open questions:** CandidateEvidence/build stages and the DEV2 plan have not
-  completed.
+- **Open questions:** Approval-grade IAM policy scope review; resolve whether
+  the pre-existing CodePipeline artifact-store SSE-KMS default is compatible
+  with the frozen encryption boundary; obtain actual billing (not queried).
 - **Risks:** A later gate may fail. The authorized execution is singular; do not
   start another execution or retry a terminal stage without new approval.
-- **Recommended next actions:** Continue monitoring this same execution; obtain
-  complete logs on any failure; if successful, inspect the saved plan and stop
-  at its Exact-Plan Approval.
+- **Recommended next actions:** Do not approve the pending action and do not
+  start another execution. Keep this execution at Exact-Plan Approval until
+  required review/authorization is explicitly supplied. No Apply is authorized
+  by this checkpoint.
 - **Current resume point:** execution
-  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`, CandidateEvidence in progress.
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`, Approval action
+  `e84b557a-2990-470a-b510-323f0e246d37` InProgress; Apply stage not started.
