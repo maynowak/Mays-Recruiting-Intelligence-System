@@ -49,7 +49,17 @@ locals {
     }
   }
 
-  active_queues = var.sqs_managed_sse_enabled ? aws_sqs_queue.sse_sqs : aws_sqs_queue.sse_kms
+  worker_queue_definitions = {
+    for key, definition in local.queue_definitions : key => definition
+    if key != "dlq"
+  }
+  active_queues = var.sqs_managed_sse_enabled ? merge(
+    aws_sqs_queue.sse_sqs,
+    { dlq = aws_sqs_queue.sse_sqs_dlq[0] }
+    ) : merge(
+    aws_sqs_queue.sse_kms,
+    { dlq = aws_sqs_queue.sse_kms_dlq[0] }
+  )
 }
 
 # Keep state addresses for existing KMS-backed installations.
@@ -60,7 +70,7 @@ moved {
 
 moved {
   from = aws_sqs_queue.dlq
-  to   = aws_sqs_queue.sse_kms["dlq"]
+  to   = aws_sqs_queue.sse_kms_dlq[0]
 }
 
 moved {
@@ -81,7 +91,7 @@ moved {
 # Provider schema marks these two arguments as conflicting. Separate resource
 # families ensure exactly one encryption mode is configured for each queue.
 resource "aws_sqs_queue" "sse_sqs" {
-  for_each = var.sqs_managed_sse_enabled ? local.queue_definitions : {}
+  for_each = var.sqs_managed_sse_enabled ? local.worker_queue_definitions : {}
 
   name                       = each.value.name
   visibility_timeout_seconds = each.value.visibility_timeout_seconds
@@ -91,15 +101,25 @@ resource "aws_sqs_queue" "sse_sqs" {
   receive_wait_time_seconds  = each.value.receive_wait_time_seconds
   sqs_managed_sse_enabled    = true
   redrive_policy = each.value.redrive ? jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.sse_sqs["dlq"].arn
+    deadLetterTargetArn = aws_sqs_queue.sse_sqs_dlq[0].arn
     maxReceiveCount     = var.queue_config.dlq_max_receive_count
   }) : null
 
   tags = merge({ "Project" = var.project_name }, var.tags)
 }
 
+resource "aws_sqs_queue" "sse_sqs_dlq" {
+  count = var.sqs_managed_sse_enabled ? 1 : 0
+
+  name                      = local.queue_definitions.dlq.name
+  message_retention_seconds = local.queue_definitions.dlq.message_retention_seconds
+  sqs_managed_sse_enabled   = true
+
+  tags = merge({ "Project" = var.project_name }, var.tags)
+}
+
 resource "aws_sqs_queue" "sse_kms" {
-  for_each = var.sqs_managed_sse_enabled ? {} : local.queue_definitions
+  for_each = var.sqs_managed_sse_enabled ? {} : local.worker_queue_definitions
 
   name                       = each.value.name
   visibility_timeout_seconds = each.value.visibility_timeout_seconds
@@ -109,9 +129,19 @@ resource "aws_sqs_queue" "sse_kms" {
   receive_wait_time_seconds  = each.value.receive_wait_time_seconds
   kms_master_key_id          = "alias/aws/sqs"
   redrive_policy = each.value.redrive ? jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.sse_kms["dlq"].arn
+    deadLetterTargetArn = aws_sqs_queue.sse_kms_dlq[0].arn
     maxReceiveCount     = var.queue_config.dlq_max_receive_count
   }) : null
+
+  tags = merge({ "Project" = var.project_name }, var.tags)
+}
+
+resource "aws_sqs_queue" "sse_kms_dlq" {
+  count = var.sqs_managed_sse_enabled ? 0 : 1
+
+  name                      = local.queue_definitions.dlq.name
+  message_retention_seconds = local.queue_definitions.dlq.message_retention_seconds
+  kms_master_key_id         = "alias/aws/sqs"
 
   tags = merge({ "Project" = var.project_name }, var.tags)
 }

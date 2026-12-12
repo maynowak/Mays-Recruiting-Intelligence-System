@@ -1,3 +1,31 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-BUILD LOG DIAGNOSIS / SQS DLQ FIX — 2026-12-12]
+Retrieved all 3,401 CloudWatch events through the paginated Logs API for
+`/aws/codebuild/ris-upgrade-b01-plan` stream
+`3ff56067-d33d-4068-b776-7b6876c1f6f4`, under verified account
+262370457690 / `eu-central-1`. The failing command was the Plan CodeBuild
+`python -m installer.ris ... plan --out ris-dev2-plan.tfplan` sequence. Terraform
+reported two errors at `modules/sqs/main.tf:94`: `Self-referential block` for
+`aws_sqs_queue.sse_sqs["dlq"]`, followed by `Invalid index` because the resource
+collection had no indexable attributes. Both errors arose from worker queues
+referencing the DLQ as another instance of the same `aws_sqs_queue` resource
+block. No plan artifact was emitted; the 93-resource printed plan was not a
+valid approval artifact.
+
+Local fix: keep only worker queues in the SSE-SQS/SSE-KMS `for_each` resources;
+define each encryption-mode DLQ as its own resource and point worker redrive
+policies at that separate DLQ. The existing KMS DLQ state move now targets
+`aws_sqs_queue.sse_kms_dlq[0]`; the AWS-managed `alias/aws/sqs` path remains
+unchanged. No new key, IAM permission, or AWS resource was created. Focused
+SQS/runtime tests passed (30); recursive Terraform format check, backend-free
+init, and validate passed (existing DynamoDB deprecation warnings only).
+Full retrieved logs are retained locally at
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-plan-3ff56067-full-logs.json`.
+
+The failed V1 execution is terminal and cannot be resumed. No CodePipeline stage
+retry, new execution, upload, or Apply was performed. The corrected source and
+tests are presented for review; a new source provenance update and execution
+require their applicable approvals. Commit/push records this local fix only.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — APPROVED PROVENANCE APPLY / G02 PLAN FAILURE — 2026-12-12]
 Verified AWS caller devnemo/account 262370457690, saved provenance plan
 `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-provenance-a46df0e.tfplan`

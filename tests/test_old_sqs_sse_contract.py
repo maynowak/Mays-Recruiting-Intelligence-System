@@ -32,8 +32,20 @@ def test_core_queue_module_keeps_existing_default_and_supports_sse_sqs():
 
     assert 'resource "aws_sqs_queue" "sse_sqs"' in source
     assert 'resource "aws_sqs_queue" "sse_kms"' in source
-    assert "for_each = var.sqs_managed_sse_enabled ? local.queue_definitions : {}" in source
-    assert "for_each = var.sqs_managed_sse_enabled ? {} : local.queue_definitions" in source
+    assert "key != \"dlq\"" in source
+    assert (
+        "for_each = var.sqs_managed_sse_enabled ? local.worker_queue_definitions : {}"
+        in source
+    )
+    assert (
+        "for_each = var.sqs_managed_sse_enabled ? {} : local.worker_queue_definitions"
+        in source
+    )
+    assert 'resource "aws_sqs_queue" "sse_sqs_dlq"' in source
+    assert 'resource "aws_sqs_queue" "sse_kms_dlq"' in source
+    assert "deadLetterTargetArn = aws_sqs_queue.sse_sqs_dlq[0].arn" in source
+    assert "deadLetterTargetArn = aws_sqs_queue.sse_kms_dlq[0].arn" in source
+    assert 'to   = aws_sqs_queue.sse_kms_dlq[0]' in source
     assert "sqs_managed_sse_enabled    = true" in source
     assert 'kms_master_key_id          = "alias/aws/sqs"' in source
 
@@ -42,7 +54,7 @@ def test_core_queue_module_keeps_existing_default_and_supports_sse_sqs():
         source,
         re.M | re.S,
     )
-    assert len(resource_blocks) == 2
+    assert len(resource_blocks) == 4
     assert all(
         not (
             re.search(r"^\s*sqs_managed_sse_enabled\s*=", block, re.M)
