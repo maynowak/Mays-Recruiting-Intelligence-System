@@ -1,3 +1,37 @@
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — G01/G02 — 2026-12-12]
+G01 pre-Apply checks at AWS caller devnemo/account 262370457690 confirmed the
+approved plan SHA-256 770220187da484b110a1599143154194bee01ac47f135c2fafc376e6078742f3,
+pipeline-state lineage 0393159f-3998-0906-6757-dbbde4549931 / serial 5, and
+source VersionId mWEsuMw.5LLS2seogagGC7vhmSi6J3wD with 59,870,269-byte local
+read-back and approved SHA-256. Applied that saved plan exactly once: 3 added,
+9 changed, 0 destroyed. Pipeline-state lineage unchanged, serial advanced to 6.
+Read-only post-Apply checks confirmed target role trust only to
+ris-upgrade-b01-upgrade-deploy; only inline policy
+ris-dev2-upgrade-plan-backend; S3 state GetObject/GetObjectVersion/ListBucket
+and bucket metadata, plus DynamoDB lock-table actions; no state PutObject or
+application-resource permissions. SSM `/ris-upgrade-b01/targets/ris-dev2` is
+String version 1 with the approved external Cognito tuple and optional/shared
+boundaries disabled. Caller policy has only exact SSM GetParameter and target
+AssumeRole additions; no KMS decrypt. CodePipeline remains V1 with
+ExecutionAuthorization and exact-plan Approval stages.
+
+G02 created exactly one execution, `30cc2365-ad49-4cf2-a298-20519b51a26b`,
+with source revision mWEsuMw.5LLS2seogagGC7vhmSi6J3wD and one initial
+ExecutionAuthorization approval. The first attempted source-revision override
+was rejected by the V1 API before starting an execution; V1 source configuration
+and latest S3 object were verified, then the single execution was started without
+an override. Source and Preflight succeeded. CandidateEvidence failed in
+CodeBuild `ris-upgrade-b01-candidate:3a50850e-f148-4da9-8dfc-56d5df97b0b4`:
+`upgrade/pipeline/install-terraform.sh: line 2: set: pipefail\r: invalid option
+name`. The canonical Git blob is LF, but the Windows package archive emitted
+CRLF for this script. Validate and Plan were not reached; no target application
+plan, no Apply, no retry, and no second pipeline execution. Approximate billed
+CodeBuild cost for the two completed builds is $0.018 (one small and one medium
+minute; billing may lag), within the owner's $5 limit. Failure report updated in
+`docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md`. A narrowly scoped `.gitattributes`
+LF fix is being prepared; new source upload and another pipeline execution need
+separate approval. Existing exact-plan approval gate remains unchanged.
+
 [RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — DEV2 PLAN — 2026-12-12]
 At clean base a55ef19, verified AWS caller `arn:aws:iam::262370457690:user/devnemo`
 in account 262370457690 / eu-central-1; local source ZIP SHA-256

@@ -1,7 +1,7 @@
 # RIS-DEV2 Target Setup — Saved Terraform Plan
 
-**Status:** exact plan generated; waiting for its separate approval. No Apply,
-CodePipeline execution, or target-resource mutation was performed.
+**Status:** this exact plan was applied once under the owner's separate
+approval. G01 verification passed. No DEV2 application resources were installed.
 
 ## Provenance and state
 
@@ -10,7 +10,8 @@ CodePipeline execution, or target-resource mutation was performed.
 - Plan size: 64,098 bytes; Terraform 1.17.0; workspace `default`
 - Pipeline backend: `ris-upgrade-b01-tfstate-262370457690-eu-central-1`,
   `pipeline/terraform.tfstate`, `eu-central-1`, native S3 lockfile
-- State lineage `0393159f-3998-0906-6757-dbbde4549931`, serial `5`
+- State lineage `0393159f-3998-0906-6757-dbbde4549931`, serial `5` before Apply;
+  serial `6` after Apply
 - Source commit pinned in the plan: `a55ef19552825ff2bdc9e7b80e21e9dfc5c58590`
 - Pipeline Terraform implementation used to generate the final plan:
   `7e124aa` (`fix: make DEV2 caller policy plan deterministic`)
@@ -26,7 +27,7 @@ CodePipeline execution, or target-resource mutation was performed.
   Mays runtime pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and QA-only
   candidate pin `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4` are unchanged.
 
-## Planned resource actions
+## Applied resource actions
 
 | Action | Address | Purpose |
 |---|---|---|
@@ -71,9 +72,9 @@ and `sts:AssumeRole` on
 
 - SSM is `String`; no `kms:Decrypt`, new KMS key, or KMS policy is planned.
 - No Cognito, CloudTrail, WAF, or Mays-Orders resource action appears in the plan.
-- The plan has no destroy/replace action. Runtime target access is configured
-  true in the proposed CodeBuild settings, but no resource change is applied and
-  no pipeline run is started. Separate exact-plan approval remains mandatory.
+- The plan had no destroy/replace action. Runtime target access remains enabled
+  in the approved Plan/Apply/Verify CodeBuild settings. Exact-plan approval is
+  still mandatory for the later DEV2 application-resource plan.
 - No new compute or execution is created by this plan. IAM and Standard SSM
   parameter have no hourly compute charge; the versioned source ZIP adds
   approximately 59.9 MB of retained S3 object storage.
@@ -85,5 +86,13 @@ and `sts:AssumeRole` on
   `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-target-setup-a55ef19-final.plan.json`
 - Source ZIP:
   `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-a55ef19.zip`
-- No Apply command was run. Applying this saved plan requires separate approval;
-  a changed plan requires a new review and approval.
+- G01 Apply: successful once; 3 added, 9 changed, 0 destroyed. Role trust,
+  backend-only policy, SSM `String`, caller policy, and CodeBuild settings were
+  verified live. Pipeline execution ID for G02:
+  `30cc2365-ad49-4cf2-a298-20519b51a26b`.
+- G02 stopped at CandidateEvidence. CodeBuild reported
+  `/upgrade/pipeline/install-terraform.sh: line 2: set: pipefail\r: invalid option
+  name`; Validate and Plan were not reached. No DEV2 application mutation or
+  Apply occurred. Exact logs and failure evidence are in `docs/AI_AUDITLOG.md`.
+- This saved plan is already applied and must never be applied again. Future
+  changes require a new plan and approval.

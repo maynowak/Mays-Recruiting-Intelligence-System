@@ -67,6 +67,11 @@ def test_candidate_and_ris_source_provenance_are_fail_closed_without_runtime_pin
     assert "aws:kms" not in (PIPELINE / "buildspec-backup.yml").read_text(encoding="utf-8")
 
 
+def test_packaged_terraform_installer_is_pinned_to_lf_line_endings():
+    attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+    assert "upgrade/pipeline/install-terraform.sh text eol=lf" in attributes.splitlines()
+
+
 def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
     assert 'pipeline_type  = "V1"' in main
