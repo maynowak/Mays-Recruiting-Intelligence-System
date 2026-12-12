@@ -61,6 +61,7 @@ def test_valid_owner_verified_identity_and_backend_inputs_are_separated():
     assert "identity_reference_approval_id" not in terraform_vars
     assert "empty_state_installation_approval_id" not in terraform_vars
     assert terraform_vars["enable_cloudtrail"] is False
+    assert terraform_vars["sqs_managed_sse_enabled"] is True
     assert evidence["identity_reference_status"] == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT"
     assert evidence["workspace_state_key"] == "env:/ris-dev2/dev/terraform.tfstate"
     assert evidence["backend_status"] == "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING"
@@ -133,6 +134,13 @@ def test_shared_and_optional_boundaries_must_remain_disabled(field, value):
     target = _target()
     target[field] = value
     with pytest.raises(ValueError):
+        _validate(target)
+
+
+def test_dev2_rejects_non_sse_sqs_mode():
+    target = _target()
+    target["sqs_managed_sse_enabled"] = False
+    with pytest.raises(ValueError, match="must use SQS-managed SSE-SQS"):
         _validate(target)
 
 

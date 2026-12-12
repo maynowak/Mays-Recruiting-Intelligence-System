@@ -106,6 +106,8 @@ def validate_runtime_inputs(
         raise ValueError("DEV2 test must keep optional agent transport disabled")
     if target.get("enable_analysis_runtime") is not False:
         raise ValueError("DEV2 test must keep optional analysis runtime disabled")
+    if target.get("sqs_managed_sse_enabled", True) is not True:
+        raise ValueError("DEV2 core SQS queues must use SQS-managed SSE-SQS")
 
     metadata_keys = {
         "owner_verified_identity_reference", "identity_reference_approval_id",
@@ -118,6 +120,7 @@ def validate_runtime_inputs(
         "restore_owner_approval_id",
     }
     terraform_vars = {key: value for key, value in target.items() if key not in metadata_keys}
+    terraform_vars["sqs_managed_sse_enabled"] = True
     evidence = {
         "identity_reference_status": "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT",
         "identity_owner_approval_id": target["identity_reference_approval_id"],

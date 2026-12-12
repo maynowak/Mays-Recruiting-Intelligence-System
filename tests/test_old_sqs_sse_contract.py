@@ -30,10 +30,39 @@ def test_core_queue_module_keeps_existing_default_and_supports_sse_sqs():
     assert re.search(r'default\s+=\s+false', root_vars)
     assert re.search(r'default\s+=\s+false', module_vars)
 
-    queue_blocks = re.findall(
-        r'resource "aws_sqs_queue" "[^"]+"\s*\{(.*?)\n\}', source, re.S
+    assert 'resource "aws_sqs_queue" "sse_sqs"' in source
+    assert 'resource "aws_sqs_queue" "sse_kms"' in source
+    assert "for_each = var.sqs_managed_sse_enabled ? local.queue_definitions : {}" in source
+    assert "for_each = var.sqs_managed_sse_enabled ? {} : local.queue_definitions" in source
+    assert "sqs_managed_sse_enabled    = true" in source
+    assert 'kms_master_key_id          = "alias/aws/sqs"' in source
+
+    resource_blocks = re.findall(
+        r'^resource "aws_sqs_queue" "[^"]+"\s*\{(.*?)^\}',
+        source,
+        re.M | re.S,
     )
-    assert len(queue_blocks) == 5
-    for block in queue_blocks:
-        assert "sqs_managed_sse_enabled = var.sqs_managed_sse_enabled" in block
-        assert 'kms_master_key_id       = var.sqs_managed_sse_enabled ? null : "alias/aws/sqs"' in block
+    assert len(resource_blocks) == 2
+    assert all(
+        not (
+            re.search(r"^\s*sqs_managed_sse_enabled\s*=", block, re.M)
+            and re.search(r"^\s*kms_master_key_id\s*=", block, re.M)
+        )
+        for block in resource_blocks
+    )
+    assert source.count("moved {") == 5
+
+
+def test_all_terraform_sqs_queue_resources_use_one_encryption_mode():
+    terraform = ROOT / "terraform"
+    for path in terraform.rglob("*.tf"):
+        source = path.read_text(encoding="utf-8")
+        for block in re.findall(
+            r'^resource "aws_sqs_queue" "[^"]+"\s*\{(.*?)^\}',
+            source,
+            re.M | re.S,
+        ):
+            assert not (
+                re.search(r"^\s*sqs_managed_sse_enabled\s*=", block, re.M)
+                and re.search(r"^\s*kms_master_key_id\s*=", block, re.M)
+            ), f"conflicting SSE-SQS/SSE-KMS arguments in {path}"
