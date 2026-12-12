@@ -1,3 +1,14 @@
+[RIS-DEV2-SQS-PLAN-REGRESSION-01 — SOURCE ZIP READY FOR UPLOAD APPROVAL — 2026-12-12]
+Packaged source commit `55e66db9e59b51fd05331b76a71fce1bff935f99` as
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-55e66db.zip`.
+Artifact size 60,104,598 bytes; SHA-256
+`e41835ac91d1a9fa9377e47dfe81d3cb9382b427903150e8ba5c8a73bf41fad2`.
+ZIP CRC and embedded-bundle hashes verified; includes four shell scripts with
+zero CRLF. Embedded runtime Mays pin remains
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; QA candidate remains
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, not promoted. This archive has not
+been uploaded. No AWS mutation occurred.
+
 [RIS-DEV2-SQS-PLAN-REGRESSION-01 — MOCKED QUEUE-GRAPH VERIFICATION — 2026-12-12]
 On branch `integration/ris-upgrade-candidate-01`, base `f165cf4`, added
 Terraform `mock_provider "aws"` plan tests for the frozen DEV2 SSE-SQS queue
