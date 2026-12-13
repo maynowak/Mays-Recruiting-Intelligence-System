@@ -3,43 +3,194 @@
 from pathlib import Path
 import re
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LAMBDA_TF = ROOT / "terraform" / "modules" / "lambda" / "main.tf"
 
 
-def _policy_resource(source: str, name: str) -> str:
+def _policy_resource(source: str, name: str, *, required: bool = True):
     match = re.search(
         rf'resource "aws_iam_role_policy" "{re.escape(name)}"\s*\{{(.*?)\n\}}',
         source,
         re.DOTALL,
     )
-    assert match, f"missing IAM policy resource {name}"
-    return match.group(1)
+    if required:
+        assert match, f"missing IAM policy resource {name}"
+    return match.group(1) if match else None
 
 
-def test_upload_cutover_read_is_allowed_only_on_cutover_table():
+def _assert_optional_dormant_policy(
+    source: str,
+    *,
+    module_variables_source: str,
+    policy_name: str,
+    environment_flag: str,
+    table_arn_variable: str,
+    expected_actions: set[str],
+):
+    """Keep disabled features grant-free, and constrain any future grant."""
+    assert re.search(
+        rf'{re.escape(environment_flag)}\s*=\s*"false"',
+        source,
+    ), f"{environment_flag} must remain disabled in the current target contract"
+
+    policy = _policy_resource(source, policy_name, required=False)
+    if policy is None:
+        policy_blocks = re.findall(
+            r'resource "aws_iam_role_policy" "[^"]+"\s*\{(.*?)\n\}',
+            source,
+            re.DOTALL,
+        )
+        assert all(table_arn_variable not in block for block in policy_blocks), (
+            f"{table_arn_variable} must not receive an effective inline-policy grant"
+        )
+        assert all(
+            not re.search(r'"dynamodb:\*"', block)
+            for block in policy_blocks
+        ), "wildcard DynamoDB actions must not grant dormant feature access"
+        assert all(
+            not (
+                re.search(r'"dynamodb:[A-Za-z*]+"\s*,?', block)
+                and re.search(r'Resource\s*=\s*\[\s*"\*"\s*\]', block)
+            )
+            for block in policy_blocks
+        ), "wildcard resources must not grant dormant feature access"
+        return
+
+    # A future separately approved activation must make the grant conditional
+    # and keep its action/resource set exact; an unconditional dormant grant
+    # is not an acceptable implementation.
+    count = re.search(
+        r"count\s*=\s*var\.([A-Za-z0-9_]+)\s*\?\s*1\s*:\s*0",
+        policy,
+    )
+    assert count, "future dormant-feature grant must be controlled by a boolean opt-in"
+    variable = re.search(
+        rf'variable\s+"{re.escape(count.group(1))}"\s*\{{(.*?)\n\}}',
+        module_variables_source,
+        re.DOTALL,
+    )
+    assert variable and re.search(r"default\s*=\s*false\b", variable.group(1)), (
+        "future dormant-feature IAM opt-in must default to false"
+    )
+    actions = set(re.findall(r'"dynamodb:[A-Za-z]+"\s*,?', policy))
+    actions = {action.strip('", ') for action in actions}
+    assert actions == expected_actions
+    assert f"Resource = [var.{table_arn_variable}]" in policy
+    assert 'Resource = ["*"]' not in policy
+
+
+def test_future_upload_cutover_policy_contract_rejects_unconditional_or_broad_grants():
+    source_prefix = 'ERASURE_UPLOAD_CUTOVER_ENABLED = "false"\n'
+    variables = '''variable "upload_cutover_enabled" {
+  type    = bool
+  default = false
+}'''
+    allowed_policy = '''resource "aws_iam_role_policy" "lambda_upload_cutover" {
+  count = var.upload_cutover_enabled ? 1 : 0
+  policy = jsonencode({
+    Action = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    Resource = [var.upload_cutover_table_arn]
+  })
+}'''
+    _assert_optional_dormant_policy(
+        source_prefix + allowed_policy,
+        module_variables_source=variables,
+        policy_name="lambda_upload_cutover",
+        environment_flag="ERASURE_UPLOAD_CUTOVER_ENABLED",
+        table_arn_variable="upload_cutover_table_arn",
+        expected_actions={"dynamodb:GetItem", "dynamodb:PutItem"},
+    )
+
+    broad_policy = allowed_policy.replace(
+        "Resource = [var.upload_cutover_table_arn]",
+        'Resource = ["*"]',
+    )
+    with pytest.raises(AssertionError):
+        _assert_optional_dormant_policy(
+            source_prefix + broad_policy,
+            module_variables_source=variables,
+            policy_name="lambda_upload_cutover",
+            environment_flag="ERASURE_UPLOAD_CUTOVER_ENABLED",
+            table_arn_variable="upload_cutover_table_arn",
+            expected_actions={"dynamodb:GetItem", "dynamodb:PutItem"},
+        )
+
+    unconditional_policy = allowed_policy.replace(
+        "count = var.upload_cutover_enabled ? 1 : 0\n", ""
+    )
+    with pytest.raises(AssertionError):
+        _assert_optional_dormant_policy(
+            source_prefix + unconditional_policy,
+            module_variables_source=variables,
+            policy_name="lambda_upload_cutover",
+            environment_flag="ERASURE_UPLOAD_CUTOVER_ENABLED",
+            table_arn_variable="upload_cutover_table_arn",
+            expected_actions={"dynamodb:GetItem", "dynamodb:PutItem"},
+        )
+
+
+def test_future_deletion_ledger_policy_contract_is_table_scoped():
+    source = '''DELETION_LEDGER_ENABLED = "false"
+resource "aws_iam_role_policy" "lambda_deletion_ledger" {
+  count = var.deletion_ledger_enabled ? 1 : 0
+  policy = jsonencode({
+    Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"]
+    Resource = [var.deletion_ledger_table_arn]
+  })
+}'''
+    variables = '''variable "deletion_ledger_enabled" {
+  type    = bool
+  default = false
+}'''
+    _assert_optional_dormant_policy(
+        source,
+        module_variables_source=variables,
+        policy_name="lambda_deletion_ledger",
+        environment_flag="DELETION_LEDGER_ENABLED",
+        table_arn_variable="deletion_ledger_table_arn",
+        expected_actions={
+            "dynamodb:Scan",
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+        },
+    )
+
+
+def test_disabled_upload_cutover_has_no_effective_grant_and_future_grant_is_narrow():
     source = LAMBDA_TF.read_text(encoding="utf-8")
-    policy = _policy_resource(source, "lambda_upload_cutover")
+    module_variables = (
+        ROOT / "terraform" / "modules" / "lambda" / "variables.tf"
+    ).read_text(encoding="utf-8")
+    _assert_optional_dormant_policy(
+        source,
+        module_variables_source=module_variables,
+        policy_name="lambda_upload_cutover",
+        environment_flag="ERASURE_UPLOAD_CUTOVER_ENABLED",
+        table_arn_variable="upload_cutover_table_arn",
+        expected_actions={"dynamodb:GetItem", "dynamodb:PutItem"},
+    )
 
-    assert '"dynamodb:GetItem"' in policy
-    assert '"dynamodb:PutItem"' in policy
-    assert "var.upload_cutover_table_arn" in policy
-    assert "var.documents_bucket_arn" not in policy
-    assert "Resource = [\"*\"]" not in policy
-    assert '"dynamodb:Scan"' not in policy
-    assert '"dynamodb:Query"' not in policy
 
-
-def test_deletion_ledger_restore_scan_is_table_scoped():
+def test_disabled_deletion_ledger_has_no_effective_grant_and_future_grant_is_narrow():
     source = LAMBDA_TF.read_text(encoding="utf-8")
-    policy = _policy_resource(source, "lambda_deletion_ledger")
-    assert '"dynamodb:Scan"' in policy
-    assert '"dynamodb:GetItem"' in policy
-    assert '"dynamodb:PutItem"' in policy
-    assert "var.deletion_ledger_table_arn" in policy
-    assert '"${var.deletion_ledger_table_arn}/index/*"' not in policy
-    assert 'Resource = [var.deletion_ledger_table_arn]' in policy
+    module_variables = (
+        ROOT / "terraform" / "modules" / "lambda" / "variables.tf"
+    ).read_text(encoding="utf-8")
+    _assert_optional_dormant_policy(
+        source,
+        module_variables_source=module_variables,
+        policy_name="lambda_deletion_ledger",
+        environment_flag="DELETION_LEDGER_ENABLED",
+        table_arn_variable="deletion_ledger_table_arn",
+        expected_actions={
+            "dynamodb:Scan",
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+        },
+    )
 
 
 def test_document_version_permissions_are_limited_to_c1b_document_paths():
