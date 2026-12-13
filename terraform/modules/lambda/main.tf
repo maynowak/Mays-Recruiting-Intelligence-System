@@ -1,5 +1,7 @@
 # Lambda Module - Ground Zero Agent Runtime
 
+data "aws_caller_identity" "current" {}
+
 locals {
   lambda_name = "${var.project_name}-${var.environment}-agent"
 }
@@ -180,28 +182,6 @@ resource "aws_iam_role_policy" "lambda_sqs_send" {
   })
 }
 
-resource "aws_iam_role_policy" "lambda_s3" {
-  name = "${var.project_name}-${var.environment}-lambda-s3"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject"
-        ]
-        Resource = [
-          "${var.s3_bucket_arn}/*"
-        ]
-      }
-    ]
-  })
-}
-
 resource "aws_iam_role_policy" "lambda_dynamodb_jobsearch" {
   name = "${var.project_name}-${var.environment}-lambda-dynamodb-jobsearch"
   role = aws_iam_role.lambda_execution.id
@@ -210,17 +190,14 @@ resource "aws_iam_role_policy" "lambda_dynamodb_jobsearch" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Action = [
-          "dynamodb:PutItem",
-          "dynamodb:GetItem",
-          "dynamodb:Query",
-          "dynamodb:DeleteItem"
-        ]
-        Resource = [
-          var.jobsearch_table_arn,
-          "${var.jobsearch_table_arn}/index/*"
-        ]
+        Effect   = "Allow"
+        Action   = ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:DeleteItem"]
+        Resource = [var.jobsearch_table_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:Query"]
+        Resource = ["${var.jobsearch_table_arn}/index/gsi-user"]
       }
     ]
   })
@@ -356,103 +333,6 @@ resource "aws_iam_role_policy" "lambda_privacy_receipts" {
           var.privacy_receipts_table_arn,
           "${var.privacy_receipts_table_arn}/index/*"
         ]
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy" "lambda_erasure_operations" {
-  name = "${var.project_name}-${var.environment}-lambda-erasure-operations"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        # C0B uses point reads, conditional PutItem and TransactWriteItems
-        # for idempotent creation and versioned checkpoints. No Scan/Delete
-        # path is part of the repository contract.
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:PutItem",
-          "dynamodb:TransactWriteItems"
-        ]
-        Resource = [var.erasure_operations_table_arn]
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy" "lambda_s3_erasure_phases" {
-  name = "${var.project_name}-${var.environment}-lambda-s3-erasure-phases"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        # C0F reads and atomically advances the fenced phase ledger.
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:TransactWriteItems"
-        ]
-        Resource = [var.s3_erasure_phases_table_arn]
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy" "lambda_upload_ticket_ledger" {
-  name = "${var.project_name}-${var.environment}-lambda-upload-ticket-ledger"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        # Registration/replay reads and registration/transition transactions
-        # use the ledger table. Freeze ConditionChecks target the separately
-        # authorized partner-profile guard table.
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:TransactWriteItems"
-        ]
-        Resource = [var.upload_ticket_ledger_table_arn]
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy" "lambda_deletion_ledger" {
-  name = "${var.project_name}-${var.environment}-lambda-deletion-ledger"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"]
-      Resource = [var.deletion_ledger_table_arn]
-    }]
-  })
-}
-
-resource "aws_iam_role_policy" "lambda_upload_cutover" {
-  name = "${var.project_name}-${var.environment}-lambda-upload-cutover"
-  role = aws_iam_role.lambda_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        # Cutover evidence is one versioned item written conditionally; there
-        # is no scan or delete operation.
-        Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
-        Resource = [var.upload_cutover_table_arn]
       }
     ]
   })
@@ -629,13 +509,9 @@ resource "aws_iam_role_policy" "lambda_logs" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:*:*:*"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${local.lambda_name}:log-stream:*"
       }
     ]
   })
@@ -757,18 +633,12 @@ resource "aws_lambda_function" "agent" {
     aws_iam_role_policy.lambda_dynamodb_jobsearch,
     aws_iam_role_policy.lambda_dynamodb_partner_profiles,
     aws_iam_role_policy.lambda_privacy_receipts,
-    aws_iam_role_policy.lambda_erasure_operations,
-    aws_iam_role_policy.lambda_s3_erasure_phases,
-    aws_iam_role_policy.lambda_upload_ticket_ledger,
-    aws_iam_role_policy.lambda_upload_cutover,
-    aws_iam_role_policy.lambda_deletion_ledger,
     aws_iam_role_policy.lambda_dynamodb_product,
     aws_iam_role_policy.lambda_dynamodb_partner_registry,
     aws_iam_role_policy.lambda_dynamodb_applications,
     aws_iam_role_policy.lambda_cursor_secret,
     aws_iam_role_policy.lambda_consents,
     aws_iam_role_policy.lambda_documents,
-    aws_iam_role_policy.lambda_s3,
     aws_iam_role_policy.lambda_logs,
     aws_cloudwatch_log_group.lambda_logs
   ]

@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 import boto3
 
 s3 = boto3.client('s3')
-bucket = os.environ.get('HEALTH_BUCKET', 'test-bucket')
+bucket = os.environ.get('HEALTH_BUCKET', '')
 
 def lambda_handler(event, context):
     try:
@@ -16,6 +16,8 @@ def lambda_handler(event, context):
         state_value = detail.get('state', {}).get('value')
         if not alarm_name or not state_value:
             return {'statusCode': 400}
+        if not bucket:
+            raise RuntimeError('HEALTH_BUCKET is required')
         
         # Map alarm to component
         component_id = alarm_name

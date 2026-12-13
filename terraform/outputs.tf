@@ -6,11 +6,8 @@
 #  monitoring/cloudtrail intentionally not re-exported — no consumers).
 # Decision basis: TERRAFORM-SOURCE-OF-TRUTH-DECISION-01 (9d5b603):
 # outputs.tf (G0.1) is authoritative; main.tf inline copies were stale.
-# NOTE on roles: `iam_role_arn` exposes module.iam.role_arn (exists, G0.1
-# contract). Which role is authoritative for the Lambda runtime
-# is explicitly UNDECIDED here — IAM repair scope, see reports
-# TERRAFORM-ROOT-OUTPUTS-CONSOLIDATION-01 and
-# TERRAFORM-IAM-CONTRACT-REPAIR-01 (dead input + broken wiring removed).
+# NOTE on roles: `iam_role_arn` and `iam_role_name` expose the stable
+# health-writer execution role. The agent runtime owns its role in module.lambda.
 
 # ============================================================
 # DynamoDB Outputs (explicit RIS table names)
@@ -89,12 +86,12 @@ output "dynamodb_entitlements_table_arn" {
 # IAM Outputs
 # ============================================================
 output "iam_role_name" {
-  description = "Name of the IAM Lambda role (iam module)."
+  description = "Name of the stable health-writer execution role."
   value       = module.iam.role_name
 }
 
 output "iam_role_arn" {
-  description = "ARN of the IAM Lambda role (iam module)."
+  description = "ARN of the stable health-writer execution role."
   value       = module.iam.role_arn
 }
 

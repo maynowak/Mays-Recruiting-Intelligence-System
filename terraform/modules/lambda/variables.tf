@@ -223,6 +223,10 @@ variable "order_result_queue_url" {
   default     = ""
 }
 
+variable "aws_region" {
+  type = string
+}
+
 variable "upgrade_maintenance_mode" {
   description = "Block API writes and pause worker SQS polling during a controlled migration window."
   type        = bool
@@ -251,11 +255,6 @@ variable "order_result_secret_arn" {
   description = "Existing Mays-Orders result HMAC secret ARN for the agent result link."
   type        = string
   default     = ""
-}
-
-variable "s3_bucket_arn" {
-  description = "S3 bucket ARN for data storage"
-  type        = string
 }
 
 variable "documents_bucket_name" {

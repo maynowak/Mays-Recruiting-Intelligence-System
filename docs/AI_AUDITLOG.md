@@ -15758,3 +15758,48 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   application Apply, or cleanup. Review disposition: do not approve this exact
   plan as-is; any source correction requires a new plan/hash and separate
   review.
+
+## RIS-DEV2-RUNTIME-IAM-REMEDIATION-01 — local source fix/verify — 2026-12-13
+
+- Corrected health-writer bucket/env wiring and restricted its existing stable
+  execution role's S3 write to the health alarm component prefix. Reconciled
+  publisher allowlist and constrained publisher source/list/log grants;
+  publisher listing paginates.
+- Replaced JobSearch table Scan with paginated `gsi-user` Query filtered by
+  tenant and optional status. Repository errors now propagate rather than
+  returning an empty successful list. No Scan permission was added.
+- Removed unused data-bucket and DynamoDB grants from the stable writer role,
+  disabled erasure/deletion/upload feature
+  grants (their execution flags remain false), and account/region-wide runtime
+  logs grants. Existing active document, consent, privacy-receipt and partner
+  profile policies remain. CloudFront/OAC, SSE-S3, SSE-SQS, SSM String,
+  Cognito/auth and frozen architecture are unchanged; no KMS key, CMK,
+  CloudTrail, WAF or other infrastructure was added.
+- Residual owner disposition is still required: active offer/credential
+  administration and entitlement idempotency retain exact-table Scan paths;
+  document grants retain the existing tenant-wide object-key scope. These
+  were not represented as least-privilege or approval-ready, and were not
+  broadened or broken as a workaround.
+- Verification: focused health/JobSearch/privacy/Terraform-wiring suite
+  **180 passed, 1 skipped, 86 subtests passed**; Health Plane Terraform mock
+  plan and IAM-policy Terraform mock plan **1 passed each**; root
+  `terraform validate` and recursive fmt-check passed.
+  Validate emits only existing DynamoDB provider deprecation warnings.
+- Locally rebuilt bundles; SHA-256:
+  `terraform/lambda.zip`
+  `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`;
+  `lambda/dist/health-writer.zip`
+  `0436845f2745a4778882718402d443c262a87ea753518e00ac0fd0a7cbdd9820`;
+  `lambda/dist/health-publisher.zip`
+  `60c5f7a6f4486fa47fd68aca9c600701f8ad8a4becdc8362374c23423b5f7e59`.
+- Prepared owner-authoring deltas for a target Apply policy: PassRole only to
+  agent, existing stable `ris-dev2-lambda-role` (health writer), and
+  health-publisher roles, Lambda-service conditioned; no wildcard resource
+  authorization. Policy remains unattached and requires reconciliation against
+  a future corrected exact plan.
+- No AWS calls/mutations, pipeline execution, new saved plan, approval, Apply
+  or upload authorization. Prior plan `4480007a…` and execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` remain unapproved/unapplied and are
+  superseded for source acceptance. Resolve residual IAM disposition before a
+  new exact-plan review. Details:
+  `docs/reports/RIS-DEV2-RUNTIME-IAM-REMEDIATION-01.md`.

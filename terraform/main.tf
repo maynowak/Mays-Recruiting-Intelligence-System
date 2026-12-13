@@ -120,11 +120,11 @@ module "dynamodb" {
 module "iam" {
   source = "./modules/iam"
 
-  project_name        = var.project_name
-  dynamodb_table_arn  = module.dynamodb.work_items_table_arn
-  dynamodb_table_name = module.dynamodb.work_items_table_name
-  s3_bucket_arn       = aws_s3_bucket.data.arn
-  tags                = var.tags
+  project_name  = var.project_name
+  environment   = var.environment
+  s3_bucket_arn = "arn:aws:s3:::${var.project_name}-${var.environment}-health-state"
+  aws_region    = var.aws_region
+  tags          = var.tags
 }
 
 module "api" {
@@ -149,6 +149,7 @@ module "lambda" {
 
   project_name         = var.project_name
   environment          = var.environment
+  aws_region           = var.aws_region
   lambda_config        = var.lambda_config
   dynamodb_table_name  = module.dynamodb.work_items_table_name
   dynamodb_table_arn   = module.dynamodb.work_items_table_arn
@@ -195,7 +196,6 @@ module "lambda" {
   partner_surface_enabled             = var.partner_surface_enabled
   application_consent_enforced        = var.application_consent_enforced
   applications_gsi_owner_arn          = module.dynamodb.applications_gsi_owner_arn
-  s3_bucket_arn                       = aws_s3_bucket.data.arn
   documents_bucket_name               = module.documents.bucket_name
   documents_bucket_arn                = module.documents.bucket_arn
   sqs_queue_arn                       = module.sqs.work_queue_arn
@@ -479,7 +479,8 @@ module "health_public" {
 }
 
 module "health_plane" {
-  source = "./modules/health_plane"
+  source     = "./modules/health_plane"
+  depends_on = [module.iam]
 
   project_name       = var.project_name
   environment        = var.environment
@@ -489,7 +490,6 @@ module "health_plane" {
   public_bucket_name = module.health_public.bucket_name
   public_bucket_arn  = module.health_public.bucket_arn
   publisher_zip_path = var.health_publisher_zip_path
-  aws_region         = var.aws_region
   log_retention_days = var.lambda_config.log_retention_days
 }
 
