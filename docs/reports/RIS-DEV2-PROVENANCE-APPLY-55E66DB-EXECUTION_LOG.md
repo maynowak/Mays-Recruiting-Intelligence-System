@@ -134,6 +134,11 @@
   The single pipeline execution remains `InProgress` at its Exact-Plan
   Approval action; the Apply stage has no execution. No new run or approval
   was issued.
+- SSM target-config check: the existing Plan CodeBuild project expects
+  parameter type `String`; a read-only `ssm:GetParameter` metadata query
+  returned live type `String` (match). The Plan buildspec reads this existing
+  parameter before runtime preflight and plan creation. It is externally
+  managed, so no `aws_ssm_parameter` resource is expected in the saved plan.
 - Plan inventory recap: 178 creates, 0 updates/deletes/replacements. Major
   groups include 71 API Gateway routes, 19 DynamoDB tables plus 4 table items,
   5 S3 buckets, 5 SQS queues, 3 Lambda functions, and supporting CloudWatch,

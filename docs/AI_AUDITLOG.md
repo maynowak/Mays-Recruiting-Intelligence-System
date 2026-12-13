@@ -15695,6 +15695,10 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
 - Read-only pipeline check still shows the same execution waiting at
   Exact-Plan Approval and no Apply execution. No new run or approval was
   issued.
+- Existing Plan CodeBuild expects SSM target-config type `String`; a read-only
+  live metadata query confirmed actual type `String`. The Plan buildspec reads
+  this external parameter before planning, so no Terraform-managed SSM
+  parameter resource is expected in the saved plan.
 - Plan inventory: 178 creates (0 update/delete/replace), including 71 API
   Gateway routes, 19 DynamoDB tables and 4 table items, 5 S3 buckets, 5 SQS
   queues, 3 Lambda functions, and supporting monitoring/EventBridge/CloudFront
