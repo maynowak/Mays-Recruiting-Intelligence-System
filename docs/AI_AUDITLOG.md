@@ -1,3 +1,16 @@
+[RIS-FINAL-APPLY-POLICY-HASH-CHECK-01 — INSTALLATION HELD / HASH MISMATCH — 2026-12-13]
+Recomputed SHA-256 directly over all four approved policy file byte streams.
+observability.json, runtime.json, and iam.json match the report. data.json
+actual SHA-256 is
+fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683 (64 hex
+characters); the repeated authorized value
+fa530b24c1caae7b9585231ab4004fc79143c446a99a1e0d8399c6920a0683 is only 62
+hex characters and does not match. JSON type is object; whitespace/case
+normalization cannot resolve a digest-length/content mismatch. No IAM policy
+was created or attached. Target role still has zero attached managed policies.
+Report records the corrected digest; policy contents were not changed.
+Owner must reauthorize using the corrected 64-character hash before install.
+
 [RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01 — POLICY PREPARED / VALIDATED / OWNER APPROVAL REQUIRED — 2026-12-13]
 Created four resource-scoped customer-managed IAM policy JSONs for the
 unchanged saved DEV2 plan (SHA-256

@@ -21,7 +21,7 @@ limit. Each document is below that limit after whitespace is excluded.
 
 | File | Policy name to install | Compact chars | SHA-256 |
 |---|---|---:|---|
-| `docs/reports/RIS-DEV2-APPLY-POLICY-01/data.json` | `ris-dev2-apply-plan-data` | 5,405 | `fa530b24c1caae7b9585231ab4004fc79143c446a99a1e0d8399c6920a0683` |
+| `docs/reports/RIS-DEV2-APPLY-POLICY-01/data.json` | `ris-dev2-apply-plan-data` | 5,405 | `fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683` |
 | `docs/reports/RIS-DEV2-APPLY-POLICY-01/observability.json` | `ris-dev2-apply-plan-observability` | 1,666 | `b5e942ad55e23fb69085e113c54300b512a285b35aa92289fa5263a591a37d16` |
 | `docs/reports/RIS-DEV2-APPLY-POLICY-01/runtime.json` | `ris-dev2-apply-plan-runtime` | 2,337 | `1a956d45c70aa06ba6cf524aa002b5adaa90cab42711a5c6c791417a040dfe1f` |
 | `docs/reports/RIS-DEV2-APPLY-POLICY-01/iam.json` | `ris-dev2-apply-plan-iam` | 1,767 | `194db4ceb080fcac024c7337e4885630a7cff9cef2c0bfd97e3cc238233dc6bc` |
@@ -122,3 +122,13 @@ still failed language detection and produced no policy. No further generator
 attempt is required; the bundle above was derived from the existing reviewed
 action/resource matrix and checked against the AWS Service Authorization
 Reference and IAM simulator.
+
+## Installation hash recheck
+
+The later installation authorization repeated a 62-character value for
+`data.json`; a SHA-256 digest must be 64 hexadecimal characters. Directly
+hashing the exact file bytes yields
+`fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683`.
+The other three file hashes match their approved values. Because the supplied
+`data.json` value does not equal the direct file-byte digest, the four-policy
+installation was not started. No IAM policy or attachment was created.
