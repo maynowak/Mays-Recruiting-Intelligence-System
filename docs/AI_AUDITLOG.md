@@ -1,3 +1,17 @@
+[RIS-FINAL-LINUX-PROVENANCE-APPLY-01 — STOP: APPROVED SCOPE COUNT MISMATCH — 2026-12-13]
+Pre-apply identity, exact saved-plan SHA-256, workspace and remote state
+verified: account 262370457690 / arn:aws:iam::262370457690:user/devnemo;
+default workspace; state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 13; plan hash
+ba2099a1d927ae6f84a06f7fb9a4f81793bf123ea947ca9ab653a9fb9530d816.
+Terraform's exact saved plan is 0 add / 8 change / 0 destroy. Live AWS has
+seven CodeBuild projects (preflight and six upgrade projects), not eight; the
+plan updates those seven and the existing CodePipeline (eight total resource
+updates), not the authorized nine. No Apply, pipeline execution, or manual
+approval was performed. Require corrected explicit authorization for the
+exact actual scope (7 CodeBuild + 1 CodePipeline update). Detailed inventory
+and gate: docs/reports/RIS-FINAL-LINUX-PROVENANCE-APPLY-01.md.
+
 [RIS-FINAL-LINUX-SOURCE-DEPLOYMENT-01 — SOURCE UPLOADED / PLAN AWAITS APPLY APPROVAL — 2026-12-13]
 Per explicit one-time approval, verified and uploaded the unmodified Linux ZIP
 from successful QA artifact 16682285693 / run 49127744208. Exact file:
