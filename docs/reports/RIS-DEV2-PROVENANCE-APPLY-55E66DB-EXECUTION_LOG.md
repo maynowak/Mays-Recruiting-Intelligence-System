@@ -126,3 +126,34 @@
 - **Current resume point:** execution
   `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`, Approval action
   `e84b557a-2990-470a-b510-323f0e246d37` InProgress; Apply stage not started.
+
+## Follow-up — 2026-12-13
+
+- Read-only confirmation: branch remains `integration/ris-upgrade-candidate-01`;
+  current head before this documentation update was `db703429f80f2da13ce8d43229ca489482d9beb7`.
+  The single pipeline execution remains `InProgress` at its Exact-Plan
+  Approval action; the Apply stage has no execution. No new run or approval
+  was issued.
+- Plan inventory recap: 178 creates, 0 updates/deletes/replacements. Major
+  groups include 71 API Gateway routes, 19 DynamoDB tables plus 4 table items,
+  5 S3 buckets, 5 SQS queues, 3 Lambda functions, and supporting CloudWatch,
+  EventBridge, CloudFront, and IAM resources. IAM entries comprise 4 roles,
+  21 inline policies, 1 managed policy, 1 attachment, and 2 policy-document
+  data reads. Deployment therefore requires Terraform permissions for the
+  planned service resources and IAM role/policy creation and `iam:PassRole`;
+  exact effective application-policy permissions remain unreviewed. This is
+  not approval to apply.
+- Cost Explorer read (account-wide, unblended, 2026-12-01 through
+  2026-12-12; end date 2026-12-13, so billing may be incomplete) returned
+  $1.8839963339 total including tax and Cost Explorer charges. The observed
+  CodeBuild, CloudWatch, S3, SQS, DynamoDB, and Lambda service lines sum to
+  $0.8314828557. These are account-wide service totals, not attributable
+  exclusively to this execution. G01 added no resources; the 178-resource
+  DEV2 plan has not been applied, so it has incurred no DEV2 application
+  resource charges. Treat $0.83 as a conservative observed-service reference,
+  not a pipeline-only actual or a future monthly forecast. Actual incremental
+  costs for this run cannot be isolated from this Cost Explorer result.
+- Cost decision: observed account spend is below the $5 task ceiling, but the
+  future DEV2 monthly run-rate is not established by this billing query and
+  remains subject to usage, storage, and monitoring charges. Do not apply
+  DEV2 resources on this evidence alone.

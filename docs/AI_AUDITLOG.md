@@ -15689,3 +15689,27 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   costs remain unknown/estimates.
 - Full checkpoint and evidence notes:
   `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
+### 2026-12-13 follow-up
+
+- Read-only pipeline check still shows the same execution waiting at
+  Exact-Plan Approval and no Apply execution. No new run or approval was
+  issued.
+- Plan inventory: 178 creates (0 update/delete/replace), including 71 API
+  Gateway routes, 19 DynamoDB tables and 4 table items, 5 S3 buckets, 5 SQS
+  queues, 3 Lambda functions, and supporting monitoring/EventBridge/CloudFront
+  resources. IAM plan entries: 4 roles, 21 inline policies, 1 managed policy,
+  1 attachment, and 2 policy-document data reads. Resource deployment needs
+  permissions for those planned services plus IAM role/policy creation and
+  `iam:PassRole`. Effective least-privilege application policy review remains
+  incomplete; no application Apply is authorized.
+- Cost Explorer account-wide UnblendedCost for 2026-12-01 through 2026-12-12
+  (exclusive end 2026-12-13; data may be incomplete): $1.8839963339 including
+  tax and Cost Explorer charges. The CodeBuild, CloudWatch, S3, SQS, DynamoDB,
+  and Lambda service lines total $0.8314828557; this is not attributable solely
+  to the pipeline. G01 added no resources; the DEV2 plan remains unapplied,
+  hence no DEV2 application-resource charges have been incurred. Future
+  monthly run-rate is not established by this account-wide query. Actual
+  incremental pipeline cost cannot be isolated here.
+- Detailed evidence and cost caveats:
+  `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
