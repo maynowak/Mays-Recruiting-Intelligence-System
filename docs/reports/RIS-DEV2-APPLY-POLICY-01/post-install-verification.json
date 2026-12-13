@@ -1,0 +1,290 @@
+{
+  "status": "INSTALLED_VERIFIED_APPROVAL_REQUIRED",
+  "account": "262370457690",
+  "target_role": {
+    "arn": "arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution",
+    "inline_policy_names": [
+      "ris-dev2-upgrade-plan-backend"
+    ],
+    "attached_policy_arns": [
+      "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-data",
+      "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-iam",
+      "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-observability",
+      "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-runtime"
+    ],
+    "permissions_boundary": null
+  },
+  "policies": [
+    {
+      "name": "ris-dev2-apply-plan-data",
+      "arn": "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-data",
+      "policy_id": "ANPAT2FT7PBNIIPS6KIYF",
+      "default_version": "v1",
+      "attachment_count": 1,
+      "file_sha256": "fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683",
+      "readback_matches_file": true
+    },
+    {
+      "name": "ris-dev2-apply-plan-observability",
+      "arn": "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-observability",
+      "policy_id": "ANPAT2FT7PBNMSRXWV22W",
+      "default_version": "v1",
+      "attachment_count": 1,
+      "file_sha256": "b5e942ad55e23fb69085e113c54300b512a285b35aa92289fa5263a591a37d16",
+      "readback_matches_file": true
+    },
+    {
+      "name": "ris-dev2-apply-plan-runtime",
+      "arn": "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-runtime",
+      "policy_id": "ANPAT2FT7PBNJYCAR7EIV",
+      "default_version": "v1",
+      "attachment_count": 1,
+      "file_sha256": "1a956d45c70aa06ba6cf524aa002b5adaa90cab42711a5c6c791417a040dfe1f",
+      "readback_matches_file": true
+    },
+    {
+      "name": "ris-dev2-apply-plan-iam",
+      "arn": "arn:aws:iam::262370457690:policy/ris-dev2-apply-plan-iam",
+      "policy_id": "ANPAT2FT7PBNAXXHWISDK",
+      "default_version": "v1",
+      "attachment_count": 1,
+      "file_sha256": "194db4ceb080fcac024c7337e4885630a7cff9cef2c0bfd97e3cc238233dc6bc",
+      "readback_matches_file": true
+    }
+  ],
+  "simulations": {
+    "passed": 19,
+    "total": 19,
+    "results": [
+      {
+        "name": "exact state write",
+        "action": "s3:PutObject",
+        "resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "other state key denied",
+        "action": "s3:PutObject",
+        "resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/other/terraform.tfstate",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "state delete denied",
+        "action": "s3:DeleteObject",
+        "resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "planned Lambda PassRole",
+        "action": "iam:PassRole",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "analysis PassRole denied",
+        "action": "iam:PassRole",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "non-Lambda PassRole denied",
+        "action": "iam:PassRole",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "planned seed keys",
+        "action": "dynamodb:PutItem",
+        "resource": "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "unplanned seed key denied",
+        "action": "dynamodb:PutItem",
+        "resource": "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "planned role create",
+        "action": "iam:CreateRole",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "unplanned role denied",
+        "action": "iam:CreateRole",
+        "resource": "arn:aws:iam::262370457690:role/unplanned-role",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "target-role mutation denied",
+        "action": "iam:PutRolePolicy",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "planned mapping create",
+        "action": "lambda:CreateEventSourceMapping",
+        "resource": "*",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "other function mapping denied",
+        "action": "lambda:CreateEventSourceMapping",
+        "resource": "*",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "tagged planned API create",
+        "action": "apigateway:POST",
+        "resource": "arn:aws:apigateway:eu-central-1::/apis",
+        "expected": "allowed",
+        "decision": "allowed",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "other API tag denied",
+        "action": "apigateway:POST",
+        "resource": "arn:aws:apigateway:eu-central-1::/apis",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "policy-version escalation denied",
+        "action": "iam:CreatePolicyVersion",
+        "resource": "arn:aws:iam::262370457690:policy/ris-dev2-dev-health-publisher-policy",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "admin policy attachment denied",
+        "action": "iam:AttachRolePolicy",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "execution-role mutation denied",
+        "action": "iam:PutRolePolicy",
+        "resource": "arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      },
+      {
+        "name": "policy delete denied",
+        "action": "iam:DeletePolicy",
+        "resource": "arn:aws:iam::262370457690:policy/ris-dev2-dev-health-publisher-policy",
+        "expected": "implicitDeny",
+        "decision": "implicitDeny",
+        "result": "PASS",
+        "missing_context_values": [],
+        "boundary_decision": null,
+        "organizations_decision": null
+      }
+    ]
+  },
+  "effective_boundaries": {
+    "role_permissions_boundary": null,
+    "organizations_scp_visibility": "AccessDeniedException: Organizations ListPoliciesForTarget unavailable to verifier; SCP decision not surfaced by IAM simulator",
+    "iam_simulator_organizations_decision": null
+  },
+  "plan": {
+    "sha256": "51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151",
+    "shape": "169/0/0/0",
+    "execution_id": "c1240ba8-4e5d-4a53-8af9-5d3f0412610d",
+    "pipeline_status": "InProgress",
+    "approval_action": "ApproveExactSavedPlan",
+    "approval_status": "InProgress",
+    "source_revision": "i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW"
+  },
+  "state": {
+    "lineage": "a0bd361d-5cd1-a207-a8c0-e6888f0be082",
+    "serial": 88,
+    "source": "S3 state object read; temporary local copy removed"
+  },
+  "application_apply_performed": false
+}

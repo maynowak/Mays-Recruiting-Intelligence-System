@@ -1,6 +1,6 @@
 # RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01
 
-**Status: POLICY PREPARED / STATICALLY VALIDATED / OWNER APPROVAL REQUIRED**
+**Status: INSTALLED / VERIFIED / EXACT-PLAN APPROVAL REQUIRED**
 
 Base commit: `305ee09e16ef92c27ab6f526a988a17ba612cb21`
 Pipeline execution: `c1240ba8-4e5d-4a53-8af9-5d3f0412610d`
@@ -132,3 +132,73 @@ hashing the exact file bytes yields
 The other three file hashes match their approved values. Because the supplied
 `data.json` value does not equal the direct file-byte digest, the four-policy
 installation was not started. No IAM policy or attachment was created.
+
+The subsequent explicit correction authorized the 64-character digest above.
+All four hashes were then recomputed over raw file bytes and matched this
+report before installation.
+
+## Installation and live verification
+
+On 2026-12-13, the four approved documents were created as managed policy v1
+and attached only to
+`arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution`. IAM readback
+confirmed each stored policy document semantically matches its local JSON,
+each is attached once, and the role has exactly these four new attachments.
+Its only inline policy remains `ris-dev2-upgrade-plan-backend`. No other
+managed policy is attached. The verified policy IDs are:
+
+| Policy | IAM PolicyId |
+|---|---|
+| `ris-dev2-apply-plan-data` | `ANPAT2FT7PBNIIPS6KIYF` |
+| `ris-dev2-apply-plan-observability` | `ANPAT2FT7PBNMSRXWV22W` |
+| `ris-dev2-apply-plan-runtime` | `ANPAT2FT7PBNJYCAR7EIV` |
+| `ris-dev2-apply-plan-iam` | `ANPAT2FT7PBNAXXHWISDK` |
+
+`post-install-verification.json` records the policy/file hashes, role
+attachments, and live `simulate-principal-policy` results. All 19 checks
+passed: planned state write and named resource operations are allowed, while
+other state keys, state deletion, analysis/non-Lambda `PassRole`, unplanned
+seed keys/resources, administrator-policy attachment, policy versioning and
+mutation of the pipeline execution role are implicitly denied.
+
+The target role has no permissions boundary. Reading the account's SCPs was
+denied (`Organizations:ListPoliciesForTarget`), and IAM simulation returned no
+Organizations decision. SCP effects therefore could not be independently
+verified; SCPs can still restrict these grants. This limitation is not
+silently treated as an allow. Trust remains limited to the pipeline deploy
+role.
+
+The existing saved plan still has SHA-256
+`51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151`,
+shape `169/0/0/0`, state lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, and live state serial `88`. The
+existing execution remains `InProgress` at
+`Approval/ApproveExactSavedPlan`. No approval was submitted and no
+application Apply occurred.
+
+### Temporary policy removal — after successful Apply only
+
+Do not run this before the exact saved-plan execution completes successfully.
+After success and completion of the authorized DEV2 test, detach and delete
+only these four temporary policies:
+
+```powershell
+$role = "ris-dev2-upgrade-execution"
+$names = @(
+  "ris-dev2-apply-plan-data",
+  "ris-dev2-apply-plan-observability",
+  "ris-dev2-apply-plan-runtime",
+  "ris-dev2-apply-plan-iam"
+)
+foreach ($name in $names) {
+  $arn = "arn:aws:iam::262370457690:policy/$name"
+  aws iam detach-role-policy --role-name $role --policy-arn $arn
+  if ($LASTEXITCODE -ne 0) { throw "Detach failed for $name; stop." }
+  aws iam delete-policy --policy-arn $arn
+  if ($LASTEXITCODE -ne 0) { throw "Delete failed for $name; stop." }
+}
+```
+
+Verify afterward that the target role has no `ris-dev2-apply-plan-*`
+attachments and the four managed policy ARNs no longer exist. Preserve the
+backend inline policy.

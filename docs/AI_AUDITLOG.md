@@ -1,3 +1,23 @@
+[RIS-FINAL-IAM-HASH-CORRECTION-01 — FOUR POLICIES INSTALLED / VERIFIED — 2026-12-13]
+After explicit correction, recomputed all four policy hashes from raw bytes;
+all matched the approved report. Installed and attached exactly the four
+reviewed managed policy v1 documents to
+arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution. Readback confirmed
+each policy document matches, each attachment count is one, no extra managed
+policies exist, and the existing backend inline policy remains. Live
+simulate-principal-policy passed 19/19 positive/negative checks, including
+exact state key, no state delete, constrained PassRole and denial of target
+execution-role mutation. Target has no permissions boundary; SCP listing was
+AccessDenied and simulator returned no Organizations decision, recorded as
+an effective-boundary visibility limitation. Existing plan SHA
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151, lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88, execution
+c1240ba8-4e5d-4a53-8af9-5d3f0412610d all reverified. Pipeline remains pending
+at ApproveExactSavedPlan; no approval or application Apply submitted. Report
+and readback/simulation evidence:
+docs/reports/RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01.md and
+docs/reports/RIS-DEV2-APPLY-POLICY-01/post-install-verification.json.
+
 [RIS-FINAL-APPLY-POLICY-HASH-CHECK-01 — INSTALLATION HELD / HASH MISMATCH — 2026-12-13]
 Recomputed SHA-256 directly over all four approved policy file byte streams.
 observability.json, runtime.json, and iam.json match the report. data.json
