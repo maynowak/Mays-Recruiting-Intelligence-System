@@ -1,3 +1,34 @@
+[RIS-FINAL-PROVENANCE-APPLY-SCOPE-CORRECTION-01 — PROVENANCE APPLIED / RUNTIME PLAN HELD — 2026-12-13]
+Applied the exact owner-approved pipeline provenance plan once after confirming
+identity, workspace default, state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 13 and exact plan SHA. Terraform reported 0 add / 8 change / 0 destroy.
+Live source commit, S3 VersionId and package SHA were verified in all seven
+CodeBuild projects; pipeline approval text points to the exact source. Mays
+pins unchanged. Terraform refresh plan found no drift; state serial advanced
+to 14; DEV2 target SSM remained version 2.
+
+Started the single owner-authorized V1 execution
+c1240ba8-4e5d-4a53-8af9-5d3f0412610d from exact S3 VersionId
+i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. AWS rejected explicit source-revisions
+because the pipeline is V1; after confirming this exact version was latest,
+the ordinary V1 start resolved that same VersionId. Initial Authorization
+approved once for this execution. Source, Preflight, CandidateEvidence,
+BuildPackage, Validate and Plan passed. Execution stopped at
+Approval/ApproveExactSavedPlan; no target Apply.
+
+Runtime saved plan SHA-256
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151,
+122,806 bytes; manifest shape 169 create / 0 update / 0 delete / 0 replace;
+target workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 88. Review found 21 IAM creates
+and seven creates from module.analysis_runtime despite DEV2's
+enable_analysis_runtime=false; its base role/policy/bucket/log resources are
+not module-count-gated. Existing Plan guard allows create-only changes and does
+not enforce that disabled-feature/IAM scope. Exact plan therefore held for
+owner review; no approval result submitted. Details and artifact/manifest
+hashes: docs/reports/RIS-FINAL-DEV2-RUNTIME-PLAN-REVIEW-01.md. No QA rerun,
+repackage, upload or architecture change.
+
 [RIS-FINAL-LINUX-PROVENANCE-APPLY-01 — STOP: APPROVED SCOPE COUNT MISMATCH — 2026-12-13]
 Pre-apply identity, exact saved-plan SHA-256, workspace and remote state
 verified: account 262370457690 / arn:aws:iam::262370457690:user/devnemo;
