@@ -15892,3 +15892,17 @@ approved its initial ExecutionAuthorization once after source revision
 verification. CandidateEvidence is running. Stop before Exact-Plan Approval;
 no DEV2 application Apply is authorized.
 
+[RIS-DEV2-CDN-PROVENANCE-APPLY-01 — G02 BLOCKED — 2026-12-13]
+Execution `3e30edfa-daf2-4570-9f9a-1112c24849f7` failed at CandidateEvidence
+after the exact source VersionId `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR` and
+Preflight succeeded. CodeBuild candidate job
+`ris-upgrade-b01-candidate:2772b388-171e-4e94-97fb-a405406f1186` reports
+`UPGRADE_GATE`: 3 failed tests, 0 collection errors. Build/Validate/Plan and
+Exact-Plan Approval were not reached; no plan hash was produced and no DEV2
+application Apply occurred. No retry or new pipeline execution was started.
+The exact failed test names/details remain to be obtained from the candidate
+test report before any separately authorized retry. The superseded execution
+`3fc3b712-e09a-4ad6-8b80-4e3c03b55607` remains stopped. G01 configuration and
+provenance Apply remains successful as recorded above. No IAM or other AWS
+resource changes were made for this diagnosis.
+
