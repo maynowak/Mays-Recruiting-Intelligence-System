@@ -1,0 +1,63 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogsDescribe",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CloudWatchLogsExactGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:ListTagsForResource",
+        "logs:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-agent",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-analysis",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-publisher",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-writer"
+      ]
+    },
+    {
+      "Sid": "CloudWatchMetricAlarms",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-api-4xx",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-api-5xx",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-dlq-messages",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-dynamodb-throttled",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-duration",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-errors",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-throttles"
+      ]
+    },
+    {
+      "Sid": "CloudWatchDescribeAlarms",
+      "Effect": "Allow",
+      "Action": "cloudwatch:DescribeAlarms",
+      "Resource": [
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchDashboard",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:PutDashboard",
+        "cloudwatch:GetDashboard"
+      ],
+      "Resource": [
+        "arn:aws:cloudwatch::262370457690:dashboard/ris-dev2-overview"
+      ]
+    }
+  ]
+}

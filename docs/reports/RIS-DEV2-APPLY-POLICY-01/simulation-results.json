@@ -1,0 +1,221 @@
+[
+  {
+    "file": "data.json",
+    "sid": "ExactTerraformStateWrite",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "S3CreateExactBuckets",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "S3ReadWriteExactBucketConfiguration",
+    "status": "PASS",
+    "checks": 14,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "S3ExactPlannedObjectAccess",
+    "status": "PASS",
+    "checks": 2,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "DynamoDBCreateExactTables",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "DynamoDBManageExactTableMetadata",
+    "status": "PASS",
+    "checks": 5,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "DynamoDBCatalogSeedItems",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "data.json",
+    "sid": "SQSExactQueues",
+    "status": "PASS",
+    "checks": 5,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "CreateAndReadExactWorkloadRoles",
+    "status": "PASS",
+    "checks": 3,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "ManageExactInlineRolePolicies",
+    "status": "PASS",
+    "checks": 3,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "CreateAndReadExactManagedPolicy",
+    "status": "PASS",
+    "checks": 4,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "AttachExactManagedPolicy",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "PassOnlyPlannedLambdaRoles",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "iam.json",
+    "sid": "ReadExactRoleAttachments",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "observability.json",
+    "sid": "CloudWatchLogsDescribe",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "observability.json",
+    "sid": "CloudWatchLogsExactGroups",
+    "status": "PASS",
+    "checks": 4,
+    "unexpected": []
+  },
+  {
+    "file": "observability.json",
+    "sid": "CloudWatchMetricAlarms",
+    "status": "PASS",
+    "checks": 2,
+    "unexpected": []
+  },
+  {
+    "file": "observability.json",
+    "sid": "CloudWatchDescribeAlarms",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "observability.json",
+    "sid": "CloudWatchDashboard",
+    "status": "PASS",
+    "checks": 2,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "LambdaCreateReadTagExactFunctions",
+    "status": "PASS",
+    "checks": 5,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "LambdaPermissionsExactFunctions",
+    "status": "PASS",
+    "checks": 2,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "LambdaCreateEventSourceMapping",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "LambdaReadEventSourceMappings",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "APIGatewayHTTPAPIManagement",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "EventBridgeExactRules",
+    "status": "PASS",
+    "checks": 5,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "CreateNamedRisHTTPAPI",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "file": "runtime.json",
+    "sid": "CreateHTTPAPIChildren",
+    "status": "PASS",
+    "checks": 1,
+    "unexpected": []
+  },
+  {
+    "negative": "iam:PassRole",
+    "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+    "status": "PASS",
+    "decision": "implicitDeny"
+  },
+  {
+    "negative": "iam:PassRole",
+    "resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+    "status": "PASS",
+    "decision": "implicitDeny"
+  },
+  {
+    "negative": "s3:PutObject",
+    "resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/other/terraform.tfstate",
+    "status": "PASS",
+    "decision": "implicitDeny"
+  },
+  {
+    "negative": "s3:DeleteObject",
+    "resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate",
+    "status": "PASS",
+    "decision": "implicitDeny"
+  },
+  {
+    "negative": "iam:CreateRole",
+    "resource": "arn:aws:iam::262370457690:role/unplanned-role",
+    "status": "PASS",
+    "decision": "implicitDeny"
+  }
+]

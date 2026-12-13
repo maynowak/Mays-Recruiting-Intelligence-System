@@ -1,0 +1,99 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LambdaCreateReadTagExactFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:ListTags",
+        "lambda:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-publisher",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-writer"
+      ]
+    },
+    {
+      "Sid": "LambdaPermissionsExactFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:GetPolicy"
+      ],
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-publisher",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-writer"
+      ]
+    },
+    {
+      "Sid": "LambdaCreateEventSourceMapping",
+      "Effect": "Allow",
+      "Action": "lambda:CreateEventSourceMapping",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "lambda:FunctionArn": "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaReadEventSourceMappings",
+      "Effect": "Allow",
+      "Action": "lambda:GetEventSourceMapping",
+      "Resource": "arn:aws:lambda:eu-central-1:262370457690:event-source-mapping:*",
+      "Condition": {
+        "StringEquals": {
+          "lambda:FunctionArn": "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent"
+        }
+      }
+    },
+    {
+      "Sid": "APIGatewayHTTPAPIManagement",
+      "Effect": "Allow",
+      "Action": "apigateway:GET",
+      "Resource": "arn:aws:apigateway:eu-central-1::/apis*"
+    },
+    {
+      "Sid": "EventBridgeExactRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DescribeRule",
+        "events:PutTargets",
+        "events:ListTargetsByRule",
+        "events:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:events:eu-central-1:262370457690:rule/ris-dev2-dev-health-alarms",
+        "arn:aws:events:eu-central-1:262370457690:rule/ris-dev2-dev-health-publisher-schedule"
+      ]
+    },
+    {
+      "Sid": "CreateNamedRisHTTPAPI",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": "arn:aws:apigateway:eu-central-1::/apis",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "ris-dev2"
+        }
+      }
+    },
+    {
+      "Sid": "CreateHTTPAPIChildren",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": [
+        "arn:aws:apigateway:eu-central-1::/apis/*/authorizers",
+        "arn:aws:apigateway:eu-central-1::/apis/*/integrations",
+        "arn:aws:apigateway:eu-central-1::/apis/*/routes",
+        "arn:aws:apigateway:eu-central-1::/apis/*/stages"
+      ]
+    }
+  ]
+}
