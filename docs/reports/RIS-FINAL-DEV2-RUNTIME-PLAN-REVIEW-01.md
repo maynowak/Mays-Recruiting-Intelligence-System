@@ -50,46 +50,99 @@ archive SHA-256:
   are creates. There are 21 IAM resource creates. No CloudFront, CloudTrail,
   Cognito, WAF, or KMS resource actions appear in the resource summary.
 
-## Review finding — hold before Apply
+## G02 IAM review
 
-Target configuration records `enable_analysis_runtime=false` and
-`enable_agent_transport=false`. Nevertheless, the plan includes seven creates
-under `module.analysis_runtime`, including:
+Reviewed all 21 planned IAM resource creates:
 
-- `module.analysis_runtime.aws_iam_role.analysis`
-- `module.analysis_runtime.aws_iam_role_policy.analysis`
-- `module.analysis_runtime.aws_s3_bucket.jobs` and its lifecycle/security
-  configuration
-- `module.analysis_runtime.aws_cloudwatch_log_group.analysis`
+- Analysis base: `ris-dev2-dev-analysis` role and inline policy. Trust is
+  `lambda.amazonaws.com` only. No `iam:PassRole` grant exists in the Terraform
+  source or plan. The planned Lambdas are only the agent, health writer, and
+  health publisher; no analysis or parser Lambda is planned. The disabled
+  analysis function output is empty, so the agent has no analysis function
+  environment reference or permission to invoke it.
+- Health publisher: one Lambda-trusted role, one managed policy, and one
+  attachment. S3 access is limited to this installation's health-state
+  `components/*` and this installation's public-status object; logs are
+  restricted to its publisher log group.
+- Health writer: one Lambda-trusted role and inline policy. S3 write is limited
+  to this installation's `components/cloudwatch_alarm/*`; logs name its
+  specific log group.
+- Agent execution: one Lambda-trusted role and 13 inline policies. DynamoDB
+  grants refer to this DEV2 installation's tables/indexes; SQS refers to its
+  configured queue; document S3 access is scoped to this installation's
+  `tenant/*` prefix; optional secret/order-result grants are absent.
 
-In `terraform/main.tf`, module `analysis_runtime` is instantiated without a
-module-level `count`; its base IAM role, policy, bucket, lifecycle, and log
-resources in `terraform/modules/analysis_runtime/main.tf` are not gated by
-`enable_analysis_runtime`. The runtime Plan guard permits create-only changes
-and checks protected service types but does not check this disabled-feature /
-IAM scope. This differs from the frozen DEV2 configuration and the module
-comment that describes the flag as gating the runtime. Approval must not be
-given blindly; the owner must explicitly resolve whether those seven creates
-are in scope. This report does not change code, regenerate a plan, or authorize
-an Apply.
+For the analysis policy, `s3:GetObject` is limited to the DEV2 documents
+bucket's `tenant/*`; temporary job-object read/write/delete is limited to the
+new DEV2 analysis jobs bucket. It grants no DynamoDB or cross-install
+application-data access. Its three CloudWatch Logs actions are write/create
+only, but the resource is `arn:aws:logs:*:*:*` (wildcard region/account).
+This is not a data-read grant or `PassRole`; it is broader than an
+installation-scoped log ARN and is explicitly disclosed for approval.
 
-## Apply policy and current gate
+The analysis and parser Lambdas are disabled: plan variables
+`enable_analysis_runtime=false`, `enable_agent_transport=false`,
+`analysis_synthetic_mode=false`, with no synthetic tenant/user/application
+identifiers. The plan creates no analysis/parser Lambda and no analysis invoke
+permission. No application data operation is part of this infrastructure plan.
+Any post-install test traffic must use synthetic DEV2 data only.
+
+No Cognito, CloudFront, CloudTrail, WAF, KMS, Route 53 or custom-domain
+resources are created. OAuth/custom domain/CDN/CloudTrail are disabled.
+The only new ingress is the DEV2-specific HTTP API Gateway default endpoint;
+its routes use JWT authorizers referencing the existing owner-approved
+external identity. No production-domain access path is created.
+
+Conclusion: the stated conditions for the seven `analysis_runtime` base
+resources are met for this plan: compute is disabled, there is no consumer or
+PassRole grant, data resources are DEV2-local, and no data-plane use occurs
+before deployment. The wildcard log-write resource is operational logging,
+not application-data access, and is disclosed for least-privilege review.
+The unused analysis basis (role/policy, job bucket/lifecycle/security, and log
+group) is recorded solely as a later optimization point; it is not a new
+roadmap phase. No code change, re-plan, or Apply is authorized here.
+
+## Apply policy — target permission blocker
 
 Pipeline `ris-upgrade-b01`, V1 execution
 `c1240ba8-4e5d-4a53-8af9-5d3f0412610d`, is currently `InProgress` at manual
 action `Approval/ApproveExactSavedPlan`; the exact action token is
 `6d985b8d-d75e-497f-a3c7-ec0556a73150`. No approval result has been submitted.
 
-The existing CodePipeline manual approval is the Apply gate. If separately
-approved, `buildspec-apply.yml` checks the saved-plan SHA, account/workspace,
-RIS source revision, S3 VersionId, package SHA, runtime identity/backend
-preflight and owner-approval IDs, then invokes the installer with
-`--apply-saved-plan`, expected state serial/lineage, and plan shape. The
-current manifest's shape is `169/0/0/0`. These controls do not replace review
-of the 21 IAM resources or override the disabled analysis-runtime finding.
+Read-only inspection of target role
+`arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution` found that it
+trusts only `arn:aws:iam::262370457690:role/ris-upgrade-b01-upgrade-deploy`,
+has no attached managed policies, and has only inline policy
+`ris-dev2-upgrade-plan-backend`. That policy allows state-object reads, narrow
+state-bucket listing/metadata reads, and exact lock-table operations. It does
+not allow state `s3:PutObject` or application-resource creation. It is
+insufficient to apply the 169-create plan.
 
-The required decision is explicit approval or rejection of this exact plan
-hash and shape, including the seven `analysis_runtime` creates despite the
-false feature flag. Until that is resolved, do not approve Exact-Plan-Approval
-or start any target Apply. The $5 run limit remains; actual charge was not
-independently measured.
+The required Terraform-plan IAM generator was attempted twice with the
+protected exact `terraform show -json` output, account, and region. Autopilot
+0.4.0 failed to recognize Terraform 1.17.0 plan JSON as an input; no policy
+document was generated or uploaded. No target IAM permissions were changed.
+Therefore an exact-plan approval at this point would automatically advance
+the pipeline to an Apply that lacks permissions. Do not submit the pending
+approval until a separate, owner-approved, resource-scoped target Apply policy
+is installed and verified.
+
+The approval packet's minimum execution boundary remains: approve only execution
+`c1240ba8-4e5d-4a53-8af9-5d3f0412610d` and saved-plan SHA-256
+`51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151` for
+account `262370457690`, region `eu-central-1`, workspace `ris-dev2`, lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial `88`, and shape
+`169/0/0/0`. Approval is one-time and applies only that saved plan; no replan,
+second execution, or different source/version/hash is authorized. The 21 IAM
+resources and the seven unused analysis-base resources are included in this
+review and the plan's exact scope.
+
+The existing CodePipeline manual `ApproveExactSavedPlan` action is the
+one-time Apply gate. Once separately approved and once the target policy is
+installed, `buildspec-apply.yml` validates saved-plan SHA, account/workspace,
+RIS source revision, S3 VersionId, package SHA, runtime identity/backend
+preflight and owner-approval IDs, then applies the saved plan with expected
+state serial/lineage and shape. This boundary authorizes no different plan or
+resource action. No approval result has been submitted and no DEV2 Apply has
+occurred. The $5 run limit remains; actual charge was not independently
+measured.

@@ -1,3 +1,34 @@
+[RIS-FINAL-DEV2-EXACT-PLAN-CLOSURE-01 — IAM REVIEWED / EXACT PLAN AWAITS OWNER APPROVAL — 2026-12-13]
+Reviewed all 21 IAM resources in runtime plan
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151 for V1
+execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d. No iam:PassRole grant is in
+the plan/source; all four planned roles trust Lambda only. Analysis/parser
+Lambdas and invoke permissions are absent; feature and synthetic-analysis
+flags are false. Analysis document/job S3 data paths are limited to DEV2
+tenant/* and its own temporary job bucket; its policy has only write/create
+CloudWatch Logs actions but uses arn:aws:logs:*:*:* (wildcard region/account),
+disclosed in approval packet. The other roles' DynamoDB/SQS/S3 resources are
+DEV2-scoped. No Cognito/CloudFront/CloudTrail/WAF/KMS/Route53/custom-domain
+resource actions; the new HTTP API is DEV2-specific and JWT protected.
+Conditional owner acceptance of the seven analysis-base resources was
+recorded; unused base resources are a later optimization point only.
+
+Apply policy is limited to one approval of execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d,
+exact plan SHA above, account 262370457690, eu-central-1, workspace ris-dev2,
+state lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88, shape
+169/0/0/0, exact source revision daf2a4b24ff81792753c0923d8e2863506585a76,
+S3 VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and source SHA
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. Existing
+CodePipeline manual Exact-Plan-Approval is pending; no approval result or
+DEV2 Apply submitted. Read-only target-role review found only backend-read and
+lock permissions, no state PutObject or application create permissions. Its
+role trusts only the pipeline deploy role. Autopilot 0.4.0 failed twice to
+recognize the Terraform 1.17.0 plan JSON; no policy was produced or attached.
+Exact-Plan-Approval would advance to an Apply without the required target
+permissions, so it remains pending until a separate owner-approved scoped
+Apply policy is installed/read back. No IAM mutation performed. Report:
+docs/reports/RIS-FINAL-DEV2-RUNTIME-PLAN-REVIEW-01.md.
+
 [RIS-FINAL-PROVENANCE-APPLY-SCOPE-CORRECTION-01 — PROVENANCE APPLIED / RUNTIME PLAN HELD — 2026-12-13]
 Applied the exact owner-approved pipeline provenance plan once after confirming
 identity, workspace default, state lineage 0393159f-3998-0906-6757-dbbde4549931,
