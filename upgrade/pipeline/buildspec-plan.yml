@@ -100,7 +100,7 @@ phases:
             address = resource.get("address", "")
             if address.startswith(("module.mays_orders", "module.orders_reader", "module.monitoring_orders")):
                 raise SystemExit(f"Mays-Orders is outside the DEV2 test scope: {address}")
-            if (resource_type.startswith(("aws_cloudtrail", "aws_wafv2_", "aws_waf_", "aws_kms_key", "aws_kms_alias", "aws_cognito_user_pool"))
+            if (resource_type.startswith(("aws_cloudfront_", "aws_cloudtrail", "aws_wafv2_", "aws_waf_", "aws_kms_key", "aws_kms_alias", "aws_cognito_user_pool"))
                     or resource_type in {"aws_cognito_user", "aws_cognito_user_in_group", "aws_cognito_group"}):
                 raise SystemExit(f"protected service is outside the DEV2 test scope: {address} ({resource_type})")
             if actions != ["create"]:

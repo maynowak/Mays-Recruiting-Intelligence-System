@@ -217,6 +217,7 @@ variable "target_configuration" {
     external_cognito_human_client_id     = string
     external_cognito_m2m_client_id       = string
     enable_cloudtrail                    = bool
+    health_public_cdn_enabled            = bool
     orders_lifecycle                     = string
     enable_agent_transport               = bool
     enable_analysis_runtime              = bool
@@ -239,11 +240,12 @@ variable "target_configuration" {
       var.target_configuration.external_cognito_human_client_id == "3fgggt52dtiutdh77j3qcr5g6t" &&
       var.target_configuration.external_cognito_m2m_client_id == "264974bgssvn6vk07bn9h50mga" &&
       var.target_configuration.enable_cloudtrail == false &&
+      var.target_configuration.health_public_cdn_enabled == false &&
       var.target_configuration.orders_lifecycle == "disabled" &&
       var.target_configuration.enable_agent_transport == false &&
       var.target_configuration.enable_analysis_runtime == false
     )
-    error_message = "target_configuration must match the approved DEV2-only, external-identity, no-shared-resources configuration."
+    error_message = "target_configuration must match the approved DEV2-only configuration, disable CloudFront/OAC, and preserve external identity and shared-resource boundaries."
   }
   validation {
     condition     = !var.enable_runtime_target_access || var.target_configuration != null

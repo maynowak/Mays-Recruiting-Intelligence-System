@@ -28,6 +28,7 @@ def _target() -> dict:
         "backend_reference_approval_id": DEV2_BACKEND_APPROVAL_ID,
         "empty_state_installation_approval_id": DEV2_EMPTY_STATE_APPROVAL_ID,
         "enable_cloudtrail": False,
+        "health_public_cdn_enabled": False,
         "external_cognito_user_pool_id": "eu-central-1_AbC123",
         "external_cognito_account_id": "123456789012",
         "external_cognito_user_pool_arn": "arn:aws:cognito-idp:eu-central-1:123456789012:userpool/eu-central-1_AbC123",

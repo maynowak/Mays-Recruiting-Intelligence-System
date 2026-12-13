@@ -100,6 +100,8 @@ def validate_runtime_inputs(
         raise ValueError("runtime target region mismatch")
     if target.get("enable_cloudtrail") is not False:
         raise ValueError("DEV2 test must explicitly disable the new account-wide CloudTrail")
+    if target.get("health_public_cdn_enabled") is not False:
+        raise ValueError("DEV2 test must explicitly disable CloudFront/OAC creation")
     if target.get("orders_lifecycle") != "disabled":
         raise ValueError("DEV2 test must keep the separate Mays-Orders lifecycle disabled")
     if target.get("enable_agent_transport") is not False:
