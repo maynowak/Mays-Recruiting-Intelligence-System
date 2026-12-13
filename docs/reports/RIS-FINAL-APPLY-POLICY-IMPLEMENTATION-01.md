@@ -2,10 +2,10 @@
 
 **Status: POLICY PREPARED / STATICALLY VALIDATED / OWNER APPROVAL REQUIRED**
 
-Base commit: `305ee09e16ef92c27ab6f526a988a17ba612cb21`  
-Pipeline execution: `c1240ba8-4e5d-4a53-8af9-5d3f0412610d`  
-Plan SHA-256: `51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151`  
-Plan: 169 create / 0 update / 0 delete / 0 replace; state serial 88.  
+Base commit: `305ee09e16ef92c27ab6f526a988a17ba612cb21`
+Pipeline execution: `c1240ba8-4e5d-4a53-8af9-5d3f0412610d`
+Plan SHA-256: `51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151`
+Plan: 169 create / 0 update / 0 delete / 0 replace; state serial 88.
 Target role: `arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution`
 
 The plan was read directly from the protected existing `terraform show -json`
