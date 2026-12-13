@@ -15866,3 +15866,29 @@ health writer/publisher contract mock plan 1 passed; Terraform formatting and
 pipeline validation passed. No source upload, IAM mutation, Apply, or pipeline
 execution. Detailed record: `docs/reports/RIS-DEV2-CDN-CONFIG-FIX-01.md`.
 
+[RIS-DEV2-CDN-PROVENANCE-APPLY-01 — G01 COMPLETE / G02 RUNNING — 2026-12-13]
+Verified AWS identity `arn:aws:iam::262370457690:user/devnemo`, pipeline
+Terraform workspace `default`, state lineage
+`0393159f-3998-0906-6757-dbbde4549931` / serial 12, approved plan SHA-256
+`ff03c499235b9a4c789aa6ba7487d55d8e33a46a213174c076ab5a526c21e5f4`, and
+scope 0 add / 9 update / 0 delete / 0 replace. Applied that saved plan exactly
+once. Terraform reported 0 added, 9 changed, 0 destroyed; pipeline state serial
+is now 13.
+
+Live SSM readback: `/ris-upgrade-b01/targets/ris-dev2` remains type `String`,
+version 2, `health_public_cdn_enabled=false`; CloudTrail, optional transport,
+analysis runtime remain disabled and Orders lifecycle remains disabled. Seven
+CodeBuild projects now pin RIS source `ec2990c199ac33e9ecee1e37797c61f5d024aa0d`,
+S3 VersionId `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`, ZIP SHA-256
+`d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`,
+runtime Mays `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, and candidate-only Mays
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`.
+
+The superseded execution `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` was stopped
+while waiting at its stale Exact-Plan Approval; it was not approved or applied.
+Started the one owner-authorized V1 execution
+`3e30edfa-daf2-4570-9f9a-1112c24849f7` from the exact pinned S3 version and
+approved its initial ExecutionAuthorization once after source revision
+verification. CandidateEvidence is running. Stop before Exact-Plan Approval;
+no DEV2 application Apply is authorized.
+
