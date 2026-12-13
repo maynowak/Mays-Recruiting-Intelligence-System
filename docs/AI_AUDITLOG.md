@@ -15897,11 +15897,27 @@ Execution `3e30edfa-daf2-4570-9f9a-1112c24849f7` failed at CandidateEvidence
 after the exact source VersionId `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR` and
 Preflight succeeded. CodeBuild candidate job
 `ris-upgrade-b01-candidate:2772b388-171e-4e94-97fb-a405406f1186` reports
-`UPGRADE_GATE`: 3 failed tests, 0 collection errors. Build/Validate/Plan and
-Exact-Plan Approval were not reached; no plan hash was produced and no DEV2
-application Apply occurred. No retry or new pipeline execution was started.
-The exact failed test names/details remain to be obtained from the candidate
-test report before any separately authorized retry. The superseded execution
+`UPGRADE_GATE`: 3 failed tests, 0 collection errors; other candidate profile
+groups passed. The retained CodeBuild artifact
+`s3://ris-upgrade-b01-262370457690-eu-central-1/ris-upgrade-b01/candidate_/XLpj242`
+contains the test summary. Failures:
+
+- `tests/test_analysis_ecosystem_wiring.py::ManifestPinTest::test_plan_and_bundle_manifest`:
+  the rebuilt `terraform/lambda.zip` hash was
+  `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`, but the
+  test pins review-candidate hash
+  `5b47bf0a80e6e528461de47204f69175e5e9001110dc1d8241462dfa2ac9e208`.
+- `tests/test_g06_iam_scope.py::test_upload_cutover_read_is_allowed_only_on_cutover_table`
+  and `::test_deletion_ledger_restore_scan_is_table_scoped`: the exact source
+  has no matching `lambda_upload_cutover` or `lambda_deletion_ledger`
+  `aws_iam_role_policy` blocks in `terraform/modules/lambda/main.tf`; the tests
+  require narrowly scoped DynamoDB permissions on their respective table ARNs.
+  Do not broaden IAM or change policy pins without resolving whether these
+  dormant capabilities are in scope.
+
+Build/Validate/Plan and Exact-Plan Approval were not reached; no plan hash was
+produced and no DEV2 application Apply occurred. No retry or new pipeline
+execution was started. The superseded execution
 `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` remains stopped. G01 configuration and
 provenance Apply remains successful as recorded above. No IAM or other AWS
 resource changes were made for this diagnosis.
