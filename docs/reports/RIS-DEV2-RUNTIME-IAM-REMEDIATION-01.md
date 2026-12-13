@@ -154,3 +154,20 @@ CloudFront/OAC immutable absent separately approved scope, while the
 superseded 178-create plan contains a new distribution and OAC. That old plan
 is therefore not eligible for approval/apply; no CloudFront/OAC mutation is
 authorized here.
+
+## One-time source upload (2026-12-13)
+
+The explicitly approved ZIP was uploaded once to
+`s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip`
+using SSE-S3. Versioning was enabled. New VersionId:
+`PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`; exact-version read-back SHA-256 matched
+`d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`.
+Earlier versions were retained.
+
+**Plan gate remains HOLD:** this uploaded source defaults
+`health_public_cdn_enabled` to `true`, and the DEV2 target config does not
+override it. Therefore a plan from this artifact would not exclude
+CloudFront/OAC. Existing CodeBuild provenance bindings also still reference
+the prior source commit, VersionId, and SHA-256. No Terraform plan, pipeline
+execution, or approval was initiated. A corrected artifact/binding and new
+review are required before continuing; no old plan may be applied.

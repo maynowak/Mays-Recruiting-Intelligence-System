@@ -15823,3 +15823,23 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   apply-policy inventory is preparatory and unattached. No AWS calls, upload,
   pipeline, plan, approval, or mutation.
 
+# 2026-12-13 — RIS-DEV2 controlled source upload
+
+- Verified package SHA-256
+  `d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`,
+  source commit `ec2990c199ac33e9ecee1e37797c61f5d024aa0d`, and unchanged
+  Mays-Orders pins (runtime `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`,
+  candidate `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`).
+- Per explicit one-time approval, uploaded with SSE-S3 to
+  `s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip`.
+  New VersionId: `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`. Downloaded that exact
+  version; read-back SHA matched. Bucket versioning is enabled and prior
+  versions remain present.
+- **HOLD:** no Terraform plan or V1 pipeline execution started. The uploaded
+  source's `health_public_cdn_enabled` default is `true`; target SSM config
+  does not override it, so CloudFront/OAC creation is not excluded. In
+  addition, existing CodeBuild source-provenance environment values still
+  identify the previous source commit/version/hash. Do not approve/start a
+  plan/execution until corrected source and provenance bindings exclude
+  CloudFront/OAC and are reviewed.
+
