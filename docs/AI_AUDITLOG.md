@@ -1,3 +1,30 @@
+[RIS-FINAL-LINUX-SOURCE-DEPLOYMENT-01 — SOURCE UPLOADED / PLAN AWAITS APPLY APPROVAL — 2026-12-13]
+Per explicit one-time approval, verified and uploaded the unmodified Linux ZIP
+from successful QA artifact 16682285693 / run 49127744208. Exact file:
+release-source/release/ris-upgrade-source.zip; 67,511,512 bytes; SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. ZIP CRC
+passed (2,232 members); manifest and sidecar agree on source daf2a4b…,
+runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f / bundle
+eddda392…e4d3fd, and QA-only candidate 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 /
+bundle 8ba7f996…a4369a. One versioned SSE-S3 PUT to
+s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip
+returned VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. Exact-version head and
+read-back verified AES256, size and identical SHA-256. No Windows repackaging.
+
+Prepared but did not apply the saved Terraform provenance plan in the existing
+default workspace/backend, preserving DEV2 configuration and existing
+pipeline corrections. The plan contains only eight CodeBuild provenance-pin
+updates and one CodePipeline source-reference update; all other 22 resources
+are no-op, including DEV2 SSM and IAM. Saved at
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-provenance-daf2a4b.tfplan,
+67,051 bytes, SHA-256
+ba2099a1d927ae6f84a06f7fb9a4f81793bf123ea947ca9ab653a9fb9530d816.
+Apply and pipeline execution were not started. Present this exact hash for
+separate Apply approval. After approval, the specified one-time V1 execution
+and initial ExecutionAuthorization may proceed, stopping again at Exact-Plan
+Approval. No candidate promotion, DEV2 deployment, merge or release.
+Detailed evidence: docs/reports/RIS-FINAL-LINUX-SOURCE-DEPLOYMENT-01.md.
+
 [RIS-FINAL-ACCEPTANCE-AND-RELEASE-ORCHESTRA-01 — G01 QA PASS / UPLOAD BLOCKED — 2026-12-13]
 Verified successful existing Ubuntu/Python 3.12.16 run 49127744208 against
 exact RIS commit daf2a4b24ff81792753c0923d8e2863506585a76. UPGRADE_GATE passed
