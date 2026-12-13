@@ -15922,3 +15922,32 @@ execution was started. The superseded execution
 provenance Apply remains successful as recorded above. No IAM or other AWS
 resource changes were made for this diagnosis.
 
+[RIS-DEV2-CANDIDATE-CONTRACT-RECONCILIATION-01 — LOCAL FIXES COMPLETE / LINUX ACCEPTANCE BLOCKED — 2026-12-13]
+Base `e90ace9`; source-code commit
+`daf2a4b24ff81792753c0923d8e2863506585a76`. Traced the former worker-pin
+mismatch to the intended `3fb0041` Health writer/publisher and JobSearch
+repository changes, all included in the agent bundle. The failed Linux run
+reported worker SHA `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`;
+two independent local builds reproduced it with 117 files. Updated only current
+test/report expected pins; historical manifests remain unchanged.
+
+Updated dormant IAM tests: upload cutover and deletion ledger remain disabled
+with no grants; tests enforce a false-by-default opt-in and exact action/table
+scope for any future policy. No IAM/runtime/terraform implementation changed.
+Relevant focused suites: 49 passed on local Windows Python 3.15; no tests
+deleted, skipped, or weakened.
+
+Packaged source revision `daf2a4b24ff81792753c0923d8e2863506585a76` with
+unchanged runtime Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and
+candidate pin `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`. ZIP:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-candidate-contract-daf2a4b.zip`,
+SHA-256
+`7940d77e17f0a1163dadcb7eff50f8e1f50d7ec223c32abe764b2abcb8366900`.
+Package validation passed; no upload.
+
+Required CandidateEvidence was not rerun: this environment has no WSL/Docker,
+and AWS CodePipeline/CodeBuild execution is outside the authorized no-AWS-
+mutation scope. The package is for upload review only. Next: run the Linux
+CandidateEvidence gate on this exact revision, then request upload approval.
+Detailed evidence: `docs/reports/RIS-DEV2-CANDIDATE-CONTRACT-RECONCILIATION-01.md`.
+
