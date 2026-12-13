@@ -15803,3 +15803,23 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   superseded for source acceptance. Resolve residual IAM disposition before a
   new exact-plan review. Details:
   `docs/reports/RIS-DEV2-RUNTIME-IAM-REMEDIATION-01.md`.
+# 2026-12-13 — RIS-DEV2 controlled IAM test-scope disposition
+
+- Accepted existing exact-table administrative Scan paths only for evidenced
+  active DEV2 test functions, and existing `tenant/*` document grants only
+  with effective application-side tenant/user isolation. Scope is synthetic
+  data and authorized test principals; expressly not production approval.
+  Separate backlog: `docs/security/RIS-DEV2-IAM-TEST-SCOPE-BACKLOG.md`.
+- Existing authorization, security, privacy/DSGVO, and tenant-isolation
+  evidence is relied upon; no additional research or grants.
+- Mays-Orders runtime/candidate pins remain
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` /
+  `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`. Package is generated from
+  committed RIS source and clean pinned checkouts; manifest/hash are
+  provenance, not upload authorization.
+- CloudFront/OAC remains protected and excluded absent explicit approved
+  scope. The superseded 178-create plan includes a new distribution/OAC and
+  remains unapproved/unapplied, not a valid target apply plan. Target
+  apply-policy inventory is preparatory and unattached. No AWS calls, upload,
+  pipeline, plan, approval, or mutation.
+

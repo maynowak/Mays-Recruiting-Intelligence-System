@@ -5,10 +5,10 @@
 **Mode:** local source correction and verification only  
 **Architecture:** frozen; no AWS calls, pipeline execution, new saved plan,
 approval, IAM mutation, or apply  
-**Status:** functional fixes and local acceptance tests pass. Residual active
-admin Scan and cross-tenant document grants still need an explicit least-
-privilege disposition before a new exact plan can be approval-ready. The prior
-Exact-Plan is superseded and must not be approved or applied.
+**Status:** functional fixes and local acceptance tests pass. Active admin
+Scan and tenant-wide document grants have a bounded controlled-DEV2-test
+disposition only; this is not production approval. The prior Exact-Plan is
+superseded and must not be approved or applied.
 
 ## FIXED
 
@@ -98,7 +98,7 @@ Candidate policy deltas for owner-authoring:
 | Agent logs | `CreateLogStream`/`PutLogEvents` only for the existing agent log group streams; no runtime `CreateLogGroup`, `Resource:"*"`, or cross-group access. |
 | JobSearch | `PutItem`/`GetItem`/`DeleteItem` only on the jobsearch table; `Query` only on its `gsi-user` index. No `Scan`. |
 | Dormant capabilities | No deletion-ledger, erasure, upload-ledger, cutover, analysis, or unused data-bucket grants while their runtime flags/consumers remain disabled/absent. Preserve active DSGVO/document permissions. |
-| Residual active Scan / documents | Not declared least-privilege or approval-ready by this package; require explicit owner risk disposition or a separately scoped access-pattern correction. |
+| Residual active Scan / documents | Controlled DEV2 synthetic-test disposition only, with application tenant/user checks for documents; see separate security backlog. Not approved for production. |
 
 This is a constrained authoring checklist, not executable authorization. Apply
 policy statements still require owner review against the corrected exact plan,
@@ -127,3 +127,30 @@ SHA-256 and resource actions, reconcile the target Apply policy, and obtain
 owner approval.
 Do not approve or apply execution
 `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`.
+
+## Controlled test scope, provenance, and target boundary
+
+Existing table-scoped administrative Scan permissions are retained only for
+evidenced active DEV2 test functions. Existing `tenant/*` document access is
+retained only with effective application-side tenant/user separation. Both
+are limited to synthetic test data and authorized test principals; neither is
+production-approved. Existing authorization, security, and privacy/DSGVO test
+evidence remains the basis. No new research or grants were introduced. The
+separate risk disposition is
+`docs/security/RIS-DEV2-IAM-TEST-SCOPE-BACKLOG.md`.
+
+The package workflow requires clean exact Mays-Orders checkouts at runtime pin
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and QA-candidate pin
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`; neither is promoted or changed.
+The pinned Mays-JobSearch reference also remains unchanged. The source ZIP is
+built from committed RIS source and these pinned bundles, with provenance
+manifest and ZIP SHA-256; it is not upload authorization.
+
+The candidate target-policy basis is the existing exact action/resource
+inventory in `RIS-DEV2-EXACT-PLAN-ACCEPTANCE-01.md`, limited to corrected
+source and a newly reviewed exact plan. It remains unattached. CloudFront/OAC
+create actions are excluded: the protected-infrastructure contract marks
+CloudFront/OAC immutable absent separately approved scope, while the
+superseded 178-create plan contains a new distribution and OAC. That old plan
+is therefore not eligible for approval/apply; no CloudFront/OAC mutation is
+authorized here.
