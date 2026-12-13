@@ -15843,3 +15843,26 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   plan/execution until corrected source and provenance bindings exclude
   CloudFront/OAC and are reviewed.
 
+[RIS-DEV2-CDN-CONFIG-FIX-01 — PLAN READY — 2026-12-13]
+DEV2 target SSM String schema and runtime preflight now require
+`health_public_cdn_enabled=false`; plan buildspec rejects `aws_cloudfront_*`
+resource mutations. Shared Terraform default remains unchanged. The existing
+health-public bucket/publisher contract is preserved.
+
+Reused the approved source version
+`PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`, commit
+`ec2990c199ac33e9ecee1e37797c61f5d024aa0d`, source SHA-256
+`d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`;
+no new upload. Updated all source provenance inputs and target config together
+in the saved Terraform plan. Verified account 262370457690, pipeline backend
+lineage `0393159f-3998-0906-6757-dbbde4549931`, serial 12, workspace `default`.
+Plan shape: 0 create / 9 in-place update / 0 delete / 0 replace; no
+CloudFront/OAC actions. Plan SHA-256
+`ff03c499235b9a4c789aa6ba7487d55d8e33a46a213174c076ab5a526c21e5f4`.
+Plan remains unapplied pending separate approval.
+
+Focused Python checks 36 passed; CDN-disabled health-public mock plan 1 passed;
+health writer/publisher contract mock plan 1 passed; Terraform formatting and
+pipeline validation passed. No source upload, IAM mutation, Apply, or pipeline
+execution. Detailed record: `docs/reports/RIS-DEV2-CDN-CONFIG-FIX-01.md`.
+
