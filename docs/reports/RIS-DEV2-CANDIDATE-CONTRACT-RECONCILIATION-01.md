@@ -74,11 +74,16 @@ Package path:
 Package SHA-256:
 `7940d77e17f0a1163dadcb7eff50f8e1f50d7ec223c32abe764b2abcb8366900`
 
-This hash is for upload review only. No upload is authorized or performed.
+This hash was presented for conditional upload review. Run 49127744208 passed
+UPGRADE_GATE, but its Linux-built release ZIP differs in 1,839 member contents
+(1,836 CRLF/LF-only and embedded bundle/manifest differences). The local hash
+is therefore not approved for upload. See
+`RIS-DEV2-CANDIDATE-LINUX-QA-AND-SOURCE-ZIP-RECONCILIATION-01.md`.
 
 ## NEXT
 
-Run CandidateEvidence in the supported Linux environment against this exact
-source revision and pinned Mays commits. If it passes, present this ZIP SHA for
-the separate source-upload approval. Do not start another pipeline execution
-or AWS operation as part of this reconciliation.
+CandidateEvidence passed on exact source revision and pinned Mays commits in
+run 49127744208. Obtain owner approval for the exact Linux-built ZIP path/hash
+or a replacement package/hash before any upload. Then record the returned S3
+VersionId and exact read-back hash before creating a provenance plan. Do not
+start a pipeline execution or Apply without its separate approval.

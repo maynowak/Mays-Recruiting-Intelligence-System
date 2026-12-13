@@ -1,3 +1,27 @@
+[RIS-FINAL-ACCEPTANCE-AND-RELEASE-ORCHESTRA-01 — G01 QA PASS / UPLOAD BLOCKED — 2026-12-13]
+Verified successful existing Ubuntu/Python 3.12.16 run 49127744208 against
+exact RIS commit daf2a4b24ff81792753c0923d8e2863506585a76. UPGRADE_GATE passed
+with zero failed groups; Mays candidate provenance and 47-file candidate
+artifact matched the committed Linux lock. Runtime Mays remains
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; candidate
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 remains QA-only/unpromoted. Existing
+local CodeBuild simulation passed its local stages and explicitly is not S3
+evidence. Run artifact ID 16682285693; archive SHA-256
+8395975acc73f481d348ea8b07470443cd38aee0f684e8e87bb2ab625a64cf99.
+
+The exact local ZIP supplied for upload review is 60,180,162 bytes,
+SHA-256 7940d77e17f0a1163dadcb7eff50f8e1f50d7ec223c32abe764b2abcb8366900.
+It is not equivalent to the successful Linux package (67,511,512 bytes,
+SHA-256 92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102):
+same 2,232 member names, but 1,839 content mismatches, of which 1,836 are
+CRLF/LF differences; embedded runtime/candidate Git bundle hashes differ too.
+Therefore the conditional upload approval does not apply. No upload,
+VersionId, provenance plan, or pipeline execution was produced. Report:
+`docs/reports/RIS-DEV2-CANDIDATE-LINUX-QA-AND-SOURCE-ZIP-RECONCILIATION-01.md`.
+Next gate: owner approval for the exact Linux-built package path and hash or a
+newly rebuilt package/hash. G02–G04 remain blocked pending their specific
+authorizations.
+
 [RIS-DEV2-PROVENANCE-APPLY-55E66DB — G01 COMPLETE / G02 RUNNING — 2026-12-12]
 Applied the exact approved provenance plan once: verified account
 262370457690, default workspace, state lineage
