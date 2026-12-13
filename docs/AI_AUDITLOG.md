@@ -15717,3 +15717,44 @@ Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-o
   incremental pipeline cost cannot be isolated here.
 - Detailed evidence and cost caveats:
   `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
+## RIS-DEV2-EXACT-PLAN-ACCEPTANCE-01 — read-only owner review — 2026-12-13
+
+- Reused only the existing saved plan and existing pipeline execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`. Recomputed SHA-256:
+  `4480007a4791e24abd51658204a95804256dc9bd22c29b01fd6062fddf26b0e3`.
+  Terraform 1.17.0 JSON review confirms 178 creates, 0 updates/deletes/
+  replacements, plus two data reads. Pipeline remains pending at exact-plan
+  Approval; Apply is not started.
+- Grouped all 178 creates by AWS service and reviewed all 29 IAM-related plan
+  entries (27 IAM mutations plus two policy-document data reads); reviewed
+  planned protected-resource actions, exact role/resource scope, runtime code,
+  configuration, and cost drivers. Architecture facts include five planned
+  SSE-S3 buckets, five SSE-SQS queues, no KMS key/Cognito/CloudTrail/WAF/
+  Mays-Orders resource actions, and live SSM parameter type `String`.
+- **Owner-review blockers:** (1) planned health-writer Lambda has no
+  `HEALTH_BUCKET` environment value, defaults to `test-bucket`, and is assigned
+  a generic role with work-items/data-bucket permissions but no write access
+  to the planned health-state bucket; (2) writer emits `cloudwatch_alarm`
+  while publisher allowlist is `api,lambda,dynamodb`; (3) unused data-bucket
+  S3 grants, wildcard logs grants, dormant disabled-feature table grants, and
+  dormant analysis role/policy require least-privilege disposition; (4) active
+  JobSearch list calls `Scan`, which the planned policy omits and converts to
+  an empty result; (5) the plan creates a CloudFront distribution/OAC, which
+  needs explicit protected-scope acceptance. Exact findings and the 21 inline
+  policy inventory are in `docs/reports/RIS-DEV2-EXACT-PLAN-ACCEPTANCE-01.md`.
+- The existing target role remains backend-read/lock-only. The report bundles
+  required application permission families and exact `iam:PassRole` targets
+  (`ris-dev2-dev-agent`, `ris-dev2-dev-health-publisher`,
+  `ris-dev2-lambda-role`, conditioned on `iam:PassedToService=lambda.amazonaws.com`);
+  no IAM policy was changed.
+- Frankfurt public-price estimate: `$3.70/month` for one dashboard and seven
+  standard alarms; scheduled publisher/Lambda/S3 usage yields modeled idle
+  monthly subtotal about `$4.37`, excluding dynamic API/CloudFront traffic,
+  log volume and data/storage growth. Conservative one-hour test reservation
+  about `$3.71`; estimates assume synthetic low traffic and cleanup after the
+  bounded window, not a hard cap under external traffic.
+- No pipeline execution, new plan, Exact-Plan Approval, IAM mutation, DEV2
+  application Apply, or cleanup. Review disposition: do not approve this exact
+  plan as-is; any source correction requires a new plan/hash and separate
+  review.
