@@ -49,6 +49,40 @@ implicit-deny checks. Its byte-derived SHA-256 is
 (3,108 bytes). This is evidence for the proposed refresh-read document only;
 it is not authorization to install it or application Apply grants.
 
+## DIRECT LOCAL INSTALLER PLAN — BLOCKED ON TAINTED STATE
+
+The `default` profile resolves to account `262370457690`, region
+`eu-central-1`, identity `arn:aws:iam::262370457690:user/devnemo`; installer
+preflight passed, the existing S3 state object and ACTIVE lock table were
+readable, and no active Terraform lock or pipeline execution was found. This
+IAM user already has the AWS-managed `AdministratorAccess` policy attached.
+No permissions were expanded. The profile was used only for the requested
+plan; its broad privilege is not a least-privilege deployment profile.
+
+The local source code matched approved RIS commit
+`daf2a4b24ff81792753c0923d8e2863506585a76`. The plan used the existing DEV2
+target configuration and the exact preserved analysis/Orders-reader ZIPs
+listed in `terraform/artifacts/ris-dev2-artifact-preservation.json`; no source
+artifact was repackaged. The installer produced a saved local plan, then its
+shared-infrastructure guard refused it. Plan SHA-256:
+`9649f4679eae1d3497c7f76c406c8b5c9700bd45d55016ac45596c544f058971`
+(142,685 bytes). Shape: 137 creates / 0 updates / 0 deletes / 27 replacements.
+Every replacement has `action_reason=replace_because_tainted`; affected
+resources include the DEV2 data/documents/health buckets, 19 DynamoDB tables,
+DEV2 IAM roles, analysis-jobs bucket, and DLQ alarm. Terraform state readback
+shows 27 tainted and 8 ready instances; the affected live resources are present
+in the existing DEV2 inventory. The plan therefore violates the no-delete/
+no-replacement and preserve-existing-resource requirements and is **not**
+presented for Apply approval. No Apply, state repair/untaint, import, or other
+state mutation was performed. The state object VersionId remains
+`8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB`, serial 93.
+
+The execution cannot safely continue without explicit authorization for a
+state-recovery method that resolves the tainted instances without deleting or
+recreating live resources, and for reconciling the large create set. IAM
+pipeline permissions were not consolidated: no successful installation
+occurred from which to record the actual provider operations.
+
 Read-only identity check returned `arn:aws:iam::262370457690:user/devnemo`.
 The explicit AWS CLI profile `MAYS-OPENCODE-GO` is not configured in this
 environment; the default credentials resolve to the expected account. Current

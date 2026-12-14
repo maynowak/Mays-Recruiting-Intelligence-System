@@ -16198,3 +16198,25 @@ four-policy Apply bundle and Exact-Plan approval packet remain blocked and
 must not be represented as ready. No resource/state mutation, Apply, Verify,
 smoke test, additional execution, repackage, or redundant QA.
 
+[RIS-DEV2-DIRECT-LOCAL-PLAN-01 — INSTALLER GUARD BLOCKED / TAINTED RESOURCES — 2026-12-14]
+Tested existing AWS profile default: STS account 262370457690 / region
+eu-central-1 / IAM user devnemo; installer preflight passed and it could read
+the existing backend state object and ACTIVE lock table. The user already has
+AWS-managed AdministratorAccess attached; no policy was expanded. Local source
+code matched approved RIS source daf2a4b24ff81792753c0923d8e2863506585a76.
+Used target SSM config and exact preserved DEV2 analysis/Orders-reader ZIPs;
+no source repackaging. The local Terraform plan had SHA-256
+9649f4679eae1d3497c7f76c406c8b5c9700bd45d55016ac45596c544f058971
+(142685 bytes), shape 137 create / 0 update / 0 delete / 27 replace. All 27
+replacements were replace_because_tainted across live DEV2 buckets, DynamoDB
+tables, IAM roles, and the DLQ alarm. Read-only state inspection confirms 27
+tainted / 8 ready instances, same lineage and serial 93, and same state-object
+VersionId 8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB. Installer shared-infrastructure
+guard refused the plan; it is not Apply-approved. No Apply, state untaint,
+import, state mutation, or resource mutation. No pipeline execution was
+started. Recovery and policy report:
+docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md. Further execution
+requires explicit approval of a safe non-destructive resolution for tainted
+state and the proposed create scope; pipeline permissions remain unconsolidated
+because no installation succeeded.
+
