@@ -1,6 +1,6 @@
 # RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01
 
-**Status: INSTALLED / VERIFIED / EXACT-PLAN APPROVAL REQUIRED**
+**Status: APPLY FAILED / NO RETRY AUTHORIZED / TEMPORARY POLICIES REMOVED**
 
 Base commit: `305ee09e16ef92c27ab6f526a988a17ba612cb21`
 Pipeline execution: `c1240ba8-4e5d-4a53-8af9-5d3f0412610d`
@@ -137,7 +137,7 @@ The subsequent explicit correction authorized the 64-character digest above.
 All four hashes were then recomputed over raw file bytes and matched this
 report before installation.
 
-## Installation and live verification
+## Installation and pre-apply live verification
 
 On 2026-12-13, the four approved documents were created as managed policy v1
 and attached only to
@@ -168,19 +168,49 @@ verified; SCPs can still restrict these grants. This limitation is not
 silently treated as an allow. Trust remains limited to the pipeline deploy
 role.
 
-The existing saved plan still has SHA-256
+At pre-apply verification time, the existing saved plan had SHA-256
 `51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151`,
 shape `169/0/0/0`, state lineage
-`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, and live state serial `88`. The
-existing execution remains `InProgress` at
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, and live state serial `88`. At that
+time the execution was
 `Approval/ApproveExactSavedPlan`. No approval was submitted and no
 application Apply occurred.
 
-### Temporary policy removal — after successful Apply only
+## Apply outcome and read-only reconciliation
 
-Do not run this before the exact saved-plan execution completes successfully.
-After success and completion of the authorized DEV2 test, detach and delete
-only these four temporary policies:
+The approved execution `c1240ba8-4e5d-4a53-8af9-5d3f0412610d` was approved
+once and ran the existing saved plan once. CodeBuild
+`ris-upgrade-b01-apply:6598acec-23cf-4486-9e24-174cd26ceaa3` failed in BUILD
+at `2026-12-14T09:49:32+01:00`; the pipeline execution is `Failed` and Verify
+did not run. The build log reports provider read errors (HTTP 403):
+`s3:GetBucketPolicy` for `ris-dev2-dev-data` and
+`iam:ListAttachedRolePolicies` for `ris-dev2-dev-analysis`. No retry or new
+execution was started.
+
+The live state retains lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, but serial advanced from 88 to 93.
+It contains 40 resource blocks, of which 35 have instances. Thirty-two
+instances match addresses in the saved plan; the other three are data sources.
+Eight zero-instance resource blocks are absent from the plan (four parser
+Lambda/role/log resources, health-public CloudFront OAC, two SQS KMS queues,
+and the Orders dispatch role policy).
+This is partial state, not evidence that the planned 169 creates completed.
+Read-only service inventory found no DEV2 Lambda or API; several DEV2
+DynamoDB tables, S3 buckets and SQS queues exist. No functional smoke tests
+were run and no successful verification is claimed. The approved plan is no
+longer applicable to the changed state. Any recovery requires new owner
+direction and a separately reviewed authorization.
+
+### Temporary policy removal — completed after failed Apply
+
+Following the failed execution, the exact four expected managed-policy
+attachments and each policy's single attachment/default version were checked.
+All four temporary policies were detached and deleted. IAM readback confirmed
+no managed policies remain attached to the execution role, none of the four
+policy names remain, and the existing `ris-dev2-upgrade-plan-backend` inline
+policy remains. This removal does not authorize another Apply.
+
+Historical cleanup commands used:
 
 ```powershell
 $role = "ris-dev2-upgrade-execution"

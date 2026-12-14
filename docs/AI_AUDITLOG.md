@@ -1,3 +1,28 @@
+[RIS-DEV2-EXACT-PLAN-APPLY-FAILED-01 — NO RETRY / TEMPORARY GRANTS REMOVED — 2026-12-14]
+The already-approved execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d ran the
+existing saved plan once (SHA-256
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151; 169
+creates; pre-apply lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88).
+CodeBuild ris-upgrade-b01-apply:6598acec-23cf-4486-9e24-174cd26ceaa3 failed
+at 2026-12-14T09:49:32+01:00. Logs show provider read failures (403) for
+s3:GetBucketPolicy on ris-dev2-dev-data and iam:ListAttachedRolePolicies on
+ris-dev2-dev-analysis; no retry or new execution was started. Pipeline status
+is Failed; Verify did not run. Live state retains the same lineage but is now
+serial 93 and contains 35 resource instances (40 resource blocks); 32
+instances match the saved plan and three are data sources. The state contains
+eight zero-instance resource blocks absent from the saved plan (four parser
+Lambda/role/log resources, health-public CloudFront OAC, two SQS KMS queues,
+and the Orders dispatch role policy),
+so the partial state cannot be treated as a successful apply. Read-only
+inventory found no DEV2 Lambda/API, while several DEV2 tables, buckets and
+queues exist; no functional smoke test or successful Verify is claimed.
+The four temporary ris-dev2-apply-plan-* managed policies were detached and
+deleted after checking their exact attachment set and metadata. Readback:
+no attached managed policies, no remaining policies with those names; the
+pre-existing ris-dev2-upgrade-plan-backend inline policy remains. No further
+AWS mutation is authorized; recovery requires new owner direction.
+Details: docs/reports/RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01.md.
+
 [RIS-FINAL-IAM-HASH-CORRECTION-01 — FOUR POLICIES INSTALLED / VERIFIED — 2026-12-13]
 After explicit correction, recomputed all four policy hashes from raw bytes;
 all matched the approved report. Installed and attached exactly the four
