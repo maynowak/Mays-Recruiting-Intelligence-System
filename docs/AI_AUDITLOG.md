@@ -16456,3 +16456,27 @@ and obtain approval before approving the exact plan. No Apply, target IAM
 mutation, source upload, or new execution occurred. Detailed checkpoint:
 `docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
 
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SINGLE EXECUTION / PLAN FAILED — 2026-12-14]
+Installed the owner-approved read-only policy
+`ris-dev2-plan-refresh-read` (source SHA-256
+`4d768684778b21eb8bb0183f12a10e1e208de3d05e65f6e4d7f3b3bed7f84121`)
+only on `ris-dev2-upgrade-execution`. AWS readback confirmed v1 and exactly one
+attachment; IAM simulation allowed the seven approved refresh actions and
+implicitly denied representative write actions.
+
+Ran exactly one owner-authorized execution:
+`818047ba-53df-49f3-90fb-463f2a5b7934`, using pinned source
+`i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW`. Source, ExecutionAuthorization,
+Preflight, CandidateEvidence, BuildPackage, and Validate succeeded. Plan
+`ris-upgrade-b01-plan:e42beeaa-462d-4b21-8a3e-6bf842a982ab` failed because
+Terraform refresh still lacked reads including S3 bucket versioning/encryption/
+public-access/CORS and object metadata, IAM inline-role-policy listing,
+DynamoDB TTL, SQS queue tags, CloudWatch Logs log-group listing, and API Gateway
+GetApi. No valid saved-plan manifest/hash was emitted; Exact-Plan Approval was
+not reached. The one authorized run is consumed; do not retry or broaden IAM
+without separate approval. State remained lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 133, object VersionId
+`nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW`. No Apply, product acceptance, health
+changes, Cognito user creation, or source upload occurred. See
+`docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
+
