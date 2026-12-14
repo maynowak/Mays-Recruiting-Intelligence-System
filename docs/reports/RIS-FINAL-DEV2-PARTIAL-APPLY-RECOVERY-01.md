@@ -1,6 +1,6 @@
 # RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01
 
-**Status: READ-ONLY STATE RECONCILIATION COMPLETE / RECOVERY PLAN BLOCKED ON APPROVAL**
+**Status: STATE 93 RECONCILED / EXECUTION 13fa0c1a FAILED BEFORE PLAN GATE / RECOVERY BLOCKED**
 
 Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`
 
@@ -10,6 +10,44 @@ Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`
 State: `s3://ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate`
 
 ## STATE — serial 93
+
+## RECOVERY EXECUTION 13fa0c1a — PLAN FAILED, NO APPROVAL ARTIFACT
+
+The one authorized execution `13fa0c1a-4504-456d-af68-222a8f37fbf2` used the
+verified existing source VersionId
+`i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW` (package SHA-256
+`92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102`). Source,
+initial authorization, Preflight, CandidateEvidence, BuildPackage, and Validate
+succeeded. Plan Build
+`ris-upgrade-b01-plan:f7cb99e1-98fa-40dd-a150-83c01c7c68bc` failed during
+provider refresh; CodePipeline execution status is `Failed`. No fresh saved
+plan, manifest, plan hash, or Exact-Plan-Approval token was produced. The
+manual plan approval was not approved and Apply was not run.
+
+The failed plan log confirms missing identity-based read permissions:
+
+| Action | Exact observed scope |
+|---|---|
+| `iam:GetRole` | `ris-dev2-dev-analysis`, `ris-dev2-lambda-role`, `ris-dev2-dev-agent` |
+| `dynamodb:DescribeTable` | DEV2 tables, including `work-items`, `agent-state`, `user-profile`, `agent-catalog`, `entitlements`, and other DEV2 tables |
+| `sqs:GetQueueAttributes` | `ris-dev2-dev-dlq` |
+
+These are separate from the prior apply-log read failures below. A proposed
+resource-scoped refresh-read document is at
+`docs/reports/RIS-DEV2-APPLY-POLICY-01/recovery-refresh-read.json`; it is not an
+Apply policy and is not installed. The temporary preliminary refresh policy
+was removed after the failed execution; readback confirms only the pre-existing
+`ris-dev2-upgrade-plan-backend` inline policy remains. No further pipeline
+execution is authorized in this task, so the final four-part Apply policy
+bundle cannot be based on a fresh plan and is not approval-ready.
+
+The proposed read-only document has 5 statements covering 7 actions, only on
+enumerated existing DEV2 resources. IAM Access Analyzer returned no findings.
+IAM custom-policy simulation passed 7 positive checks and 3 out-of-scope
+implicit-deny checks. Its byte-derived SHA-256 is
+`4d768684778b21eb8bb0183f12a10e1e208de3d05e65f6e4d7f3b3bed7f84121`
+(3,108 bytes). This is evidence for the proposed refresh-read document only;
+it is not authorization to install it or application Apply grants.
 
 Read-only identity check returned `arn:aws:iam::262370457690:user/devnemo`.
 The explicit AWS CLI profile `MAYS-OPENCODE-GO` is not configured in this

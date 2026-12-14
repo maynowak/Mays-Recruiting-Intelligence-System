@@ -1,0 +1,70 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3BucketPolicyRefreshExactBuckets",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketPolicy",
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-analysis-jobs",
+        "arn:aws:s3:::ris-dev2-dev-data",
+        "arn:aws:s3:::ris-dev2-dev-documents",
+        "arn:aws:s3:::ris-dev2-dev-health-public"
+      ]
+    },
+    {
+      "Sid": "IAMAttachedPolicyRefreshExactRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:ListAttachedRolePolicies"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+        "arn:aws:iam::262370457690:role/ris-dev2-lambda-role"
+      ]
+    },
+    {
+      "Sid": "DynamoDBBackupRefreshExactTables",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-state",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-api-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-consents",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-credentials",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-deletion-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-entitlements",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-erasure-operations",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-jobsearches",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-offers",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-privacy-receipts",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-s3-erasure-phases",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-cutover",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-ticket-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-user-profile",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-work-items"
+      ]
+    },
+    {
+      "Sid": "SQSQueueAttributeRefreshExactQueues",
+      "Effect": "Allow",
+      "Action": "sqs:GetQueueAttributes",
+      "Resource": "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-dlq"
+    },
+    {
+      "Sid": "CloudWatchAlarmTagRefreshExactAlarm",
+      "Effect": "Allow",
+      "Action": "cloudwatch:ListTagsForResource",
+      "Resource": "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-dlq-messages"
+    }
+  ]
+}

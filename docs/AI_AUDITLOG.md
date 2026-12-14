@@ -16176,3 +16176,25 @@ mutation scope. The package is for upload review only. Next: run the Linux
 CandidateEvidence gate on this exact revision, then request upload approval.
 Detailed evidence: `docs/reports/RIS-DEV2-CANDIDATE-CONTRACT-RECONCILIATION-01.md`.
 
+[RIS-DEV2-RECOVERY-EXECUTION-01 — PLAN REFRESH FAILED / NO APPLY — 2026-12-14]
+Started exactly one authorized execution, 13fa0c1a-4504-456d-af68-222a8f37fbf2,
+using the verified existing Linux source VersionId
+i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and package SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. Initial
+authorization was approved once. Preflight, CandidateEvidence, BuildPackage,
+and Validate passed. Plan Build
+ris-upgrade-b01-plan:f7cb99e1-98fa-40dd-a150-83c01c7c68bc failed during
+provider refresh on iam:GetRole for the three scoped IAM roles,
+dynamodb:DescribeTable for DEV2 tables, and sqs:GetQueueAttributes for
+ris-dev2-dev-dlq. No fresh plan/manifest/hash or Exact-Plan-Approval token was
+created; no plan approval or Apply was submitted. Read-only state remains
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93, 40 resource blocks /
+35 instances. The preliminary temporary refresh inline policy was removed;
+readback confirms only the existing backend inline policy remains and no
+attached managed policies. Proposed scoped read-only permissions are recorded
+in docs/reports/RIS-DEV2-APPLY-POLICY-01/recovery-refresh-read.json. This
+execution cannot be retried under the one-execution limit; the fresh-plan-based
+four-policy Apply bundle and Exact-Plan approval packet remain blocked and
+must not be represented as ready. No resource/state mutation, Apply, Verify,
+smoke test, additional execution, repackage, or redundant QA.
+
