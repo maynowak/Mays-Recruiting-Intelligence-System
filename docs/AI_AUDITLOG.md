@@ -1,3 +1,37 @@
+[RIS-DEV2-HEALTH-ACCEPTANCE — LIVE HEALTH PLANE FAIL / NO MUTATION — 2026-12-14]
+On integration/ris-upgrade-candidate-01 at 10813da4, verified account
+262370457690, eu-central-1, workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 133, zero tainted. Read-only
+checks only; no AWS resource, identity, object, or schedule changed.
+
+Health plane assessment FAIL. Seven DEV2 CloudWatch alarms currently OK;
+alarm-state EventBridge rule enabled and targets Active health writer. Private
+S3 health-state bucket has versioning and all four Public Access Block controls.
+Five ALIVE alarm snapshots exist, but at 2026-12-14T13:15:21Z all were stale
+(observed ~24.8–25.4 minutes earlier, expired ~12:55Z); two current OK alarms
+have no snapshot. Publisher schedule remains enabled at rate(5 minutes).
+Publisher had 12 invocations / 12 errors in the queried two-hour window;
+recent logs show Runtime.ImportModuleError, configured handler
+publisher.lambda_handler absent from deployed ZIP (only
+agents/health/publisher.py). No public-status.json exists; only health.html is
+in the projection bucket.
+
+SSM target v2 health_public_cdn_enabled=false. No CloudFront origin points at
+the DEV2 health-public bucket; both health buckets block public access, with
+no bucket policy or website endpoint. No public infrastructure added.
+Existing health.html missing/fetch failure displays NOT_OK, but no live page is
+served. JWT API acceptance remains separately BLOCKED without authorized
+synthetic token. Existing publisher source also lacks completeness enforcement:
+it can classify a partial valid subset as overall OK while other components
+are missing/stale; it parses observedAt but does not reject future time.
+Existing single-item local tests do not cover these cases. No implementation
+change or redundant QA was performed.
+
+The recurring five-minute publisher must be controlled/stabilized before any
+future cleanup or teardown; it was not stopped in this task. Detailed evidence
+and separation of health vs JWT acceptance:
+docs/reports/RIS-HEALTH-PLANE-DEVELOPMENT-01-EXECUTION_LOG.md.
+
 [RIS-DEV2-FUNCTIONAL-ACCEPTANCE-AND-CANARY-01 — BLOCKED ON SYNTHETIC OWNER CONTEXT — 2026-12-14]
 On branch integration/ris-upgrade-candidate-01, base 11d8131f. Verified AWS
 identity 262370457690/devnemo in eu-central-1 and remote Terraform state
