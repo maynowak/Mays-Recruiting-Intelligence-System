@@ -16419,3 +16419,40 @@ Details: `docs/reports/RIS-CODEPIPELINE-END-TO-END-ACCEPTANCE-01-CHECKPOINT.md`.
 Final status: `PIPELINE A–Z VERIFIED` NO; `APPLY SUCCESSFUL` NO;
 `VERIFY SUCCESSFUL` NO; `RELEASE READY` NO. No success claim or AWS mutation.
 
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — PREFLIGHT / REFRESH IAM APPROVAL REQUIRED — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01 at 1f831ca9f558348d092ec666ea6f9dae3515effc,
+verified AWS caller devnemo / 262370457690 / eu-central-1. Read-only live checks
+confirmed ris-upgrade-b01 V1 version 11, seven CodeBuild projects, exact source
+pin i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and Linux ZIP SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102; the
+downloaded artifact manifest matched. Runtime target flags remain true only on
+the deployed Plan/Apply/Verify projects; optional stages are false. SSM target
+configuration is String v2 with external identity and explicit
+orders_lifecycle=disabled / enable_agent_transport=false.
+
+Latest existing execution 13fa0c1a-4504-456d-af68-222a8f37fbf2 is terminal
+Failed at Plan; no active execution exists. Source through Validate passed.
+Plan refresh failed on provider reads (DynamoDB DescribeTable, IAM GetRole,
+SQS GetQueueAttributes). The console plan preview said 26 add / 0 change /
+0 destroy, but the refresh had 403s, no valid plan manifest/hash was emitted,
+and the plan is not approvable. No retry or new execution was started here.
+
+Direct read-only S3 state read confirms lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 133 / 166 resource blocks /
+172 instances / zero tainted. Target execution role has only its backend/lock
+inline policy and no managed attachments; no stale `ris-dev2-apply-plan-*`
+policies remain. Prior 169-create Apply policy bundle was removed and is stale;
+it must not be reattached. Existing exact read/refresh proposal
+`docs/reports/RIS-DEV2-APPLY-POLICY-01/recovery-refresh-read.json` SHA-256
+4d768684778b21eb8bb0183f12a10e1e208de3d05e65f6e4d7f3b3bed7f84121 was
+validated by IAM Access Analyzer with zero findings; it was not installed.
+Custom-policy simulation was not completed (IAM API rejected whole input over
+2,000 chars), so no simulation PASS is claimed. Owner approval is requested to
+attach this exact read-only policy only to ris-dev2-upgrade-execution. T01's
+one new execution remains authorized up to Exact-Plan-Approval and USD 5, but
+must wait for that IAM approval/readback to avoid repeating known Plan 403s.
+After a valid plan, create a fresh plan-specific Apply/Verify permission bundle
+and obtain approval before approving the exact plan. No Apply, target IAM
+mutation, source upload, or new execution occurred. Detailed checkpoint:
+`docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
+
