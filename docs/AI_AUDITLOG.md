@@ -1,3 +1,29 @@
+[RIS-DEV2-R02 — 23 VERIFIED INSTANCES UNTAINTED / RECOVERY PLAN BLOCKED — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01 at d8ee1aa09d1a0df13059f9adfd0adf9f0968687d,
+verified account 262370457690 as devnemo in eu-central-1 and workspace ris-dev2.
+Backed up the exact pre-change S3 version 8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB
+(lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93; local SHA-256
+2cfb01a1d3ed4529e9a91032d6c92ade432ddb6243610c2eeaf98fd65c271cf7).
+Read-only checks confirmed 19 DynamoDB tables, three IAM roles, and the DLQ
+alarm against configured identity/security attributes. Individually untainted
+those 23 addresses; no bulk state operation, resource deletion, import, or
+Apply. The alarm address required index [0]. Left all four tainted S3 buckets
+unchanged because verification was incomplete; data and documents buckets
+read back with versioning Disabled instead of desired Enabled. Post-change
+state retained the same lineage, 40 blocks/35 instances, serial 116; comparison
+to the pre-change backup found only the 23 intended taint-status edits. Local
+post-change state backup SHA-256
+a33916c0de95bc1240ee1b0a5f627b84791e1efbc1860f9f428414a42dff4776.
+Fresh installer plan was rejected by the shared-infrastructure guard because
+enable_agent_transport, orders_lifecycle, and orders_agent_result_enabled are
+not set to managed values. Diagnostic plan SHA-256
+0cedf0d61575265b4781fad065944dd156e4abda8ca8dd39b74acbef2b42ab9c has 137
+creates / 0 updates / 0 deletes / 4 replacements; all four replacements are
+the remaining tainted S3 buckets. Not Apply-ready; do not apply or bypass the
+guard. No new pipeline execution, permission expansion, repackaging, QA,
+resource deletion, or Apply occurred. Evidence and remaining blockers are
+recorded in docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md.
+
 [RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01 — STATE 93 RECONCILED / NO MUTATION — 2026-12-14]
 Read-only identity resolved to account 262370457690 / user devnemo in
 eu-central-1; profile MAYS-OPENCODE-GO is not configured locally. Current

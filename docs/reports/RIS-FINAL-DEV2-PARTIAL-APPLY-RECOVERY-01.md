@@ -9,6 +9,58 @@ Branch: `integration/ris-upgrade-candidate-01`
 Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`
 State: `s3://ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate`
 
+## RECOVERY R02 ADDENDUM — PARTIAL TAINT RECOVERY / PLAN BLOCKED
+
+On 2026-12-14 the working tree was confirmed clean at
+`d8ee1aa09d1a0df13059f9adfd0adf9f0968687d` on
+`integration/ris-upgrade-candidate-01`. The `default` profile resolved to
+account `262370457690`, user `devnemo`, region `eu-central-1`. The exact
+pre-change S3 state version was backed up locally:
+
+- VersionId: `8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB`
+- lineage / serial: `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / `93`
+- SHA-256: `2cfb01a1d3ed4529e9a91032d6c92ade432ddb6243610c2eeaf98fd65c271cf7`
+- local file: `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-state-serial93-8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB.json`
+
+Read-only verification was performed in three groups. All 19 tainted
+DynamoDB table instances matched live name/account/region, ACTIVE status,
+billing mode, key schema, attributes, GSIs, tags, TTL, PITR, default or enabled
+at-rest encryption, and deletion protection. Three IAM roles matched identity,
+trust policy, path/session settings, boundary and tags, with no attached
+managed policies; the DLQ metric alarm matched its configured metric,
+dimensions, threshold, behavior and tags. Those 23 instances were individually
+untainted. Terraform emitted a deprecated backend `dynamodb_table` warning
+during each state edit; no lock was bypassed.
+
+The four tainted S3 bucket instances were not untainted. Their readback was not
+sufficient to establish full conformance; specifically, the data and documents
+buckets have versioning `Disabled` while configuration expects `Enabled`.
+No bucket settings were changed.
+
+Post-edit state verification found the same lineage, 40 resource blocks and 35
+instances at serial `116`, with four tainted S3 buckets remaining. Comparison
+against the serial-93 backup found only the intended status changes on the 23
+verified instances. The local pulled-state backup is
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-state-serial116-post-untaint.json`
+(SHA-256 `a33916c0de95bc1240ee1b0a5f627b84791e1efbc1860f9f428414a42dff4776`).
+
+A fresh local installer plan was generated after these edits. The installer
+rejected it at its shared-infrastructure gate because
+`enable_agent_transport`, `orders_lifecycle`, and
+`orders_agent_result_enabled` are not set to their managed values. The saved
+diagnostic plan is not for Apply:
+
+- SHA-256: `0cedf0d61575265b4781fad065944dd156e4abda8ca8dd39b74acbef2b42ab9c`
+- shape: 137 creates / 0 updates / 0 deletes / 4 replacements
+- all four replacements are the remaining tainted S3 buckets
+- installer exit: 1 (shared-infrastructure guard)
+
+No guard was bypassed. The plan fails the required zero-delete/zero-replacement
+condition and is not submitted for Apply approval. Resolving the four S3
+verification failures and the managed-flag mismatch requires separate
+investigation/authorization. No Apply, pipeline execution, permission
+expansion, resource deletion, repackaging, or QA occurred.
+
 ## STATE — serial 93
 
 ## RECOVERY EXECUTION 13fa0c1a — PLAN FAILED, NO APPROVAL ARTIFACT
