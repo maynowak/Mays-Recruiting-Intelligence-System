@@ -16390,3 +16390,32 @@ requires explicit approval of a safe non-destructive resolution for tainted
 state and the proposed create scope; pipeline permissions remain unconsolidated
 because no installation succeeded.
 
+[RIS-CODEPIPELINE-END-TO-END-ACCEPTANCE-01 — LOCAL CHECKPOINT / LIVE APPROVALS PENDING — 2026-12-14]
+On integration/ris-upgrade-candidate-01 at 054aa81d934193825af1d227defa7ba5a23f2204,
+confirmed the isolated worktree was clean before documentation. Reviewed the
+existing pipeline reports and audit history rather than repeating prior
+investigations. The latest live run 00c3cc8b-3b49-4d49-99ec-5377c41ba111 passed
+Source through Validate and stopped at Plan's explicit disabled DEV2 target
+access guard; no exact target plan, Apply, or Verify exists. Its failure is
+expected fail-closed behavior, not an unexplained pipeline defect.
+
+Local checks at this HEAD: 37 focused pipeline/provenance/optional-input/
+dependency-profile/SQS tests passed; recursive Terraform format check passed;
+pipeline-stack `init -backend=false` and `validate` passed. These checks do not
+constitute live acceptance. No AWS read or mutation, source upload, pipeline
+execution/retry, target-access enablement, Terraform backend operation, or
+Apply occurred. Current last-known DEV2 state reference remains lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 133 from existing evidence; it
+was not refreshed in this local checkpoint.
+
+T01 remains blocked pending specific authorization for a new pipeline run and
+the separately required target-access/plan/Apply gates. T02 remains unprepared
+and blocked pending approval of a minimal reversible change, its exact plan,
+pipeline Apply, and approved rollback. Do not infer these permissions from
+historic approvals. Provider permissions across refresh/Apply/state-write/
+readback/Verify are not yet jointly evidenced against an authorized target plan.
+The existing synthetic-identity proposal remains separate and unexecuted.
+Details: `docs/reports/RIS-CODEPIPELINE-END-TO-END-ACCEPTANCE-01-CHECKPOINT.md`.
+Final status: `PIPELINE A–Z VERIFIED` NO; `APPLY SUCCESSFUL` NO;
+`VERIFY SUCCESSFUL` NO; `RELEASE READY` NO. No success claim or AWS mutation.
+
