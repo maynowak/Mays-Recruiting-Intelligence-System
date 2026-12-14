@@ -1,6 +1,6 @@
 # RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01
 
-**Status: STATE 130 RECONCILED / FINAL LOCAL PLAN READY FOR SEPARATE APPLY APPROVAL / NO APPLY**
+**Status: HISTORICAL PRE-APPLY RECOVERY RECORD — see the 2026-12-14 installation addendum below**
 
 Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`
 
@@ -128,6 +128,53 @@ permission expansion, resource deletion, or object deletion occurred. Before
 any Apply, review the 127 creates and the disclosed one-day lifecycle effect,
 then verify the state serial and plan SHA again. A new plan would require a new
 review and approval.
+
+## 2026-12-14 — Approved local installation and acceptance checkpoint
+
+Approval `RIS-DEV2-FINAL-LOCAL-INSTALLATION-01` authorized exactly the saved
+plan above. The existing installer applied it once with its safety and shared
+infrastructure guards enabled. Terraform returned exit 0. No retry, pipeline
+execution, repackaging, or unrelated infrastructure change occurred.
+
+- Exact plan SHA-256:
+  `7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26`
+- Applied shape: 127 creates / 0 updates / 0 deletes / 0 replacements.
+- Backend state: lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 133,
+  166 resource blocks / 172 instances, zero tainted.
+- All 127 planned create addresses are present in state. Post-apply state
+  backup VersionId `nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW`; local backup SHA-256
+  `c1980ae2b756d596be56495f98de49bf40874756d4a40240fc241c4b944493f3`.
+
+Read-only live verification found the HTTP API and `$default` auto-deploy
+stage, 25 routes, three key Lambdas Active with successful updates, 19 DEV2
+DynamoDB tables ACTIVE, and the work-queue SQS event-source mapping Enabled.
+The work queue has a configured DLQ redrive policy (maxReceiveCount 3); both
+queues reported zero visible/in-flight messages. The four planned catalog seed
+items are present; three are ACTIVE and `ats-agent` is INACTIVE. Lambda log
+groups have 14-day retention and zero stored bytes at inspection.
+
+The API's `GET /health` route is JWT-authorized. A request without a token
+returned 401, confirming the auth boundary, not application-level health.
+No valid synthetic JWT/credentials or authorized synthetic owner/profile
+context was available. No identity, credential, entitlement, or test data was
+created, and no protected route or queue message was invoked. Analysis runtime
+is disabled. Thus functional authenticated API/health, Lambda invocation,
+SQS processing, and end-to-end DynamoDB behavior remain **NOT VERIFIED**;
+Phase 05 cannot be closed as `DEV2 FUNCTIONAL` on current evidence.
+
+The one-day analysis-jobs expiration rule was accepted only for the intended
+temporary synthetic test-data bucket; that bucket was empty at pre-Apply
+inspection. Data/documents versioning remains Enabled. Resources are now
+running and may incur AWS charges; no billing estimate was obtained in this
+installation check.
+
+For the DEV2 overlay, corrected `orders_lifecycle` and
+`enable_agent_transport` fallbacks to `disabled` / `false`, consistent with
+SSM target version 2. This source-only correction does not change deployed
+infrastructure and was not applied separately. Phase 6 preparation remains
+blocked by the existing synthetic-canary prerequisites in
+`RIS-DEV2-DEPLOYMENT-BASELINE-19F7.md` and the unavailable identity approval;
+no canary or phase transition was initiated.
 
 ## RECOVERY R02 ADDENDUM — PARTIAL TAINT RECOVERY / PLAN BLOCKED
 

@@ -1,3 +1,37 @@
+[RIS-DEV2-FINAL-LOCAL-INSTALLATION-01 — APPLY COMPLETE / FUNCTIONAL ACCEPTANCE BLOCKED — 2026-12-14]
+On integration/ris-upgrade-candidate-01, base edae761d. Confirmed the approved
+saved plan SHA-256 7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26,
+target account 262370457690 / eu-central-1 / workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 130, no tainted instances, no active
+lock or pipeline execution, and SSM target version 2 before Apply. Existing
+installer ran the saved plan once with safety/shared-infrastructure guards;
+Terraform exit 0. No retry. Applied scope 127 creates / 0 updates / 0 deletes /
+0 replacements. Post-Apply state serial 133, 166 resource blocks / 172
+instances, zero tainted; all 127 planned addresses present. Backup state
+VersionId nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW, SHA-256
+c1980ae2b756d596be56495f98de49bf40874756d4a40240fc241c4b944493f3.
+
+Read-only checks: 19 DEV2 DynamoDB tables ACTIVE; three key Lambdas Active,
+last update Successful; API stage active, 25 routes; SQS work mapping Enabled,
+redrive configured to DLQ at maxReceiveCount 3; queues empty. Four synthetic
+catalog seed items present (three ACTIVE, ats-agent INACTIVE). GET /health
+requires JWT; unauthenticated request returned 401. No valid authorized
+synthetic identity/context was available, so authenticated API/health, Lambda
+invocation, SQS processing, and end-to-end behavior are NOT VERIFIED. No
+identities, credentials, entitlements, queue messages, or test data created.
+Analysis runtime remains disabled. Phase 05 is not closed as DEV2 FUNCTIONAL;
+Phase 6 synthetic canary prep remains blocked by existing identity and
+canary prerequisites. Analysis-jobs one-day expiration accepted only for its
+intended temporary synthetic test-data bucket; it was empty before Apply.
+Data/documents versioning remains Enabled. Resources may incur charges; no
+cost estimate obtained.
+
+Corrected only DEV2 installer-overlay fallbacks to orders_lifecycle=disabled
+and enable_agent_transport=false, matching SSM target v2. No deployed
+infrastructure change from this source correction. No CodePipeline execution,
+repackaging, QA, Destroy, RIS-DEV change, production cutover, or Apply beyond
+the exact approved plan.
+
 [RIS-DEV2-S3-TRANSPORT-RECOVERY-CLOSURE-01 — PLAN READY FOR SEPARATE APPROVAL / NO APPLY — 2026-12-14]
 On branch integration/ris-upgrade-candidate-01, base c4ef0fec9e6cbd5e6015cda4ee6d73c8180cdfbd.
 Verified default identity 262370457690/devnemo, eu-central-1, workspace ris-dev2.
