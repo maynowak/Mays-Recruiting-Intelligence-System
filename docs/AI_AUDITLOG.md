@@ -1,3 +1,48 @@
+[RIS-DEV2-S3-TRANSPORT-RECOVERY-CLOSURE-01 — PLAN READY FOR SEPARATE APPROVAL / NO APPLY — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01, base c4ef0fec9e6cbd5e6015cda4ee6d73c8180cdfbd.
+Verified default identity 262370457690/devnemo, eu-central-1, workspace ris-dev2.
+Saved exact pre-plan state version HqvnFLvdWXo7n0wec_REC1tKZ_TguYDA:
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 130, 63 resource blocks,
+45 instances, zero tainted; backup SHA-256
+e68eff57a01f93e66be0564b83015ee79e2aa57c6c4d2843e36a57654d87d97d.
+Verified ownership and security of all four DEV2 S3 buckets. Enabled versioning
+only on the empty data and documents buckets as authorized. Individually
+untainted all four bucket root resources. Imported ten already-existing,
+matching S3 singleton settings into their exact state addresses (4 PAB, 4
+SSE-S3, 2 versioning); no bucket/object/service settings were written by import.
+Fresh installer plan passed the shared-infrastructure guard using SSM target v2:
+orders_lifecycle=disabled, enable_agent_transport=false, and omitted
+orders_agent_result_enabled (Terraform default false). The committed installer
+overlay has conflicting fallback values (managed/true); explicit SSM --var
+values overrode those in this plan. No transport, Cognito, CloudFront, or OAC
+resource is in the plan.
+
+Final saved local plan:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-r03-final-recovery-imported.tfplan
+SHA-256 7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26,
+145,633 bytes, planned against lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 /
+serial 130. Shape 127 creates / 0 updates / 0 deletes / 0 replacements.
+All 127 planned creates were checked read-only against live names/IDs; zero
+collisions and zero unknown checks. The original 137 creates reconciled as ten
+pre-existing singleton bucket settings imported to state, plus 127 absent
+intended resources. Scope: 76 API Gateway resources (API/auth/integration/
+routes/stage), 7 Lambda resources, 18 IAM resources, 7 S3 resources, 4
+DynamoDB seed items, 4 EventBridge resources, 4 log groups, and 7 CloudWatch
+alarms/dashboard. No Apply, pipeline execution, QA, or repackaging.
+
+The 24 plan refresh-drift observations (4 bucket roots, 19 tables, 1 DLQ alarm)
+were reconciled to live readback and match configured values; Terraform plans no
+updates. S3 inventory found zero current objects, historical versions, or
+delete markers in each bucket. The analysis-jobs bucket lacks its configured
+one-day lifecycle rule; the plan proposes creating it. The health-public
+bucket's separate health.html object is absent; the plan proposes creating it.
+These are visible in the exact plan for separate approval; no object was
+deleted. Versioning on data/documents is irreversible back to unversioned
+(suspension is possible); there is no version-expiration lifecycle, so future
+versions increase storage charges. Current bucket server-access logging is
+disabled. No protected CloudFront/OAC/Cognito/transport resource changes.
+Full report: docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md.
+
 [RIS-DEV2-R02 — 23 VERIFIED INSTANCES UNTAINTED / RECOVERY PLAN BLOCKED — 2026-12-14]
 On branch integration/ris-upgrade-candidate-01 at d8ee1aa09d1a0df13059f9adfd0adf9f0968687d,
 verified account 262370457690 as devnemo in eu-central-1 and workspace ris-dev2.

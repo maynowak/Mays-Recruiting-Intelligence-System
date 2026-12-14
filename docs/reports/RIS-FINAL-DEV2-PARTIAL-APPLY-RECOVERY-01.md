@@ -1,6 +1,6 @@
 # RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01
 
-**Status: STATE 93 RECONCILED / EXECUTION 13fa0c1a FAILED BEFORE PLAN GATE / RECOVERY BLOCKED**
+**Status: STATE 130 RECONCILED / FINAL LOCAL PLAN READY FOR SEPARATE APPLY APPROVAL / NO APPLY**
 
 Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`
 
@@ -8,6 +8,126 @@ Branch: `integration/ris-upgrade-candidate-01`
 
 Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`
 State: `s3://ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate`
+
+## RECOVERY CLOSURE R01–R03 — FOUR BUCKETS VERIFIED / PLAN READY
+
+Base commit: `c4ef0fec9e6cbd5e6015cda4ee6d73c8180cdfbd` on
+`integration/ris-upgrade-candidate-01`. Identity reverified as account
+`262370457690`, IAM user `devnemo`, region `eu-central-1`; workspace `ris-dev2`.
+Before final planning, the exact S3 state object version was backed up:
+
+- VersionId: `HqvnFLvdWXo7n0wec_REC1tKZ_TguYDA`
+- lineage / serial: `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / `130`
+- resource blocks / instances: `63` / `45`; tainted instances: `0`
+- SHA-256: `e68eff57a01f93e66be0564b83015ee79e2aa57c6c4d2843e36a57654d87d97d`
+- local backup:
+  `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-state-serial130-pre-plan.json`
+
+### S3 verification and limited recovery
+
+Each bucket's state address and ID match the DEV2 bucket name; all are in
+`eu-central-1`. Each bucket owner canonical ID matches the Terraform backend
+bucket's owner. Project/environment tags match the plan. All have all four
+Public Access Block settings enabled, SSE-S3 (AES256), BucketOwnerEnforced
+ownership, one owner-only ACL grant, no bucket policy, no Object Lock, no
+replication, and no server-access logging.
+
+| Bucket | Versioning | Lifecycle / CORS | Current objects / prior versions / delete markers | Disposition |
+|---|---|---|---:|---|
+| `ris-dev2-dev-data` | Enabled by this authorized recovery | No lifecycle rule | 0 / 0 / 0 | Bucket root verified and untainted |
+| `ris-dev2-dev-documents` | Enabled by this authorized recovery | No lifecycle rule or current CORS configuration | 0 / 0 / 0 | Bucket root verified and untainted |
+| `ris-dev2-dev-analysis-jobs` | Disabled; no versioning resource is configured | Expected one-day `expire-temporary-jobs` rule absent | 0 / 0 / 0 | Bucket root verified and untainted; plan proposes the missing rule |
+| `ris-dev2-dev-health-public` | Disabled; no versioning resource is configured | No lifecycle rule; separate `health.html` object absent | 0 / 0 / 0 | Bucket root verified and untainted; plan proposes the object |
+
+Versioning was enabled only on the empty data and documents buckets, per the
+explicit owner authorization. No object or bucket was deleted. S3 Versioning
+cannot be returned to the unversioned state (it can be suspended); after
+versioning is enabled, each stored version is billed as a full object. There is
+no version-expiration lifecycle on the data/documents buckets, so future
+versions increase storage charges until separately managed. The jobs
+one-day-expiration rule in the plan can expire future job objects; the bucket
+was empty during inspection. These effects are disclosed for the separate
+Apply approval. Server-access logging is currently disabled; no logging,
+policy, encryption, or public-access settings were changed.
+
+Ten planned S3 singleton configuration resources were already present live and
+matched the desired values: four Public Access Blocks, four SSE-S3
+configurations, and the data/documents versioning configurations. To preserve
+the live settings and avoid re-creating these as Terraform “creates,” each was
+imported individually to its exact Terraform address. Import made no S3 API
+configuration changes. The state advanced from serial 120 to 130 with ten
+additional instances. Import refresh also recorded current provider readback
+for the four bucket roots, 19 DynamoDB TTL/PITR fields, and two
+`aws_caller_identity` data sources. Those data sources changed from the prior
+pipeline assumed-role session to the currently verified `devnemo` IAM user;
+their account IDs remained `262370457690`, and the configuration uses only the
+account ID. The final plan's 24 resource-drift observations comprise four
+bucket roots, 19 tables, and one alarm; all are readback differences with no
+planned update. All four bucket roots were individually untainted after
+readback.
+
+### Effective transport configuration
+
+The owner-provisioned parameter `/ris-upgrade-b01/targets/ris-dev2`, version
+`2`, is `String` (SHA-256
+`d9e982a69657d3f648bf4c3d34b5938a994981cfa244a750cd4a3e53486cb651`). Its
+effective values are `orders_lifecycle=disabled`,
+`enable_agent_transport=false`, and no `orders_agent_result_enabled` key.
+Terraform's default for the omitted result flag is `false`; the generated
+runtime-preflight variables retained those values. This matches the explicit
+runtime-preflight restrictions. The committed installer overlay has fallback
+values `orders_lifecycle=managed` and `enable_agent_transport=true`; this
+specific installer call passed the SSM values as explicit variables, which
+override overlay defaults. The exact plan contains no CloudFront, OAC,
+Cognito, agent-transport, or Mays-Orders resources. The shared-infrastructure
+guard passed without being bypassed or changed. The overlay mismatch remains
+documented; no architecture/configuration decision was changed in this
+recovery.
+
+### Final saved plan and inventory reconciliation
+
+The final plan was produced by the existing installer against the backed-up
+serial-130 state and passed its shared-infrastructure guard:
+
+- local saved plan:
+  `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-r03-final-recovery-imported.tfplan`
+- SHA-256:
+  `7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26`
+- size: `145,633` bytes
+- shape: **127 creates / 0 updates / 0 deletes / 0 replacements**
+- 24 state-vs-live refresh observations: 4 bucket roots, 19 DynamoDB tables,
+  and 1 DLQ alarm. Each was checked against live state and desired settings;
+  they require no planned update.
+
+The prior 137 planned creates were reconciled one by one against read-only live
+service inventories. Ten were the already-existing S3 singleton settings
+listed above and are now in state. The remaining 127 were absent, with no
+unknown checks or name/ID collisions:
+
+| Resource scope | Creates |
+|---|---:|
+| API Gateway (API, authorizers, integration, routes, stage) | 76 |
+| Lambda functions, permissions, event-source mapping | 7 |
+| IAM roles, policies, attachments | 18 |
+| S3 bucket/configuration/object resources | 7 |
+| DynamoDB agent-catalog seed items (key reads found no existing items) | 4 |
+| EventBridge rules and targets | 4 |
+| CloudWatch log groups | 4 |
+| CloudWatch alarms and dashboard | 7 |
+| **Total** | **127** |
+
+The health-state bucket, API, Lambda functions, log groups, alarm/dashboard
+names, IAM additions, event rules, and seed items were checked for existing
+live collisions; none were found. Existing managed tables, queues, buckets,
+roles, and alarm are preserved. No planned resource action targets protected
+CloudFront/OAC, Cognito, agent transport, or Mays-Orders resources.
+
+The plan is ready for **separate exact-plan Apply approval only**; it has not
+been applied. No CodePipeline execution, QA, repackaging, architecture change,
+permission expansion, resource deletion, or object deletion occurred. Before
+any Apply, review the 127 creates and the disclosed one-day lifecycle effect,
+then verify the state serial and plan SHA again. A new plan would require a new
+review and approval.
 
 ## RECOVERY R02 ADDENDUM — PARTIAL TAINT RECOVERY / PLAN BLOCKED
 
