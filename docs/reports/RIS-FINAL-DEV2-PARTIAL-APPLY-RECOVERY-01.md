@@ -2,9 +2,11 @@
 
 **Status: READ-ONLY STATE RECONCILIATION COMPLETE / RECOVERY PLAN BLOCKED ON APPROVAL**
 
-Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`  
-Branch: `integration/ris-upgrade-candidate-01`  
-Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`  
+Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`
+
+Branch: `integration/ris-upgrade-candidate-01`
+
+Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`
 State: `s3://ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate`
 
 ## STATE — serial 93
