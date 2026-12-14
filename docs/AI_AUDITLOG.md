@@ -1,3 +1,34 @@
+[RIS-DEV2-FUNCTIONAL-ACCEPTANCE-AND-CANARY-01 — BLOCKED ON SYNTHETIC OWNER CONTEXT — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01, base 11d8131f. Verified AWS
+identity 262370457690/devnemo in eu-central-1 and remote Terraform state
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 133, zero tainted.
+Read-only inspection of current JWT authorizers found live pool
+eu-central-1_VPpZNBApa (owned by 262370457690), user count zero; this differs
+from the external pool/client in historical Phase 05A evidence. Current
+strongly consistent counts: APIProfiles 0, credentials 0, partner applications
+0, partner profiles 0, entitlements 0. No user/secret/token data recorded.
+No existing authorized synthetic identity or secure handoff found. A new
+two-user/two-tenant minimum synthetic bundle using the existing pool/client and
+RIS admin lifecycles is documented for separate Cognito-owner and RIS-operator
+approval; it is not authorization and was not executed.
+
+No authenticated API/health call, API CRUD request, Lambda invoke, synthetic
+WorkItem, SQS message, DynamoDB test mutation, or cleanup occurred. Unauthenticated
+GET /health returned 401, confirming only the JWT boundary. Analysis Lambda is
+absent and analysis runtime remains disabled. No Phase 05 closure or live Phase
+6 canary; existing Phase 6 requirements include entitlement/dispatch/result
+authorization and the unresolved Owner-GET orderDescription assertion.
+Transport remains disabled; no infrastructure, pipeline, or identity mutation.
+
+Cost Explorer read-only account-wide MTD (2026-12-01 through exclusive
+2026-12-14, estimated) returned USD 2.2067955045; Project=ris-dev2 tag query
+returned no rows, so this is not attributable to DEV2 and may include unrelated
+services. Post-install usage may not yet be reflected. Exact ongoing DEV2 cost
+is therefore unavailable; the live 127-create installation is running and
+potentially billable. Detailed gate and owner-approval bundle are recorded in
+RIS-APPLICATION-E2E-05A-SYNTHETIC-IDENTITY-PLAN.md and
+RIS-DEV2-DEPLOYMENT-BASELINE-19F7.md.
+
 [RIS-DEV2-FINAL-LOCAL-INSTALLATION-01 — APPLY COMPLETE / FUNCTIONAL ACCEPTANCE BLOCKED — 2026-12-14]
 On integration/ris-upgrade-candidate-01, base edae761d. Confirmed the approved
 saved plan SHA-256 7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26,

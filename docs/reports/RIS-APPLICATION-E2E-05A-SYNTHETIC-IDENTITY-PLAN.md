@@ -313,3 +313,50 @@ PROVISIONING BLOCKED
 
 No general production approval, GDPR approval, Jobsearch integration approval
 or infrastructure-change authorization is implied.
+
+## 2026-12-14 DEV2 functional-acceptance checkpoint
+
+Read-only discovery on `integration/ris-upgrade-candidate-01` at
+`11d8131f`, AWS account `262370457690`, region `eu-central-1`, workspace
+`ris-dev2`, state lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 133:
+
+- The current API's human and M2M JWT authorizers use pool
+  `eu-central-1_VPpZNBApa`, owned by this account. Its live user count is zero.
+  No existing authorized synthetic user or token handoff was found.
+- Strongly consistent, read-only table counts: APIProfiles 0, credentials 0,
+  partner applications 0, partner profiles 0, entitlements 0. No raw
+  credential material or user data was read or recorded.
+- This live authorizer differs from the external pool/client recorded by the
+  historical Phase 05A discovery. The current live API authorizer is the
+  source of truth for this checkpoint; do not use the historical pool/client
+  without a new owner verification.
+
+Therefore the requested positive authenticated test and user/tenant isolation
+cannot run with existing authorized synthetic fixtures. No Cognito user,
+password, JWT, APIProfile, partner binding, credential, entitlement, or test
+data was created. No API route was called with guessed credentials; no
+WorkItem was sent and no cleanup was needed. `GET /health` without a token
+returned 401, which confirms only the JWT boundary.
+
+### Minimal owner-approval bundle — not executed
+
+To unblock an isolated positive path and meaningful user/tenant isolation
+without changing existing identities or infrastructure, obtain owner/operator
+approval for two clearly labeled synthetic users in the *currently live*
+DEV2 pool, assigned distinct dedicated synthetic tenants at creation; the
+existing approved human client and OAuth flow only; and the existing RIS
+`ris_admin` lifecycle for the corresponding isolated APIProfiles, partner
+bindings, and short-lived opaque credentials. No raw DynamoDB writes, new
+pool/client/domain, existing-user edits, or agent entitlement are included in
+this minimal ApplicationV1 identity bundle. The Cognito owner and RIS operator
+must approve their respective operations and secure handoffs. Record only
+non-secret IDs/metadata. Revoke both credentials and deactivate/delete only
+the newly created synthetic fixtures and their test records at the end; stop
+on partial failure and use the existing lifecycle to clean up.
+
+The separate Phase 6 Orders/agent canary is **not included or authorized by
+this minimal bundle**: its existing baseline additionally requires an
+approved agent entitlement, dispatch/result permissions and HMAC access, and
+the recorded `orderDescription` Owner-GET assertion gap remains open. Current
+transport stays disabled; no infrastructure or transport change is proposed.
+No live Phase 6 test was run.

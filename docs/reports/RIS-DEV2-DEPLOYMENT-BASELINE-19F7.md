@@ -169,3 +169,19 @@ planning/apply, pin change, live canary, recovery/redrive, or Main merge.
   succeeded.
 - `c1a45c6` — machine-readable Ubuntu and Windows QA evidence, pushed.
 - `010e9f8` — completed deployment gate report and Auditlog, pushed.
+
+## 2026-12-14 live acceptance gate
+
+The DEV2 local installation subsequently completed under separate exact-plan
+approval; its current state is recorded in
+`RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md`. For the functional-acceptance
+task, read-only discovery found no users in the live JWT pool and zero
+APIProfiles, credentials, partner applications/profiles, or entitlements.
+Thus no authorized synthetic owner/context exists. No authenticated API call,
+synthetic WorkItem, queue processing, or canary was run. Phase 05 remains open.
+
+Phase 6 remains **NOT LIVE-READY** under the prerequisites above: no approved
+synthetic owner/profile/entitlement or dispatch/result authorization, and the
+local harness's final Owner-GET `orderDescription` assertion remains open.
+Transport remains disabled. No Phase 6 upgrade/canary execution or infrastructure
+change was authorized or performed by this checkpoint.
