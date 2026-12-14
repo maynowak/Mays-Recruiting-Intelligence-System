@@ -1,3 +1,27 @@
+[RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01 — STATE 93 RECONCILED / NO MUTATION — 2026-12-14]
+Read-only identity resolved to account 262370457690 / user devnemo in
+eu-central-1; profile MAYS-OPENCODE-GO is not configured locally. Current
+state lineage remains a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93, with
+40 blocks / 35 instances; 32 instances map to serial-88 saved-plan addresses
+and three are data sources. Eight zero-instance resource blocks absent from
+the old plan and scoped live inventory are detailed in
+docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md. Live inventory found
+the 19 tables, four buckets, five queues, three in-scope roles and one alarm;
+no DEV2 Lambda/API/EventBridge/log-group/OAC. OAC E2YNY9TUH3PWJ8 and
+distribution EVCWG1XM0O797 (origin S3-health-public) are not mapped to DEV2
+state and are treated as protected/foreign. No state or resource mutation
+occurred. Apply-log readback additionally identified denied
+dynamodb:DescribeContinuousBackups (19 tables), API Gateway POST /tags,
+cloudwatch:ListTagsForResource, and denied logs:CreateLogGroup despite the
+old scoped grant. Exact scope and effective authorization for log creation
+remain unresolved. The old four-file hashes are recorded as stale and must
+not be reinstalled. Fresh plan JSON is required before final policy generation
+and review. Existing Linux source SHA 92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102 /
+VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW is reusable; no repackaging or QA.
+No new plan build was started because ALLOW_EXTRA_BILLING=false; no corrected
+policy approval package exists yet. Recovery plan and required owner approvals
+are recorded in the report. No AWS mutation, Apply, Verify, or smoke test.
+
 [RIS-DEV2-EXACT-PLAN-APPLY-FAILED-01 — NO RETRY / TEMPORARY GRANTS REMOVED — 2026-12-14]
 The already-approved execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d ran the
 existing saved plan once (SHA-256

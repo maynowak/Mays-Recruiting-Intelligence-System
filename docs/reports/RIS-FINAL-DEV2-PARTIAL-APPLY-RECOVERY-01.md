@@ -1,0 +1,125 @@
+# RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01
+
+**Status: READ-ONLY STATE RECONCILIATION COMPLETE / RECOVERY PLAN BLOCKED ON APPROVAL**
+
+Base: `726dcf882d9f852807d2e0fa6d76347d99452d94`  
+Branch: `integration/ris-upgrade-candidate-01`  
+Target: account `262370457690`, region `eu-central-1`, workspace `ris-dev2`  
+State: `s3://ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate`
+
+## STATE — serial 93
+
+Read-only identity check returned `arn:aws:iam::262370457690:user/devnemo`.
+The explicit AWS CLI profile `MAYS-OPENCODE-GO` is not configured in this
+environment; the default credentials resolve to the expected account. Current
+state lineage is `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial `93`. The
+state has 40 resource blocks and 35 instances. Reconciliation against the
+existing serial-88 plan JSON found 32 resource instances at plan addresses;
+the remaining three instances are data sources. The serial-88 plan is stale
+and MUST NOT be applied or reused.
+
+Eight state resource blocks have zero instances and are absent from that old
+plan:
+
+| State address | Live read-only inventory |
+|---|---|
+| `aws_iam_role_policy.orders_agent_dispatch` | Targets the external Mays-Orders handler role; not inspected across the system boundary |
+| `module.analysis_runtime.aws_cloudwatch_log_group.parser` | No `/aws/lambda/ris-dev2*` log groups |
+| `module.analysis_runtime.aws_iam_role.parser` | No parser role among DEV2 roles |
+| `module.analysis_runtime.aws_iam_role_policy.parser_logs` | No parser role/policy found |
+| `module.analysis_runtime.aws_lambda_function.parser` | No DEV2 Lambda functions |
+| `module.health_public.aws_cloudfront_origin_access_control.health_public` | No DEV2-named OAC; do not associate unrelated OACs with this state address |
+| `module.sqs.aws_sqs_queue.sse_kms` | No corresponding KMS queue in DEV2 queue inventory |
+| `module.sqs.aws_sqs_queue.sse_kms_dlq` | No corresponding KMS DLQ in DEV2 queue inventory |
+
+The read-only service inventory found all 19 DEV2 DynamoDB tables, all four
+DEV2 buckets (`analysis-jobs`, `data`, `documents`, `health-public`), all five
+DEV2 queues, the three in-scope IAM roles (`dev-analysis`, `lambda-role`,
+`dev-agent`), and the `ris-dev2-dlq-messages` alarm. The additional
+`ris-dev2-upgrade-execution` role is the pipeline execution role, not an
+application resource. No DEV2 Lambda, API Gateway API, EventBridge rule,
+CloudWatch log group, or DEV2-named OAC was found. The account does have an
+OAC named `ris-agent-dev-health-oac` (`E2YNY9TUH3PWJ8`) and CloudFront
+distribution `EVCWG1XM0O797` with origin ID `S3-health-public`; neither is
+represented by the DEV2 state or identified as DEV2-owned. Treat them as
+protected, potentially shared/foreign resources and keep them out of any
+recovery mutation. This reconciles the resource families enumerated
+read-only; it is not an assertion that every AWS service in the account was
+globally inventoried.
+
+No resource was deleted, imported, or changed in Terraform state. Do not
+automatically remove any of the eight zero-instance blocks or any live
+resource. The next fresh plan must be reviewed address-by-address against this
+inventory; unexplained drift, delete, or replacement is a stop condition.
+
+## POLICY FIX — failures evidenced; final bundle still pending
+
+The failed Build `ris-upgrade-b01-apply:6598acec-23cf-4486-9e24-174cd26ceaa3`
+log contains these provider/API permission failures:
+
+| Missing/failed operation | Observed scope |
+|---|---|
+| `s3:GetBucketPolicy` | `ris-dev2-dev-data`, `ris-dev2-dev-analysis-jobs`, `ris-dev2-dev-documents`, `ris-dev2-dev-health-public` |
+| `iam:ListAttachedRolePolicies` | `ris-dev2-dev-analysis`, `ris-dev2-lambda-role`, `ris-dev2-dev-agent` |
+| `dynamodb:DescribeContinuousBackups` | the 19 DEV2 tables |
+| `apigateway:POST` | API Gateway `/tags/` path for the planned DEV2 API create request |
+| `cloudwatch:ListTagsForResource` | `ris-dev2-dlq-messages` alarm |
+| `logs:CreateLogGroup` | analysis and agent log-group creates were denied although the old policy contains this action; the resource/effective-authorization mismatch remains unresolved |
+
+The last row must not be “fixed” by broadening permissions without determining
+the exact denied resource ARN and validating the effective decision. The old
+policy JSONs and their byte hashes below are the *previous* approval artifacts,
+not corrected hashes:
+
+| File | Current SHA-256 |
+|---|---|
+| `data.json` | `fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683` |
+| `observability.json` | `b5e942ad55e23fb69085e113c54300b512a285b35aa92289fa5263a591a37d16` |
+| `runtime.json` | `1a956d45c70aa06ba6cf524aa002b5adaa90cab42711a5c6c791417a040dfe1f` |
+| `iam.json` | `194db4ceb080fcac024c7337e4885630a7cff9cef2c0bfd97e3cc238233dc6bc` |
+
+Do not install these old files or restore their deleted IAM attachments.
+Generate and review the complete corrected four-part package against the
+fresh plan JSON, not the serial-88 plan. Use IAM Policy Autopilot on that new
+plan JSON where supported, then incorporate only the evidenced failed
+operations, run Access Analyzer validation and principal simulations, and
+compute each approval SHA-256 directly from final file bytes. The new bundle
+and its hashes require owner approval before any IAM mutation.
+
+## RECOVERY PLAN — reuse source; fresh plan and separate approval
+
+The Linux-built, previously QA-verified source remains the immutable source
+candidate: RIS revision
+`daf2a4b24ff81792753c0923d8e2863506585a76`, package SHA-256
+`92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102`, S3
+VersionId `i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW`. Existing Linux QA evidence is
+`docs/reports/RIS-DEV2-CANDIDATE-LINUX-QA-AND-SOURCE-ZIP-RECONCILIATION-01.md`.
+Do not repackage or alter the source artifact.
+
+The previous pipeline execution `c1240ba8-4e5d-4a53-8af9-5d3f0412610d` is
+`Failed`; do not resume it. A new existing-pipeline execution must create a
+fresh runtime plan from serial 93, using the same immutable source artifact.
+`ALLOW_EXTRA_BILLING=false` is in force, so no CodeBuild/CodePipeline run was
+started. Starting the plan build requires explicit confirmation that its
+incremental build cost is permitted. No new runtime plan, corrected policy
+bundle, or final approval package exists yet.
+
+After that non-mutating plan succeeds:
+
+1. Reconcile all planned addresses against the serial-93 state and live
+   inventory above. Require no unexplained delete/replacement and preserve
+   every pre-existing resource.
+2. Produce and validate the corrected four-policy package; generate hashes
+   programmatically from final bytes and present exact policy contents/hashes
+   for approval.
+3. Obtain separate owner approval for the exact policy package, installation,
+   fresh plan hash/manifest, and one-time existing-pipeline execution.
+4. Only after approval, install/read back the policies and run the approved
+   exact plan once. Then run Verify and the already-approved synthetic DEV2
+   smoke checks. Any failure is a stop; do not retry or edit state.
+5. After successful Verify/smoke checks, detach/delete only the temporary
+   approved policies, confirm their absence, then continue G03–G04 under the
+   applicable existing gates.
+
+No AWS mutation, new plan build, Apply, Verify, smoke test, state repair,
+repackage, or new QA was performed during this recovery preparation.
