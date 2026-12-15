@@ -1,7 +1,7 @@
 # RIS-MAIN-CONSOLIDATION-02 — Release consolidation packet
 
-**Prepared:** 2026-12-15  
-**Status:** `CONSOLIDATION PREPARED / OWNER MERGE AND TAG APPROVAL REQUIRED`  
+**Prepared:** 2026-12-15
+**Status:** `CONSOLIDATION PREPARED / OWNER MERGE AND TAG APPROVAL REQUIRED`
 **No merge, tag, deployment, or pipeline interruption was performed.**
 
 ## Git reconciliation
