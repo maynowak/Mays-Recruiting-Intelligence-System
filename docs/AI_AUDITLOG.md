@@ -16629,6 +16629,23 @@ plan-specific Apply permissions remain unresolved; no such IAM permissions
 were added. Apply and Verify are not complete, and pipeline success is not
 claimed.
 
+[RIS-CODEPIPELINE IAM APPROVAL BUNDLE 02 — 2026-12-15]
+Verified the active `ris-dev2-plan-refresh-read` default version is v2 with
+one attachment and no `ris-dev2-dev-data` bucket ARN. Historical Plan logs
+identify additional provider refresh-read denials; their inventory and
+approval boundary are documented in
+`docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md`. This is not a
+complete installable policy: `uvx`/IAM Policy Autopilot is unavailable, and
+the available Terraform plan JSON describes only the pipeline refresh, not a
+valid DEV2 target plan. No IAM policy change was installed.
+
+Rechecked execution `bf5913e5-a31b-46ab-80a9-10ce2b613815`: it remains
+`InProgress` at `ExecutionAuthorization` on source S3 VersionId
+`7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`. Plan/Apply statuses shown for other stages
+are stale prior-execution results. No manual gate was approved; no additional
+execution was started. Apply/Verify grants remain deferred until a valid exact
+plan exists and receives separate approval. Pipeline success is not claimed.
+
 [RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SINGLE EXECUTION / PLAN FAILED — 2026-12-14]
 Installed the owner-approved read-only policy
 `ris-dev2-plan-refresh-read` (source SHA-256

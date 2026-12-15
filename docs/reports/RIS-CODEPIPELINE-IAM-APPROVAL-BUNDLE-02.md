@@ -1,0 +1,76 @@
+# RIS CodePipeline IAM Approval Bundle 02
+
+Date: 2026-12-15  
+Pipeline: `ris-upgrade-b01`  
+Target execution role: `arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution`  
+Execution: `bf5913e5-a31b-46ab-80a9-10ce2b613815`  
+Source: commit `59e851efe18a361fa56e6ebb0865d708d38e9f9a`, S3 VersionId
+`7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`
+
+## Approval state
+
+This is a permission-review inventory, **not an approved or installable
+policy**. No policy was changed or attached in this continuation. IAM policy
+Autopilot could not be run because `uvx` is not installed. The available
+Terraform plan JSON is for the pipeline's nine in-place configuration
+updates, not the DEV2 target-resource plan, so it cannot establish complete
+target-provider refresh permissions.
+
+The execution remains `InProgress` at its mandatory `ExecutionAuthorization`
+manual action. The prior Plan/Apply values returned by `get-pipeline-state`
+are from older executions and do not describe this execution. Do not approve
+the manual action or advance it until the permission review and exact-source
+execution authorization are complete.
+
+## Verified cleanup
+
+The active policy
+`arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read` is at default
+version `v2`, attached once. Its resources do not include
+`arn:aws:s3:::ris-dev2-dev-data`. No grant for that retired bucket is proposed
+below. The older `recovery-refresh-read.json` is historical proposal evidence;
+it still contains the retired bucket ARN and must not be reattached or treated
+as the current policy.
+
+## Previously observed Plan refresh denials
+
+The CloudWatch Plan logs include these provider reads. This is a known-denial
+set, not proof of completeness for the cleaned source/resource inventory:
+
+| IAM action | Observed DEV2 resources |
+|---|---|
+| `iam:GetRole` | `ris-dev2-dev-analysis`, `ris-dev2-dev-agent`, `ris-dev2-lambda-role` |
+| `iam:ListRolePolicies` | `ris-dev2-dev-analysis`, `ris-dev2-dev-agent`, `ris-dev2-lambda-role` |
+| `dynamodb:DescribeTable` | Existing `ris-dev2-dev-*` tables, including `work-items`, `agent-state`, `user-profile`, `agent-catalog`, `entitlements`, and the other tables listed in the historical Plan log |
+| `dynamodb:DescribeTimeToLive` | Existing tables named in the Plan log |
+| `sqs:GetQueueAttributes`, `sqs:ListQueueTags` | `ris-dev2-dev-dlq` |
+| `s3:GetBucketVersioning`, `s3:GetEncryptionConfiguration`, `s3:GetBucketPublicAccessBlock`, `s3:GetBucketCORS` | `ris-dev2-dev-documents`, `ris-dev2-dev-analysis-jobs`, `ris-dev2-dev-health-public`; historical logs also name `ris-dev2-dev-data`, which is deliberately excluded from this candidate |
+| `logs:DescribeLogGroups` | `/aws/lambda/ris-dev2-dev-analysis`, `/aws/lambda/ris-dev2-dev-agent` |
+| `apigateway:GET` | API `5lpgmsx8u4` (`arn:aws:apigateway:eu-central-1::/apis/5lpgmsx8u4`) |
+
+`iam:ListAttachedRolePolicies` and
+`dynamodb:DescribeContinuousBackups` are present in active policy v2 already.
+An earlier Apply/Verify review identified `s3:GetBucketPolicy` on
+`ris-dev2-dev-data`; that resource is excluded and that old Apply bundle is
+not to be restored.
+
+## Required approval sequence
+
+1. Owner reviews a complete read-only refresh policy against the cleaned DEV2
+   inventory and current source. Scope it only to
+   `ris-dev2-upgrade-execution`; include no retired Data bucket and no write
+   actions. The table above alone is insufficient to assert completeness.
+2. Owner approves that exact policy document/hash. Install only after that
+   approval, then read back the default version and single intended attachment
+   and simulate representative write denials.
+3. Separately authorize the pending `ExecutionAuthorization` action for the
+   exact source/execution above. Do not start another execution.
+4. Resume the same execution through Plan only after steps 1–3. If Plan
+   succeeds, derive a fresh Apply/Verify bundle from that exact valid saved
+   plan and its manifests. Obtain separate owner approval before any
+   plan-specific write grants or Exact-Plan Approval.
+5. Apply only the exact approved plan once; run Verify and record evidence.
+
+No Apply/Verify permission bundle can yet be finalized: there is no valid
+saved plan for this execution. No new execution, product change, architecture
+change, redundant QA, Apply, or Verify is authorized by this report.
