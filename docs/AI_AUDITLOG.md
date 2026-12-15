@@ -16600,6 +16600,35 @@ and obtain approval before approving the exact plan. No Apply, target IAM
 mutation, source upload, or new execution occurred. Detailed checkpoint:
 `docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
 
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SOURCE REFRESH / EXECUTION GATE — 2026-12-15]
+Packaged and uploaded the already-pushed source commit
+`59e851efe18a361fa56e6ebb0865d708d38e9f9a` to the existing pipeline source
+bucket with SSE-S3 and versioning. The exact S3 VersionId is
+`7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`; artifact SHA-256
+`2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860`
+matched both S3 metadata and a full object readback.
+
+Refreshed the existing `ris-upgrade-b01` configuration using a saved Terraform
+plan (SHA-256
+`dec180bfb84a26157c43c5de33599f25ddf5a29c893c9875d1b7c93a40ae4698`).
+The plan contained exactly nine in-place updates (seven CodeBuild projects,
+the existing pipeline, and target SSM configuration), with no additions or
+deletions. It preserved disabled agent transport, analysis runtime, and orders
+lifecycle flags. Terraform apply completed successfully; source commit,
+version, and artifact hash now read back from all seven CodeBuild projects.
+
+Started execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` against that exact S3
+version. Source resolved successfully; the execution is currently paused at
+the mandatory `ExecutionAuthorization` manual approval. That approval is
+specific to this source execution and has not been granted here. No claim is
+made for this execution's later stages; prior stage statuses displayed by
+CodePipeline are from the preceding failed execution. Do not approve the
+execution or proceed to Plan/Apply without the required owner authorization
+and approved permission bundle. The prior Plan refresh-read gaps and missing
+plan-specific Apply permissions remain unresolved; no such IAM permissions
+were added. Apply and Verify are not complete, and pipeline success is not
+claimed.
+
 [RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SINGLE EXECUTION / PLAN FAILED — 2026-12-14]
 Installed the owner-approved read-only policy
 `ris-dev2-plan-refresh-read` (source SHA-256
