@@ -294,14 +294,16 @@ class TestPlanAndApplyWiring(unittest.TestCase):
         self.assertIsNotNone(runner.last_plan)
         self.assertTrue(runner.last_plan.name.endswith("-plan.tfplan"))
 
-    def test_plan_reads_relative_out_from_runner_workdir(self):
+    def test_plan_reads_relative_out_from_plans_dir(self):
+        """Contract change (MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01): a relative
+        --out resolves against the durable plans directory, not the wiped runner
+        workdir. The guard still reads the exact file terraform wrote."""
         ctx = self._ctx()
         runner = FakeRunner(self.tmp.name, self._destructive())
         ctx.make_runner = lambda: runner
         results = self.ris._cmd_plan(ctx, out_file="relative.tfplan")
         self.assertEqual(1, results[-1].returncode)
-        self.assertEqual(Path(self.tmp.name) / "relative.tfplan",
-                         runner.last_plan)
+        self.assertEqual(ctx.plans_dir / "relative.tfplan", runner.last_plan)
 
     def test_apply_refuses_destructive_plan_before_apply(self):
         ctx = self._ctx(dry_run=False)
