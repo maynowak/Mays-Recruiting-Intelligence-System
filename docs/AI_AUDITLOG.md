@@ -16945,3 +16945,14 @@ saved plan/hash/state. No merge to main, tag, or production deployment.
 - **CI:** new job `installer-plan-tests` in the existing `ci-cd.yml` (no new workflow). Head `fb0ad63` run [46575293451](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46575293451) SUCCESS, 2/2 checks. First attempt `15a98b1` failed on the dependency step; fixed by installing `pytest pytest-subtests boto3`.
 - **Not green:** the full RIS suite is not green and is not claimed as such; the gate covers only the four installer suites.
 - **Not done:** no AWS operation, no Terraform plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`, no tag change.
+
+## 2026-12-15 — PR #21 superseded by main consolidation
+
+PR #21's history-preserving merge is present on
+`integration/ris-upgrade-candidate-01` as merge commit
+`b195acd3644b31a8ce16bc176f21546898a8fb09`, included in consolidation PR #23.
+Closed PR #21 as superseded; no squash or rebase. PR #19, #14, and #11 remain
+open and separate. The updated PR #23 head
+`1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` has installer-plan-tests PASS
+(run 49549656833); terraform-static (same run) and pinned-local-qa (run
+49549641945) were still running at this audit update.

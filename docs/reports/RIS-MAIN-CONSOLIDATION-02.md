@@ -15,8 +15,8 @@ left running.**
 | Integration HEAD before this follow-up | `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` |
 | PR #21 history-preserving integration merge | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
 | Merge base | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
-| Latest integration HEAD | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
-| Ahead / behind | 175 / 0 commits |
+| Latest integration HEAD at this checkpoint | `1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` |
+| Ahead / behind | 176 / 0 commits |
 | Changed files | 221; +25,598 / -705 lines |
 | Working tree | Merge changes committed; policy-03 evidence pending commit |
 
@@ -62,9 +62,10 @@ infrastructure changes.
    pipeline is therefore not verified through Plan/Apply/Verify. Do not treat
    a future permission proposal or local test as closure of this blocker.
 2. **Exact-head gate after PR #21 integration is pending:** PR #23 exact-head
-   `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` passed `terraform-static`
-   (run `49548571168`). The later PR #21 merge changes installer code and tests;
-   CI must complete again on the resulting head before merge.
+   `1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` is running the pinned local QA
+   (run `49549641945`) and Ground Zero CI (run `49549656833`). The installer
+   plan/metadata check passed; terraform-static and pinned-local-qa are still
+   in progress at this checkpoint.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -112,8 +113,8 @@ capabilities are not PASS results.
   the only textual conflict was append-only `docs/AI_AUDITLOG.md`, resolved by
   retaining both histories. Four focused installer suites now pass
   **96 tests**. PR #21's commits are integrated through merge commit
-  `b195acd3`; do not merge those changes a second time. Reconcile/close the
-  still-open draft PR after PR #23 is reviewed.
+  `b195acd3`; do not merge those changes a second time. PR #21 was closed as
+  superseded by PR #23.
 * [PR #19](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/19)
   is draft privacy-evidence bootstrap work. Its stated scope is CI-only; its
   recorded Bandit/pip-audit and Trivy/security-gate checks failed. Keep it
@@ -130,10 +131,10 @@ capabilities are not PASS results.
 1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
    is open from `integration/ris-upgrade-candidate-01` to `main`;
    link this packet, the upgrade release matrix, candidate recovery report,
-   and QA run/evidence above. Keep the 175-commit history; use a regular merge
+   and QA run/evidence above. Keep the 176-commit history; use a regular merge
    commit (no squash/rebase/force push).
-2. Before asking for merge approval, reconcile PR #21 overlap and state the
-   disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
+2. Before asking for merge approval, confirm PR #21 remains superseded and
+   state the disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
    examine all failures and skips rather than relying on an aggregate green.
 3. Release notes should state source-only scope, default-off lifecycle/privacy
    gates, active Mays pin, candidate-vs-active provenance boundary, known
