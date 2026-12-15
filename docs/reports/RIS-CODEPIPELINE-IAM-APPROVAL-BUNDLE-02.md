@@ -109,3 +109,32 @@ IAM's whitespace-excluded policy size is 5,993 characters, below the 6,144
 character managed-policy limit. This exact hash and the execution/source pins
 above are submitted for owner approval; do not install or authorize the
 pipeline until approval is recorded.
+
+## Installation and initial authorization evidence
+
+The owner approved the exact current candidate SHA-256
+`0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de` and
+separately approved the initial `ExecutionAuthorization` for the pinned
+execution/source. Caller identity was `arn:aws:iam::262370457690:user/devnemo`;
+the target role ARN and account matched the approval bundle.
+
+Installed the candidate as default version `v3` of the existing managed policy
+`arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read`. No attachment
+change was needed: readback confirms it remains attached exactly once, only to
+`ris-dev2-upgrade-execution`. The returned v3 document is semantically
+identical to the approved candidate; its file hash remains
+`0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de`.
+Principal-policy simulation allows representative reads
+(`dynamodb:DescribeTable` on the DEV2 work-items table and `s3:GetObject` on
+the exact managed health object), and returns implicit deny for representative
+application writes (`iam:PutRolePolicy`, `lambda:UpdateFunctionCode`,
+`s3:PutObject` on the application object, and `dynamodb:PutItem` on the
+work-items table). Read of `s3://ris-dev2-dev-data/forbidden` is also denied.
+
+The owner-approved CodePipeline manual action
+`ExecutionAuthorization/AuthorizeThisExactSourceExecution` was approved for
+execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` using its action token after
+confirming its current source revision remained the approved S3 VersionId.
+Execution advanced to Preflight; it has not yet reached a valid target Plan.
+This approval authorizes technical progression through Plan only. No
+Exact-Plan Approval, Apply permission bundle, Apply, or Verify is authorized.

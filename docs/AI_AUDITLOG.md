@@ -16695,3 +16695,29 @@ existing execution's ExecutionAuthorization. A plan-specific Apply/Verify
 bundle and separate approval remain mandatory after a valid saved plan exists.
 [END RIS-CODEPIPELINE-REFRESH-POLICY-OWNER-APPROVAL-REQUEST]
 
+[RIS-CODEPIPELINE-REFRESH-POLICY-APPROVED-INSTALLED — EXECUTION AUTHORIZED THROUGH PLAN ONLY — 2026-12-15]
+Owner approved exact candidate SHA-256
+0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de and
+separately approved initial ExecutionAuthorization for existing execution
+bf5913e5-a31b-46ab-80a9-10ce2b613815. Verified caller
+arn:aws:iam::262370457690:user/devnemo, target account 262370457690, target
+role arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution, exact source
+commit/VersionId, and serial-134 state identity before mutation.
+
+Installed candidate as default managed-policy version v3 on
+ris-dev2-plan-refresh-read. GetPolicyVersion v3 is semantically identical to
+the approved file; it is default and the policy remains attached exactly once
+to the target execution role. IAM Access Analyzer validation had no findings.
+Principal-policy simulation allowed representative scoped reads and denied
+iam:PutRolePolicy, lambda:UpdateFunctionCode, s3:PutObject to the managed app
+object, dynamodb:PutItem to work-items, and s3:GetObject under retired bucket
+ris-dev2-dev-data. No permissions were added to that retired bucket.
+
+Approved the exact pending ExecutionAuthorization action for this execution;
+the pipeline then entered Preflight. This approval is for progression through
+Plan only. At the time of this record the execution remains InProgress and
+there is no valid saved plan. No Exact-Plan Approval, Apply, or Verify has
+occurred; do not infer authorization for those stages.
+Detailed evidence: docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md.
+[END RIS-CODEPIPELINE-REFRESH-POLICY-APPROVED-INSTALLED]
+
