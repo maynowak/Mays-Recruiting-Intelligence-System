@@ -210,12 +210,18 @@ class ParserRuntimeRootWiringTest(unittest.TestCase):
     def test_root_passes_the_gate_to_the_module(self):
         main = root_source()
         block = main.split('module "analysis_runtime"', 1)[1].split("\n}", 1)[0]
-        self.assertIn("enable_analysis_runtime = var.enable_analysis_runtime",
-                      block)
-        self.assertIn("parser_artifact_path    = var.analysis_parser_zip_path",
-                      block)
-        self.assertIn("analysis_zip_path       = local.analysis_artifact_filename",
-                      block)
+        self.assertRegex(
+            block,
+            r"enable_analysis_runtime\s*=\s*var\.enable_analysis_runtime",
+        )
+        self.assertRegex(
+            block,
+            r"parser_artifact_path\s*=\s*var\.analysis_parser_zip_path",
+        )
+        self.assertRegex(
+            block,
+            r"analysis_zip_path\s*=\s*local\.analysis_artifact_filename",
+        )
         for table in ("work_items_table", "entitlements_table",
                       "partner_profiles_table"):
             self.assertIn(f"module.dynamodb.{table}_name", block)

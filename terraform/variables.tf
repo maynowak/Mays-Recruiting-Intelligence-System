@@ -638,6 +638,12 @@ variable "enable_analysis_runtime" {
   default     = false
 }
 
+variable "enable_analysis_jobs_storage" {
+  description = "Provision/preserve temporary analysis-job storage independently of compute. Existing installations must keep this true until storage retirement is explicitly planned."
+  type        = bool
+  default     = false
+}
+
 variable "analysis_parser_zip_path" {
   description = "Path to the deterministic parser Lambda artifact (built from the pinned jobsearch commit). Only used when enable_analysis_runtime is true."
   type        = string

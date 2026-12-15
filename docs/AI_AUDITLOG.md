@@ -1,3 +1,41 @@
+[RIS-STORAGE-CONSOLIDATION-01 — PLAN REVIEWED / NO APPLY — 2026-12-15]
+Scope: remove unused generic Data storage from root Terraform and independently
+gate Analysis Jobs storage while preserving DEV2 state; Documents and CV data
+remain unchanged. No pipeline execution, Terraform apply, or S3 deletion was
+performed.
+
+Read-only AWS context verified as account 262370457690, region eu-central-1,
+workspace ris-dev2, backend ris-dev2-tf-state-dev / dev/terraform.tfstate /
+ris-dev2-tf-lock. State lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial
+133 (state object version nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW). Data,
+Analysis Jobs, and Documents buckets each had zero current objects, object
+versions, delete markers, and multipart uploads. Data and Documents versioning
+are enabled; Analysis Jobs has a one-day expiration lifecycle rule.
+
+Implemented: removed root Data bucket/versioning/encryption/PAB declarations;
+confirmed no runtime/IAM Data reference remains; added address-specific
+installer guard handling for the four Data resource deletions. Analysis Jobs
+storage is separately gated, moved from its previous uncounted addresses to
+counted addresses, and protected with prevent_destroy. Existing DEV2
+preflight defaults storage retention to true; retirement requires an explicit
+false and a separately reviewed plan. Documents module, versioning, runtime
+ownership scoping, and deletion contract were not changed.
+
+Local checks PASS: 62 focused tests, terraform fmt -check -recursive, and
+terraform validate (existing provider deprecation warnings only). Runtime
+preflight input checks PASS with enable_analysis_runtime=false and
+enable_analysis_jobs_storage=true. Saved, non-applied plan SHA-256
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+Plan actions: 4 deletes, all solely the generic Data bucket and its
+versioning/encryption/public-access-block settings; 2 Lambda package-filename
+updates caused only by the local isolated build artifact paths. Analysis Jobs
+resources are address-moved with no infrastructure change; Documents bucket
+has no actions. Plan has no applies and is not authorized for application.
+Expected Data deletion remains subject to separate owner approval. Do not
+replay the prior failed CodePipeline execution or start another pipeline run.
+
+[END RIS-STORAGE-CONSOLIDATION-01]
+
 [RIS-DEV2-HEALTH-ACCEPTANCE — LIVE HEALTH PLANE FAIL / NO MUTATION — 2026-12-14]
 On integration/ris-upgrade-candidate-01 at 10813da4, verified account
 262370457690, eu-central-1, workspace ris-dev2, state lineage

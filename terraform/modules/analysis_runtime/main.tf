@@ -1,5 +1,30 @@
 locals {
-  name = "${var.project_name}-${var.environment}-analysis"
+  name                 = "${var.project_name}-${var.environment}-analysis"
+  jobs_storage_enabled = var.enable_analysis_runtime || var.enable_analysis_jobs_storage
+  analysis_policy_statements = concat(
+    [
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:*:*:*"
+      },
+      {
+        Sid      = "ReadOwnedCvDocuments"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${var.documents_bucket_arn}/tenant/*"
+      },
+    ],
+    local.jobs_storage_enabled ? [
+      {
+        Sid      = "TemporaryJobObjects"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.jobs[0].arn}/jobs/*"
+      },
+    ] : [],
+  )
 }
 
 # Dedicated analysis runtime identity. It is deliberately NOT attached to the
@@ -26,66 +51,55 @@ resource "aws_iam_role_policy" "analysis" {
   role = aws_iam_role.analysis.id
 
   policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "Logs"
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-        ]
-        Resource = "arn:aws:logs:*:*:*"
-      },
-      {
-        Sid      = "ReadOwnedCvDocuments"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject"]
-        Resource = "${var.documents_bucket_arn}/tenant/*"
-      },
-      {
-        Sid    = "TemporaryJobObjects"
-        Effect = "Allow"
-        Action = [
-          "s3:PutObject",
-          "s3:GetObject",
-          "s3:DeleteObject",
-        ]
-        Resource = "${aws_s3_bucket.jobs.arn}/jobs/*"
-      },
-    ]
+    Version   = "2012-10-17"
+    Statement = local.analysis_policy_statements
   })
 }
 
 resource "aws_s3_bucket" "jobs" {
+  count  = local.jobs_storage_enabled ? 1 : 0
   bucket = "${local.name}-jobs"
 
   tags = merge({ "Project" = var.project_name, "Purpose" = "temporary" }, var.tags)
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_s3_bucket_public_access_block" "jobs" {
-  bucket = aws_s3_bucket.jobs.id
+  count  = local.jobs_storage_enabled ? 1 : 0
+  bucket = aws_s3_bucket.jobs[0].id
 
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "jobs" {
-  bucket = aws_s3_bucket.jobs.id
+  count  = local.jobs_storage_enabled ? 1 : 0
+  bucket = aws_s3_bucket.jobs[0].id
 
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Backup only. The application refuses access after 2h (default) / 4h (max).
 resource "aws_s3_bucket_lifecycle_configuration" "jobs" {
-  bucket = aws_s3_bucket.jobs.id
+  count  = local.jobs_storage_enabled ? 1 : 0
+  bucket = aws_s3_bucket.jobs[0].id
 
   rule {
     id     = "expire-temporary-jobs"
@@ -97,6 +111,32 @@ resource "aws_s3_bucket_lifecycle_configuration" "jobs" {
       days = var.job_retention_days
     }
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Preserve the pre-gate state addresses for installations that already own the
+# jobs bucket. The DEV2 upgrade preflight opts in to storage preservation.
+moved {
+  from = aws_s3_bucket.jobs
+  to   = aws_s3_bucket.jobs[0]
+}
+
+moved {
+  from = aws_s3_bucket_public_access_block.jobs
+  to   = aws_s3_bucket_public_access_block.jobs[0]
+}
+
+moved {
+  from = aws_s3_bucket_server_side_encryption_configuration.jobs
+  to   = aws_s3_bucket_server_side_encryption_configuration.jobs[0]
+}
+
+moved {
+  from = aws_s3_bucket_lifecycle_configuration.jobs
+  to   = aws_s3_bucket_lifecycle_configuration.jobs[0]
 }
 
 resource "aws_cloudwatch_log_group" "analysis" {
@@ -261,7 +301,7 @@ resource "aws_lambda_function" "analysis" {
       RIS_PARSER_FUNCTION        = aws_lambda_function.parser[0].function_name
       RIS_PARSER_TIMEOUT_SECONDS = "15"
       DOCUMENTS_BUCKET           = var.documents_bucket_name
-      ANALYSIS_JOBS_BUCKET       = aws_s3_bucket.jobs.bucket
+      ANALYSIS_JOBS_BUCKET       = aws_s3_bucket.jobs[0].bucket
       WORK_ITEMS_TABLE           = var.work_items_table_name
       PROJECT_NAME               = var.project_name
       PARTNER_PROFILE_TABLE      = var.partner_profiles_table_name

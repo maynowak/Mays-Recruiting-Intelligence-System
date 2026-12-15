@@ -108,6 +108,9 @@ def validate_runtime_inputs(
         raise ValueError("DEV2 test must keep optional agent transport disabled")
     if target.get("enable_analysis_runtime") is not False:
         raise ValueError("DEV2 test must keep optional analysis runtime disabled")
+    jobs_storage = target.get("enable_analysis_jobs_storage", True)
+    if not isinstance(jobs_storage, bool):
+        raise ValueError("enable_analysis_jobs_storage must be a boolean")
     if target.get("sqs_managed_sse_enabled", True) is not True:
         raise ValueError("DEV2 core SQS queues must use SQS-managed SSE-SQS")
 
@@ -123,6 +126,10 @@ def validate_runtime_inputs(
     }
     terraform_vars = {key: value for key, value in target.items() if key not in metadata_keys}
     terraform_vars["sqs_managed_sse_enabled"] = True
+    # Existing DEV2 owns this bucket. The default preserves its Terraform state
+    # across the new gate; retirement requires an explicit false plus a reviewed
+    # plan. Fresh installs use the root Terraform default (false).
+    terraform_vars["enable_analysis_jobs_storage"] = jobs_storage
     evidence = {
         "identity_reference_status": "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT",
         "identity_owner_approval_id": target["identity_reference_approval_id"],

@@ -391,9 +391,10 @@ module "analysis_runtime" {
   log_retention_days   = 14
 
   # Gated (default false): the baseline plan stays 11/2/0.
-  enable_analysis_runtime = var.enable_analysis_runtime
-  parser_artifact_path    = var.analysis_parser_zip_path
-  analysis_zip_path       = local.analysis_artifact_filename
+  enable_analysis_runtime      = var.enable_analysis_runtime
+  enable_analysis_jobs_storage = var.enable_analysis_jobs_storage
+  parser_artifact_path         = var.analysis_parser_zip_path
+  analysis_zip_path            = local.analysis_artifact_filename
 
   documents_bucket_name       = module.documents.bucket_name
   work_items_table_name       = module.dynamodb.work_items_table_name
@@ -432,37 +433,6 @@ resource "aws_lambda_permission" "analysis_invoke_ingress" {
   action        = "lambda:InvokeFunction"
   function_name = module.analysis_runtime.analysis_function_name
   principal     = module.agent_transport[0].dispatch_ingress_role_arn
-}
-
-resource "aws_s3_bucket" "data" {
-  bucket = "${local.prefix}-data"
-
-  tags = merge({ "Project" = var.project_name }, var.tags)
-}
-
-resource "aws_s3_bucket_versioning" "data" {
-  bucket = aws_s3_bucket.data.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
-  bucket = aws_s3_bucket.data.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "data" {
-  bucket                  = aws_s3_bucket.data.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
 }
 
 # HINWEIS: Die frueheren Inline-Alarme (lambda_errors/api_5xx, *-dev-Namen)

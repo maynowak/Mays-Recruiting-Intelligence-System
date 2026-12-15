@@ -105,6 +105,16 @@ SHARED_RESOURCE_TYPES = (
     "aws_sns_topic",
 )
 
+# The project-local generic data bucket is confirmed unused and explicitly
+# being retired. Keep this exception address-specific; other S3 buckets remain
+# protected by their module prefix or resource type.
+UNSHARED_RETIREMENT_ADDRESSES = frozenset({
+    "aws_s3_bucket.data",
+    "aws_s3_bucket_versioning.data",
+    "aws_s3_bucket_server_side_encryption_configuration.data",
+    "aws_s3_bucket_public_access_block.data",
+})
+
 #: Address/name markers that identify shared agent infrastructure. Both the
 #: AWS name (hyphen) and the Terraform label (underscore) are listed.
 SHARED_NAME_MARKERS = (
@@ -179,6 +189,8 @@ def _safe(text: str) -> str:
 
 
 def _protection_for(address: str, resource_type: str) -> Optional[str]:
+    if address in UNSHARED_RETIREMENT_ADDRESSES:
+        return None
     for prefix in SHARED_MODULE_PREFIXES:
         if address == prefix or address.startswith(prefix + ".") \
                 or address.startswith(prefix + "["):

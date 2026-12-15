@@ -7,11 +7,11 @@ output "role_name" {
 }
 
 output "jobs_bucket_name" {
-  value = aws_s3_bucket.jobs.bucket
+  value = local.jobs_storage_enabled ? aws_s3_bucket.jobs[0].bucket : ""
 }
 
 output "jobs_bucket_arn" {
-  value = aws_s3_bucket.jobs.arn
+  value = local.jobs_storage_enabled ? aws_s3_bucket.jobs[0].arn : ""
 }
 
 output "log_group_name" {

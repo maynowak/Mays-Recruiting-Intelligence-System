@@ -221,6 +221,7 @@ variable "target_configuration" {
     orders_lifecycle                     = string
     enable_agent_transport               = bool
     enable_analysis_runtime              = bool
+    enable_analysis_jobs_storage         = optional(bool, true)
   })
   default = null
   validation {

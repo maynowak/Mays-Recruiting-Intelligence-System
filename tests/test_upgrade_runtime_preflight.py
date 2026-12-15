@@ -63,6 +63,7 @@ def test_valid_owner_verified_identity_and_backend_inputs_are_separated():
     assert "empty_state_installation_approval_id" not in terraform_vars
     assert terraform_vars["enable_cloudtrail"] is False
     assert terraform_vars["sqs_managed_sse_enabled"] is True
+    assert terraform_vars["enable_analysis_jobs_storage"] is True
     assert evidence["identity_reference_status"] == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT"
     assert evidence["workspace_state_key"] == "env:/ris-dev2/dev/terraform.tfstate"
     assert evidence["backend_status"] == "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING"
@@ -110,6 +111,16 @@ def test_managed_identity_mode_is_rejected():
     target["identity_mode"] = "managed"
     with pytest.raises(ValueError, match="must be external"):
         _validate(target)
+
+
+def test_existing_dev2_jobs_storage_is_preserved_by_default_but_can_be_explicitly_disabled():
+    target = _target()
+    terraform_vars, _ = _validate(target)
+    assert terraform_vars["enable_analysis_jobs_storage"] is True
+
+    target["enable_analysis_jobs_storage"] = False
+    terraform_vars, _ = _validate(target)
+    assert terraform_vars["enable_analysis_jobs_storage"] is False
 
 
 def test_non_owner_approved_identity_reference_id_is_rejected():
