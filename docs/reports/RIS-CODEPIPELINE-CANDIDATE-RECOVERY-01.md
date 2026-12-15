@@ -160,18 +160,22 @@ The approved policy `ris-dev2-plan-refresh-read` remains default version `v3`,
 attached once, unchanged. No IAM changes were made to bypass these denials.
 The prior execution is terminal Failed; there is no saved Plan and no Apply.
 
-For owner review only, the proposed separate supplemental policy is in
+The owner approved this exact separate supplemental policy in
 `docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy.json`.
 It grants only those two read-only actions on the four exact resource ARNs
 above. It grants no create, update, delete, invoke, IAM, or target Apply
-permissions and does not modify policy v3. It has not been created or attached.
+permissions and does not modify policy v3. It was created as managed policy
+`arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-01`,
+version `v1`, and attached only to `ris-dev2-upgrade-execution`. The existing
+`ris-dev2-plan-refresh-read` remains v3 unchanged and attached once.
 The exact policy JSON SHA-256 is
 `5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf`
 (738 bytes).
-If approved and installed, one new execution of the same pinned source
-VersionId is needed to retry CandidateEvidence through Plan. Any resulting
-DEV2 saved plan still requires its own separate, exact plan-specific review
-before Apply.
+One approved retry, execution `3b898780-256f-4b65-8e50-57da9903e301`, is
+using the same pinned source VersionId. Its exact-execution authorization is
+limited to Preflight, CandidateEvidence, BuildPackage, Validate, and Plan;
+Apply is explicitly excluded. Any resulting DEV2 saved plan still requires
+its own separate, exact plan-specific review before Apply.
 
 AWS authorization references confirm `lambda:ListVersionsByFunction` maps to
 the ListVersionsByFunction API, is List-level access, and supports the Lambda

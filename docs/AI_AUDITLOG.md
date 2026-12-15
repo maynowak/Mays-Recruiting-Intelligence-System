@@ -16827,9 +16827,17 @@ docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-po
 only logs:ListTagsForResource on the two exact base log-group ARNs and
 lambda:ListVersionsByFunction on the two exact existing function ARNs. This
 policy JSON is 738 bytes with SHA-256
-5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf. It has not
-been created or attached and awaits owner approval. If approved, the same
-pinned source VersionId requires one new run through Plan; any DEV2 saved-plan
-Apply/Verify remains subject to separate exact approval.
+5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf. Owner
+approved the exact policy and one retry. Created managed policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-01
+version v1 and attached only to ris-dev2-upgrade-execution. Existing refresh
+policy remains v3 unchanged and attached once.
+
+Started retry execution 3b898780-256f-4b65-8e50-57da9903e301 from the same
+source VersionId JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its exact-execution
+authorization was approved with scope limited to preflight, candidate
+evidence, build, validation, and plan; it explicitly does not authorize Apply.
+Any resulting DEV2 saved-plan Apply/Verify remains subject to separate exact
+approval.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
 
