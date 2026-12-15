@@ -36,6 +36,42 @@ replay the prior failed CodePipeline execution or start another pipeline run.
 
 [END RIS-STORAGE-CONSOLIDATION-01]
 
+[RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE — 2026-12-15]
+Accepted source baseline: 4e403affc6e3cc15e4562003b7a928f144660e32.
+Read-only confirmation in account 262370457690 / eu-central-1: the complete
+current inventory for ris-dev2-dev-data returned zero objects; version
+inventory returned zero versions and zero delete markers; multipart-upload
+inventory returned zero uploads.
+
+The retained Saved Plan is
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-storage-consolidation-01.tfplan
+(197871 bytes). SHA-256:
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+Its JSON evidence is retained alongside it. Plan is complete and not errored.
+It contains exactly four Data resource deletions:
+aws_s3_bucket.data, aws_s3_bucket_versioning.data,
+aws_s3_bucket_server_side_encryption_configuration.data, and
+aws_s3_bucket_public_access_block.data.
+
+The only two Lambda updates are filename-path changes:
+health-publisher.zip SHA-256
+60C5F7A6F4486FA47FD68ACA9C600701F8AD8A4BECDC8362374C23423B5F7E59 and
+health-writer.zip SHA-256
+0436845F2745A4778882718402D443C262A87EA753518E00AC0FD0A7CBDD9820.
+For each artifact, the old and new plan filename paths resolve to byte-identical
+ZIPs with matching SHA-256 values.
+
+All four Analysis Jobs resources have previous_address -> [0] state moves and
+no-op actions. The Documents bucket action is no-op. No resource was deleted
+or updated by this acceptance check; no apply or pipeline execution occurred.
+
+APPLY PACKAGE: READY FOR SEPARATE OWNER APPROVAL. The retained saved plan is
+the exact reviewed artifact. Since the plan deletes the Data bucket and its
+three configuration resources, application remains blocked until the
+authorized owner approves these exact four deletions and the saved-plan hash.
+Do not regenerate the plan or execute a pipeline as part of this acceptance.
+[END RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE]
+
 [RIS-DEV2-HEALTH-ACCEPTANCE — LIVE HEALTH PLANE FAIL / NO MUTATION — 2026-12-14]
 On integration/ris-upgrade-candidate-01 at 10813da4, verified account
 262370457690, eu-central-1, workspace ris-dev2, state lineage
