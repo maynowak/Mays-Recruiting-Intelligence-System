@@ -17007,3 +17007,12 @@ searched `buildspec-plan.yml` for a literal CloudFront prefix after policy
 ownership moved to `scripts/upgrade/plan_policy.py`. Updated the assertion to
 the new authoritative policy file. A new exact-head rerun is required; this is
 test ownership alignment, not a CloudFront guard relaxation.
+
+The fix was verified locally (79 focused tests passed), then pushed as
+`4b0cc320c2dc8384da4c871cf6c494c01c96cfc2`. Exact-head run `49566744430`
+passed terraform-static and installer-plan-tests; read-only QA run
+`49566733202` also passed on the same SHA, including verified candidate
+provenance, UPGRADE_GATE, and local-only buildspec stages. The former failure
+is superseded by this passing run. This packet/audit refresh is documentation
+only; the resulting final documentation head needs a new exact-head CI run
+before PR merge approval.

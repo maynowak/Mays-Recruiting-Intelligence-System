@@ -15,10 +15,10 @@ left running.**
 | Integration HEAD before this follow-up | `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` |
 | PR #21 history-preserving integration merge | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
 | Merge base | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
-| Latest integration HEAD at this checkpoint | `a2929654556c80703621b4a248c7a1fb665480d3` |
-| Ahead / behind | 177 / 0 commits |
-| Changed files | 221; +25,598 / -705 lines |
-| Working tree | Merge changes committed; policy-03 evidence pending commit |
+| Guard and exact-QA tested integration HEAD | `4b0cc320c2dc8384da4c871cf6c494c01c96cfc2` |
+| Ahead / behind at tested head | 180 / 0 commits |
+| Changed files at tested head | 224; +26,238 / -705 lines |
+| Working tree | Clean at tested head; this packet/audit refresh will be a new commit |
 
 `origin/main` is an ancestor of integration and contains no main-only commits
 to reconcile. This comparison is against the live fetched refs, not a local
@@ -64,13 +64,15 @@ infrastructure changes.
    allowlist (source commit `3fb0041f`). This remains a candidate rationale:
    verify the exact saved-plan diff is limited to the intended Lambda update
    before any Apply approval. This is no longer an IAM read-denial blocker.
-2. **Guard-closure CI pending:** prior PR #23 head
-   `5477949039615461791349f7de3823bbdad890e7` passed
-   `installer-plan-tests` and `terraform-static` in run `49550750032`.
-   Guard-change head `1c727c412085ec9a69aa6aed0bce0577bc1f613a` passed those
-   checks in run `49565964966`; pinned-local QA run `49565951992` found one
-   stale CloudFront guard test looking in the old buildspec location. The test
-   now checks the centralized plan-policy module; rerun exact-head QA.
+2. **Current exact-head gate:** PR #23 head
+   `4b0cc320c2dc8384da4c871cf6c494c01c96cfc2` passed
+   `installer-plan-tests` and `terraform-static` in run `49566744430`, and
+   read-only pinned-local QA in run `49566733202`. That QA verified candidate
+   provenance, passed `UPGRADE_GATE`, and completed the local-only buildspec
+   stages. A preceding QA run found one stale CloudFront guard assertion;
+   it was corrected to check the centralized policy module and the rerun
+   passed. This packet update changes docs only; the final documentation head
+   still needs exact-head CI before merge approval.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -136,7 +138,7 @@ capabilities are not PASS results.
 1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
    is open from `integration/ris-upgrade-candidate-01` to `main`;
    link this packet, the upgrade release matrix, candidate recovery report,
-   and QA run/evidence above. Keep the 179-commit history; use a regular merge
+   and QA run/evidence above. Keep the 181-commit history; use a regular merge
    commit (no squash/rebase/force push).
 2. Before asking for merge approval, confirm PR #21 remains superseded and
    state the disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
