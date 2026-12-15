@@ -82,44 +82,29 @@ phases:
         PY
         python - "$plan_dir/$RIS_PROJECT_NAME-plan.tfplan" "$workspace/plan.json" "$workspace/state.json" "$workspace/runtime-preflight.json" <<'PY'
         import hashlib, json, os, pathlib, sys
+        from scripts.upgrade.plan_policy import validate_plan_actions
         plan_file = pathlib.Path(sys.argv[1])
         plan = json.load(open(sys.argv[2], encoding="utf-8"))
         state = json.load(open(sys.argv[3], encoding="utf-8"))
         runtime = json.load(open(sys.argv[4], encoding="utf-8"))
         counts = {"add": 0, "change": 0, "destroy": 0, "replace": 0}
-        changes = []
-        for resource in plan.get("resource_changes", []):
-            actions = resource.get("change", {}).get("actions", [])
-            if resource.get("mode") == "data":
-                if actions not in (["read"], [], ["no-op"]):
-                    raise SystemExit(f"unexpected Terraform data-source action: {resource.get('address')}: {actions}")
-                continue
-            if actions in ([], ["no-op"]):
-                continue
-            resource_type = resource.get("type", "")
-            address = resource.get("address", "")
-            if address.startswith(("module.mays_orders", "module.orders_reader", "module.monitoring_orders")):
-                raise SystemExit(f"Mays-Orders is outside the DEV2 test scope: {address}")
-            if (resource_type.startswith(("aws_cloudfront_", "aws_cloudtrail", "aws_wafv2_", "aws_waf_", "aws_kms_key", "aws_kms_alias", "aws_cognito_user_pool"))
-                    or resource_type in {"aws_cognito_user", "aws_cognito_user_in_group", "aws_cognito_group"}):
-                raise SystemExit(f"protected service is outside the DEV2 test scope: {address} ({resource_type})")
-            if actions != ["create"]:
-                raise SystemExit(f"DEV2 empty-state installation allows create-only changes; blocked {address}: {actions}")
-            if "delete" in actions and "create" in actions:
-                key = "replace"
-            elif actions == ["create"]:
-                key = "add"
+        mode = runtime["deployment_mode"]
+        changes = validate_plan_actions(
+            plan,
+            mode=mode,
+            state_inventory_status=runtime["state_inventory_status"],
+            approved_in_place_updates=runtime["approved_in_place_update_addresses"],
+            in_place_update_approval_id=runtime["in_place_update_approval_id"],
+        )
+        for resource in changes:
+            actions = resource["actions"]
+            if actions == ["create"]:
+                counts["add"] += 1
             elif actions == ["update"]:
-                key = "change"
-            elif actions == ["delete"]:
-                key = "destroy"
-            else:
-                raise SystemExit(f"unsupported Terraform action shape: {actions}")
-            counts[key] += 1
-            changes.append({"address": resource.get("address"), "actions": actions})
+                counts["change"] += 1
         shape = f"{counts['add']}/{counts['change']}/{counts['destroy']}/{counts['replace']}"
         build_handoff = json.loads(pathlib.Path(os.environ["CODEBUILD_SRC_DIR"], "build-handoff.json").read_text(encoding="utf-8"))
-        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "state_inventory_status": runtime["state_inventory_status"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": build_handoff["source_revision"], "source_s3_version_id": build_handoff["source_s3_version_id"], "source_artifact_sha256": build_handoff["source_artifact_sha256"], "runtime_preflight": runtime}
+        manifest = {"schema_version": 1, "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(), "state_serial": state["serial"], "state_lineage": state["lineage"], "state_inventory_status": runtime["state_inventory_status"], "deployment_mode": mode, "approved_in_place_update_addresses": runtime["approved_in_place_update_addresses"], "in_place_update_approval_id": runtime["in_place_update_approval_id"], "expected_account": os.environ["RIS_EXPECTED_ACCOUNT"], "expected_region": os.environ["RIS_REGION"], "workspace": os.environ["RIS_PROJECT_NAME"], "plan_shape": shape, "source_revision": build_handoff["source_revision"], "source_s3_version_id": build_handoff["source_s3_version_id"], "source_artifact_sha256": build_handoff["source_artifact_sha256"], "runtime_preflight": runtime}
         out = pathlib.Path(os.environ["CODEBUILD_SRC_DIR"]) / "output"
         out.mkdir(exist_ok=True)
         (out / "plan-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

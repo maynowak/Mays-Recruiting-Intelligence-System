@@ -114,6 +114,27 @@ def validate_runtime_inputs(
     if target.get("sqs_managed_sse_enabled", True) is not True:
         raise ValueError("DEV2 core SQS queues must use SQS-managed SSE-SQS")
 
+    deployment_mode = target.get("deployment_mode", "install")
+    if deployment_mode not in ("install", "upgrade"):
+        raise ValueError("deployment_mode must be install or upgrade")
+    approved_updates = target.get("approved_in_place_update_addresses", [])
+    update_approval_id = target.get("in_place_update_approval_id", "")
+    if not isinstance(approved_updates, list) or any(
+        not isinstance(address, str) or not address.strip()
+        for address in approved_updates
+    ):
+        raise ValueError("approved_in_place_update_addresses must be a list of addresses")
+    if not isinstance(update_approval_id, str):
+        raise ValueError("in_place_update_approval_id must be a string")
+    if len(set(approved_updates)) != len(approved_updates):
+        raise ValueError("approved in-place update addresses must be unique")
+    if deployment_mode == "install" and (approved_updates or update_approval_id):
+        raise ValueError("install mode cannot carry upgrade update approvals")
+    if deployment_mode == "upgrade" and approved_updates and (
+        not isinstance(update_approval_id, str) or not update_approval_id.strip()
+    ):
+        raise ValueError("upgrade updates require an explicit in_place_update_approval_id")
+
     metadata_keys = {
         "owner_verified_identity_reference", "identity_reference_approval_id",
         "backend_reference_approval_id", "manage_cognito", "create_users",
@@ -123,6 +144,8 @@ def validate_runtime_inputs(
         "old_operating_window_status", "old_operating_window_expires_at",
         "upgrade_runtime_inventory", "final_delta_approval_id",
         "restore_owner_approval_id",
+        "deployment_mode", "approved_in_place_update_addresses",
+        "in_place_update_approval_id",
     }
     terraform_vars = {key: value for key, value in target.items() if key not in metadata_keys}
     terraform_vars["sqs_managed_sse_enabled"] = True
@@ -144,6 +167,9 @@ def validate_runtime_inputs(
         "workspace_state_key": f"env:/{workspace}/{backend_key}",
         "expected_account": expected_account,
         "workspace": workspace,
+        "deployment_mode": deployment_mode,
+        "approved_in_place_update_addresses": approved_updates,
+        "in_place_update_approval_id": update_approval_id,
     }
     return terraform_vars, evidence
 

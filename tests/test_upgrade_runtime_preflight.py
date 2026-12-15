@@ -67,6 +67,8 @@ def test_valid_owner_verified_identity_and_backend_inputs_are_separated():
     assert evidence["identity_reference_status"] == "OWNER_VERIFIED_EXTERNAL_REFERENCE_PRESENT"
     assert evidence["workspace_state_key"] == "env:/ris-dev2/dev/terraform.tfstate"
     assert evidence["backend_status"] == "EXPLICIT_REFERENCES_PRESENT_AWS_CHECKS_PENDING"
+    assert evidence["deployment_mode"] == "install"
+    assert evidence["approved_in_place_update_addresses"] == []
 
 
 def test_upgrade_runtime_inventory_is_metadata_not_a_terraform_variable():
@@ -153,6 +155,42 @@ def test_dev2_rejects_non_sse_sqs_mode():
     target = _target()
     target["sqs_managed_sse_enabled"] = False
     with pytest.raises(ValueError, match="must use SQS-managed SSE-SQS"):
+        _validate(target)
+
+
+def test_upgrade_policy_metadata_is_not_passed_to_terraform_variables():
+    target = _target()
+    target["deployment_mode"] = "upgrade"
+    target["approved_in_place_update_addresses"] = [
+        "module.health_plane.aws_lambda_function.health_publisher"
+    ]
+    target["in_place_update_approval_id"] = "RIS-UPGRADE-INTENT-01"
+    terraform_vars, evidence = _validate(target)
+    assert "deployment_mode" not in terraform_vars
+    assert "approved_in_place_update_addresses" not in terraform_vars
+    assert evidence["deployment_mode"] == "upgrade"
+    assert evidence["approved_in_place_update_addresses"] == target[
+        "approved_in_place_update_addresses"
+    ]
+    assert evidence["in_place_update_approval_id"] == "RIS-UPGRADE-INTENT-01"
+
+
+def test_upgrade_update_allowlist_requires_approval_reference():
+    target = _target()
+    target["deployment_mode"] = "upgrade"
+    target["approved_in_place_update_addresses"] = [
+        "module.health_plane.aws_lambda_function.health_publisher"
+    ]
+    with pytest.raises(ValueError, match="explicit in_place_update_approval_id"):
+        _validate(target)
+
+
+def test_install_mode_rejects_upgrade_allowlist():
+    target = _target()
+    target["approved_in_place_update_addresses"] = [
+        "module.health_plane.aws_lambda_function.health_publisher"
+    ]
+    with pytest.raises(ValueError, match="install mode cannot carry"):
         _validate(target)
 
 

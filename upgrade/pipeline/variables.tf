@@ -200,7 +200,7 @@ variable "target_config_kms_key_arn" {
 }
 
 variable "target_configuration" {
-  description = "Non-secret DEV2 Terraform variables and owner approval references stored as SSM String."
+  description = "Non-secret DEV2 Terraform variables, install/upgrade policy, and approval references stored as SSM String."
   type = object({
     project_name                         = string
     environment                          = string
@@ -222,6 +222,9 @@ variable "target_configuration" {
     enable_agent_transport               = bool
     enable_analysis_runtime              = bool
     enable_analysis_jobs_storage         = optional(bool, true)
+    deployment_mode                      = optional(string, "install")
+    approved_in_place_update_addresses   = optional(list(string), [])
+    in_place_update_approval_id          = optional(string, "")
   })
   default = null
   validation {
@@ -244,9 +247,21 @@ variable "target_configuration" {
       var.target_configuration.health_public_cdn_enabled == false &&
       var.target_configuration.orders_lifecycle == "disabled" &&
       var.target_configuration.enable_agent_transport == false &&
-      var.target_configuration.enable_analysis_runtime == false
+      var.target_configuration.enable_analysis_runtime == false &&
+      contains(["install", "upgrade"], var.target_configuration.deployment_mode) &&
+      (
+        var.target_configuration.deployment_mode == "upgrade" ||
+        (
+          length(var.target_configuration.approved_in_place_update_addresses) == 0 &&
+          var.target_configuration.in_place_update_approval_id == ""
+        )
+      ) &&
+      (
+        length(var.target_configuration.approved_in_place_update_addresses) == 0 ||
+        trimspace(var.target_configuration.in_place_update_approval_id) != ""
+      )
     )
-    error_message = "target_configuration must match the approved DEV2-only configuration, disable CloudFront/OAC, and preserve external identity and shared-resource boundaries."
+    error_message = "target_configuration must match the approved DEV2-only configuration and boundaries; install mode cannot carry upgrade updates, and every allowlisted update needs an approval reference."
   }
   validation {
     condition     = !var.enable_runtime_target_access || var.target_configuration != null

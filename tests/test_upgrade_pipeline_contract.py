@@ -157,6 +157,12 @@ def test_pipeline_artifacts_form_a_contiguous_build_to_restore_chain():
     assert "mapfile -t target_vars" in plan
     assert '"${target_vars[@]}" plan' in plan
     assert "runtime_preflight.py" in plan
+    assert "scripts.upgrade.plan_policy import validate_plan_actions" in plan
+    assert '"deployment_mode": mode' in plan
+    assert '"approved_in_place_update_addresses"' in plan
+    assert "Confirm the publisher update's before/after diff and rationale" in (
+        PIPELINE / "main.tf"
+    ).read_text(encoding="utf-8")
 
     main = (PIPELINE / "main.tf").read_text(encoding="utf-8")
     restore = (PIPELINE / "buildspec-restore.yml").read_text(encoding="utf-8")

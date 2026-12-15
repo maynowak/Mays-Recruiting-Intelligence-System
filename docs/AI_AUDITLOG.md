@@ -16970,3 +16970,29 @@ a2929654556c80703621b4a248c7a1fb665480d3 had installer-plan-tests PASS
 (49550126914); terraform-static was pending. Final exact-head CI still needs to
 complete after this documentation commit. PR #19/#14/#11 remain separate; no
 main merge or release tag.
+
+## 2026-12-15 — RIS release and upgrade guard closure
+
+The prior PR #23 exact head `5477949039615461791349f7de3823bbdad890e7`
+passed `installer-plan-tests` and `terraform-static` in run `49550750032`.
+Changed the pipeline Plan policy to distinguish install (create-only, approved
+empty state) from upgrade (existing non-empty state; creates plus exact
+allowlisted in-place Lambda updates). Every update requires an approval
+reference and exact Terraform address. Deletes, replacements, protected
+CloudFront/CloudTrail/WAF/KMS/Cognito/Route53/ACM, and Mays-Orders module
+resources remain forbidden. The exact-plan Apply approval is unchanged and
+requires action-by-action and publisher before/after review.
+
+Observed prior Plan action:
+`module.health_plane.aws_lambda_function.health_publisher ["update"]`.
+Candidate publisher source includes paginated private S3 listing and
+`cloudwatch_alarm` in the allowlist (source commit `3fb0041f`). The failed run
+did not retain a binary plan or before/after attributes; this is a plausible
+code rationale, not verified evidence that the actual diff is only the code
+package. The next saved-plan diff must be reviewed before Apply.
+
+No DEV2 target SSM configuration, pipeline stack, or application resource was
+changed. No AWS-backed Terraform operation was run. Focused policy/runtime/
+pipeline regression tests: 72 passed. Local Terraform fmt and
+`init -backend=false`/validate passed. Exact-head CI is required after these
+source changes. No Apply/Verify, main merge, or tag authorization is implied.

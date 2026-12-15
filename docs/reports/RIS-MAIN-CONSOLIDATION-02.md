@@ -55,16 +55,19 @@ infrastructure changes.
 1. **Pipeline not end-to-end:** after installing the exact read-only refresh
    permissions, execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` passed
    Preflight, full CandidateEvidence/UPGRADE_GATE, BuildPackage, and Validate.
-   Plan then failed closed because the existing create-only guard detected an
-   `update` to `module.health_plane.aws_lambda_function.health_publisher`.
-   No saved plan was emitted; no Apply or Verify occurred. This is a plan-scope
-   / target-drift blocker, not an unresolved provider-read denial. Do not weaken
-   the create-only guard or bypass existing DEV2 resource-scope rules.
-2. **Exact-head gate after PR #21 integration is pending:** PR #23 head
-   `a2929654556c80703621b4a248c7a1fb665480d3` has
-   installer-plan-tests PASS in run `49550126914`; terraform-static remains
-   in progress. Pinned-local candidate QA is running for code-identical head
-   `1ce76f23fd1d1bb016a9c2bff6d22e8e9ebab0e4` in run `49549641945`.
+   Plan failed closed on an `update` to
+   `module.health_plane.aws_lambda_function.health_publisher`; no saved plan,
+   Apply, or Verify resulted. Plan logs retained only the address/action, not
+   before/after attributes, so they are insufficient to approve that exact
+   change. The likely code rationale is the candidate publisher package,
+   which adds paginated private S3 listing and `cloudwatch_alarm` to its
+   allowlist (source commit `3fb0041f`). This remains a candidate rationale:
+   verify the exact saved-plan diff is limited to the intended Lambda update
+   before any Apply approval. This is no longer an IAM read-denial blocker.
+2. **Guard-closure CI pending:** prior PR #23 head
+   `5477949039615461791349f7de3823bbdad890e7` passed
+   `installer-plan-tests` and `terraform-static` in run `49550750032`.
+   The changes described below need fresh exact-head checks.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -130,7 +133,7 @@ capabilities are not PASS results.
 1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
    is open from `integration/ris-upgrade-candidate-01` to `main`;
    link this packet, the upgrade release matrix, candidate recovery report,
-   and QA run/evidence above. Keep the 177-commit history; use a regular merge
+   and QA run/evidence above. Keep the 179-commit history; use a regular merge
    commit (no squash/rebase/force push).
 2. Before asking for merge approval, confirm PR #21 remains superseded and
    state the disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
@@ -175,6 +178,57 @@ S3 VersionId `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`; ExecutionAuthorization was
 approved through Plan only. Provider refresh proceeded with the added reads,
 but the pipeline's existing create-only guard stopped on the health-publisher
 update. The execution is terminal Failed without a saved plan, Apply, or Verify.
-No further IAM grants were made. Resolving the planned update requires fresh
-owner review of target state/provenance and an explicitly authorized new plan;
-the safety guard remains unchanged.
+No further IAM grants were made. The source change below does not affect that
+completed run or the live target configuration.
+
+## Install/upgrade plan guard closure (source change; not active in AWS)
+
+* `deployment_mode=install` (legacy target-config default) remains create-only
+  and requires the owner-approved empty DEV2 state.
+* `deployment_mode=upgrade` requires an existing non-empty state. It permits
+  creates plus only `aws_lambda_function` updates whose exact Terraform
+  addresses appear in `approved_in_place_update_addresses` with a non-empty
+  `in_place_update_approval_id`.
+* Deletes, replacements, protected CloudFront/CloudTrail/WAF/KMS/Cognito/
+  Route53/ACM resources, and Mays-Orders module resources remain forbidden in
+  either mode. Unused allowlist entries and unlisted updates also fail closed.
+* The saved-plan manifest binds mode, allowed addresses, approval reference,
+  source, state identity, and plan SHA. The later exact-plan manual approval
+  remains mandatory and now directs reviewers to examine every action and the
+  publisher before/after diff. The policy reference is not Apply authorization.
+
+Observed publisher action:
+`module.health_plane.aws_lambda_function.health_publisher: ["update"]`.
+The intended code rationale is the candidate publisher package change
+(paginated private S3 listing and `cloudwatch_alarm` allowlist), but the failed
+Plan did not retain the binary plan or before/after attribute diff. This is a
+candidate rationale, not verified evidence that only the code package changes.
+The exact next saved-plan diff must be reviewed before Apply approval.
+
+No DEV2 target SSM configuration, pipeline stack, or application resource was
+changed by this source edit. Activating upgrade mode requires explicit target
+configuration for the publisher address and an approval reference, then a new
+exact-source ExecutionAuthorization through Plan. Apply/Verify remain
+separately gated.
+
+## Approval bundle required to continue
+
+1. **PR #23:** review and approve the proposed non-squash merge only after
+   exact-head CI is green. PR #19/#14/#11 remain separate; PR #21 is superseded.
+2. **Target upgrade intent:** before a new execution, explicitly configure the
+   DEV2 target with `deployment_mode=upgrade`, allow only
+   `module.health_plane.aws_lambda_function.health_publisher`, and record an
+   owner approval reference. This source change has not updated the live SSM
+   target parameter or pipeline stack.
+3. **New execution authorization:** authorize only the exact pinned source
+   execution through Plan. This does not authorize Apply.
+4. **Exact saved-plan approval:** once Plan emits the manifest and safe
+   before/after summary, review source/version, account/workspace, state
+   lineage/serial, plan hash, every action, and publisher attributes. Approve
+   only that exact plan at the existing manual Approval stage. Reject deletes,
+   replacements, protected-resource actions, unlisted updates, or unexplained
+   publisher changes.
+5. **Apply/Verify:** only after exact-plan approval; then inspect Verify
+   evidence. No approval is implied by this packet.
+
+The branch is not yet `PIPELINE SUCCESS` or `RELEASE READY`.

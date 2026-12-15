@@ -758,7 +758,7 @@ resource "aws_codepipeline" "upgrade" {
       provider = "Manual"
       version  = "1"
       configuration = {
-        CustomData = "Review the Plan CodeBuild logs and saved-plan manifest (SHA-256, state lineage/serial, account, workspace, and change shape). Approve only this pipeline execution and exact saved plan. Reject unexpected changes."
+        CustomData = "Review the saved plan and manifest SHA-256, source revision, target account/workspace, state lineage/serial, deployment mode, approval reference, and every resource/action. Upgrade mode permits only creates and exact allowlisted in-place Lambda updates; delete, replacement, protected-resource, and unlisted actions must remain absent. Confirm the publisher update's before/after diff and rationale. Approve only this execution and exact saved-plan hash; otherwise reject. This approval does not authorize migration or any other pipeline stage."
       }
     }
   }
