@@ -136,11 +136,50 @@ started:
 * Preflight: `Succeeded`.
 * CandidateEvidence: `Succeeded`; the full `UPGRADE_GATE` passed in the
   94-second CodeBuild BUILD phase.
-* BuildPackage: `InProgress` at last observation. No Plan result is available
-  yet.
+* BuildPackage and Validate: `Succeeded`.
+* Plan: `Failed` before producing a saved plan; execution is terminal
+  `Failed`.
 
 No Apply approval is included in the execution authorization. The saved-plan
 approval and DEV2 Apply/Verify approval remain separate.
+
+### Plan-stage stop and minimum permission review
+
+The Plan CodeBuild reached Terraform refresh and failed read-only with four
+`AccessDenied` calls while refreshing existing DEV2 resources:
+
+* `logs:ListTagsForResource` on `/aws/lambda/ris-dev2-dev-agent` and
+  `/aws/lambda/ris-dev2-dev-analysis`. Policy v3 already has this action, but
+  its resource patterns end in `:*`; the denied requests used the base
+  log-group ARNs without the suffix, so the existing statement did not match.
+* `lambda:ListVersionsByFunction` on the existing
+  `ris-dev2-dev-health-writer` and `ris-dev2-dev-health-publisher` functions.
+  This read-only action is absent from policy v3.
+
+The approved policy `ris-dev2-plan-refresh-read` remains default version `v3`,
+attached once, unchanged. No IAM changes were made to bypass these denials.
+The prior execution is terminal Failed; there is no saved Plan and no Apply.
+
+For owner review only, the proposed separate supplemental policy is in
+`docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy.json`.
+It grants only those two read-only actions on the four exact resource ARNs
+above. It grants no create, update, delete, invoke, IAM, or target Apply
+permissions and does not modify policy v3. It has not been created or attached.
+The exact policy JSON SHA-256 is
+`5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf`
+(738 bytes).
+If approved and installed, one new execution of the same pinned source
+VersionId is needed to retry CandidateEvidence through Plan. Any resulting
+DEV2 saved plan still requires its own separate, exact plan-specific review
+before Apply.
+
+AWS authorization references confirm `lambda:ListVersionsByFunction` maps to
+the ListVersionsByFunction API, is List-level access, and supports the Lambda
+function resource type; `logs:ListTagsForResource` is List-level access for
+CloudWatch Logs. References:
+
+* <https://docs.aws.amazon.com/service-authorization/latest/reference/list_awslambda.html>
+* <https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazoncloudwatchlogs.html>
 
 ## Policy and prior execution
 

@@ -16811,9 +16811,25 @@ JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its ExecutionAuthorization was approved for
 this execution only and expressly limits the approval to preflight, candidate
 evidence, build, validation, and plan; it does not approve any Apply. Preflight
 succeeded. CandidateEvidence succeeded with full UPGRADE_GATE (CodeBuild BUILD
-phase 94 seconds). BuildPackage was InProgress at last observation. No
-Plan/Apply/Verify result is available yet. The prior execution remains terminal
-Failed before Plan. Any resulting saved plan and DEV2 Apply/Verify continue to
-require their exact separate approval.
+phase 94 seconds). BuildPackage and Validate succeeded. Plan failed during
+read-only provider refresh with AccessDenied for logs:ListTagsForResource on
+the base log-group ARNs for /aws/lambda/ris-dev2-dev-agent and
+/aws/lambda/ris-dev2-dev-analysis (policy v3 only matches suffixed :* ARNs),
+and lambda:ListVersionsByFunction on the exact health-writer and
+health-publisher Lambda ARNs (missing in v3). Execution
+9fa5f17f-562a-4a72-8d45-d75f5bfdf04b is terminal Failed; it produced no
+saved plan and did not reach Apply.
+
+Policy ris-dev2-plan-refresh-read remains v3 unchanged and attached once; no
+IAM permission was added. Prepared a separate minimum supplemental policy
+candidate in
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy.json:
+only logs:ListTagsForResource on the two exact base log-group ARNs and
+lambda:ListVersionsByFunction on the two exact existing function ARNs. This
+policy JSON is 738 bytes with SHA-256
+5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf. It has not
+been created or attached and awaits owner approval. If approved, the same
+pinned source VersionId requires one new run through Plan; any DEV2 saved-plan
+Apply/Verify remains subject to separate exact approval.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
 

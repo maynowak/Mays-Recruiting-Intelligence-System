@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadTagsForTerraformPlanRefresh",
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": [
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-agent",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-analysis"
+      ]
+    },
+    {
+      "Sid": "ListVersionsForTerraformPlanRefresh",
+      "Effect": "Allow",
+      "Action": "lambda:ListVersionsByFunction",
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-publisher",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-writer"
+      ]
+    }
+  ]
+}
