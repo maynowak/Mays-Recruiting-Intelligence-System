@@ -16861,6 +16861,38 @@ v1 and attached only to ris-dev2-upgrade-execution. Policy v3 and Gap-01 v1
 remain unchanged. Started execution 35208c99-de03-4563-bd76-43d497059969 from
 the same pinned source VersionId. Exact ExecutionAuthorization was approved,
 limited to CandidateEvidence, BuildPackage, Validate, and Plan; it excludes
-DEV2 Apply. At audit update time the execution is InProgress in Preflight.
+DEV2 Apply. Execution passed Preflight, CandidateEvidence/UPGRADE_GATE,
+BuildPackage, and Validate, then failed terminally in Plan. Read-only refresh
+denials included logs:ListTagsForResource on health-writer and health-publisher
+log groups and lambda:GetFunctionCodeSigningConfig on dev-agent. No saved plan,
+Apply, or Verify resulted. No further permission was added.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
+
+[RIS-MAIN-CONSOLIDATION-02 — RELEASE CONSOLIDATION PREPARED — 2026-12-15]
+Fetched and compared origin/main with integration/ris-upgrade-candidate-01:
+main f4e08edabfca38f5c86a72647a18dd963555f1a4 is the exact merge base;
+integration eafaaa77161f093e23ac8d3a5f499733fd4c0f9a is 165 commits ahead,
+zero behind. Diff: 213 files, +25,072/-689. Open PR review found #21 draft
+installer plan-metadata work not included in this branch and overlapping
+installer/ris.py; #19 draft CI-only privacy bootstrap has failed recorded
+Bandit/pip-audit and Trivy gates; #14 and #11 are draft cross-repository
+consent reports with dirty merge states. Their dependency/disposition is
+documented without merging them.
+
+Reused hosted QA run 49536568371, success for code SHA
+83d5536b6b7181186103f6f5d5c56bd2a90c12e5, and preserved the separately
+source-bound Linux evidence in RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01. Exact
+pipeline execution 35208c99-de03-4563-bd76-43d497059969 is terminal Failed
+at Plan after earlier stages passed; no saved plan, Apply, or Verify. Privacy/
+legal and live migration limitations remain as stated by the existing
+ORCHESTRA-C release matrix. No repository release tag or GitHub Release was
+found. Proposed SemVer label 0.1.0-rc.1 is explicitly owner-pending.
+
+Prepared docs/reports/RIS-MAIN-CONSOLIDATION-02.md with a conditional
+non-squash PR/merge strategy, proposed release notes contents, reusable QA
+references, actual blockers, and PR dependency handling. No merge, tag,
+deployment, pipeline interruption, or new feature/architecture work was
+performed. Main consolidation and release remain pending exact-head CI,
+dependency reconciliation, and owner approvals.
+[END RIS-MAIN-CONSOLIDATION-02]
 
