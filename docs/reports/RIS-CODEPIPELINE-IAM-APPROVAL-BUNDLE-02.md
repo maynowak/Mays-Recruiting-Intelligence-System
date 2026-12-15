@@ -9,23 +9,23 @@ Source: commit `59e851efe18a361fa56e6ebb0865d708d38e9f9a`, S3 VersionId
 
 ## Approval state
 
-This bundle contains an installable *candidate* read-only refresh policy for
-owner review; it is not approved and has not been installed or attached.
-Autopilot is not a prerequisite. The target-resource permissions were derived
-from the pinned AWS provider source and AWS Service Authorization Reference,
-not inferred from the unrelated pipeline Terraform plan.
+The read-only refresh policy candidate was approved and installed as managed
+policy default version `v3`; see installation evidence below. Autopilot was
+not a prerequisite. Target-resource permissions were derived from the pinned
+AWS provider source and AWS Service Authorization Reference, not inferred
+from the unrelated pipeline Terraform plan.
 
-The execution remains `InProgress` at its mandatory `ExecutionAuthorization`
-manual action. The prior Plan/Apply values returned by `get-pipeline-state`
-are from older executions and do not describe this execution. Do not approve
-the manual action or advance it until the permission review and exact-source
-execution authorization are complete.
+The first recovery execution
+`bf5913e5-a31b-46ab-80a9-10ce2b613815` is terminal `Failed` at
+CandidateEvidence before Plan. Its exact source and failure diagnosis are
+recorded below. A new execution requires a new committed source artifact,
+versioned upload, Provenance plan/apply, and separate execution approval.
 
 ## Verified cleanup
 
 The active policy
 `arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read` is at default
-version `v2`, attached once. Its resources do not include
+version `v3`, attached once. Its resources do not include
 `arn:aws:s3:::ris-dev2-dev-data`. No grant for that retired bucket is proposed
 below. The older `recovery-refresh-read.json` is historical proposal evidence;
 it still contains the retired bucket ARN and must not be reattached or treated

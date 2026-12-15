@@ -16748,3 +16748,40 @@ docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md and local temp
 C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-candidate-upgrade-gate.json.
 [END RIS-CODEPIPELINE-EXECUTION-FAILED-CANDIDATE-EVIDENCE]
 
+[RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01 — TEST FIX VERIFIED / SOURCE APPROVAL PENDING — 2026-12-15]
+At BASE 107bb8b6 on integration/ris-upgrade-candidate-01, corrected only the
+three CandidateEvidence test failures. Two RIS-DEV2 identity overlay tests now
+assert the approved orders_lifecycle=disabled contract; the preserved-artifact
+Terraform check now compares parsed/whitespace-normalized assignment values.
+All artifact hashes, path checks, filebase64sha256 checks, preserved ZIP
+integrity/member checks, security assertions, and B05 fence checks remain.
+Exactly these three tests passed: 3 passed in 0.28s. No full/redundant QA,
+product changes, Terraform changes, or pipeline buildspec changes.
+
+Commit 83d5536b6b7181186103f6f5d5c56bd2a90c12e5 was pushed. Packaged a new
+source ZIP from that exact clean commit with the pinned runtime/candidate Mays
+bundles. Artifact:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-upgrade-source.zip;
+60,271,286 bytes; SHA-256
+62c4aaaac782d55452212c05d3ff94abd6d250a660b45d527e381c2cbfe699dd;
+2,256 members; CRC passed; all four shell scripts are LF; manifest and embedded
+bundle hashes match. Runtime Mays remains db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+(bundle 1a2b39b6bd9650a133dc14e4eb1a939d9307b0a0ee8d1eaaa8f1bf788bf2d7c3);
+QA-only candidate remains 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4
+(bundle 31eba536a42b62634ca944b4e79e86d20bb824905fbd12d2cba4766ce2b2a5cd),
+not promoted.
+
+Prepared provenance request:
+docs/reports/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01.md. It binds the exact
+source commit and ZIP SHA to the existing versioned source key and details the
+subsequent version-ID-pinned Terraform plan and separate approval gates. The
+S3 upload is not yet approved or performed; therefore no VersionId or exact
+provenance Terraform plan/hash exists. Current CodeBuild source pins remain
+the prior 59e851ef commit / 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0 / source hash
+2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860.
+
+Refresh IAM policy remains unchanged at default v3 and attached once. No new
+execution was started. The previous execution remains terminal Failed before
+Plan; all new execution and Apply/Verify stages await their stated approvals.
+[END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
+
