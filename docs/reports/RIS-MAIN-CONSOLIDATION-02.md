@@ -2,7 +2,8 @@
 
 **Prepared:** 2026-12-15
 **Status:** `CONSOLIDATION PREPARED / OWNER MERGE AND TAG APPROVAL REQUIRED`
-**No merge, tag, deployment, or pipeline interruption was performed.**
+**No merge to `main`, tag, or deployment was performed. The live pipeline was
+left running.**
 
 ## Git reconciliation
 
@@ -11,11 +12,13 @@
 | Repository | `maynowak/Mays-Recruiting-Intelligence-System` |
 | `origin/main` | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
 | Integration branch | `integration/ris-upgrade-candidate-01` |
-| Integration HEAD | `eafaaa77161f093e23ac8d3a5f499733fd4c0f9a` |
+| Integration HEAD before this follow-up | `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` |
+| PR #21 history-preserving integration merge | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
 | Merge base | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
-| Ahead / behind | 165 / 0 commits |
-| Changed files | 213; +25,072 / -689 lines |
-| Working tree | Clean at preparation start; branch was fetched from origin |
+| Latest integration HEAD | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
+| Ahead / behind | 175 / 0 commits |
+| Changed files | 221; +25,598 / -705 lines |
+| Working tree | Merge changes committed; policy-03 evidence pending commit |
 
 `origin/main` is an ancestor of integration and contains no main-only commits
 to reconcile. This comparison is against the live fetched refs, not a local
@@ -27,7 +30,9 @@ The integration branch is a broad, dependency-coupled candidate, not a
 single-feature patch. It contains runtime/privacy lifecycle changes, health
 and SQS/Terraform changes, installer and artifact-builder changes, and the
 B03–B07 upgrade pipeline, alongside acceptance tests and execution evidence.
-Prefer one reviewed PR from this exact branch and a **non-squash merge commit**
+The integration branch has a **non-squash merge commit** from PR #21, preserving
+its full commit history. Prefer one reviewed PR from this exact branch and a
+**non-squash merge commit to main**
 after release gates pass. Do not cherry-pick arbitrary subsets from the 165
 commits: pipeline, installer, generated-artifact, Terraform, tests, and audit
 records share provenance and contracts.
@@ -56,11 +61,10 @@ infrastructure changes.
    No saved plan was produced; no Apply or Verify occurred. The current source
    pipeline is therefore not verified through Plan/Apply/Verify. Do not treat
    a future permission proposal or local test as closure of this blocker.
-2. **No current exact-head release gate:** the successful hosted compatibility
-   QA run is for code commit `83d5536b6b7181186103f6f5d5c56bd2a90c12e5`;
-   integration HEAD is later and contains documentation/evidence updates.
-   Re-run required CI on the proposed PR head and review its exact checks before
-   merge.
+2. **Exact-head gate after PR #21 integration is pending:** PR #23 exact-head
+   `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` passed `terraform-static`
+   (run `49548571168`). The later PR #21 merge changes installer code and tests;
+   CI must complete again on the resulting head before merge.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -98,16 +102,18 @@ Preserve all skip classifications as skips; in particular CloudFront OAC,
 live credentials, unavailable exact test dependencies, and planned privacy
 capabilities are not PASS results.
 
-## Open PR dependencies
-
-No open PR has `integration/ris-upgrade-candidate-01` as its head.
+## PR overlap and dependencies
 
 * [PR #21](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/21)
-  is a draft installer plan-metadata consolidation with successful focused CI,
-  but its head is not an ancestor of this branch and overlaps
-  `installer/ris.py` and plan tests. Compare its durable `plans_dir` contract
-  with the integrated implementation before either merging it or closing it;
-  do not merge both blindly.
+  was checked at file and semantic level. It adds durable `plans_dir`, a single
+  plan-output path rule, and the module CLI entry point; those contracts were
+  not already present in integration. The PR and integration both changed
+  `installer/ris.py` and saved-plan tests, but Git auto-merged those code files;
+  the only textual conflict was append-only `docs/AI_AUDITLOG.md`, resolved by
+  retaining both histories. Four focused installer suites now pass
+  **96 tests**. PR #21's commits are integrated through merge commit
+  `b195acd3`; do not merge those changes a second time. Reconcile/close the
+  still-open draft PR after PR #23 is reviewed.
 * [PR #19](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/19)
   is draft privacy-evidence bootstrap work. Its stated scope is CI-only; its
   recorded Bandit/pip-audit and Trivy/security-gate checks failed. Keep it
@@ -121,9 +127,10 @@ No open PR has `integration/ris-upgrade-candidate-01` as its head.
 
 ## Proposed release package and merge sequence
 
-1. Open or update one PR from `integration/ris-upgrade-candidate-01` to `main`;
+1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
+   is open from `integration/ris-upgrade-candidate-01` to `main`;
    link this packet, the upgrade release matrix, candidate recovery report,
-   and QA run/evidence above. Keep the 165-commit history; use a regular merge
+   and QA run/evidence above. Keep the 175-commit history; use a regular merge
    commit (no squash/rebase/force push).
 2. Before asking for merge approval, reconcile PR #21 overlap and state the
    disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
@@ -144,3 +151,28 @@ not yet true because no merge was authorized or performed. Source merge
 readiness is conditional on exact-head CI and PR dependency reconciliation.
 The branch is not end-to-end deployment/release ready while the blockers above
 remain open.
+
+## Pipeline permission recovery in progress
+
+The owner requested the two final least-privilege read permissions. The
+exact supplemental policy candidate is
+`docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-03.json`
+(662 bytes; SHA-256
+`0debb647e65d1c451e998c7aca53cd1407e409852372b5e0ddddfcfba2ebe684`).
+IAM Access Analyzer validation returned no findings. It allows only:
+
+* `logs:ListTagsForResource` on the exact health-writer and health-publisher
+  CloudWatch log-group ARNs.
+* `lambda:GetFunctionCodeSigningConfig` on the exact dev-agent function ARN.
+
+It was created as managed policy
+`arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-03`
+v1 and attached only to `ris-dev2-upgrade-execution`. Existing refresh policy
+v3 and Gap-01/02 v1 were unchanged; no resource-scope wildcard was added.
+
+Pipeline execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` uses the pinned
+source S3 VersionId `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`. Its exact
+ExecutionAuthorization was approved for progression through Plan only.
+At this report update it had passed Preflight and CandidateEvidence was still
+running. Any saved plan requires separate review and exact-plan Apply approval.
+No DEV2 Apply or Verify result is claimed here.

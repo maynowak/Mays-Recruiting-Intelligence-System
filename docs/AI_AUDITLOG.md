@@ -16896,6 +16896,37 @@ performed. Main consolidation and release remain pending exact-head CI,
 dependency reconciliation, and owner approvals.
 [END RIS-MAIN-CONSOLIDATION-02]
 
+[RIS-MAIN-CONSOLIDATION-02 FOLLOW-UP — PR #21 INTEGRATED / CI AND PIPELINE IN PROGRESS — 2026-12-15]
+Opened draft PR #23 from integration/ris-upgrade-candidate-01 to main. Exact
+PR-head 9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4 passed terraform-static run
+49548571168. Reviewed PR #21's changed files and semantics: its durable plans
+directory and unified plan-output rule were not already implemented in the
+integration source. Git automatically merged installer/ris.py and affected
+tests; the append-only AI_AUDITLOG conflict was resolved by retaining both
+sets of history. Integrated PR #21 through merge commit
+b195acd3644b31a8ce16bc176f21546898a8fb09 (parents 9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4 and
+bcba9ce91bebd820c29f665f6aef35a64a017ec3); four focused installer suites
+passed, 96 tests. PR #19/#14/#11 remain separate drafts. The updated exact
+head must pass CI again before presenting merge approval.
+
+Per the user's bounded request, created supplemental policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-03
+v1 and attached only to ris-dev2-upgrade-execution. Policy document
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-03.json
+is 662 bytes, SHA-256
+0debb647e65d1c451e998c7aca53cd1407e409852372b5e0ddddfcfba2ebe684; IAM Access
+Analyzer returned no findings. It adds only logs:ListTagsForResource to the
+two exact health log-group ARNs and lambda:GetFunctionCodeSigningConfig to the
+exact dev-agent function ARN. Refresh v3 and Gap-01/02 v1 remain unchanged;
+all DEV2 resource scopes are exact ARNs.
+
+Started execution 441a6496-5c34-4974-a5ac-cc4b00bb44d1 from the same exact S3
+source VersionId; its ExecutionAuthorization was owner-approved only through
+Plan. Preflight succeeded; CandidateEvidence was in progress at audit time.
+No Apply approval is implied. Any Apply requires approval of the concrete
+saved plan/hash/state. No merge to main, tag, or production deployment.
+[END RIS-MAIN-CONSOLIDATION-02 FOLLOW-UP]
+
 
 ## 2026-11-30 — RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 (RIS side)
 

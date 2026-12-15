@@ -214,6 +214,26 @@ CloudWatch Logs. References:
 * <https://docs.aws.amazon.com/service-authorization/latest/reference/list_awslambda.html>
 * <https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazoncloudwatchlogs.html>
 
+## Final read-only refresh permissions and current retry
+
+Per the separate owner-approved request, policy
+`ris-dev2-plan-refresh-read-terraform-gap-03` was created as v1 and attached
+only to `ris-dev2-upgrade-execution`. The exact policy JSON is
+`docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-03.json`
+(662 bytes; SHA-256
+`0debb647e65d1c451e998c7aca53cd1407e409852372b5e0ddddfcfba2ebe684`).
+IAM Access Analyzer validation returned no findings. It grants only
+`logs:ListTagsForResource` on the two exact health log-group ARNs and
+`lambda:GetFunctionCodeSigningConfig` on the exact dev-agent function ARN.
+The existing refresh policy v3 and supplemental policies 01/02 v1 were
+preserved unchanged; no wildcard resource scope was introduced.
+
+Started execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` from the exact pinned
+S3 VersionId `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`. Its exact ExecutionAuthorization
+was owner-approved through Plan only. Preflight succeeded and CandidateEvidence
+was in progress at the time of this documentation update. A resulting plan
+must be reviewed by its exact digest/state and receive separate Apply approval.
+
 ## Policy and prior execution
 
 The existing execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` is terminal
