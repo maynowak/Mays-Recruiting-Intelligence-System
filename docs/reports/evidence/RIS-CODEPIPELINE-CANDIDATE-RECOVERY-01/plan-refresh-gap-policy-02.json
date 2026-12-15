@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadFunctionCodeSigningConfigForTerraformPlan",
+      "Effect": "Allow",
+      "Action": "lambda:GetFunctionCodeSigningConfig",
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-publisher",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-writer"
+      ]
+    },
+    {
+      "Sid": "ListAgentFunctionVersionsForTerraformPlan",
+      "Effect": "Allow",
+      "Action": "lambda:ListVersionsByFunction",
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent"
+      ]
+    }
+  ]
+}

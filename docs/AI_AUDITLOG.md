@@ -16837,7 +16837,22 @@ Started retry execution 3b898780-256f-4b65-8e50-57da9903e301 from the same
 source VersionId JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its exact-execution
 authorization was approved with scope limited to preflight, candidate
 evidence, build, validation, and plan; it explicitly does not authorize Apply.
-Any resulting DEV2 saved-plan Apply/Verify remains subject to separate exact
-approval.
+This retry passed Preflight, full UPGRADE_GATE CandidateEvidence, BuildPackage,
+and Validate, then Plan failed read-only on missing
+lambda:GetFunctionCodeSigningConfig for existing health-writer and
+health-publisher functions, plus lambda:ListVersionsByFunction for the
+existing agent function. Execution is terminal Failed without a saved plan or
+Apply.
+
+Prepared second exact read-only IAM proposal at
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-02.json,
+664 bytes, SHA-256
+27c0d4a4aed8fb514336edb4c5cacf2eba9f5f6987bf34dfcda8f3c7a2f11a77, validated
+with IAM Access Analyzer and not installed. It adds only
+lambda:GetFunctionCodeSigningConfig on the two exact health function ARNs and
+lambda:ListVersionsByFunction on the exact agent function ARN. The first
+supplemental policy remains v1 unchanged; refresh policy remains v3 unchanged.
+This new policy and one further retry await owner approval. Any DEV2
+saved-plan Apply/Verify still requires separate exact approval.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
 

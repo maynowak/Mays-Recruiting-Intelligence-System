@@ -177,6 +177,26 @@ limited to Preflight, CandidateEvidence, BuildPackage, Validate, and Plan;
 Apply is explicitly excluded. Any resulting DEV2 saved plan still requires
 its own separate, exact plan-specific review before Apply.
 
+The retry passed Preflight, full CandidateEvidence/UPGRADE_GATE, BuildPackage,
+and Validate, but Plan again failed during read-only Terraform refresh. The
+new failures are:
+
+* `lambda:GetFunctionCodeSigningConfig` on existing functions
+  `ris-dev2-dev-health-writer` and `ris-dev2-dev-health-publisher`.
+* `lambda:ListVersionsByFunction` on existing function
+  `ris-dev2-dev-agent`.
+
+The first supplemental policy remains v1 and unchanged. No Apply occurred and
+the retry is terminal Failed without a saved plan. A second owner-review
+candidate is in
+`docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-02.json`.
+It grants only the two read-only actions above on the three exact Lambda
+function ARNs; it has not been installed. The validated JSON is 664 bytes,
+SHA-256
+`27c0d4a4aed8fb514336edb4c5cacf2eba9f5f6987bf34dfcda8f3c7a2f11a77`.
+If approved, one further retry of
+the same pinned source through Plan is needed. No DEV2 Apply is authorized.
+
 AWS authorization references confirm `lambda:ListVersionsByFunction` maps to
 the ListVersionsByFunction API, is List-level access, and supports the Lambda
 function resource type; `logs:ListTagsForResource` is List-level access for
