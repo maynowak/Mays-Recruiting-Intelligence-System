@@ -76,7 +76,7 @@ def test_pipeline_target_schema_requires_cdn_disabled():
 
 
 def test_plan_guard_blocks_all_cloudfront_mutations():
-    source = (ROOT / "upgrade/pipeline/buildspec-plan.yml").read_text(encoding="utf-8")
+    source = (ROOT / "scripts/upgrade/plan_policy.py").read_text(encoding="utf-8")
     assert '"aws_cloudfront_"' in source
     module = (ROOT / "terraform/modules/health_public/main.tf").read_text(encoding="utf-8")
     for resource in (

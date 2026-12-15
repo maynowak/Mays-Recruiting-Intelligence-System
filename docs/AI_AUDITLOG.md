@@ -16996,3 +16996,14 @@ changed. No AWS-backed Terraform operation was run. Focused policy/runtime/
 pipeline regression tests: 72 passed. Local Terraform fmt and
 `init -backend=false`/validate passed. Exact-head CI is required after these
 source changes. No Apply/Verify, main merge, or tag authorization is implied.
+
+Exact-head checks for `1c727c412085ec9a69aa6aed0bce0577bc1f613a`: Terraform
+static and installer plan tests passed in run `49565964966`. Read-only
+pinned-local QA run `49565951992` ran the candidate profile with verified
+provenance and reported 3,495 RIS-native passes / 134 skips plus all Mays/XRepo
+groups passing, but failed one stale static contract:
+`tests/test_dev2_cdn_target_config.py::test_plan_guard_blocks_all_cloudfront_mutations`
+searched `buildspec-plan.yml` for a literal CloudFront prefix after policy
+ownership moved to `scripts/upgrade/plan_policy.py`. Updated the assertion to
+the new authoritative policy file. A new exact-head rerun is required; this is
+test ownership alignment, not a CloudFront guard relaxation.

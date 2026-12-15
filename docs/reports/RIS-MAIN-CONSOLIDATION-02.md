@@ -67,7 +67,10 @@ infrastructure changes.
 2. **Guard-closure CI pending:** prior PR #23 head
    `5477949039615461791349f7de3823bbdad890e7` passed
    `installer-plan-tests` and `terraform-static` in run `49550750032`.
-   The changes described below need fresh exact-head checks.
+   Guard-change head `1c727c412085ec9a69aa6aed0bce0577bc1f613a` passed those
+   checks in run `49565964966`; pinned-local QA run `49565951992` found one
+   stale CloudFront guard test looking in the old buildspec location. The test
+   now checks the centralized plan-policy module; rerun exact-head QA.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
