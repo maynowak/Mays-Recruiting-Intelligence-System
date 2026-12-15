@@ -35,7 +35,7 @@ python -m pytest \
 No broader or redundant QA was run locally. The required full `UPGRADE_GATE`
 remains in CandidateEvidence for the next authorized pipeline execution.
 
-## New source artifact — prepared, not uploaded
+## New source artifact — uploaded after explicit approval
 
 Built by `scripts/upgrade/package_pipeline_source.py` from a clean checkout of
 the committed source and the pinned Mays bundles. The packager passed its ZIP
@@ -61,9 +61,19 @@ Expected destination, preserving the existing CodePipeline V1 source contract:
 s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip
 ```
 
-The local sidecar's S3 VersionId remains the placeholder
-`OWNER_RECORDS_AFTER_VERSIONED_UPLOAD`. No upload was made; no new VersionId
-exists.
+The owner approved one upload of the exact artifact. It was uploaded once with
+SSE-S3 and a full-object SHA-256 checksum. The exact S3 version was downloaded
+and independently hashed:
+
+| Field | Verified value |
+|---|---|
+| S3 VersionId | `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK` |
+| Read-back size | `60,271,286` bytes |
+| Read-back SHA-256 | `62c4aaaac782d55452212c05d3ff94abd6d250a660b45d527e381c2cbfe699dd` |
+| S3 checksum (base64 SHA-256) | `YsSqqseC1VRSISwF0/+Uq9bSUKZgtF1SfjgcLL/mmd0=` |
+| Server-side encryption | `AES256` |
+
+No pipeline execution was started by the upload.
 
 ## Provenance approval sequence
 
@@ -73,17 +83,19 @@ CodeBuild projects are currently pinned to source commit
 `7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`, and artifact SHA-256
 `2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860`.
 
-1. Owner approves one versioned SSE-S3 upload of the exact artifact above to
-   the exact destination. Do not upload until this approval is recorded.
-2. Upload once, then read back the exact S3 VersionId, size, AES256 encryption,
-   and SHA-256. Record that VersionId in the external artifact sidecar.
-3. Generate a fresh Terraform provenance plan that updates the seven existing
+1. **Completed:** owner approved one versioned SSE-S3 upload of the exact
+   artifact; the object and exact-version read-back are recorded above.
+2. Generate a fresh Terraform provenance plan that updates the seven existing
    CodeBuild project source pins and the existing V1 pipeline's
    `ExecutionAuthorization` provenance text to the exact new source commit,
    returned VersionId, and artifact SHA-256. Keep pipeline version/architecture,
-   source polling, target access, runtime/candidate Mays pins, and optional
-   stages unchanged. Do not apply this plan before separate approval of its
-   exact plan hash and scope.
+   source polling, runtime/candidate Mays pins, and optional stages unchanged.
+   The plan was generated from current remote state, lineage
+   `0393159f-3998-0906-6757-dbbde4549931`, serial `15`, with no lock present
+   before planning.
+3. **Awaiting separate approval:** apply only the exact saved Terraform plan
+   below once. No other plan or re-planning is authorized by review of this
+   bundle.
 4. After the approved provenance plan is applied once and live readback matches,
    request separate approval to start exactly one new V1 execution from that
    source VersionId. ExecutionAuthorization remains its own manual gate.
@@ -92,8 +104,25 @@ CodeBuild projects are currently pinned to source commit
    plan-specific Apply/Verify permission bundle and obtain its exact approval
    before any DEV2 write. Apply only that exact plan once, then Verify.
 
-No new execution, S3 upload, Terraform plan/apply, IAM change, or DEV2 resource
-mutation has occurred in this recovery preparation.
+No new execution, Terraform apply, IAM change, or DEV2 resource mutation has
+occurred in this recovery preparation.
+
+### Exact provenance plan awaiting approval
+
+| Field | Value |
+|---|---|
+| Saved plan | `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-provenance-83d5536.tfplan` |
+| Plan SHA-256 | `c0cf256694536eccc767e021bf7f2873c47a15dbe0c93f55b19d4539bd689b48` |
+| Terraform | `1.17.0`, AWS provider `6.75.0` |
+| Plan summary | `0 to add, 8 to change, 0 to destroy` |
+| In-place changes | Seven existing CodeBuild projects (`preflight`, `apply`, `build`, `candidate`, `plan`, `validate`, `verify`) and existing pipeline `ris-upgrade-b01` |
+| Changes | Source commit, exact S3 VersionId, and ZIP SHA-256 on those projects; `ExecutionAuthorization` CustomData source-commit text |
+| Explicitly unchanged | DEV2 SSM parameter, target role, IAM policies, pipeline version/architecture, source polling, runtime/candidate Mays pins, optional stages, and all DEV2 resources |
+
+The plan was produced using the uploaded version's independently verified
+provenance. Approval is requested only to apply these exact saved bytes once.
+It does not authorize a pipeline execution, manual action approval, IAM
+permission expansion, or target Apply.
 
 ## Policy and prior execution
 

@@ -16771,14 +16771,32 @@ QA-only candidate remains 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4
 (bundle 31eba536a42b62634ca944b4e79e86d20bb824905fbd12d2cba4766ce2b2a5cd),
 not promoted.
 
+Source upload was subsequently approved explicitly and performed exactly once.
+Versioned object VersionId
+JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK; 60,271,286 bytes; SSE-S3 AES256; full-object
+SHA-256 checksum YsSqqseC1VRSISwF0/+Uq9bSUKZgtF1SfjgcLL/mmd0=. Downloaded exact
+version and independently confirmed SHA-256
+62c4aaaac782d55452212c05d3ff94abd6d250a660b45d527e381c2cbfe699dd. No pipeline
+execution was started.
+
+Generated exact provenance plan
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-provenance-83d5536.tfplan,
+SHA-256
+c0cf256694536eccc767e021bf7f2873c47a15dbe0c93f55b19d4539bd689b48; 0 add, 8
+in-place changes, 0 destroy. Changes are limited to the seven existing
+CodeBuild source pin environments and pipeline ExecutionAuthorization source
+commit text. DEV2 SSM, IAM, target role/resources, pipeline version/architecture,
+source polling, Mays pins, and optional stages are unchanged. Plan application
+awaits separate exact-plan approval.
+
 Prepared provenance request:
 docs/reports/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01.md. It binds the exact
 source commit and ZIP SHA to the existing versioned source key and details the
 subsequent version-ID-pinned Terraform plan and separate approval gates. The
-S3 upload is not yet approved or performed; therefore no VersionId or exact
-provenance Terraform plan/hash exists. Current CodeBuild source pins remain
-the prior 59e851ef commit / 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0 / source hash
-2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860.
+exact VersionId and plan hash are recorded above. Current live CodeBuild source
+pins remain the prior 59e851ef commit / 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0 /
+source hash 2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860
+pending separate approval and application of the exact provenance plan.
 
 Refresh IAM policy remains unchanged at default v3 and attached once. No new
 execution was started. The previous execution remains terminal Failed before
