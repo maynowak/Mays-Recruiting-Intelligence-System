@@ -64,7 +64,7 @@ class OrderTable:
             raise ConditionalFailed()
         self.items[Item["orderId"]] = dict(Item)
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         for item in self.items.values():
             if item["pk"] == Key["pk"] and item["sk"] == Key["sk"]:
                 return {"Item": dict(item)}
@@ -88,6 +88,17 @@ class OrderTable:
         if (ConditionExpression and "attribute_not_exists(#p)" in ConditionExpression
                 and "processing" in item):
             raise ConditionalFailed()
+        if ConditionExpression and "#status = :status" in ConditionExpression:
+            if item.get(names.get("#status", "status")) != values.get(":status"):
+                raise ConditionalFailed()
+            if item.get(names.get("#v", "version")) != values.get(":version"):
+                raise ConditionalFailed()
+            agent = item.get(names.get("#agentOrder", "agentOrder"), {})
+            metadata = agent.get(names.get("#metadata", "metadata"), {})
+            if metadata.get(names.get("#requestId", "requestId")) != values.get(":correlation"):
+                raise ConditionalFailed()
+            if item.get("expectedWorkId") != values.get(":workId"):
+                raise ConditionalFailed()
         self.updates += 1
         set_part = UpdateExpression.split("REMOVE")[0].strip()
         if set_part.startswith("SET "):

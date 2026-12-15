@@ -20,11 +20,15 @@ terraform {
 }
 
 locals {
-  maker            = "mays-ris"
-  prefix           = "${var.project_name}-${var.environment}"
-  identity_managed = var.identity_mode == "managed"
-  orders_managed   = var.orders_lifecycle == "managed"
-  orders_enabled   = var.orders_lifecycle != "disabled"
+  maker                       = "mays-ris"
+  prefix                      = "${var.project_name}-${var.environment}"
+  identity_managed            = var.identity_mode == "managed"
+  orders_managed              = var.orders_lifecycle == "managed"
+  orders_enabled              = var.orders_lifecycle != "disabled"
+  orders_agent_result_enabled = local.orders_managed && var.orders_agent_result_enabled
+  agent_result_queue_url      = local.orders_agent_result_enabled ? try(module.mays_orders[0].results_queue_url, "") : var.order_result_queue_url
+  agent_result_queue_arn      = local.orders_agent_result_enabled ? try(module.mays_orders[0].results_queue_arn, "") : var.order_result_queue_arn
+  agent_result_secret_arn     = local.orders_agent_result_enabled ? try(module.mays_orders[0].result_hmac_secret_arn, "") : var.order_result_secret_arn
   # Keep the local filename identities stable for the RIS-DEV2 preserved
   # bundles. Relative artifact inputs are rooted at this Terraform root; the
   # reader keeps the Windows separator form recorded in the existing state,
@@ -92,10 +96,11 @@ module "cognito" {
 module "sqs" {
   source = "./modules/sqs"
 
-  project_name = var.project_name
-  environment  = var.environment
-  queue_config = var.queue_config
-  tags         = var.tags
+  project_name            = var.project_name
+  environment             = var.environment
+  queue_config            = var.queue_config
+  sqs_managed_sse_enabled = var.sqs_managed_sse_enabled
+  tags                    = var.tags
 }
 
 module "dynamodb" {
@@ -115,11 +120,11 @@ module "dynamodb" {
 module "iam" {
   source = "./modules/iam"
 
-  project_name        = var.project_name
-  dynamodb_table_arn  = module.dynamodb.work_items_table_arn
-  dynamodb_table_name = module.dynamodb.work_items_table_name
-  s3_bucket_arn       = aws_s3_bucket.data.arn
-  tags                = var.tags
+  project_name  = var.project_name
+  environment   = var.environment
+  s3_bucket_arn = "arn:aws:s3:::${var.project_name}-${var.environment}-health-state"
+  aws_region    = var.aws_region
+  tags          = var.tags
 }
 
 module "api" {
@@ -144,6 +149,7 @@ module "lambda" {
 
   project_name         = var.project_name
   environment          = var.environment
+  aws_region           = var.aws_region
   lambda_config        = var.lambda_config
   dynamodb_table_name  = module.dynamodb.work_items_table_name
   dynamodb_table_arn   = module.dynamodb.work_items_table_arn
@@ -190,19 +196,21 @@ module "lambda" {
   partner_surface_enabled             = var.partner_surface_enabled
   application_consent_enforced        = var.application_consent_enforced
   applications_gsi_owner_arn          = module.dynamodb.applications_gsi_owner_arn
-  s3_bucket_arn                       = aws_s3_bucket.data.arn
   documents_bucket_name               = module.documents.bucket_name
   documents_bucket_arn                = module.documents.bucket_arn
   sqs_queue_arn                       = module.sqs.work_queue_arn
   work_queue_url                      = module.sqs.work_queue_url
   # Existing RIS -> Mays-Orders result transport. Empty values preserve the
   # previous absence of these variables for installations without the link.
-  order_result_queue_url          = var.order_result_queue_url
-  order_result_queue_arn          = var.order_result_queue_arn
-  order_result_secret_arn         = var.order_result_secret_arn
+  order_result_enabled            = local.orders_agent_result_enabled || (var.order_result_queue_url != "" && var.order_result_queue_arn != "" && var.order_result_secret_arn != "")
+  order_result_queue_url          = local.agent_result_queue_url
+  order_result_queue_arn          = local.agent_result_queue_arn
+  order_result_secret_arn         = local.agent_result_secret_arn
   orders_base_url                 = module.api.api_endpoint
   ats_api_base_url                = var.ats_api_base_url
   timeout_seconds                 = var.agent_execution_timeout_seconds
+  upgrade_maintenance_mode        = var.upgrade_maintenance_mode
+  upgrade_workers_paused          = var.upgrade_workers_paused
   analysis_function_name          = module.analysis_runtime.analysis_function_name
   analysis_remote_timeout_seconds = 45
   tags                            = var.tags
@@ -231,13 +239,14 @@ module "orders_reader" {
   orders_queue_url  = local.orders_managed ? module.mays_orders[0].sqs_queue_url : var.external_orders_queue_url
   orders_queue_arn  = local.orders_managed ? module.mays_orders[0].sqs_queue_arn : var.external_orders_queue_arn
 
-  dispatch_enabled        = local.agent_dispatch_enabled
-  dispatch_queue_url      = local.agent_dispatch_queue_url
-  dispatch_queue_arn      = local.agent_dispatch_queue_arn
-  api_profiles_table_name = module.dynamodb.api_profiles_table_name
-  api_profiles_table_arn  = module.dynamodb.api_profiles_table_arn
-  entitlements_table_name = module.dynamodb.entitlements_table_name
-  entitlements_table_arn  = module.dynamodb.entitlements_table_arn
+  dispatch_enabled         = local.agent_dispatch_enabled
+  dispatch_queue_url       = local.agent_dispatch_queue_url
+  dispatch_queue_arn       = local.agent_dispatch_queue_arn
+  api_profiles_table_name  = module.dynamodb.api_profiles_table_name
+  api_profiles_table_arn   = module.dynamodb.api_profiles_table_arn
+  entitlements_table_name  = module.dynamodb.entitlements_table_name
+  entitlements_table_arn   = module.dynamodb.entitlements_table_arn
+  upgrade_maintenance_mode = var.upgrade_maintenance_mode
 }
 
 
@@ -250,13 +259,15 @@ module "mays_orders" {
   monitoring_enabled = var.monitoring_enabled
   log_retention_days = var.lambda_config.log_retention_days
   # Preserve the existing RIS -> Orders result/dispatch transport when enabled.
-  enable_agent_transport        = var.enable_agent_transport
-  ris_result_producer_role_arns = var.ris_result_producer_role_arns
+  enable_agent_transport        = var.enable_agent_transport || local.orders_agent_result_enabled
+  ris_result_producer_role_arns = local.orders_agent_result_enabled ? [module.lambda.lambda_role_arn] : var.ris_result_producer_role_arns
   # Dispatch env is passed through the module's generic extension point, not
   # by patching generated files.
-  additional_environment = var.order_dispatch_queue_url == "" ? {} : {
-    ORDER_DISPATCH_QUEUE_URL = var.order_dispatch_queue_url
-  }
+  additional_environment = local.agent_dispatch_enabled ? {
+    ORDER_DISPATCH_QUEUE_URL = local.agent_dispatch_queue_url
+    } : (var.order_dispatch_queue_url == "" ? {} : {
+      ORDER_DISPATCH_QUEUE_URL = var.order_dispatch_queue_url
+  })
   # external_cognito = null  # MANAGED (Default) oder EXTERNAL
 }
 # Preserve the legacy Orders-handler -> RIS dispatch queue permission. It
@@ -346,6 +357,7 @@ module "monitoring_orders" {
 
 module "cloudtrail" {
   source = "./modules/cloudtrail"
+  count  = var.enable_cloudtrail ? 1 : 0
 
   project_name = var.project_name
   tags         = var.tags
@@ -355,9 +367,15 @@ module "cloudtrail" {
 module "documents" {
   source = "./modules/documents"
 
-  project_name = var.project_name
-  environment  = var.environment
-  tags         = var.tags
+  project_name            = var.project_name
+  environment             = var.environment
+  browser_allowed_origins = var.project_name == "ris-dev-old" ? var.ris_dev_old_documents_test_origins : ["https://www.mays-job-matcher.app"]
+  tags                    = var.tags
+}
+
+moved {
+  from = module.cloudtrail
+  to   = module.cloudtrail[0]
 }
 
 # Dedicated analysis runtime identity + private temporary job storage
@@ -373,9 +391,10 @@ module "analysis_runtime" {
   log_retention_days   = 14
 
   # Gated (default false): the baseline plan stays 11/2/0.
-  enable_analysis_runtime = var.enable_analysis_runtime
-  parser_artifact_path    = var.analysis_parser_zip_path
-  analysis_zip_path       = local.analysis_artifact_filename
+  enable_analysis_runtime      = var.enable_analysis_runtime
+  enable_analysis_jobs_storage = var.enable_analysis_jobs_storage
+  parser_artifact_path         = var.analysis_parser_zip_path
+  analysis_zip_path            = local.analysis_artifact_filename
 
   documents_bucket_name       = module.documents.bucket_name
   work_items_table_name       = module.dynamodb.work_items_table_name
@@ -416,37 +435,6 @@ resource "aws_lambda_permission" "analysis_invoke_ingress" {
   principal     = module.agent_transport[0].dispatch_ingress_role_arn
 }
 
-resource "aws_s3_bucket" "data" {
-  bucket = "${local.prefix}-data"
-
-  tags = merge({ "Project" = var.project_name }, var.tags)
-}
-
-resource "aws_s3_bucket_versioning" "data" {
-  bucket = aws_s3_bucket.data.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
-  bucket = aws_s3_bucket.data.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "data" {
-  bucket                  = aws_s3_bucket.data.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
 # HINWEIS: Die frueheren Inline-Alarme (lambda_errors/api_5xx, *-dev-Namen)
 # sind in module.monitoring aufgegangen (bessere Config + project_name-Namen
 # wie Referenz). Alte -dev-Namen werden ersetzt, nicht dupliziert.
@@ -456,11 +444,13 @@ module "health_public" {
 
   project_name = var.project_name
   environment  = var.environment
+  cdn_enabled  = var.health_public_cdn_enabled
   tags         = var.tags
 }
 
 module "health_plane" {
-  source = "./modules/health_plane"
+  source     = "./modules/health_plane"
+  depends_on = [module.iam]
 
   project_name       = var.project_name
   environment        = var.environment
@@ -470,7 +460,6 @@ module "health_plane" {
   public_bucket_name = module.health_public.bucket_name
   public_bucket_arn  = module.health_public.bucket_arn
   publisher_zip_path = var.health_publisher_zip_path
-  aws_region         = var.aws_region
   log_retention_days = var.lambda_config.log_retention_days
 }
 
@@ -531,10 +520,10 @@ module "agent_transport" {
   environment  = var.environment
   tags         = var.tags
 
-  orders_producer_role_arns       = var.orders_producer_role_arns
-  order_result_queue_url          = var.order_result_queue_url
-  order_result_queue_arn          = var.order_result_queue_arn
-  order_result_secret_arn         = var.order_result_secret_arn
+  orders_producer_role_arns       = local.orders_managed ? [module.mays_orders[0].iam_handler_role_arn] : var.orders_producer_role_arns
+  order_result_queue_url          = local.agent_result_queue_url
+  order_result_queue_arn          = local.agent_result_queue_arn
+  order_result_secret_arn         = local.agent_result_secret_arn
   ats_api_base_url                = var.ats_api_base_url
   timeout_seconds                 = var.agent_execution_timeout_seconds
   analysis_function_name          = module.analysis_runtime.analysis_function_name
@@ -543,6 +532,8 @@ module "agent_transport" {
   work_queue_arn                  = module.sqs.work_queue_arn
   # Keep the legacy result-policy addresses alive (no shared IAM migration).
   result_transport_enabled = var.enable_agent_transport
+  upgrade_maintenance_mode = var.upgrade_maintenance_mode
+  upgrade_workers_paused   = var.upgrade_workers_paused
 
   lambda_zip_path = "${path.root}/lambda.zip"
 

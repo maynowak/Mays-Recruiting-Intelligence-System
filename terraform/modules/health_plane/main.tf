@@ -1,8 +1,14 @@
 # Health Plane Module
 # CloudWatch -> EventBridge -> Health State Writer -> Private S3
 
-data "aws_caller_identity" "current" {}
-
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "= 6.67.0"
+    }
+  }
+}
 resource "aws_s3_bucket" "health_state" {
   bucket = "${var.project_name}-${var.environment}-health-state"
   tags   = var.tags
@@ -39,6 +45,11 @@ resource "aws_lambda_function" "health_writer" {
   runtime       = "python3.14"
   filename      = var.writer_zip_path
   timeout       = 30
+  environment {
+    variables = {
+      HEALTH_BUCKET = aws_s3_bucket.health_state.bucket
+    }
+  }
 }
 
 # Verwaltete Log-Groups: ohne diese erzeugt der Lambda-Dienst die Gruppe beim
@@ -63,6 +74,9 @@ resource "aws_cloudwatch_event_target" "health_writer" {
   rule      = aws_cloudwatch_event_rule.health_alarms.name
   target_id = "health_writer"
   arn       = aws_lambda_function.health_writer.arn
+  depends_on = [
+    aws_cloudwatch_log_group.health_writer
+  ]
 }
 
 resource "aws_lambda_permission" "eventbridge" {
@@ -84,7 +98,7 @@ resource "aws_lambda_function" "health_publisher" {
     variables = {
       HEALTH_PRIVATE_BUCKET = aws_s3_bucket.health_state.bucket
       HEALTH_PUBLIC_BUCKET  = var.public_bucket_name
-      HEALTH_ALLOWLIST      = "api,lambda,dynamodb"
+      HEALTH_ALLOWLIST      = "api,lambda,dynamodb,cloudwatch_alarm"
     }
   }
 }
@@ -116,12 +130,17 @@ resource "aws_iam_policy" "health_publisher" {
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
-        Resource = "${aws_s3_bucket.health_state.arn}/*"
+        Resource = "${aws_s3_bucket.health_state.arn}/components/*"
       },
       {
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
         Resource = aws_s3_bucket.health_state.arn
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["components/"]
+          }
+        }
       },
       {
         Effect   = "Allow"
@@ -129,13 +148,9 @@ resource "aws_iam_policy" "health_publisher" {
         Resource = "${var.public_bucket_arn}/public-status.json"
       },
       {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/*"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.health_publisher.arn}:log-stream:*"
       }
     ]
   })
@@ -156,6 +171,10 @@ resource "aws_cloudwatch_event_target" "health_publisher" {
   rule      = aws_cloudwatch_event_rule.health_publisher_schedule.name
   target_id = "health_publisher"
   arn       = aws_lambda_function.health_publisher.arn
+  depends_on = [
+    aws_iam_role_policy_attachment.health_publisher,
+    aws_cloudwatch_log_group.health_publisher
+  ]
 }
 
 resource "aws_lambda_permission" "eventbridge_publisher" {

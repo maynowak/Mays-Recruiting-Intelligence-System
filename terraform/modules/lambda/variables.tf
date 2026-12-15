@@ -223,6 +223,28 @@ variable "order_result_queue_url" {
   default     = ""
 }
 
+variable "aws_region" {
+  type = string
+}
+
+variable "upgrade_maintenance_mode" {
+  description = "Block API writes and pause worker SQS polling during a controlled migration window."
+  type        = bool
+  default     = false
+}
+
+variable "upgrade_workers_paused" {
+  description = "Pause worker SQS polling after the maintenance-mode drain has completed."
+  type        = bool
+  default     = false
+}
+
+variable "order_result_enabled" {
+  description = "Plan-known enable gate for result transport IAM policies; never inferred from apply-time ARNs."
+  type        = bool
+  default     = false
+}
+
 variable "order_result_queue_arn" {
   description = "Existing Mays-Orders result queue ARN for the agent result IAM policy."
   type        = string
@@ -233,11 +255,6 @@ variable "order_result_secret_arn" {
   description = "Existing Mays-Orders result HMAC secret ARN for the agent result link."
   type        = string
   default     = ""
-}
-
-variable "s3_bucket_arn" {
-  description = "S3 bucket ARN for data storage"
-  type        = string
 }
 
 variable "documents_bucket_name" {
@@ -309,6 +326,12 @@ variable "upload_cutover_table_name" {
 variable "upload_cutover_table_arn" {
   description = "DynamoDB table ARN for legacy upload cutover evidence (R08-C0F-2D)"
   type        = string
+}
+
+variable "upload_cutover_id" {
+  description = "Immutable operator-approved upload cutover evidence ID; required only when the disabled-by-default cutover gate is explicitly approved."
+  type        = string
+  default     = ""
 }
 
 variable "deletion_ledger_table_name" {

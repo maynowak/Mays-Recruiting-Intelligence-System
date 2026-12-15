@@ -1,0 +1,84 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateAndReadExactWorkloadRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:GetRole",
+        "iam:TagRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+        "arn:aws:iam::262370457690:role/ris-dev2-lambda-role"
+      ]
+    },
+    {
+      "Sid": "ManageExactInlineRolePolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PutRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+        "arn:aws:iam::262370457690:role/ris-dev2-lambda-role",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-agent"
+      ]
+    },
+    {
+      "Sid": "CreateAndReadExactManagedPolicy",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:TagPolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:policy/ris-dev2-dev-health-publisher-policy"
+      ]
+    },
+    {
+      "Sid": "AttachExactManagedPolicy",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": "arn:aws:iam::262370457690:policy/ris-dev2-dev-health-publisher-policy"
+        }
+      }
+    },
+    {
+      "Sid": "PassOnlyPlannedLambdaRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+        "arn:aws:iam::262370457690:role/ris-dev2-lambda-role"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadExactRoleAttachments",
+      "Effect": "Allow",
+      "Action": "iam:ListAttachedRolePolicies",
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher"
+      ]
+    }
+  ]
+}

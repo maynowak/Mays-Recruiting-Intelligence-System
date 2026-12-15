@@ -11,7 +11,11 @@ s3_public = boto3.client('s3')
 
 PRIVATE_BUCKET = os.environ.get('HEALTH_PRIVATE_BUCKET', '')
 PUBLIC_BUCKET = os.environ.get('HEALTH_PUBLIC_BUCKET', '')
-ALLOWLIST = set(os.environ.get('HEALTH_ALLOWLIST', 'api,lambda,dynamodb').split(','))
+ALLOWLIST = {
+    item.strip() for item in
+    os.environ.get('HEALTH_ALLOWLIST', 'api,lambda,dynamodb,cloudwatch_alarm').split(',')
+    if item.strip()
+}
 
 FORBIDDEN_KEYS = {'source', 'observedAt', 'validUntil'}
 
@@ -19,8 +23,19 @@ def lambda_handler(event, context):
     try:
         # Read private state objects
         prefix = 'components/'
-        response = s3_private.list_objects_v2(Bucket=PRIVATE_BUCKET, Prefix=prefix)
-        objects = response.get('Contents', [])
+        objects = []
+        token = None
+        while True:
+            params = {'Bucket': PRIVATE_BUCKET, 'Prefix': prefix}
+            if token:
+                params['ContinuationToken'] = token
+            response = s3_private.list_objects_v2(**params)
+            objects.extend(response.get('Contents', []))
+            if not response.get('IsTruncated'):
+                break
+            token = response.get('NextContinuationToken')
+            if not token:
+                raise RuntimeError('Truncated S3 listing did not include a continuation token')
         
         public_components = []
         now = datetime.now(timezone.utc)

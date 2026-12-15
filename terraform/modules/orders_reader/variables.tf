@@ -88,6 +88,12 @@ variable "runtime" {
   default     = "python3.14"
 }
 
+variable "upgrade_maintenance_mode" {
+  description = "Block order-create and order-status writes during a controlled migration window."
+  type        = bool
+  default     = false
+}
+
 variable "cognito_issuer" {
   description = "Cognito issuer expected in the verified JWT"
   type        = string

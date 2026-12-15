@@ -1,47 +1,14 @@
-# IAM Module
-
-data "aws_iam_policy_document" "lambda_dynamodb" {
-  statement {
-    effect = "Allow"
-    actions = [
-      "dynamodb:PutItem",
-      "dynamodb:GetItem",
-      "dynamodb:UpdateItem",
-      "dynamodb:Query",
-      "dynamodb:DeleteItem"
-    ]
-    resources = [
-      var.dynamodb_table_arn,
-      "${var.dynamodb_table_arn}/index/*"
-    ]
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "= 6.67.0"
+    }
   }
 }
 
-data "aws_iam_policy_document" "lambda_sqs" {
-  statement {
-    effect = "Allow"
-    actions = [
-      "sqs:ReceiveMessage",
-      "sqs:DeleteMessage",
-      "sqs:GetQueueAttributes"
-    ]
-    resources = ["*"]
-  }
-}
-
-data "aws_iam_policy_document" "lambda_s3" {
-  statement {
-    effect = "Allow"
-    actions = [
-      "s3:PutObject",
-      "s3:GetObject",
-      "s3:DeleteObject"
-    ]
-    resources = [
-      "${var.s3_bucket_arn}/*"
-    ]
-  }
-}
+# This stable role is used exclusively by the health-writer Lambda.
+data "aws_caller_identity" "current" {}
 
 resource "aws_iam_role" "lambda_role" {
   name = "${var.project_name}-lambda-role"
@@ -63,9 +30,6 @@ resource "aws_iam_role" "lambda_role" {
 }
 
 resource "aws_iam_role_policy" "lambda_policy" {
-  # Gate LIFECYCLE-01: vorher bettete dieses Policy einen JSON-String als
-  # Statement ein (MalformedPolicyDocument, blockierte jeden Fresh-Install).
-  # Explizite Statements, gleiche Intent (DynamoDB + S3 + Logs).
   name = "${var.project_name}-lambda-policy"
   role = aws_iam_role.lambda_role.id
 
@@ -73,38 +37,14 @@ resource "aws_iam_role_policy" "lambda_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:*:*:*"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "${var.s3_bucket_arn}/components/cloudwatch_alarm/*"
       },
       {
-        Effect = "Allow"
-        Action = [
-          "dynamodb:PutItem",
-          "dynamodb:GetItem",
-          "dynamodb:UpdateItem",
-          "dynamodb:Query",
-          "dynamodb:DeleteItem"
-        ]
-        Resource = [
-          var.dynamodb_table_arn,
-          "${var.dynamodb_table_arn}/index/*"
-        ]
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:PutObject",
-          "s3:GetObject",
-          "s3:DeleteObject"
-        ]
-        Resource = [
-          "${var.s3_bucket_arn}/*"
-        ]
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${var.project_name}-${var.environment}-health-writer:log-stream:*"
       }
     ]
   })

@@ -52,6 +52,18 @@ variable "timeout_seconds" {
   default     = 60
 }
 
+variable "upgrade_maintenance_mode" {
+  description = "Block dispatch admission and pause dispatch SQS polling during a controlled migration window."
+  type        = bool
+  default     = false
+}
+
+variable "upgrade_workers_paused" {
+  description = "Pause dispatch SQS polling after the maintenance-mode drain has completed."
+  type        = bool
+  default     = false
+}
+
 variable "ats_api_base_url" {
   description = "ATS analysis endpoint used by the inline ATS agent."
   type        = string
@@ -212,12 +224,14 @@ resource "aws_lambda_function" "dispatch_ingress" {
 
   environment {
     variables = merge({
-      WORK_ITEMS_TABLE   = var.work_items_table_name
-      API_PROFILES_TABLE = var.api_profiles_table_name
-      ENTITLEMENTS_TABLE = var.entitlements_table_name
-      DISPATCH_QUEUE_ARN = aws_sqs_queue.dispatch.arn
-      ATS_API_BASE_URL   = var.ats_api_base_url
-      WORK_QUEUE_URL     = var.work_queue_url
+      WORK_ITEMS_TABLE             = var.work_items_table_name
+      API_PROFILES_TABLE           = var.api_profiles_table_name
+      ENTITLEMENTS_TABLE           = var.entitlements_table_name
+      DISPATCH_QUEUE_ARN           = aws_sqs_queue.dispatch.arn
+      ATS_API_BASE_URL             = var.ats_api_base_url
+      WORK_QUEUE_URL               = var.work_queue_url
+      RIS_UPGRADE_MAINTENANCE_MODE = tostring(var.upgrade_maintenance_mode)
+      RIS_UPGRADE_WORKERS_PAUSED   = tostring(var.upgrade_workers_paused)
       },
       var.order_result_queue_url != "" ? {
         ORDER_RESULT_QUEUE_URL = var.order_result_queue_url
@@ -246,7 +260,7 @@ resource "aws_lambda_event_source_mapping" "dispatch" {
   batch_size                         = var.dispatch_batch_size
   maximum_batching_window_in_seconds = var.dispatch_batch_window_seconds
   function_response_types            = ["ReportBatchItemFailures"]
-  enabled                            = true
+  enabled                            = !var.upgrade_workers_paused
 }
 
 output "ingress_function_name" {

@@ -163,7 +163,7 @@ class TestJobSearchRepository:
         from jobsearch.repository import JobSearchRepository
         
         mock_table = Mock()
-        mock_table.scan.return_value = {
+        mock_table.query.return_value = {
             'Items': [
                 {
                     'jobSearchId': 'js-001',
@@ -208,6 +208,50 @@ class TestJobSearchRepository:
         
         assert len(results) == 2
         assert all(r.user_id == 'user-123' for r in results)
+        mock_table.query.assert_called_once()
+        assert mock_table.query.call_args.kwargs['IndexName'] == 'gsi-user'
+        assert not mock_table.scan.called
+
+    def test_repository_list_paginates_and_filters_tenant_and_status(self):
+        from jobsearch.repository import JobSearchRepository
+
+        def item(job_id, tenant, status='active'):
+            return {
+                'jobSearchId': job_id, 'userId': 'user-123', 'tenantId': tenant,
+                'name': job_id, 'searchConfiguration': {}, 'atsSearchProfile': {},
+                'status': status, 'createdAt': utcnow_naive_iso(),
+                'updatedAt': utcnow_naive_iso()
+            }
+
+        table = Mock()
+        table.query.side_effect = [
+            {'Items': [item('same-tenant', 'tenant-abc'),
+                       item('other-tenant', 'tenant-other')],
+             'LastEvaluatedKey': {'jobSearchId': 'cursor'}},
+            {'Items': [item('wrong-status', 'tenant-abc', 'archived'),
+                       item('next-page', 'tenant-abc')]},
+        ]
+        repo = JobSearchRepository(table_name='test-table')
+        repo._table = table
+
+        results = repo.list_by_user('user-123', 'tenant-abc', status='active')
+        assert [result.job_search_id for result in results] == [
+            'same-tenant', 'next-page'
+        ]
+        assert table.query.call_count == 2
+        assert table.query.call_args.kwargs['ExclusiveStartKey'] == {
+            'jobSearchId': 'cursor'
+        }
+
+    def test_repository_list_query_error_is_not_empty_success(self):
+        from jobsearch.repository import JobSearchRepository
+
+        table = Mock()
+        table.query.side_effect = RuntimeError('access denied')
+        repo = JobSearchRepository(table_name='test-table')
+        repo._table = table
+        with pytest.raises(RuntimeError, match='access denied'):
+            repo.list_by_user('user-123', 'tenant-abc')
 
 
 class TestTableDefinitions:

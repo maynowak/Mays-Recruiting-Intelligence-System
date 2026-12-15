@@ -133,29 +133,33 @@ class JobSearchRepository:
             return []
         
         try:
-            # Use GSI if available, or scan for simpler implementation
-            response = self.table.scan()
-            
+            from boto3.dynamodb.conditions import Attr, Key
+
             results = []
-            for item in response.get('Items', []):
-                # Enforce tenant/user isolation
-                if item.get('userId') != user_id:
-                    continue
-                if item.get('tenantId') != tenant_id:
-                    continue
-                if status and item.get('status') != status:
-                    continue
-                
-                try:
+            filter_expression = Attr('tenantId').eq(tenant_id)
+            if status:
+                filter_expression = filter_expression & Attr('status').eq(status)
+            query_args = {
+                'IndexName': 'gsi-user',
+                'KeyConditionExpression': Key('userId').eq(user_id),
+                'FilterExpression': filter_expression,
+            }
+            while True:
+                response = self.table.query(**query_args)
+                for item in response.get('Items', []):
+                    if item.get('userId') != user_id or item.get('tenantId') != tenant_id:
+                        continue
+                    if status and item.get('status') != status:
+                        continue
                     results.append(JobSearch.from_dict(item))
-                except Exception as e:
-                    logger.warning(f"Skipping invalid JobSearch item: {e}")
-            
+                last_key = response.get('LastEvaluatedKey')
+                if not last_key:
+                    break
+                query_args['ExclusiveStartKey'] = last_key
             return results
-            
         except Exception as e:
             logger.error(f"Error listing JobSearches for user {user_id}: {e}")
-            return []
+            raise
     
     def delete(self, job_search_id: str, user_id: str, tenant_id: str) -> bool:
         """

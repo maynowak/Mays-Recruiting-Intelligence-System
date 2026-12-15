@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "upgrade_id": "ris-dev-old-to-ris-dev2",
+  "pipeline_provenance": {
+    "prior_qa_ris_source_commit": "82cfee9987293fe33aa596ddc31cae26f2b6d095",
+    "candidate_version_key": "upgrade_candidate_remediated_v5",
+    "candidate_mays_orders_commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
+    "candidate_artifact_lock": "docs/reports/evidence/RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01/module-hashes.json"
+  },
+  "source": {
+    "installation": "ris-dev-old",
+    "project_name": "ris-dev-old",
+    "environment": "dev",
+    "ris_git_commit": "28376f7febc9d8f681234c059f23b49ee0330032",
+    "mays_orders_commit": "5cf50a0a8e4221348c264c59432ff4c8dc580c8b",
+    "jobsearch_commit": "29d8b730bb0660d48d1ba774c773e88d9aa7142e",
+    "identity_mode": "managed"
+  },
+  "target": {
+    "installation": "ris-dev2",
+    "project_name": "ris-dev2",
+    "environment": "dev",
+    "ris_git_commit": "28376f7febc9d8f681234c059f23b49ee0330032",
+    "mays_orders_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "jobsearch_commit": "29d8b730bb0660d48d1ba774c773e88d9aa7142e",
+    "identity_mode": "external"
+  },
+  "identity": {
+    "policy": "PRESERVE_EXISTING",
+    "source_installation": "ris-dev-old",
+    "target_action": "REUSE_VERIFIED_IDENTITY_BY_REFERENCE",
+    "create_users": false,
+    "modify_or_delete_source_identity": false,
+    "requires_owner_verified_target_reference": true
+  },
+  "candidate_status": "QA_CANDIDATE_TESTED_NOT_PROMOTED",
+  "source_evidence": "docs/reports/evidence/19F4/UPGRADE_GATE-upgrade_candidate.json",
+  "next_stage_gate": {
+    "stage": "B03_BUILD_INSTALL",
+    "status": "CANDIDATE_EVIDENCE_REQUIRED_BEFORE_ANY_DEPLOYMENT_PACKAGE",
+    "first_upgrade_test_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "optional_newer_candidate": {
+      "commit": "452993aed2f9a1ad313194182de6c79f501dd79c",
+      "status": "BLOCKED_RIS_XREPO_AND_GENERATED_MODULE_CONTRACT",
+      "fresh_exact_source_test_status": "PARTIAL_PASS_PLATFORM_FAILURES_AND_RIS_CONTRACT_BLOCKED"
+    },
+    "required": [
+      "CodePipeline candidate profile UPGRADE_GATE PASS against exact QA-only 6a52bb3",
+      "generated candidate artifact matches the Ubuntu-locked per-file and aggregate SHA-256 evidence",
+      "active runtime package continues to use the integrated db4f9e7 builder pin until separately approved",
+      "owner-verified existing identity references",
+      "runtime backend and external Identity preflight PASS",
+      "separate deployment authorization"
+    ]
+  },
+  "backup": {
+    "schema_version": 1,
+    "input_mode": "LOCAL_EXPORTED_SNAPSHOT_ONLY",
+    "categories": ["partner_data", "documents", "consents", "completed_results", "deletion_ledger"],
+    "excluded": ["identity", "credentials", "secrets", "privacy_receipt_journal", "running_work_items", "queue_contents", "orders_service_data"],
+    "require_completed_status": "COMPLETED",
+    "requires_source_version": true
+  },
+  "guardrails": {
+    "aws_mutations_allowed": false,
+    "live_backup_allowed": false,
+    "restore_implemented": true,
+    "switch_implemented": false,
+    "require_clean_source_tree": true
+  }
+}

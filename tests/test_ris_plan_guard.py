@@ -3,6 +3,8 @@ from installer.ris import (
     is_plan_safe,
 )
 from pathlib import Path
+from types import SimpleNamespace
+from installer import ris
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +116,79 @@ def test_cognito_dns_and_acm_remain_forbidden():
         )
         assert not safe
         assert "Protected resource action" in message
+
+
+def test_old_initial_cognito_create_is_scoped_and_create_only():
+    owned = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("module.mays_orders[0].module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+    )
+    safe, message = is_plan_safe(
+        owned, "ris-dev-old", "dev", allow_dev_old_initial_create=True
+    )
+    assert safe, message
+
+    for address, resource_type, actions in (
+        ("module.other.aws_cognito_user_pool.users", "aws_cognito_user_pool", ["create"]),
+        ("module.cognito[0].aws_cognito_user_pool.users", "aws_cognito_user_pool", ["update"]),
+        ("module.cognito[0].aws_cognito_user_pool.users", "aws_cognito_user_pool", ["delete", "create"]),
+    ):
+        safe, message = is_plan_safe(
+            plan(change(address, resource_type, actions)), "ris-dev-old", "dev",
+            allow_dev_old_initial_create=True,
+        )
+        assert not safe, message
+
+    item = plan(change(
+        "module.cognito[0].aws_cognito_user_pool.users",
+        "aws_cognito_user_pool", ["create"],
+    ))
+    assert not is_plan_safe(item, "ris-dev2", "dev",
+                            allow_dev_old_initial_create=True)[0]
+    assert not is_plan_safe(item, "ris-dev-old", "test",
+                            allow_dev_old_initial_create=True)[0]
+
+
+def test_old_initial_create_requires_empty_readable_state_and_pure_creates():
+    class Runner:
+        def __init__(self, stdout="", returncode=0):
+            self.result = SimpleNamespace(stdout=stdout, returncode=returncode)
+
+        def state_list(self):
+            return self.result
+
+    ctx = SimpleNamespace(project_name="ris-dev-old", environment="dev",
+                          workspace="ris-dev-old")
+    candidate = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("aws_s3_bucket.data", "aws_s3_bucket", ["create"]),
+    )
+    assert ris._dev_old_empty_workspace_initial_plan(Runner(), candidate, ctx)
+    assert not ris._dev_old_empty_workspace_initial_plan(
+        Runner(stdout="module.cognito[0].aws_cognito_user_pool.users"), candidate, ctx
+    )
+    assert not ris._dev_old_empty_workspace_initial_plan(
+        Runner(returncode=1), candidate, ctx
+    )
+    mixed = plan(
+        change("module.cognito[0].aws_cognito_user_pool.users",
+               "aws_cognito_user_pool", ["create"]),
+        change("aws_s3_bucket.data", "aws_s3_bucket", ["update"]),
+    )
+    assert not ris._dev_old_empty_workspace_initial_plan(Runner(), mixed, ctx)
+
+
+def test_old_documents_cors_defaults_to_no_browser_origins():
+    root = (ROOT / "terraform/main.tf").read_text(encoding="utf-8")
+    variables = (ROOT / "terraform/variables.tf").read_text(encoding="utf-8")
+    assert 'var.project_name == "ris-dev-old" ? var.ris_dev_old_documents_test_origins' in root
+    block = variables.split('variable "ris_dev_old_documents_test_origins"', 1)[1]
+    assert 'default     = []' in block.split("validation {", 1)[0]
+    assert 'regex("[*]", origin)' in block
+    assert 'endswith(lower(origin), "mays-job-matcher.app")' in block
 
 
 def test_health_public_isolated_configuration_has_no_custom_domain_bindings():

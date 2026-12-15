@@ -1,0 +1,154 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ExactTerraformStateWrite",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::ris-dev2-tf-state-dev/env:/ris-dev2/dev/terraform.tfstate"
+    },
+    {
+      "Sid": "S3CreateExactBuckets",
+      "Effect": "Allow",
+      "Action": "s3:CreateBucket",
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-analysis-jobs",
+        "arn:aws:s3:::ris-dev2-dev-data",
+        "arn:aws:s3:::ris-dev2-dev-documents",
+        "arn:aws:s3:::ris-dev2-dev-health-public",
+        "arn:aws:s3:::ris-dev2-dev-health-state"
+      ]
+    },
+    {
+      "Sid": "S3ReadWriteExactBucketConfiguration",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketTagging",
+        "s3:PutBucketTagging",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutEncryptionConfiguration",
+        "s3:GetBucketVersioning",
+        "s3:PutBucketVersioning",
+        "s3:GetLifecycleConfiguration",
+        "s3:PutLifecycleConfiguration",
+        "s3:GetBucketCors",
+        "s3:PutBucketCors",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-analysis-jobs",
+        "arn:aws:s3:::ris-dev2-dev-data",
+        "arn:aws:s3:::ris-dev2-dev-documents",
+        "arn:aws:s3:::ris-dev2-dev-health-public",
+        "arn:aws:s3:::ris-dev2-dev-health-state"
+      ]
+    },
+    {
+      "Sid": "S3ExactPlannedObjectAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::ris-dev2-dev-health-public/health.html"
+    },
+    {
+      "Sid": "DynamoDBCreateExactTables",
+      "Effect": "Allow",
+      "Action": "dynamodb:CreateTable",
+      "Resource": [
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-state",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-api-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-consents",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-credentials",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-deletion-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-entitlements",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-erasure-operations",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-jobsearches",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-offers",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-privacy-receipts",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-s3-erasure-phases",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-cutover",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-ticket-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-user-profile",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-work-items"
+      ]
+    },
+    {
+      "Sid": "DynamoDBManageExactTableMetadata",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-state",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-api-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-consents",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-credentials",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-deletion-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-entitlements",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-erasure-operations",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-jobsearches",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-offers",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-privacy-receipts",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-s3-erasure-phases",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-cutover",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-ticket-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-user-profile",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-work-items"
+      ]
+    },
+    {
+      "Sid": "DynamoDBCatalogSeedItems",
+      "Effect": "Allow",
+      "Action": "dynamodb:PutItem",
+      "Resource": "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:LeadingKeys": [
+            "analysis-agent",
+            "ats-agent",
+            "jobsearch-agent",
+            "reference_agent"
+          ]
+        },
+        "Null": {
+          "dynamodb:LeadingKeys": "false"
+        }
+      }
+    },
+    {
+      "Sid": "SQSExactQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:SetQueueAttributes",
+        "sqs:ListQueueTags",
+        "sqs:TagQueue"
+      ],
+      "Resource": [
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-ats-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-cv-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-dlq",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-match-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-work-queue"
+      ]
+    }
+  ]
+}

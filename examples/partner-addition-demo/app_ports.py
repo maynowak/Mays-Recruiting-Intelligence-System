@@ -69,7 +69,7 @@ class InMemoryOrdersTable:
     def put_item(self, **kwargs):
         self.items[kwargs["Item"]["orderId"]] = dict(kwargs["Item"])
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         order_id = Key["pk"][len("ord_"):]
         item = self.items.get(order_id)
         return {"Item": dict(item)} if item else {}
@@ -93,8 +93,21 @@ class InMemoryOrdersTable:
                     and "processing" in item):
                 raise _ConditionalFailed()
             if ("expectedWorkId = :w" in ConditionExpression
+                    and "expectedWorkId = :workId" not in ConditionExpression
                     and item.get("expectedWorkId") != values.get(":w")):
                 raise _ConditionalFailed()
+            if ("expectedWorkId = :workId" in ConditionExpression
+                    and item.get("expectedWorkId") != values.get(":workId")):
+                raise _ConditionalFailed()
+            if "#status = :status" in ConditionExpression:
+                names = ExpressionAttributeNames or {}
+                agent = item.get(names.get("#agentOrder", "agentOrder"), {})
+                metadata = agent.get(names.get("#metadata", "metadata"), {})
+                if (item.get(names.get("#status", "status")) != values.get(":status")
+                        or item.get(names.get("#v", "version")) != values.get(":version")
+                        or metadata.get(names.get("#requestId", "requestId")) != values.get(":correlation")
+                        or item.get("expectedWorkId") != values.get(":workId")):
+                    raise _ConditionalFailed()
         for key, field in ((":w", "expectedWorkId"), (":p", "processing"),
                            (":d", "dispatch")):
             if key in values:

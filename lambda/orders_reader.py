@@ -837,6 +837,24 @@ def handler(event: Dict[str, Any], context: Any, table: Any = None,
             profile_table: Any = None,
             entitlement_resolver: Any = None) -> Dict[str, Any]:
     """HTTP-API-v2-Einstieg (routeKey). Tabellen nur fuer Unit-Tests injizierbar."""
+    route = event.get("routeKey", "")
+    if route.startswith(("POST ", "PATCH ", "PUT ", "DELETE ")):
+        try:
+            try:
+                from agents.runtime.upgrade_maintenance import (
+                    UpgradeMaintenanceActive,
+                    UpgradeMaintenanceUnavailable,
+                    assert_writes_enabled,
+                )
+            except ImportError:  # flat Lambda reader bundle
+                from upgrade_maintenance import (
+                    UpgradeMaintenanceActive,
+                    UpgradeMaintenanceUnavailable,
+                    assert_writes_enabled,
+                )
+            assert_writes_enabled()
+        except (UpgradeMaintenanceActive, UpgradeMaintenanceUnavailable):
+            return _err(503, "MAINTENANCE", "Writes are paused for a controlled upgrade")
     tbl = table if table is not None else _get_table()
     try:
         identity, identity_error = _identity(event)

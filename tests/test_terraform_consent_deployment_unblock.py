@@ -70,7 +70,7 @@ class TestTerraformWiring(unittest.TestCase):
             source,
         )
         self.assertIn(
-            "ris_result_producer_role_arns = var.ris_result_producer_role_arns",
+            "ris_result_producer_role_arns = local.orders_agent_result_enabled ? [module.lambda.lambda_role_arn] : var.ris_result_producer_role_arns",
             source,
         )
 

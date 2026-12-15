@@ -12,6 +12,7 @@ from agents.ecosystem.privacy_deletion_ledger import (
 )
 from agents.ecosystem.privacy_durable_deletion_ledger import (
     DurableDeletionLedger, DurableDeletionLedgerConflict,
+    DurableDeletionLedgerError,
 )
 
 
@@ -50,6 +51,10 @@ class DurableDeletionLedgerTests(unittest.TestCase):
             operation_id="op-1", scope=scope,
             resource_type="APPLICATION", resource_ref="app-1", complete=True)
         self.assertEqual(erased.state, EXPECTED_ABSENT)
+        self.assertEqual(ledger.mark_erasure_result(
+            operation_id="op-1", scope=scope,
+            resource_type="APPLICATION", resource_ref="app-1",
+            complete=True), erased)
         self.assertEqual(
             ledger.reconcile_restore(
                 operation_id="op-1", scope=scope,
@@ -60,7 +65,23 @@ class DurableDeletionLedgerTests(unittest.TestCase):
                 }]).error_code,
             "RESTORED_ERASED_RESOURCE",
         )
+        with self.assertRaisesRegex(DurableDeletionLedgerError,
+                                   "RESTORED_ERASED_RESOURCE"):
+            ledger.require_restore_clean(
+                operation_id="op-1", scope=scope,
+                restored_resources=[{
+                    "tenant_id": "tenant-a", "user_id": "user-a",
+                    "partner_application_id": "partner-a", "issuer": "issuer-a",
+                    "resourceType": "APPLICATION", "resourceRef": "app-1",
+                }], inventory_complete=True)
 
-        with self.assertRaises(DurableDeletionLedgerConflict):
-            ledger.capture(operation_id="op-1", scope=scope,
-                           resource_type="APPLICATION", resource_ref="other-app")
+        second_resource = ledger.mark_erasure_result(
+            operation_id="op-1", scope=scope, resource_type="APPLICATION",
+            resource_ref="other-app", complete=False)
+        self.assertNotEqual(first.ledger_id, second_resource.ledger_id)
+        self.assertEqual(len(ledger.snapshot(operation_id="op-1")), 2)
+
+        interrupted = ledger.reconcile_restore(
+            operation_id="op-1", scope=scope, restored_resources=[])
+        self.assertEqual(interrupted.status, "BLOCKED")
+        self.assertEqual(interrupted.error_code, "INCOMPLETE_ERASURE_EVIDENCE")

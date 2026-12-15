@@ -515,6 +515,11 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "order_result_queue_url",
     "order_result_queue_arn",
     "order_result_secret_arn",
+    "orders_agent_result_enabled",
+    # OLD-only plan corrections; defaults preserve existing installations.
+    "sqs_managed_sse_enabled",
+    "health_public_cdn_enabled",
+    "ris_dev_old_documents_test_origins",
     "ats_api_base_url",
     "agent_execution_timeout_seconds",
 })
@@ -982,7 +987,8 @@ def validate_orders_binding(
         raise RuntimeError("Orders binding validation failed:\n  " + "\n  ".join(errors))
 
 
-def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[bool, str]:
+def is_plan_safe(plan_json: dict, project_name: str, environment: str,
+                 *, allow_dev_old_initial_create: bool = False) -> tuple[bool, str]:
     """
     Inspect a Terraform plan JSON and reject if it targets production resources.
     
@@ -1023,7 +1029,23 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
                 f"{address} (type: {resource_type}, actions: {actions})"
             )
 
-        # Cognito, DNS and ACM remain strictly zero-action scopes.
+        # A first install into a proven-empty OLD workspace may create only
+        # project-owned RIS or embedded Orders Cognito resources. The caller
+        # must verify state emptiness; updates/replacements/deletes remain blocked.
+        if (
+            allow_dev_old_initial_create
+            and project_name == "ris-dev-old"
+            and environment == "dev"
+            and resource_type.startswith("aws_cognito_")
+            and actions == ["create"]
+            and (
+                address.startswith("module.cognito[0].")
+                or address.startswith("module.mays_orders[0].module.cognito[0].")
+            )
+        ):
+            continue
+
+        # Cognito, DNS and ACM remain strictly zero-action scopes otherwise.
         if resource_type in PROTECTED_PLAN_RESOURCE_TYPES and actions:
             return False, (
                 f"Protected resource action is forbidden: {address} "
@@ -1064,6 +1086,38 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str) -> tuple[
     return True, "Plan is safe"
 
 
+def _dev_old_empty_workspace_initial_plan(runner, plan_json: dict,
+                                          ctx: "RisInstallContext") -> bool:
+    """Allow the narrow initial Cognito create gate only for an empty OLD state."""
+    if (ctx.project_name, ctx.environment, ctx.workspace) != (
+        "ris-dev-old", "dev", "ris-dev-old"
+    ):
+        return False
+    changes = plan_json.get("resource_changes")
+    if not isinstance(changes, list) or not any(
+        item.get("type", "").startswith("aws_cognito_")
+        and item.get("change", {}).get("actions") == ["create"]
+        for item in changes
+    ):
+        return False
+    state_list = getattr(runner, "state_list", None)
+    if state_list is None:
+        return False
+    state = state_list()
+    if state.returncode != 0 or state.stdout.strip():
+        return False
+    has_owned_create = False
+    for item in changes:
+        actions = item.get("change", {}).get("actions", [])
+        if actions in ([], ["no-op"], ["read"]):
+            continue
+        if actions != ["create"]:
+            return False
+        if item.get("type", "").startswith("aws_cognito_"):
+            has_owned_create = True
+    return has_owned_create
+
+
 def load_plan_json(plan_file: str) -> dict:
     """Load and parse a Terraform plan file as JSON.
 
@@ -1095,6 +1149,7 @@ class RisInstallContext:
     backend_bucket: Optional[str] = None
     backend_region: Optional[str] = None
     backend_lock_table: Optional[str] = None
+    backend_key: Optional[str] = None
     aws_profile: Optional[str] = None
     aws_context: Optional[AwsExecutionContext] = None
     dry_run: bool = True
@@ -1136,7 +1191,7 @@ class RisInstallContext:
             bucket=self.backend_bucket,
             region=self.backend_region or self.aws_region,
             dynamodb_table=self.backend_lock_table or "mays-ris-tf-lock",
-            key=f"{self.environment}/terraform.tfstate",
+            key=self.backend_key or f"{self.environment}/terraform.tfstate",
             # Prefix, not the environment, is what makes the path unique per
             # project: {prefix}/{workspace}/{key}. RIS_WORKSPACE_KEY_PREFIX.
             workspace_key_prefix=RIS_WORKSPACE_KEY_PREFIX,
@@ -1181,6 +1236,18 @@ class RisInstallContext:
             data_dir=self.isolated_data_dir,
         )
 
+    @property
+    def plans_dir(self) -> Path:
+        """Durable saved-plan directory for this project/environment.
+
+        Sibling of the isolated ``terraform/`` workdir. ``_ensure_isolated_workdir``
+        only recreates ``terraform/``, so a plan saved here survives into the
+        next invocation (plan and apply run in separate processes). Relative
+        ``--out`` values of plan and apply both resolve against this directory.
+        """
+        base = Path(self._workdir_base) if self._workdir_base else isolated_workdir_base()
+        return base / self.project_name / self.environment / "plans"
+
     def _ensure_isolated_workdir(self) -> None:
         """Create per-project isolated working directory and data directory.
 
@@ -1213,7 +1280,7 @@ class RisInstallContext:
         shutil.copytree(
             repo_terraform,
             workdir,
-            ignore=shutil.ignore_patterns('.terraform', '__pycache__', '*.tfplan', '*.tfstate*', '.terraform.lock.hcl'),
+            ignore=shutil.ignore_patterns('.terraform', '__pycache__', '*.tfplan', '*.tfstate*'),
         )
 
         # Data directory for TF_DATA_DIR (provider cache, backend metadata)
@@ -1480,7 +1547,8 @@ _SAVED_PLAN_BUNDLES = {
 
 
 def _verify_saved_plan(out_file: Optional[str], approved_sha256: Optional[str],
-                       approval_ref: Optional[str]) -> tuple[Path, str]:
+                       approval_ref: Optional[str],
+                       plans_dir: Optional[Path] = None) -> tuple[Path, str]:
     """Verify the exact approved saved plan before any AWS/Terraform call."""
     if not approval_ref or not approval_ref.strip():
         raise RuntimeError(
@@ -1493,7 +1561,9 @@ def _verify_saved_plan(out_file: Optional[str], approved_sha256: Optional[str],
         raise RuntimeError("--approved-plan-sha256 must be a 64-char hex SHA-256")
     if not out_file:
         raise RuntimeError("saved-plan apply requires --out <plan-file>")
-    path = Path(out_file).expanduser().resolve()
+    path = _plan_output_path(plans_dir, out_file, "") if plans_dir is not None \
+        else Path(out_file).expanduser()
+    path = path.resolve()
     if not path.is_file():
         raise RuntimeError(f"saved plan not found: {path}")
     current = _sha256_file(path)
@@ -1638,12 +1708,15 @@ def _cmd_apply_saved_plan(
     expected_state_serial: Optional[int],
     expected_state_lineage: Optional[str],
     expected_plan_shape: Optional[str],
+    parallelism: Optional[int] = None,
 ) -> List[TerraformResult]:
     """Apply one exact approved saved plan without creating a new plan."""
     if ctx.dry_run:
         raise RuntimeError("refusing apply in dry-run mode (pass --yes)")
+    if parallelism is not None and parallelism < 1:
+        raise ValueError("parallelism must be a positive integer")
     plan_path, digest = _verify_saved_plan(
-        out_file, approved_plan_sha256, approval_ref)
+        out_file, approved_plan_sha256, approval_ref, plans_dir=ctx.plans_dir)
     print(f"Saved-plan apply: approval={approval_ref.strip()} sha256={digest}")
     if ctx.aws_context is None:
         ctx.aws_context = validate_aws_context(
@@ -1664,7 +1737,13 @@ def _cmd_apply_saved_plan(
             command=["saved-plan-guard"], returncode=1, stderr=msg)]
     _verify_plan_shape(plan_json, expected_plan_shape)
     _verify_plan_bundles(plan_json, Path(__file__).resolve().parent.parent)
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev_old = _dev_old_empty_workspace_initial_plan(
+        runner, plan_json, ctx
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev_old_initial_create=initial_dev_old,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
@@ -1684,8 +1763,12 @@ def _cmd_apply_saved_plan(
             command=["shared-infra-guard"], returncode=1, stderr=changed)]
     _verify_state_identity(runner, expected_state_serial, expected_state_lineage)
     mirror_project_state(ctx, runner)
+    apply_args = ["apply"]
+    if parallelism is not None:
+        apply_args.append(f"-parallelism={parallelism}")
+    apply_args.append(str(plan_path))
     apply_res = runner.run_and_get_result(
-        ["apply", str(plan_path)], ensure_workspace=True)
+        apply_args, ensure_workspace=True)
     return [init_res, apply_res]
 
 
@@ -1714,6 +1797,27 @@ def _redact_command(command: List[str]) -> str:
 def _print_command(result, prefix: str = "$") -> None:
     print(f"{prefix} {_redact_command(result.command)} "
           f"-> exit {result.returncode}")
+    if result.returncode != 0:
+        if result.stdout:
+            sys.stdout.write(result.stdout)
+            if not result.stdout.endswith("\n"):
+                sys.stdout.write("\n")
+        if result.stderr:
+            sys.stderr.write(result.stderr)
+            if not result.stderr.endswith("\n"):
+                sys.stderr.write("\n")
+
+
+def _plan_output_path(plans_dir: Path, out_file: Optional[str], workspace: str) -> Path:
+    """Single resolution rule for plan output (used by plan and saved-plan apply).
+
+    Absent -> ``<plans_dir>/<workspace>-plan.tfplan``. Relative -> ``<plans_dir>/<value>``.
+    Absolute -> as given. Relative paths are never resolved against the wiped workdir.
+    """
+    if not out_file:
+        return plans_dir / f"{workspace}-plan.tfplan"
+    path = Path(out_file).expanduser()
+    return path if path.is_absolute() else plans_dir / path
 
 
 def _cmd_plan(
@@ -1722,7 +1826,8 @@ def _cmd_plan(
     if ctx.aws_context is None:
         ctx.aws_context = validate_aws_context(profile=ctx.aws_profile, region=ctx.aws_region)
     runner = ctx.make_runner()
-    plan_out = out_file or f"{ctx.workspace}-plan.tfplan"
+    ctx.plans_dir.mkdir(parents=True, exist_ok=True)
+    plan_out = str(_plan_output_path(ctx.plans_dir, out_file, ctx.workspace))
     results = [
         runner.init(backend_config=ctx.backend_config(), reconfigure=True),
         runner.plan(
@@ -1766,7 +1871,13 @@ def _cmd_apply(ctx: RisInstallContext, out_file: Optional[str] = None) -> List[T
         print(f"error: {msg}", file=sys.stderr)
         return [init_res, TerraformResult(
             command=["shared-infra-guard"], returncode=1, stderr=msg)]
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev_old = _dev_old_empty_workspace_initial_plan(
+        runner, plan_json, ctx
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev_old_initial_create=initial_dev_old,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
@@ -2890,6 +3001,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--backend-region", default=None)
     parser.add_argument("--backend-lock-table", default=None)
     parser.add_argument(
+        "--backend-key", default=None,
+        help="Explicit S3 backend state key; no default is inferred for pipeline runs.",
+    )
+    parser.add_argument(
         "--profile",
         default=None,
         help="AWS profile for installation context (validated via preflight).",
@@ -2921,6 +3036,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Expected remote state lineage for a saved-plan apply.")
     parser.add_argument("--expected-plan-shape", default=None,
                         help="Expected adds/changes/destroys/replacements, e.g. 4/3/0/0.")
+    parser.add_argument(
+        "--parallelism", type=int, default=None,
+        help="Terraform apply graph concurrency (saved-plan apply only).",
+    )
     parser.add_argument(
         "--state-command",
         default=None,
@@ -3045,6 +3164,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 backend_bucket=backend_bucket,  # May be None, but that's OK for derivation
                 backend_region=backend_region,  # May be None, but that's OK for derivation
                 backend_lock_table=backend_lock_table,  # May be None, but that's OK for derivation
+                backend_key=parsed.backend_key,
                 aws_profile=parsed.profile,
             )
             names = BackendNames.for_project(
@@ -3067,6 +3187,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             backend_bucket=backend_bucket,
             backend_region=backend_region,
             backend_lock_table=backend_lock_table,
+            backend_key=parsed.backend_key,
             aws_profile=parsed.profile,
             dry_run=not parsed.yes,
             extra_vars=extra_vars,
@@ -3116,8 +3237,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                     expected_state_serial=parsed.expected_state_serial,
                     expected_state_lineage=parsed.expected_state_lineage,
                     expected_plan_shape=parsed.expected_plan_shape,
+                    parallelism=parsed.parallelism,
                 )
             else:
+                if parsed.parallelism is not None:
+                    raise ValueError("--parallelism is supported only with --apply-saved-plan")
                 results = _cmd_apply(ctx, out_file=parsed.out)
         else:
             raise RuntimeError(f"unsupported command: {parsed.command}")

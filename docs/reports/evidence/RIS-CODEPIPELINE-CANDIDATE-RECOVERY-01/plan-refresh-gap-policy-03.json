@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListTagsForHealthLambdaLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": [
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-writer",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-publisher"
+      ]
+    },
+    {
+      "Sid": "ReadCodeSigningConfigForAgentLambda",
+      "Effect": "Allow",
+      "Action": "lambda:GetFunctionCodeSigningConfig",
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent"
+      ]
+    }
+  ]
+}

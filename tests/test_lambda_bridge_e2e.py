@@ -40,7 +40,7 @@ class Table:
                 raise ConditionalFailed()
         self.items[key] = dict(Item)
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         if "workId" in Key:
             item = self.items.get(Key["workId"])
         else:
@@ -66,8 +66,20 @@ class Table:
                     and "expectedWorkId" in item):
                 raise ConditionalFailed()
             if ("expectedWorkId = :w" in ConditionExpression
+                    and "expectedWorkId = :workId" not in ConditionExpression
                     and item.get("expectedWorkId") != values.get(":w")):
                 raise ConditionalFailed()
+            if ("expectedWorkId = :workId" in ConditionExpression
+                    and item.get("expectedWorkId") != values.get(":workId")):
+                raise ConditionalFailed()
+            if "#status = :status" in ConditionExpression:
+                agent = item.get(names.get("#agentOrder", "agentOrder"), {})
+                metadata = agent.get(names.get("#metadata", "metadata"), {})
+                if (item.get(names.get("#status", "status")) != values.get(":status")
+                        or item.get(names.get("#v", "version")) != values.get(":version")
+                        or metadata.get(names.get("#requestId", "requestId")) != values.get(":correlation")
+                        or item.get("expectedWorkId") != values.get(":workId")):
+                    raise ConditionalFailed()
         set_part = UpdateExpression.split("REMOVE")[0].strip()
         if set_part.startswith("SET "):
             set_part = set_part[4:]

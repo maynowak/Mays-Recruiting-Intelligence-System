@@ -38,3 +38,11 @@ def test_writer_invalid_state():
         assert result['statusCode'] == 200
         # Should still write with UNKNOWN status
         mock_s3.put_object.assert_called_once()
+
+
+def test_writer_requires_explicit_bucket(monkeypatch):
+    monkeypatch.setattr('agents.health.writer.bucket', '')
+    result = lambda_handler({
+        'detail': {'alarmName': 'alarm', 'state': {'value': 'OK'}}
+    }, None)
+    assert result['statusCode'] == 500

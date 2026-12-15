@@ -24,3 +24,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "sqs_managed_sse_enabled" {
+  description = "Use SQS-managed SSE-SQS instead of SSE-KMS for core queues."
+  type        = bool
+  default     = false
+}

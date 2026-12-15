@@ -4,6 +4,7 @@ import pytest
 
 from agents.ecosystem.privacy_deletion_ledger import (
     EXPECTED_ABSENT, DeletionLedgerError, LedgerScope, LocalDeletionLedger,
+    RestoreReconciliation,
 )
 from agents.ecosystem.privacy_recovery_contract import (
     PHASES, RecoveryCheckpointV1, RecoveryContractError, RecoveryPlanV1,
@@ -46,9 +47,9 @@ def test_ledger_rejects_foreign_scope_and_unknown_resource():
     with pytest.raises(DeletionLedgerError, match="UNKNOWN_RESOURCE_TYPE"):
         ledger.capture(operation_id="op-1", scope=SCOPE,
                        resource_type="SECRET", resource_ref="x")
-    with pytest.raises(DeletionLedgerError, match="LEDGER_CONFLICT"):
-        ledger.capture(operation_id="op-1", scope=SCOPE,
-                       resource_type="USER_PROFILE", resource_ref="different-profile")
+    second = ledger.capture(operation_id="op-1", scope=SCOPE,
+                            resource_type="USER_PROFILE", resource_ref="different-profile")
+    assert second.ledger_id != ledger.snapshot()[0]["ledgerId"]
 
 
 def test_restore_of_erased_resource_requires_reconciliation_without_mutation():
@@ -57,6 +58,9 @@ def test_restore_of_erased_resource_requires_reconciliation_without_mutation():
         operation_id="op-1", scope=SCOPE, resource_type="USER_PROFILE",
         resource_ref="profile-1", complete=True)
     assert entry.state == EXPECTED_ABSENT
+    assert ledger.mark_erasure_result(
+        operation_id="op-1", scope=SCOPE, resource_type="USER_PROFILE",
+        resource_ref="profile-1", complete=True) == entry
     result = ledger.reconcile_restore(
         operation_id="op-1", scope=SCOPE,
         restored_resources=[{"tenantId": "tenant-a", "userId": "user-a",
@@ -65,6 +69,33 @@ def test_restore_of_erased_resource_requires_reconciliation_without_mutation():
     assert result.status == "RECONCILIATION_REQUIRED"
     assert result.error_code == "RESTORED_ERASED_RESOURCE"
     assert ledger.snapshot()[0]["state"] == EXPECTED_ABSENT
+
+
+def test_missing_incomplete_and_unknown_restore_ledger_evidence_stop():
+    ledger = LocalDeletionLedger()
+    missing = ledger.reconcile_restore(
+        operation_id="missing-op", scope=SCOPE, restored_resources=[])
+    assert missing.status == "BLOCKED"
+    assert missing.error_code == "MISSING_LEDGER_EVIDENCE"
+
+    ledger.mark_erasure_result(
+        operation_id="interrupted-op", scope=SCOPE,
+        resource_type="PROFILE_RESOURCE", resource_ref="profile-x",
+        complete=False)
+    incomplete = ledger.reconcile_restore(
+        operation_id="interrupted-op", scope=SCOPE, restored_resources=[])
+    assert incomplete.status == "BLOCKED"
+    assert incomplete.error_code == "INCOMPLETE_ERASURE_EVIDENCE"
+
+    ledger.mark_erasure_result(
+        operation_id="unknown-op", scope=SCOPE,
+        resource_type="PROFILE_RESOURCE", resource_ref="profile-y",
+        complete=True)
+    unknown = ledger.reconcile_restore(
+        operation_id="unknown-op", scope=SCOPE,
+        restored_resources=[{"tenantId": "tenant-a"}])
+    assert unknown.status == "BLOCKED"
+    assert unknown.error_code == "UNKNOWN_INVENTORY"
 
 
 def test_recovery_checkpoint_is_conditional_and_promotion_is_fail_closed():
@@ -81,6 +112,36 @@ def test_recovery_checkpoint_is_conditional_and_promotion_is_fail_closed():
                             now=NOW, expected_version=current.version)
     with pytest.raises(RecoveryContractError, match="PROMOTION_REQUIRES_COMPLETED_PHASES"):
         RecoveryPlanV1(**{**plan().__dict__, "promotion_eligible": True})
+
+
+def test_promotion_requires_clean_restore_ledger_reconciliation():
+    repo = LocalRecoveryRepository()
+    current = repo.create(plan())
+    for phase in PHASES[:-1]:
+        current = repo.complete_phase("recovery-1", phase, now=NOW,
+                                      expected_version=current.version)
+    with pytest.raises(RecoveryContractError, match="RESTORE_LEDGER_GATE_BLOCKED"):
+        repo.complete_phase("recovery-1", "PROMOTION_GATE", now=NOW,
+                            expected_version=current.version,
+                            restore_reconciliation=RestoreReconciliation(
+                                "BLOCKED", error_code="MISSING_LEDGER_EVIDENCE"))
+    with pytest.raises(RecoveryContractError, match="RESTORE_LEDGER_GATE_BLOCKED"):
+        repo.complete_phase("recovery-1", "PROMOTION_GATE", now=NOW,
+                            expected_version=current.version,
+                            restore_reconciliation=RestoreReconciliation("CLEAN"))
+    clean_ledger = LocalDeletionLedger()
+    clean_ledger.mark_erasure_result(
+        operation_id="recovery-1", scope=SCOPE,
+        resource_type="PROFILE_RESOURCE", resource_ref="deleted-before-restore",
+        complete=True)
+    clean_evidence = clean_ledger.require_restore_clean(
+        operation_id="recovery-1", scope=SCOPE, restored_resources=[],
+        inventory_complete=True)
+    current = repo.complete_phase(
+        "recovery-1", "PROMOTION_GATE", now=NOW,
+        expected_version=current.version,
+        restore_reconciliation=clean_evidence)
+    assert current.promotion_eligible is True
 
 
 def test_recovery_rejects_sensitive_snapshot_reference():

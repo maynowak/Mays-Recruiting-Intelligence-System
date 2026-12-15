@@ -40,11 +40,13 @@ resource "aws_s3_bucket_public_access_block" "documents" {
 
 # Browser uploads use short-lived presigned PUT URLs. The bucket stays private;
 # CORS only lets the approved Jobsearch origin perform the signed request.
+# An empty project-specific list has no usable browser origin; the reserved
+# .invalid domain keeps S3's required CORS rule valid without granting access.
 resource "aws_s3_bucket_cors_configuration" "documents" {
   bucket = aws_s3_bucket.documents.id
 
   cors_rule {
-    allowed_origins = var.browser_allowed_origins
+    allowed_origins = length(var.browser_allowed_origins) > 0 ? var.browser_allowed_origins : ["https://invalid.invalid"]
     allowed_methods = ["PUT", "GET", "HEAD"]
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]

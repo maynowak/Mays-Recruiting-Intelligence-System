@@ -31,7 +31,8 @@ class LocalRecoveryRepository:
                 raise RecoveryContractError("RECOVERY_NOT_FOUND") from exc
 
     def complete_phase(self, recovery_id: str, phase: str, *, now: str,
-                       expected_version: int, cursor_ref: str | None = None) -> RecoveryPlanV1:
+                       expected_version: int, cursor_ref: str | None = None,
+                       restore_reconciliation: object | None = None) -> RecoveryPlanV1:
         with self._lock:
             try:
                 fingerprint, plan = self._plans[recovery_id]
@@ -39,7 +40,8 @@ class LocalRecoveryRepository:
                 raise RecoveryContractError("RECOVERY_NOT_FOUND") from exc
             updated = plan.complete_phase(phase, now=now,
                                           expected_version=expected_version,
-                                          cursor_ref=cursor_ref)
+                                          cursor_ref=cursor_ref,
+                                          restore_reconciliation=restore_reconciliation)
             self._plans[recovery_id] = (fingerprint, updated)
             return updated
 

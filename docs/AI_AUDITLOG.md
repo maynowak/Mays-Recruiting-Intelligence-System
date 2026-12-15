@@ -1,3 +1,1450 @@
+[RIS-STORAGE-CONSOLIDATION-01 — PLAN REVIEWED / NO APPLY — 2026-12-15]
+Scope: remove unused generic Data storage from root Terraform and independently
+gate Analysis Jobs storage while preserving DEV2 state; Documents and CV data
+remain unchanged. No pipeline execution, Terraform apply, or S3 deletion was
+performed.
+
+Read-only AWS context verified as account 262370457690, region eu-central-1,
+workspace ris-dev2, backend ris-dev2-tf-state-dev / dev/terraform.tfstate /
+ris-dev2-tf-lock. State lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial
+133 (state object version nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW). Data,
+Analysis Jobs, and Documents buckets each had zero current objects, object
+versions, delete markers, and multipart uploads. Data and Documents versioning
+are enabled; Analysis Jobs has a one-day expiration lifecycle rule.
+
+Implemented: removed root Data bucket/versioning/encryption/PAB declarations;
+confirmed no runtime/IAM Data reference remains; added address-specific
+installer guard handling for the four Data resource deletions. Analysis Jobs
+storage is separately gated, moved from its previous uncounted addresses to
+counted addresses, and protected with prevent_destroy. Existing DEV2
+preflight defaults storage retention to true; retirement requires an explicit
+false and a separately reviewed plan. Documents module, versioning, runtime
+ownership scoping, and deletion contract were not changed.
+
+Local checks PASS: 62 focused tests, terraform fmt -check -recursive, and
+terraform validate (existing provider deprecation warnings only). Runtime
+preflight input checks PASS with enable_analysis_runtime=false and
+enable_analysis_jobs_storage=true. Saved, non-applied plan SHA-256
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+Plan actions: 4 deletes, all solely the generic Data bucket and its
+versioning/encryption/public-access-block settings; 2 Lambda package-filename
+updates caused only by the local isolated build artifact paths. Analysis Jobs
+resources are address-moved with no infrastructure change; Documents bucket
+has no actions. Plan has no applies and is not authorized for application.
+Expected Data deletion remains subject to separate owner approval. Do not
+replay the prior failed CodePipeline execution or start another pipeline run.
+
+[END RIS-STORAGE-CONSOLIDATION-01]
+
+[RIS-PIPELINE-ACCEPTANCE-CONTINUE — STALE DATA IAM ENTRY REMOVED — 2026-12-15]
+Against requested BASE a7235c35 on
+integration/ris-upgrade-candidate-01, read-only review found the current
+ris-upgrade-b01 source pin still on daf2a4b24ff81792753c0923d8e2863506585a76
+and S3 VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. Current DEV2 Terraform
+state is serial 134 / lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082.
+
+Removed only the obsolete arn:aws:s3:::ris-dev2-dev-data entry from the
+S3BucketPolicyRefreshExactBuckets statement in the default version of managed
+policy ris-dev2-plan-refresh-read, attached only to ris-dev2-upgrade-execution.
+Version v2 is default; policy SHA-256
+e40b23183af0cb84886e98dea3dba03da625fbd786cde6fc21b04146ec082d63.
+The version differs from the previously installed v1 only by that one removed
+resource. Machine-readable v2 document:
+docs/reports/RIS-STORAGE-CONSOLIDATION-PIPELINE-01/plan-refresh-read-v2.json.
+Read-only inspection found no remaining Data-bucket grants in the three DEV2
+application roles inspected. Target execution role has no application
+create/update/delete grants; its only attached managed policy is plan-refresh
+read and its inline policy is backend/lock access. No stale ris-dev2-apply-plan
+policies are attached.
+
+No broader deployment permission was added. The existing pipeline's last Plan
+failed on other provider refresh reads not covered by the current policy; its
+Apply also lacks a plan-specific deployment permission bundle. Those exact
+requirements must be surfaced from a fresh plan and separately approved
+before Apply. Source upload, pipeline refresh, new pipeline execution, and
+DEV2 mutation have not yet occurred.
+[END RIS-PIPELINE-ACCEPTANCE-CONTINUE — STALE DATA IAM ENTRY REMOVED]
+
+[RIS-STORAGE-CONSOLIDATION — APPROVED SAVED-PLAN APPLY VERIFIED — 2026-12-15]
+Authorized by the owner in the RIS-STORAGE-CONSOLIDATION APPLY request against
+BASE 287fdeed. Applied exactly the retained plan once through
+installer.ris --apply-saved-plan; the installer verified the approval reference,
+SHA-256, plan shape, AWS account/region/workspace, remote-state serial/lineage,
+standard plan safety and shared-infrastructure guard. No new plan or pipeline
+execution was created.
+
+Pre-apply checks: branch integration/ris-upgrade-candidate-01 at
+287fdeed699aa8424fd532c2e894f4e0adc1ad23; caller account 262370457690;
+region eu-central-1; workspace ris-dev2; backend
+ris-dev2-tf-state-dev / env:/ris-dev2/dev/terraform.tfstate /
+ris-dev2-tf-lock. State lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082,
+serial 133. The Data bucket inventory was empty (0 current objects, 0 object
+versions, 0 delete markers, 0 multipart uploads). No active Terraform/runtime
+references to the Data bucket were found. No pipeline execution was active.
+The approved Saved Plan SHA-256 was
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+
+Apply returned exit 0. The approved scope was exactly four Data resource
+deletions, two Lambda filename-path updates, and four Analysis Jobs state
+moves; no other deletes were authorized or applied. Post-apply state serial
+134 retains lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082. All four root Data
+addresses are absent. Account bucket inventory no longer lists
+ris-dev2-dev-data; S3 HeadBucket returns 404. Analysis Jobs bucket resources
+remain at [0] and refer to ris-dev2-dev-analysis-jobs.
+
+Documents is intact in state at module.documents with bucket
+ris-dev2-dev-documents. Live bucket remains in eu-central-1 with versioning
+Enabled, all four Public Access Block settings enabled, and AES256 default
+encryption. The two updated Lambda functions are Active and report
+LastUpdateStatus Successful. Their deployed CodeSha256 values match the
+approved local ZIP contents: health-publisher
+YMX3pvRIb6R/1orKnGAHAfitikvs3INiN0wjQjtfflk= and health-writer
+BDaEXydFpHeIgnGEAtRDwmKofqdTUY4ArA/Qp8vdmCA=.
+
+The original saved plan and JSON evidence are retained in the approved temp
+paths; do not reuse the already-applied plan. No other environment or resource
+was intentionally changed.
+[END RIS-STORAGE-CONSOLIDATION — APPROVED SAVED-PLAN APPLY VERIFIED]
+
+[RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE — 2026-12-15]
+Accepted source baseline: 4e403affc6e3cc15e4562003b7a928f144660e32.
+Read-only confirmation in account 262370457690 / eu-central-1: the complete
+current inventory for ris-dev2-dev-data returned zero objects; version
+inventory returned zero versions and zero delete markers; multipart-upload
+inventory returned zero uploads.
+
+The retained Saved Plan is
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-storage-consolidation-01.tfplan
+(197871 bytes). SHA-256:
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+Its JSON evidence is retained alongside it. Plan is complete and not errored.
+It contains exactly four Data resource deletions:
+aws_s3_bucket.data, aws_s3_bucket_versioning.data,
+aws_s3_bucket_server_side_encryption_configuration.data, and
+aws_s3_bucket_public_access_block.data.
+
+The only two Lambda updates are filename-path changes:
+health-publisher.zip SHA-256
+60C5F7A6F4486FA47FD68ACA9C600701F8AD8A4BECDC8362374C23423B5F7E59 and
+health-writer.zip SHA-256
+0436845F2745A4778882718402D443C262A87EA753518E00AC0FD0A7CBDD9820.
+For each artifact, the old and new plan filename paths resolve to byte-identical
+ZIPs with matching SHA-256 values.
+
+All four Analysis Jobs resources have previous_address -> [0] state moves and
+no-op actions. The Documents bucket action is no-op. No resource was deleted
+or updated by this acceptance check; no apply or pipeline execution occurred.
+
+APPLY PACKAGE: READY FOR SEPARATE OWNER APPROVAL. The retained saved plan is
+the exact reviewed artifact. Since the plan deletes the Data bucket and its
+three configuration resources, application remains blocked until the
+authorized owner approves these exact four deletions and the saved-plan hash.
+Do not regenerate the plan or execute a pipeline as part of this acceptance.
+[END RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE]
+
+[RIS-DEV2-HEALTH-ACCEPTANCE — LIVE HEALTH PLANE FAIL / NO MUTATION — 2026-12-14]
+On integration/ris-upgrade-candidate-01 at 10813da4, verified account
+262370457690, eu-central-1, workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 133, zero tainted. Read-only
+checks only; no AWS resource, identity, object, or schedule changed.
+
+Health plane assessment FAIL. Seven DEV2 CloudWatch alarms currently OK;
+alarm-state EventBridge rule enabled and targets Active health writer. Private
+S3 health-state bucket has versioning and all four Public Access Block controls.
+Five ALIVE alarm snapshots exist, but at 2026-12-14T13:15:21Z all were stale
+(observed ~24.8–25.4 minutes earlier, expired ~12:55Z); two current OK alarms
+have no snapshot. Publisher schedule remains enabled at rate(5 minutes).
+Publisher had 12 invocations / 12 errors in the queried two-hour window;
+recent logs show Runtime.ImportModuleError, configured handler
+publisher.lambda_handler absent from deployed ZIP (only
+agents/health/publisher.py). No public-status.json exists; only health.html is
+in the projection bucket.
+
+SSM target v2 health_public_cdn_enabled=false. No CloudFront origin points at
+the DEV2 health-public bucket; both health buckets block public access, with
+no bucket policy or website endpoint. No public infrastructure added.
+Existing health.html missing/fetch failure displays NOT_OK, but no live page is
+served. JWT API acceptance remains separately BLOCKED without authorized
+synthetic token. Existing publisher source also lacks completeness enforcement:
+it can classify a partial valid subset as overall OK while other components
+are missing/stale; it parses observedAt but does not reject future time.
+Existing single-item local tests do not cover these cases. No implementation
+change or redundant QA was performed.
+
+The recurring five-minute publisher must be controlled/stabilized before any
+future cleanup or teardown; it was not stopped in this task. Detailed evidence
+and separation of health vs JWT acceptance:
+docs/reports/RIS-HEALTH-PLANE-DEVELOPMENT-01-EXECUTION_LOG.md.
+
+[RIS-DEV2-FUNCTIONAL-ACCEPTANCE-AND-CANARY-01 — BLOCKED ON SYNTHETIC OWNER CONTEXT — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01, base 11d8131f. Verified AWS
+identity 262370457690/devnemo in eu-central-1 and remote Terraform state
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 133, zero tainted.
+Read-only inspection of current JWT authorizers found live pool
+eu-central-1_VPpZNBApa (owned by 262370457690), user count zero; this differs
+from the external pool/client in historical Phase 05A evidence. Current
+strongly consistent counts: APIProfiles 0, credentials 0, partner applications
+0, partner profiles 0, entitlements 0. No user/secret/token data recorded.
+No existing authorized synthetic identity or secure handoff found. A new
+two-user/two-tenant minimum synthetic bundle using the existing pool/client and
+RIS admin lifecycles is documented for separate Cognito-owner and RIS-operator
+approval; it is not authorization and was not executed.
+
+No authenticated API/health call, API CRUD request, Lambda invoke, synthetic
+WorkItem, SQS message, DynamoDB test mutation, or cleanup occurred. Unauthenticated
+GET /health returned 401, confirming only the JWT boundary. Analysis Lambda is
+absent and analysis runtime remains disabled. No Phase 05 closure or live Phase
+6 canary; existing Phase 6 requirements include entitlement/dispatch/result
+authorization and the unresolved Owner-GET orderDescription assertion.
+Transport remains disabled; no infrastructure, pipeline, or identity mutation.
+
+Cost Explorer read-only account-wide MTD (2026-12-01 through exclusive
+2026-12-14, estimated) returned USD 2.2067955045; Project=ris-dev2 tag query
+returned no rows, so this is not attributable to DEV2 and may include unrelated
+services. Post-install usage may not yet be reflected. Exact ongoing DEV2 cost
+is therefore unavailable; the live 127-create installation is running and
+potentially billable. Detailed gate and owner-approval bundle are recorded in
+RIS-APPLICATION-E2E-05A-SYNTHETIC-IDENTITY-PLAN.md and
+RIS-DEV2-DEPLOYMENT-BASELINE-19F7.md.
+
+[RIS-DEV2-FINAL-LOCAL-INSTALLATION-01 — APPLY COMPLETE / FUNCTIONAL ACCEPTANCE BLOCKED — 2026-12-14]
+On integration/ris-upgrade-candidate-01, base edae761d. Confirmed the approved
+saved plan SHA-256 7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26,
+target account 262370457690 / eu-central-1 / workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 130, no tainted instances, no active
+lock or pipeline execution, and SSM target version 2 before Apply. Existing
+installer ran the saved plan once with safety/shared-infrastructure guards;
+Terraform exit 0. No retry. Applied scope 127 creates / 0 updates / 0 deletes /
+0 replacements. Post-Apply state serial 133, 166 resource blocks / 172
+instances, zero tainted; all 127 planned addresses present. Backup state
+VersionId nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW, SHA-256
+c1980ae2b756d596be56495f98de49bf40874756d4a40240fc241c4b944493f3.
+
+Read-only checks: 19 DEV2 DynamoDB tables ACTIVE; three key Lambdas Active,
+last update Successful; API stage active, 25 routes; SQS work mapping Enabled,
+redrive configured to DLQ at maxReceiveCount 3; queues empty. Four synthetic
+catalog seed items present (three ACTIVE, ats-agent INACTIVE). GET /health
+requires JWT; unauthenticated request returned 401. No valid authorized
+synthetic identity/context was available, so authenticated API/health, Lambda
+invocation, SQS processing, and end-to-end behavior are NOT VERIFIED. No
+identities, credentials, entitlements, queue messages, or test data created.
+Analysis runtime remains disabled. Phase 05 is not closed as DEV2 FUNCTIONAL;
+Phase 6 synthetic canary prep remains blocked by existing identity and
+canary prerequisites. Analysis-jobs one-day expiration accepted only for its
+intended temporary synthetic test-data bucket; it was empty before Apply.
+Data/documents versioning remains Enabled. Resources may incur charges; no
+cost estimate obtained.
+
+Corrected only DEV2 installer-overlay fallbacks to orders_lifecycle=disabled
+and enable_agent_transport=false, matching SSM target v2. No deployed
+infrastructure change from this source correction. No CodePipeline execution,
+repackaging, QA, Destroy, RIS-DEV change, production cutover, or Apply beyond
+the exact approved plan.
+
+[RIS-DEV2-S3-TRANSPORT-RECOVERY-CLOSURE-01 — PLAN READY FOR SEPARATE APPROVAL / NO APPLY — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01, base c4ef0fec9e6cbd5e6015cda4ee6d73c8180cdfbd.
+Verified default identity 262370457690/devnemo, eu-central-1, workspace ris-dev2.
+Saved exact pre-plan state version HqvnFLvdWXo7n0wec_REC1tKZ_TguYDA:
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 130, 63 resource blocks,
+45 instances, zero tainted; backup SHA-256
+e68eff57a01f93e66be0564b83015ee79e2aa57c6c4d2843e36a57654d87d97d.
+Verified ownership and security of all four DEV2 S3 buckets. Enabled versioning
+only on the empty data and documents buckets as authorized. Individually
+untainted all four bucket root resources. Imported ten already-existing,
+matching S3 singleton settings into their exact state addresses (4 PAB, 4
+SSE-S3, 2 versioning); no bucket/object/service settings were written by import.
+Fresh installer plan passed the shared-infrastructure guard using SSM target v2:
+orders_lifecycle=disabled, enable_agent_transport=false, and omitted
+orders_agent_result_enabled (Terraform default false). The committed installer
+overlay has conflicting fallback values (managed/true); explicit SSM --var
+values overrode those in this plan. No transport, Cognito, CloudFront, or OAC
+resource is in the plan.
+
+Final saved local plan:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-r03-final-recovery-imported.tfplan
+SHA-256 7df51095da6c9034049eb278a035266d046d1bfce4efcc0008b8c77221840f26,
+145,633 bytes, planned against lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 /
+serial 130. Shape 127 creates / 0 updates / 0 deletes / 0 replacements.
+All 127 planned creates were checked read-only against live names/IDs; zero
+collisions and zero unknown checks. The original 137 creates reconciled as ten
+pre-existing singleton bucket settings imported to state, plus 127 absent
+intended resources. Scope: 76 API Gateway resources (API/auth/integration/
+routes/stage), 7 Lambda resources, 18 IAM resources, 7 S3 resources, 4
+DynamoDB seed items, 4 EventBridge resources, 4 log groups, and 7 CloudWatch
+alarms/dashboard. No Apply, pipeline execution, QA, or repackaging.
+
+The 24 plan refresh-drift observations (4 bucket roots, 19 tables, 1 DLQ alarm)
+were reconciled to live readback and match configured values; Terraform plans no
+updates. S3 inventory found zero current objects, historical versions, or
+delete markers in each bucket. The analysis-jobs bucket lacks its configured
+one-day lifecycle rule; the plan proposes creating it. The health-public
+bucket's separate health.html object is absent; the plan proposes creating it.
+These are visible in the exact plan for separate approval; no object was
+deleted. Versioning on data/documents is irreversible back to unversioned
+(suspension is possible); there is no version-expiration lifecycle, so future
+versions increase storage charges. Current bucket server-access logging is
+disabled. No protected CloudFront/OAC/Cognito/transport resource changes.
+Full report: docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md.
+
+[RIS-DEV2-R02 — 23 VERIFIED INSTANCES UNTAINTED / RECOVERY PLAN BLOCKED — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01 at d8ee1aa09d1a0df13059f9adfd0adf9f0968687d,
+verified account 262370457690 as devnemo in eu-central-1 and workspace ris-dev2.
+Backed up the exact pre-change S3 version 8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB
+(lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93; local SHA-256
+2cfb01a1d3ed4529e9a91032d6c92ade432ddb6243610c2eeaf98fd65c271cf7).
+Read-only checks confirmed 19 DynamoDB tables, three IAM roles, and the DLQ
+alarm against configured identity/security attributes. Individually untainted
+those 23 addresses; no bulk state operation, resource deletion, import, or
+Apply. The alarm address required index [0]. Left all four tainted S3 buckets
+unchanged because verification was incomplete; data and documents buckets
+read back with versioning Disabled instead of desired Enabled. Post-change
+state retained the same lineage, 40 blocks/35 instances, serial 116; comparison
+to the pre-change backup found only the 23 intended taint-status edits. Local
+post-change state backup SHA-256
+a33916c0de95bc1240ee1b0a5f627b84791e1efbc1860f9f428414a42dff4776.
+Fresh installer plan was rejected by the shared-infrastructure guard because
+enable_agent_transport, orders_lifecycle, and orders_agent_result_enabled are
+not set to managed values. Diagnostic plan SHA-256
+0cedf0d61575265b4781fad065944dd156e4abda8ca8dd39b74acbef2b42ab9c has 137
+creates / 0 updates / 0 deletes / 4 replacements; all four replacements are
+the remaining tainted S3 buckets. Not Apply-ready; do not apply or bypass the
+guard. No new pipeline execution, permission expansion, repackaging, QA,
+resource deletion, or Apply occurred. Evidence and remaining blockers are
+recorded in docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md.
+
+[RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01 — STATE 93 RECONCILED / NO MUTATION — 2026-12-14]
+Read-only identity resolved to account 262370457690 / user devnemo in
+eu-central-1; profile MAYS-OPENCODE-GO is not configured locally. Current
+state lineage remains a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93, with
+40 blocks / 35 instances; 32 instances map to serial-88 saved-plan addresses
+and three are data sources. Eight zero-instance resource blocks absent from
+the old plan and scoped live inventory are detailed in
+docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md. Live inventory found
+the 19 tables, four buckets, five queues, three in-scope roles and one alarm;
+no DEV2 Lambda/API/EventBridge/log-group/OAC. OAC E2YNY9TUH3PWJ8 and
+distribution EVCWG1XM0O797 (origin S3-health-public) are not mapped to DEV2
+state and are treated as protected/foreign. No state or resource mutation
+occurred. Apply-log readback additionally identified denied
+dynamodb:DescribeContinuousBackups (19 tables), API Gateway POST /tags,
+cloudwatch:ListTagsForResource, and denied logs:CreateLogGroup despite the
+old scoped grant. Exact scope and effective authorization for log creation
+remain unresolved. The old four-file hashes are recorded as stale and must
+not be reinstalled. Fresh plan JSON is required before final policy generation
+and review. Existing Linux source SHA 92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102 /
+VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW is reusable; no repackaging or QA.
+No new plan build was started because ALLOW_EXTRA_BILLING=false; no corrected
+policy approval package exists yet. Recovery plan and required owner approvals
+are recorded in the report. No AWS mutation, Apply, Verify, or smoke test.
+
+[RIS-DEV2-EXACT-PLAN-APPLY-FAILED-01 — NO RETRY / TEMPORARY GRANTS REMOVED — 2026-12-14]
+The already-approved execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d ran the
+existing saved plan once (SHA-256
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151; 169
+creates; pre-apply lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88).
+CodeBuild ris-upgrade-b01-apply:6598acec-23cf-4486-9e24-174cd26ceaa3 failed
+at 2026-12-14T09:49:32+01:00. Logs show provider read failures (403) for
+s3:GetBucketPolicy on ris-dev2-dev-data and iam:ListAttachedRolePolicies on
+ris-dev2-dev-analysis; no retry or new execution was started. Pipeline status
+is Failed; Verify did not run. Live state retains the same lineage but is now
+serial 93 and contains 35 resource instances (40 resource blocks); 32
+instances match the saved plan and three are data sources. The state contains
+eight zero-instance resource blocks absent from the saved plan (four parser
+Lambda/role/log resources, health-public CloudFront OAC, two SQS KMS queues,
+and the Orders dispatch role policy),
+so the partial state cannot be treated as a successful apply. Read-only
+inventory found no DEV2 Lambda/API, while several DEV2 tables, buckets and
+queues exist; no functional smoke test or successful Verify is claimed.
+The four temporary ris-dev2-apply-plan-* managed policies were detached and
+deleted after checking their exact attachment set and metadata. Readback:
+no attached managed policies, no remaining policies with those names; the
+pre-existing ris-dev2-upgrade-plan-backend inline policy remains. No further
+AWS mutation is authorized; recovery requires new owner direction.
+Details: docs/reports/RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01.md.
+
+[RIS-FINAL-IAM-HASH-CORRECTION-01 — FOUR POLICIES INSTALLED / VERIFIED — 2026-12-13]
+After explicit correction, recomputed all four policy hashes from raw bytes;
+all matched the approved report. Installed and attached exactly the four
+reviewed managed policy v1 documents to
+arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution. Readback confirmed
+each policy document matches, each attachment count is one, no extra managed
+policies exist, and the existing backend inline policy remains. Live
+simulate-principal-policy passed 19/19 positive/negative checks, including
+exact state key, no state delete, constrained PassRole and denial of target
+execution-role mutation. Target has no permissions boundary; SCP listing was
+AccessDenied and simulator returned no Organizations decision, recorded as
+an effective-boundary visibility limitation. Existing plan SHA
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151, lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88, execution
+c1240ba8-4e5d-4a53-8af9-5d3f0412610d all reverified. Pipeline remains pending
+at ApproveExactSavedPlan; no approval or application Apply submitted. Report
+and readback/simulation evidence:
+docs/reports/RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01.md and
+docs/reports/RIS-DEV2-APPLY-POLICY-01/post-install-verification.json.
+
+[RIS-FINAL-APPLY-POLICY-HASH-CHECK-01 — INSTALLATION HELD / HASH MISMATCH — 2026-12-13]
+Recomputed SHA-256 directly over all four approved policy file byte streams.
+observability.json, runtime.json, and iam.json match the report. data.json
+actual SHA-256 is
+fa530b24c1caae7b9585231ab4004fc79143c446a99a1a9e0d8399c6920a0683 (64 hex
+characters); the repeated authorized value
+fa530b24c1caae7b9585231ab4004fc79143c446a99a1e0d8399c6920a0683 is only 62
+hex characters and does not match. JSON type is object; whitespace/case
+normalization cannot resolve a digest-length/content mismatch. No IAM policy
+was created or attached. Target role still has zero attached managed policies.
+Report records the corrected digest; policy contents were not changed.
+Owner must reauthorize using the corrected 64-character hash before install.
+
+[RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01 — POLICY PREPARED / VALIDATED / OWNER APPROVAL REQUIRED — 2026-12-13]
+Created four resource-scoped customer-managed IAM policy JSONs for the
+unchanged saved DEV2 plan (SHA-256
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151,
+169/0/0/0, state serial 88). Access Analyzer returned zero findings for all
+four; IAM simulation passed 27 positive and five negative-control evaluations.
+State PutObject is exact-key; app object scope is the planned health.html;
+PassRole is only three Lambda roles/service, excluding analysis. No CloudFront,
+Cognito, WAF, CloudTrail or KMS action. Simulation limits and the IAM policy
+document-content residual are documented. Autopilot 0.4.0 still could not
+detect the Terraform plan JSON, despite a changed no-upload invocation.
+No IAM mutation, pipeline approval, plan change, repackaging or QA occurred.
+Policy bundle, hashes and owner installation commands:
+docs/reports/RIS-DEV2-APPLY-POLICY-01/ and
+docs/reports/RIS-FINAL-APPLY-POLICY-IMPLEMENTATION-01.md.
+
+[RIS-FINAL-DEV2-EXACT-PLAN-CLOSURE-01 — IAM REVIEWED / EXACT PLAN AWAITS OWNER APPROVAL — 2026-12-13]
+Reviewed all 21 IAM resources in runtime plan
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151 for V1
+execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d. No iam:PassRole grant is in
+the plan/source; all four planned roles trust Lambda only. Analysis/parser
+Lambdas and invoke permissions are absent; feature and synthetic-analysis
+flags are false. Analysis document/job S3 data paths are limited to DEV2
+tenant/* and its own temporary job bucket; its policy has only write/create
+CloudWatch Logs actions but uses arn:aws:logs:*:*:* (wildcard region/account),
+disclosed in approval packet. The other roles' DynamoDB/SQS/S3 resources are
+DEV2-scoped. No Cognito/CloudFront/CloudTrail/WAF/KMS/Route53/custom-domain
+resource actions; the new HTTP API is DEV2-specific and JWT protected.
+Conditional owner acceptance of the seven analysis-base resources was
+recorded; unused base resources are a later optimization point only.
+
+Apply policy is limited to one approval of execution c1240ba8-4e5d-4a53-8af9-5d3f0412610d,
+exact plan SHA above, account 262370457690, eu-central-1, workspace ris-dev2,
+state lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 88, shape
+169/0/0/0, exact source revision daf2a4b24ff81792753c0923d8e2863506585a76,
+S3 VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and source SHA
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. Existing
+CodePipeline manual Exact-Plan-Approval is pending; no approval result or
+DEV2 Apply submitted. Read-only target-role review found only backend-read and
+lock permissions, no state PutObject or application create permissions. Its
+role trusts only the pipeline deploy role. Autopilot 0.4.0 failed twice to
+recognize the Terraform 1.17.0 plan JSON; no policy was produced or attached.
+Exact-Plan-Approval would advance to an Apply without the required target
+permissions, so it remains pending until a separate owner-approved scoped
+Apply policy is installed/read back. No IAM mutation performed. Report:
+docs/reports/RIS-FINAL-DEV2-RUNTIME-PLAN-REVIEW-01.md.
+
+[RIS-FINAL-PROVENANCE-APPLY-SCOPE-CORRECTION-01 — PROVENANCE APPLIED / RUNTIME PLAN HELD — 2026-12-13]
+Applied the exact owner-approved pipeline provenance plan once after confirming
+identity, workspace default, state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 13 and exact plan SHA. Terraform reported 0 add / 8 change / 0 destroy.
+Live source commit, S3 VersionId and package SHA were verified in all seven
+CodeBuild projects; pipeline approval text points to the exact source. Mays
+pins unchanged. Terraform refresh plan found no drift; state serial advanced
+to 14; DEV2 target SSM remained version 2.
+
+Started the single owner-authorized V1 execution
+c1240ba8-4e5d-4a53-8af9-5d3f0412610d from exact S3 VersionId
+i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. AWS rejected explicit source-revisions
+because the pipeline is V1; after confirming this exact version was latest,
+the ordinary V1 start resolved that same VersionId. Initial Authorization
+approved once for this execution. Source, Preflight, CandidateEvidence,
+BuildPackage, Validate and Plan passed. Execution stopped at
+Approval/ApproveExactSavedPlan; no target Apply.
+
+Runtime saved plan SHA-256
+51050ad9d664b86358375a1ee7ab4771f6cf14492b8ce7437f90a14c2ce7f151,
+122,806 bytes; manifest shape 169 create / 0 update / 0 delete / 0 replace;
+target workspace ris-dev2, state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 serial 88. Review found 21 IAM creates
+and seven creates from module.analysis_runtime despite DEV2's
+enable_analysis_runtime=false; its base role/policy/bucket/log resources are
+not module-count-gated. Existing Plan guard allows create-only changes and does
+not enforce that disabled-feature/IAM scope. Exact plan therefore held for
+owner review; no approval result submitted. Details and artifact/manifest
+hashes: docs/reports/RIS-FINAL-DEV2-RUNTIME-PLAN-REVIEW-01.md. No QA rerun,
+repackage, upload or architecture change.
+
+[RIS-FINAL-LINUX-PROVENANCE-APPLY-01 — STOP: APPROVED SCOPE COUNT MISMATCH — 2026-12-13]
+Pre-apply identity, exact saved-plan SHA-256, workspace and remote state
+verified: account 262370457690 / arn:aws:iam::262370457690:user/devnemo;
+default workspace; state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 13; plan hash
+ba2099a1d927ae6f84a06f7fb9a4f81793bf123ea947ca9ab653a9fb9530d816.
+Terraform's exact saved plan is 0 add / 8 change / 0 destroy. Live AWS has
+seven CodeBuild projects (preflight and six upgrade projects), not eight; the
+plan updates those seven and the existing CodePipeline (eight total resource
+updates), not the authorized nine. No Apply, pipeline execution, or manual
+approval was performed. Require corrected explicit authorization for the
+exact actual scope (7 CodeBuild + 1 CodePipeline update). Detailed inventory
+and gate: docs/reports/RIS-FINAL-LINUX-PROVENANCE-APPLY-01.md.
+
+[RIS-FINAL-LINUX-SOURCE-DEPLOYMENT-01 — SOURCE UPLOADED / PLAN AWAITS APPLY APPROVAL — 2026-12-13]
+Per explicit one-time approval, verified and uploaded the unmodified Linux ZIP
+from successful QA artifact 16682285693 / run 49127744208. Exact file:
+release-source/release/ris-upgrade-source.zip; 67,511,512 bytes; SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. ZIP CRC
+passed (2,232 members); manifest and sidecar agree on source daf2a4b…,
+runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f / bundle
+eddda392…e4d3fd, and QA-only candidate 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 /
+bundle 8ba7f996…a4369a. One versioned SSE-S3 PUT to
+s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip
+returned VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. Exact-version head and
+read-back verified AES256, size and identical SHA-256. No Windows repackaging.
+
+Prepared but did not apply the saved Terraform provenance plan in the existing
+default workspace/backend, preserving DEV2 configuration and existing
+pipeline corrections. The plan contains only eight CodeBuild provenance-pin
+updates and one CodePipeline source-reference update; all other 22 resources
+are no-op, including DEV2 SSM and IAM. Saved at
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-provenance-daf2a4b.tfplan,
+67,051 bytes, SHA-256
+ba2099a1d927ae6f84a06f7fb9a4f81793bf123ea947ca9ab653a9fb9530d816.
+Apply and pipeline execution were not started. Present this exact hash for
+separate Apply approval. After approval, the specified one-time V1 execution
+and initial ExecutionAuthorization may proceed, stopping again at Exact-Plan
+Approval. No candidate promotion, DEV2 deployment, merge or release.
+Detailed evidence: docs/reports/RIS-FINAL-LINUX-SOURCE-DEPLOYMENT-01.md.
+
+[RIS-FINAL-ACCEPTANCE-AND-RELEASE-ORCHESTRA-01 — G01 QA PASS / UPLOAD BLOCKED — 2026-12-13]
+Verified successful existing Ubuntu/Python 3.12.16 run 49127744208 against
+exact RIS commit daf2a4b24ff81792753c0923d8e2863506585a76. UPGRADE_GATE passed
+with zero failed groups; Mays candidate provenance and 47-file candidate
+artifact matched the committed Linux lock. Runtime Mays remains
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; candidate
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 remains QA-only/unpromoted. Existing
+local CodeBuild simulation passed its local stages and explicitly is not S3
+evidence. Run artifact ID 16682285693; archive SHA-256
+8395975acc73f481d348ea8b07470443cd38aee0f684e8e87bb2ab625a64cf99.
+
+The exact local ZIP supplied for upload review is 60,180,162 bytes,
+SHA-256 7940d77e17f0a1163dadcb7eff50f8e1f50d7ec223c32abe764b2abcb8366900.
+It is not equivalent to the successful Linux package (67,511,512 bytes,
+SHA-256 92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102):
+same 2,232 member names, but 1,839 content mismatches, of which 1,836 are
+CRLF/LF differences; embedded runtime/candidate Git bundle hashes differ too.
+Therefore the conditional upload approval does not apply. No upload,
+VersionId, provenance plan, or pipeline execution was produced. Report:
+`docs/reports/RIS-DEV2-CANDIDATE-LINUX-QA-AND-SOURCE-ZIP-RECONCILIATION-01.md`.
+Next gate: owner approval for the exact Linux-built package path and hash or a
+newly rebuilt package/hash. G02–G04 remain blocked pending their specific
+authorizations.
+
+[RIS-DEV2-PROVENANCE-APPLY-55E66DB — G01 COMPLETE / G02 RUNNING — 2026-12-12]
+Applied the exact approved provenance plan once: verified account
+262370457690, default workspace, state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 11, exact plan SHA-256, and
+0-create / 8-in-place / 0-delete / 0-replace scope. Terraform reported 0 added,
+8 changed, 0 destroyed; serial is now 12. Live read-back of all seven CodeBuild
+projects and the V1 pipeline matches the approved source commit, S3 VersionId,
+artifact SHA-256, runtime/candidate pins, and exact-plan gate.
+Started exactly one V1 execution without override:
+3fc3b712-e09a-4ad6-8b80-4e3c03b55607. Exact source was confirmed; initial
+ExecutionAuthorization was approved once. Preflight succeeded. CandidateEvidence
+is currently running. No Exact-Plan Approval or DEV2 application Apply occurred.
+Execution log: `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
+[RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01 — COMPLETE — 2026-12-12]
+Reconciled the current CodePipeline history, reports, Git commits, execution and
+retry outcomes, source uploads, plans, technical fixes, test evidence, cost
+labels, and frozen decisions. No AWS/Terraform/pipeline operation was run.
+Actual billing for the reviewed history remains UNKNOWN; individual estimates
+remain estimates. The latest SSE-S3 source upload exact-version read-back
+matched, and its 0-create / 8-in-place provenance plan remains unapplied pending
+separate exact-plan approval. No DEV2 application Apply is authorized.
+Report: `docs/reports/RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01.md`.
+
+[RIS-DEV2-SOURCE-UPLOAD-ENCRYPTION-ACCEPTANCE-01 — PROVENANCE PLAN READY — 2026-12-12]
+Verified AWS caller devnemo/account 262370457690, branch
+`integration/ris-upgrade-candidate-01` at `dc8b76b`, archive
+`ris-dev2-source-55e66db.zip` (60,104,598 bytes; SHA-256
+`e41835ac91d1a9fa9377e47dfe81d3cb9382b427903150e8ba5c8a73bf41fad2`), and
+the versioned source bucket/key. Uploaded exactly once with SSE-S3 (`AES256`);
+new VersionId `x33pBNrgDNQu0vPR_nVRrv2F68IKRjVM`. Exact-version read-back size
+and SHA-256 match. All seven prior versions were preserved. Runtime Mays remains
+pinned to `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; the QA candidate remains
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, not promoted. No KMS key or
+permission, CloudTrail, WAF, or DEV2 application resource was changed.
+
+Saved provenance plan:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-provenance-55e66db.tfplan`,
+SHA-256 `7d6a9166ba48eababf138617ee34d83a856be34be04accfab68c6fb37bec84fe`.
+Verified exact scope: seven existing CodeBuild projects and the existing V1
+CodePipeline, all in-place; 0 create / 8 update / 0 delete / 0 replace. Pipeline
+state lineage `0393159f-3998-0906-6757-dbbde4549931`, serial 11. Apply has not
+been performed; this saved plan awaits its separate exact-plan approval.
+
+[RIS-DEV2-SQS-PLAN-REGRESSION-01 — SOURCE ZIP READY FOR UPLOAD APPROVAL — 2026-12-12]
+Packaged source commit `55e66db9e59b51fd05331b76a71fce1bff935f99` as
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-55e66db.zip`.
+Artifact size 60,104,598 bytes; SHA-256
+`e41835ac91d1a9fa9377e47dfe81d3cb9382b427903150e8ba5c8a73bf41fad2`.
+ZIP CRC and embedded-bundle hashes verified; includes four shell scripts with
+zero CRLF. Embedded runtime Mays pin remains
+`db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; QA candidate remains
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, not promoted. This archive has not
+been uploaded. No AWS mutation occurred.
+
+[RIS-DEV2-SQS-PLAN-REGRESSION-01 — MOCKED QUEUE-GRAPH VERIFICATION — 2026-12-12]
+On branch `integration/ris-upgrade-candidate-01`, base `f165cf4`, added
+Terraform `mock_provider "aws"` plan tests for the frozen DEV2 SSE-SQS queue
+graph and the existing default SSE-KMS graph. DEV2 plans exactly four worker
+queues and one separate SSE-SQS DLQ, with the work-queue name unchanged; no
+SSE-KMS queue is present. The KMS regression plans four worker queues plus one
+separate DLQ, preserving `alias/aws/sqs`; no SSE-SQS resource is present.
+The redrive-policy expressions target the corresponding standalone DLQ
+resources. Static contract tests also pin all five state moves, including the
+legacy DLQ move to `sse_kms_dlq[0]`, and reject provider-conflicting encryption
+arguments. Mock plans and tests make no AWS calls or mutations.
+
+Verification: Terraform mock-provider plans 2 passed; focused SQS/runtime
+Python tests 30 passed; `terraform fmt -check -recursive` and
+`terraform validate` passed (only existing DynamoDB deprecation warnings).
+No AWS plan/apply, source upload, key, IAM, CloudTrail, or WAF change occurred.
+This commit is the source revision for the requested upload-review ZIP; the ZIP
+hash and provenance are recorded in the subsequent audit-only entry.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-BUILD LOG DIAGNOSIS / SQS DLQ FIX — 2026-12-12]
+Retrieved all 3,401 CloudWatch events through the paginated Logs API for
+`/aws/codebuild/ris-upgrade-b01-plan` stream
+`3ff56067-d33d-4068-b776-7b6876c1f6f4`, under verified account
+262370457690 / `eu-central-1`. The failing command was the Plan CodeBuild
+`python -m installer.ris ... plan --out ris-dev2-plan.tfplan` sequence. Terraform
+reported two errors at `modules/sqs/main.tf:94`: `Self-referential block` for
+`aws_sqs_queue.sse_sqs["dlq"]`, followed by `Invalid index` because the resource
+collection had no indexable attributes. Both errors arose from worker queues
+referencing the DLQ as another instance of the same `aws_sqs_queue` resource
+block. No plan artifact was emitted; the 93-resource printed plan was not a
+valid approval artifact.
+
+Local fix: keep only worker queues in the SSE-SQS/SSE-KMS `for_each` resources;
+define each encryption-mode DLQ as its own resource and point worker redrive
+policies at that separate DLQ. The existing KMS DLQ state move now targets
+`aws_sqs_queue.sse_kms_dlq[0]`; the AWS-managed `alias/aws/sqs` path remains
+unchanged. No new key, IAM permission, or AWS resource was created. Focused
+SQS/runtime tests passed (30); recursive Terraform format check, backend-free
+init, and validate passed (existing DynamoDB deprecation warnings only).
+Full retrieved logs are retained locally at
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-plan-3ff56067-full-logs.json`.
+
+The failed V1 execution is terminal and cannot be resumed. No CodePipeline stage
+retry, new execution, upload, or Apply was performed. The corrected source and
+tests are presented for review; a new source provenance update and execution
+require their applicable approvals. Commit/push records this local fix only.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — APPROVED PROVENANCE APPLY / G02 PLAN FAILURE — 2026-12-12]
+Verified AWS caller devnemo/account 262370457690, saved provenance plan
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-provenance-a46df0e.tfplan`
+SHA-256 `28181f0d19e7c003862c8a4a2bd610c5edf9b56f61a718ac02a57940068979d`,
+and pipeline Terraform state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 10. The plan was exactly
+0 create / 8 in-place update / 0 delete and applied once: 0 added, 8 changed,
+0 destroyed. Remote state serial advanced to 11. Live read-back of all seven
+existing CodeBuild projects confirmed the approved source commit
+a46df0e56e14566f30247176c30a37cd5620cb0f, source VersionId
+MhwK0w.JI.RSrWWl_eqqXKZbYnSXNJbL, and artifact SHA-256
+40908d59785d9288a3cddd104fd1c3db11e6ac57511c73bf9f40a252ba6ed71d.
+Pipeline remains V1 (version 8), with the exact-source authorization safeguard.
+No new resources or permissions were added by this Apply.
+
+Exactly one authorized V1 execution was started:
+`e476364b-6d1a-43f6-adce-417e2050c309`. Its source action resolved to the
+approved S3 VersionId; the initial ExecutionAuthorization was approved once.
+Source, Preflight, CandidateEvidence, BuildPackage, and Validate succeeded.
+The Plan CodeBuild (`ris-upgrade-b01-plan:3ff56067-d33d-4068-b776-7b6876c1f6f4`)
+failed with `COMMAND_EXECUTION_ERROR` / exit status 1 during its build command.
+No valid saved DEV2 plan or plan manifest was produced; Exact-Plan-Approval,
+DEV2 Apply, and Verify were not reached. The specific terminal command cause
+was not recoverable from the available CodeBuild error summary; the log retrieval
+attempt was blocked by the local AWS CLI Windows character-encoding error.
+DEV2 SQS SSE-SQS was not independently verified by this run. No retry, stage
+retry, second execution, DEV2 application Apply, KMS key, IAM expansion, or
+protected-service change was made. A further attempt requires explicit approval.
+
+Pipeline source/preflight/candidate/build/validate/plan completed before the
+failure; transient CodeBuild billing is estimated well below $1 and within the
+$5 ceiling. Exact billing was not queried. No persistent DEV2 application
+resources were created. Audit update only; no code or deployment configuration
+changed.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SQS SSE CONFLICT FIX / SOURCE PREP — 2026-12-12]
+Fixed the SQS provider-schema conflict in `terraform/modules/sqs/main.tf` by
+separating SSE-SQS and SSE-KMS queues into mutually exclusive resource
+families. Five core queues/DLQ use SSE-SQS for the DEV2 runtime; the default
+KMS branch continues to use the existing AWS-managed `alias/aws/sqs` key.
+Added state moves for the five legacy KMS queue addresses. Added a DEV2 runtime
+preflight gate that requires and emits `sqs_managed_sse_enabled=true`; an
+explicit false value is rejected. Reviewed every `aws_sqs_queue` in the
+Terraform tree, including optional dispatch queues; no resource sets both
+provider-conflicting arguments. No production queue or AWS resource was
+modified.
+
+Focused tests: 30 passed across the SQS encryption contract and runtime
+preflight suites. `terraform fmt -check -recursive` passed. Local
+`terraform init -backend=false` and `terraform validate` passed; only existing
+DynamoDB `range_key` deprecation warnings remain. No backend state, AWS
+resource, IAM permission, S3 object, or pipeline configuration was mutated.
+Fix commit `a46df0e56e14566f30247176c30a37cd5620cb0f` was pushed.
+
+Prepared source archive
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-source-a46df0e.zip`:
+60,093,583 bytes; SHA-256
+40908d59785d9288a3cddd104fd1c3db11e6ac57511c73bf9f40a252ba6ed71d; 2,220
+files; four shell scripts and zero CRLF. Embedded and sidecar provenance bind
+the RIS commit above, runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f,
+candidate-only/unpromoted Mays 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4,
+runtime bundle SHA-256
+8765216de407de2a4bf1a0d3622532571dc561f74731ed8fba9fc143aa0bdcd5 and
+candidate bundle SHA-256 4f76ac271a8df4823fb3dceda583faf54e678a81e0afa6b9ac6eadd2d6f5702e.
+
+The approved source commit and artifact hash are ready for a provenance update.
+No S3 upload was performed because that is an AWS mutation and no upload
+approval/version ID was supplied. Consequently no Terraform provenance plan
+was fabricated: the exact `approved_source_version_id` must be recorded after
+an authorized versioned upload, then the provenance plan must be generated and
+approved separately. No new pipeline execution or DEV2 application plan/Apply
+was started.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN VAR FIX APPLY / RUNTIME PLAN BLOCKER — 2026-12-12]
+Applied the exact approved Terraform plan
+`ris-codepipeline-plan-var-quoting-fix-089e47b.tfplan` once after verifying
+caller devnemo/account 262370457690, plan SHA-256
+8655057000231e8abb5cebd73f0ce07e23c4ffc07af7374e3df3cca43d603c49, scope
+0 create / 1 in-place update / 0 delete / 0 replace, and pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 9. Terraform reported 0 added /
+1 changed / 0 destroyed; serial advanced to 10.
+
+Read-only live CodeBuild project inspection confirmed the Plan buildspec passes
+string Terraform variables without embedded quotes and uses compact JSON only
+for structured values. Apply and Verify buildspecs contain no dynamically
+JSON-quoted Terraform variables and use the extracted-package installer path.
+The explicitly approved one-time Plan-stage retry ran in existing execution
+021d2bab-b318-4456-80d4-5c4caad5b9c8, still pinned to S3 VersionId
+DH8Jsz7lq.iNsSmW7r27cgEtMRHTs2Lp. CodeBuild
+`ris-upgrade-b01-plan:20ef4b39-d4d0-4009-a6b8-6332e7df43f5` reached Terraform
+planning; string values and AWS region were accepted. It then failed with two
+`Conflicting configuration arguments` errors for
+`module.sqs.aws_sqs_queue.dlq` in `modules/sqs/main.tf`: setting
+`sqs_managed_sse_enabled` conflicts with `kms_master_key_id`. No valid saved
+DEV2 plan or Plan artifact was produced; Exact-Plan Approval was not reached.
+No DEV2 application Apply, source upload, IAM/security change, or new execution
+occurred. This retry authorization is consumed. Stop pending owner-approved
+remediation of the SQS Terraform configuration and a newly authorized run.
+
+The retry build took 33 seconds; estimated CodeBuild cost is approximately
+$0.012 for one billed medium minute, subject to billing rounding/lag. No
+persistent resources were created by the failed Terraform plan; actual billing
+was not queried. No valid DEV2 resource-change list or application IAM
+requirements can be reported from this failed plan.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PLAN-STAGE RETRY / VAR FIX — 2026-12-12]
+Applied the exact owner-approved CodeBuild buildspec plan
+`ris-codepipeline-buildspec-fix-c74b822.tfplan` (SHA-256
+2f44a0f4c9e4b1d7b99ce2aeb36e1a8b4fd10c5c750b81373a8e86ad8bb2665f) once after
+rechecking caller devnemo/account 262370457690, pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 8, hash, and exact three-project
+scope. Terraform reported 0 add / 3 change / 0 destroy. Live Plan, Apply, and
+Verify CodeBuild project readbacks confirm extraction precedes the packaged
+Terraform installer. Read-only inspection of execution 021d2bab's existing
+validated artifact confirms `validated-package.zip` contains
+`upgrade/pipeline/install-terraform.sh`; no new source upload was made.
+
+The one expressly approved retry of the Plan stage in execution
+021d2bab-b318-4456-80d4-5c4caad5b9c8 passed the missing-installer failure but
+failed during Terraform validation. CloudWatch evidence shows string variables
+were passed as `name="value"` with literal embedded quote characters; Terraform
+reported invalid AWS Region `eu-central-1` and `identity_mode` equal to
+`"external"` instead of `external`. No valid DEV2 saved plan or Exact-Plan
+Approval was produced; no application Apply occurred. The one authorized retry
+is consumed.
+
+Corrected Plan argument rendering to pass strings unquoted and retain compact
+JSON encoding only for non-string values. Focused dependency/optional-input
+tests pass (11 + 5). Commit `089e47b7e01b696f0a6c9a66fede95cfd57465cd` was pushed.
+Pipeline state remains lineage 0393159f-3998-0906-6757-dbbde4549931 / serial 9.
+Saved the narrowly scoped follow-up Terraform plan
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-plan-var-quoting-fix-089e47b.tfplan`,
+SHA-256 `8655057000231e8abb5cebd73f0ce07e23c4ffc07af7374e3df3cca43d603c49`:
+0 create / 1 in-place update / 0 delete / 0 replace, only
+`aws_codebuild_project.upgrade["plan"]`. Awaiting exact-plan approval. No Apply,
+second retry, new execution, source upload, IAM/security expansion, or DEV2
+application mutation is authorized by this record.
+
+The Plan CodeBuild attempts completed in under one minute each; estimated
+marginal CodeBuild cost is approximately $0.02–$0.03 at the existing medium
+build rate, subject to billing rounding/lag. The three-project configuration
+Apply created no billable resources; actual account billing was not queried.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — TEST FIX / SOURCE / PLAN — 2026-12-12]
+Reviewed DEV2 pipeline contract coverage, optional-input guards, source
+provenance, runtime preflight, and buildspec shell contracts. Updated stale tests
+to match the implemented least-privilege target role: only SSM GetParameter and
+the exact target AssumeRole; no KMS decrypt/key or parameter encryption-context
+permission. No buildspec gate or provenance check was removed or weakened. The
+6 focused contract files pass: 55 passed. The previous actual CodeBuild
+CandidateEvidence run built the runtime/candidate modules and verified the
+candidate artifact hash; all Mays/XRepo/build-contract groups passed. Its only
+UPGRADE_GATE failures were the two corrected RIS_NATIVE contract assertions,
+which both pass in focused reruns. A local Windows full-stage replay cannot
+reproduce the Linux-canonical generated module manifest/hash; the CI gate and
+its immutable lock were not altered to accommodate host line endings.
+
+Conditional approval was exercised only after source, pins, CRLF, and focused
+test checks: ZIP `ris-dev2-source-0a2904d.zip`, 60,080,340 bytes, SHA-256
+1c664e80254e02519d4f7e2a5272816b1c985f6478c7d4b0f36b4fcbc8802e1e, 4 shell
+files / 0 CRLF, ZIP CRC pass. Source commit
+0a2904d4306bccc51f65d8440fbd30f4d54658d2; runtime pin remains
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; QA-only candidate remains
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 and unpromoted. Uploaded once with
+SSE-S3 to the existing versioned source bucket; new VersionId
+DH8Jsz7lq.iNsSmW7r27cgEtMRHTs2Lp. Exact-version read-back SHA/length match;
+earlier versions were retained.
+
+Saved provenance Terraform plan:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-pipeline-provenance-0a2904d.tfplan`,
+SHA-256 `a416ebd6268de5263a132ae7209982c75ecbd38e0f72b0cccc5bd9d5f03205ad`.
+Scope 0 create / 8 in-place updates / 0 delete or replace; exactly the 7
+CodeBuild source pin sets and V1 authorization text. Pipeline state lineage
+0393159f-3998-0906-6757-dbbde4549931, serial 7. No Apply has occurred for this
+plan, and no execution has been started for this uploaded source version; both
+wait for their separate approvals.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — PROVENANCE APPLY / G02 FAILURE — 2026-12-12]
+The saved pipeline-provenance plan SHA-256
+925ed985ac16c74571f38cc739ab305dbf462c54b0283df079190e55fea1f4d5 was
+reverified against AWS account 262370457690, pipeline-state lineage
+0393159f-3998-0906-6757-dbbde4549931 / serial 6, and the 0-create / 8-in-place /
+0-delete / 0-replace scope. It was applied exactly once: 0 added, 8 changed,
+0 destroyed. Serial advanced to 7. Live verification confirmed all seven
+CodeBuild projects and the V1 ExecutionAuthorization text pin RIS commit
+8cdd190fb830c7e92ef552ed78083abc82f8717f, source VersionId
+jfVoCt.xZ0gUm26COWOX6xGXSz9gl0RN, and ZIP SHA-256
+975a7b1f7ba5c32adbfe7083c6785c9ec41c9b26c359d51274725334550e3684.
+
+Exactly one authorized Pipeline V1 execution was started:
+`fffb4e3f-fb8c-4360-8d72-b662fb6ae45a`. Its S3 source revision matched the
+approved VersionId; initial ExecutionAuthorization was approved once. Preflight
+passed. CandidateEvidence failed in CodeBuild
+`ris-upgrade-b01-candidate:6410b712-0036-4d5d-9e44-a3bf31e6fccc` after the
+UPGRADE_GATE report showed the Mays Lambda (577), module builder (152),
+installer (98), seed tools (28), Cognito backup (2), XRepo contract (133),
+XRepo E2E (40), RIS builder contract (58), and generated module artifact (9)
+groups passing, but RIS_NATIVE had 2 failures (3,446 passed, 134 skipped, 455
+subtests passed). The preserved output archive is
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-candidate-fffb4e3f-output.zip`.
+Focused local reproduction identified the stale assertions in
+`tests/test_upgrade_pipeline_optional_inputs.py`: tests required KMS decrypt /
+parameter encryption-context permissions and three conditional target-policy
+blocks. The actual policy intentionally contains only SSM GetParameter and
+target AssumeRole blocks, with no KMS decrypt permission. Corrected the tests
+to assert that exact least-privilege implementation; both targeted tests pass.
+No Validate or Plan stage ran, no DEV2 application plan exists, and no DEV2
+application Apply or resource mutation occurred. No retry or second execution
+was started. The corrected test source requires a new committed source ZIP,
+versioned upload, updated Terraform provenance plan/approval, and new explicit
+execution authorization; the used one-time approvals do not cover those.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — SOURCE UPLOAD / PROVENANCE — 2026-12-12]
+Owner-approved ZIP `ris-dev2-source-8cdd190.zip` was verified locally before
+upload: 60,076,566 bytes, SHA-256
+975a7b1f7ba5c32adbfe7083c6785c9ec41c9b26c359d51274725334550e3684, 4 shell
+scripts / 0 CRLF, ZIP CRC pass. The source commit is
+8cdd190fb830c7e92ef552ed78083abc82f8717f. Runtime Mays remains pinned to
+db4f9e79980443de1cd3d5b688a33c0cf0eb771f; the candidate remains pinned to
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 and QA-only/unpromoted. Both embedded
+Git bundles passed `git bundle verify` and their refs match those pins.
+
+Uploaded exactly once to the existing versioned source bucket/key with SSE-S3
+(AES256); the owner-approved prior versions were preserved. New S3 VersionId is
+jfVoCt.xZ0gUm26COWOX6xGXSz9gl0RN. Exact-version read-back SHA-256 and length
+match the approved source archive. Pipeline state lineage remains
+0393159f-3998-0906-6757-dbbde4549931, serial 6. The deployed CodeBuild pins still
+refer to a55ef19 / mWEsuMw... / 66d0dd9e..., so no pipeline execution was started.
+
+Saved a Terraform provenance plan at
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-pipeline-provenance-8cdd190.tfplan`,
+SHA-256 `925ed985ac16c74571f38cc739ab305dbf462c54b0283df079190e55fea1f4d5`.
+Scope: 8 in-place updates (7 CodeBuild projects plus V1 CodePipeline approval
+text), 0 creates, 0 deletes/replacements. Changes only set approved RIS source
+commit, S3 VersionId, artifact SHA-256, and the corresponding approval text.
+No Apply has occurred. Await exact-plan Apply approval before updating deployed
+provenance; only after live verification matches the uploaded source may the
+single approved V1 execution begin.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — G01/G02 — 2026-12-12]
+G01 pre-Apply checks at AWS caller devnemo/account 262370457690 confirmed the
+approved plan SHA-256 770220187da484b110a1599143154194bee01ac47f135c2fafc376e6078742f3,
+pipeline-state lineage 0393159f-3998-0906-6757-dbbde4549931 / serial 5, and
+source VersionId mWEsuMw.5LLS2seogagGC7vhmSi6J3wD with 59,870,269-byte local
+read-back and approved SHA-256. Applied that saved plan exactly once: 3 added,
+9 changed, 0 destroyed. Pipeline-state lineage unchanged, serial advanced to 6.
+Read-only post-Apply checks confirmed target role trust only to
+ris-upgrade-b01-upgrade-deploy; only inline policy
+ris-dev2-upgrade-plan-backend; S3 state GetObject/GetObjectVersion/ListBucket
+and bucket metadata, plus DynamoDB lock-table actions; no state PutObject or
+application-resource permissions. SSM `/ris-upgrade-b01/targets/ris-dev2` is
+String version 1 with the approved external Cognito tuple and optional/shared
+boundaries disabled. Caller policy has only exact SSM GetParameter and target
+AssumeRole additions; no KMS decrypt. CodePipeline remains V1 with
+ExecutionAuthorization and exact-plan Approval stages.
+
+G02 created exactly one execution, `30cc2365-ad49-4cf2-a298-20519b51a26b`,
+with source revision mWEsuMw.5LLS2seogagGC7vhmSi6J3wD and one initial
+ExecutionAuthorization approval. The first attempted source-revision override
+was rejected by the V1 API before starting an execution; V1 source configuration
+and latest S3 object were verified, then the single execution was started without
+an override. Source and Preflight succeeded. CandidateEvidence failed in
+CodeBuild `ris-upgrade-b01-candidate:3a50850e-f148-4da9-8dfc-56d5df97b0b4`:
+`upgrade/pipeline/install-terraform.sh: line 2: set: pipefail\r: invalid option
+name`. The canonical Git blob is LF, but the Windows package archive emitted
+CRLF for this script. Validate and Plan were not reached; no target application
+plan, no Apply, no retry, and no second pipeline execution. Approximate billed
+CodeBuild cost for the two completed builds is approximately $0.018 (one small
+and one medium minute; billing may lag), within the owner's $5 limit. Failure
+report updated in `docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md`. The narrowly
+scoped `.gitattributes` LF fix was committed as `5840433`; 37 focused tests and
+Terraform pipeline validation pass. A locally repackaged source archive has
+the installer with 19 LF and 0 CRLF, and preserves runtime/candidate Mays pins.
+The new source upload and another pipeline execution need separate approval.
+Existing exact-plan approval gate remains unchanged.
+
+[RIS-PIPELINE-END-TO-END-ACCEPTANCE-01 — DEV2 PLAN — 2026-12-12]
+At clean base a55ef19, verified AWS caller `arn:aws:iam::262370457690:user/devnemo`
+in account 262370457690 / eu-central-1; local source ZIP SHA-256
+66d0dd9e49df037f2a57882bb57c6b7aa25a8124f246e07d631b67beca8d4477; embedded
+and sidecar provenance both identify RIS a55ef19552825ff2bdc9e7b80e21e9dfc5c58590,
+runtime Mays db4f9e79980443de1cd3d5b688a33c0cf0eb771f, candidate-only Mays
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4; no runtime pin promotion. Source
+bucket versioning Enabled; latest before upload was
+QhwPJWkwVuItqJLln6wiABDuF3TbrRVG, SSE-S3. Per the explicit one-time approval,
+issued exactly one `PutObject` to the existing bucket/key, SSE-S3, CLI retries
+disabled. New VersionId mWEsuMw.5LLS2seogagGC7vhmSi6J3wD; S3 checksum
+ZtDdnknfA38qV4grtXxreqJagSTyRuB9YxtnvsqNRHc=; exact-version read-back 59,870,269
+bytes, SHA-256 matched. Previous source versions remain listed and intact.
+
+Generated the saved Terraform plan with Terraform 1.17.0, AWS profile default,
+workspace default, pipeline backend
+ris-upgrade-b01-tfstate-262370457690-eu-central-1 / pipeline/terraform.tfstate,
+eu-central-1, native S3 lockfile. State lineage
+0393159f-3998-0906-6757-dbbde4549931, serial 5. Final saved plan:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-target-setup-a55ef19-final.tfplan;
+SHA-256 770220187da484b110a1599143154194bee01ac47f135c2fafc376e6078742f3;
+3 add, 9 in-place update, 0 destroy/replace. Exact resource and permission
+details are recorded in docs/reports/RIS-DEV2-TARGET-SETUP-PLAN-01.md. Plan
+includes a backend-read/lock-only target role, SSM Standard String, exact SSM
+GetParameter and target-role AssumeRole additions, CodeBuild runtime/backend
+configuration, and the source revision pin. No Cognito/CloudTrail/WAF/KMS-key
+action; no SSM KMS permission; no pipeline execution or Apply. An initial plan
+was superseded before review because its caller policy was unknown until apply;
+the final plan makes that policy fully known. Exact-plan approval and separate
+Apply authorization remain required. No runtime target access has been applied.
+
+[RIS-CODEPIPELINE-BUILD-ACCEPTANCE-03 — 2026-12-09]
+At clean base 522a437d96fc5f545eca15245aea1ea75277f724, verified default /
+devnemo / 262370457690 / eu-central-1; no active execution; V1 existing
+ris-upgrade-b01; source bucket/key; latest S3 version
+s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe; exact-version checksum and local readback
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea;
+all active project buildspecs Bash and runtime/optional gates false. Cost
+timeout envelope estimated at $4.33 including $1 S3/log reserve, under $5.
+Started pipeline once with V1 StartPipelineExecution and no revision override;
+execution 06b3ebb5-325c-4a07-892f-8997d8088966. Source succeeded with exact
+version above; verified and issued the single authorized
+ExecutionAuthorization approval at 2026-12-09T20:46:07.322+01:00.
+
+Preflight succeeded (build 06baf41c-039d-48f7-a9fe-b36656b7c29f, 37.836 s);
+CandidateEvidence failed (build 011fdeac-ee51-4ebd-9542-5d75b42f9df3, 19.677
+s). CloudWatch log root cause: pip could not satisfy types-all>=2024.1.0; the
+configured index exposed only version 1.0.0. Artifact upload also reported
+missing output directory. Verified Preflight handoff artifact at S3, 1,772
+bytes, SHA-256 8a2496595ec088dae207c1919ffec40b91bf3a545f29a2c498cf76d317a5dafd;
+handoff source verification PASS with exact commit/version/hash and
+aws_mutations_allowed=false. No candidate artifact; no Candidate profile,
+BuildPackage, Validate, Plan, or later Approval/Apply/Verify was reached.
+Observed CodeBuild charge estimate is $0.018 from one billed minute per each
+of two builds ($0.006 small, $0.012 medium); final billing may lag. Execution
+terminal Failed, no active runs. No retry, fix, further gate approval, runtime
+plan, Apply, target activation, pin promotion, or main merge. Stop condition
+observed and honored. Report: docs/reports/RIS-CODEPIPELINE-BUILD-ACCEPTANCE-03.md.
+
+[RIS-CODEPIPELINE-SHELL-FIX-APPLY-01 — 2026-12-09]
+Owner approved exactly one Apply of saved plan
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-shell-fix-01.tfplan
+(SHA-256 49292e966a24481a3e03fbb71632b1cba595abf88702d5acaa4e5889b291fb84).
+Pre-apply checks confirmed STS default/devnemo/account 262370457690; isolated
+pipeline TF_DATA_DIR and workspace default; S3 backend bucket
+ris-upgrade-b01-tfstate-262370457690-eu-central-1, key
+pipeline/terraform.tfstate, region eu-central-1, lockfile enabled; lineage
+0393159f-3998-0906-6757-dbbde4549931 serial 1; exact plan hash and eight-update
+allowlist; S3 source VersionId s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe read-back
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea;
+no active pipeline execution; V1/manual Authorization and runtime/optional
+gates false. Captured read-only IAM trust/inline/attached-policy baselines for
+four existing roles.
+
+Applied the exact saved plan once, no retry/new plan: Terraform reports 0 add,
+8 change, 0 destroy. Read-only post-apply checks confirmed all seven CodeBuild
+projects now have env.shell bash and exact commit/version/archive provenance;
+runtime access false on six upgrade projects; pipeline Authorization CustomData
+contains approved source commit; V1/SUPERSEDED and ten-stage sequence retained.
+IAM trust/inline/attached policy hashes for all four roles are identical to the
+pre-apply baseline. Terraform state serial advanced to 2 with unchanged lineage.
+
+No active execution after Apply. The latest remains the pre-existing failed
+execution 6deae2b8-8948-4359-b7b8-cace42b24384. Read-only action history shows
+it had already succeeded at manual ExecutionAuthorization, then entered
+Preflight and failed at ValidatePinnedSource; it did not proceed to later
+stages. This historical progression predates this Apply; no new execution or
+approval was triggered. Report: docs/reports/RIS-CODEPIPELINE-SHELL-FIX-APPLY-01.md.
+No target activation, pin promotion, or main merge.
+
+[RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01 — 2026-12-09]
+Owner authorized one versioned upload and Terraform plan. At clean base
+b5879c5446a75fa2d0049ddc9f53cc811e2950b8, reverified default/devnemo caller,
+account 262370457690, package commit 06e58d8da4dc54883f5698ee39c7221e3f089f40,
+ZIP SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea,
+manifest and unchanged Mays bundle pins. S3 bucket versioning Enabled; former
+latest version v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Issued exactly one PutObject
+to the existing bucket/key with SSE-S3 and SHA-256 checksum; no retry. New
+VersionId s7mDUbZGyL_QX_3bPdtcs2nj2BdlaCUe. Exact-version readback was
+59,804,221 bytes, AES256, and SHA-256 matched; two versions retained, prior
+version present, new version latest, no delete marker. Upload evidence sidecar
+SHA-256 5deba7bb44239f31c10f01f80809ff8940331fa8126d5da8df5f62db796aa205.
+
+Prepared untracked Temp tfvars changing only approved source commit/version/hash;
+runtime target access and backup/restore/delta/cleanup flags all false. Used
+existing isolated TF_DATA_DIR ris-codepipeline-infra-03-tfdata, backend S3
+ris-upgrade-b01-tfstate-262370457690-eu-central-1 / pipeline/terraform.tfstate,
+eu-central-1, native lockfile, workspace default; process-scoped TF/AWS env
+prevented inherited RIS/MO context. State lineage
+0393159f-3998-0906-6757-dbbde4549931 serial 1. One PowerShell-wrapped attempt
+failed without a plan artifact; then one explicit subprocess Terraform 1.17.0
+plan succeeded. Plan saved outside repo at
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-shell-fix-01.tfplan,
+SHA-256 49292e966a24481a3e03fbb71632b1cba595abf88702d5acaa4e5889b291fb84.
+Plan: 0 add, 8 update, 0 destroy. Only seven existing CodeBuild projects and
+aws_codepipeline.upgrade are in-place updates; no IAM, replacement, deletion,
+or new resource. CodePipeline remains V1/SUPERSEDED with same stages; new
+Authorization CustomData/source pins are planned; runtime and optional stage
+flags remain false. All planned CodeBuild buildspecs select bash and source
+pins match. Lock object absent after planning.
+
+No Terraform Apply, pipeline execution/retry, later gate approval, target
+activation or main merge. Exact plan awaits separate Apply approval. Full
+evidence: docs/reports/RIS-CODEPIPELINE-SHELL-FIX-DEPLOYMENT-01.md. Follow-up to
+docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md.
+
+[RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01 — 2026-12-09]
+At clean base eb6de89, verified existing execution
+6deae2b8-8948-4359-b7b8-cace42b24384 remains InProgress at
+ExecutionAuthorization. Source action RISSource succeeded; actual artifact
+revision is v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Reconfirmed S3 key has exactly
+one current version and no delete marker; downloaded 59,728,760 bytes and
+SHA-256 matched 5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0.
+No build has started; no build artifacts/hashes/provenance outputs exist yet.
+
+Inspected live pipeline/project configurations: stages are Source, manual
+ExecutionAuthorization, Preflight, CandidateEvidence, BuildPackage, Validate,
+Plan, manual Approval, Apply, Verify. The four intended projects use 1 small
+and 3 medium Linux compute, timeouts 15/90/60/60 minutes. Their CodeBuild roles
+have artifact/log/source access only, no target SSM/KMS/AssumeRole. Runtime
+flag false; plan/apply target role/SSM/account/backend parameters are empty;
+their buildspecs fail closed before target reads/AssumeRole/Terraform. Important:
+Plan follows Validate without a manual gate, so its CodeBuild action is invoked
+automatically after Validate but exits at its first Runtime Target Access=false
+guard. Apply follows separate manual Approval and also has fail-closed runtime
+guard. Thus no runtime plan/apply can execute, but the current graph cannot
+finish exactly at Validate; a Plan guard build attempt is expected.
+
+AWS Price List API CodeBuild Linux On-Demand EC2, EU (Frankfurt), effective
+2026-12-01: small $0.005/build-minute, medium $0.01/build-minute; durations
+round up to minute. At project timeouts, the four requested stages have a
+gross compute ceiling of $2.175 (Preflight $0.075, CandidateEvidence $0.90,
+BuildPackage $0.60, Validate $0.60). Actual durations are not available because
+no builds have run; exclude discounts/free tier, logs, artifacts and data
+charges. If the automatic Plan guard action starts, it is another medium
+CodeBuild (up to $0.60 timeout ceiling, likely fail-fast; not part of the four).
+
+No Authorization approval, CodeBuild start, Terraform, retry, target activation,
+or pipeline mutation occurred. Awaiting explicit Owner decision after scope and
+cost review. Full evidence in
+docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
+
+[RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01 — 2026-12-09]
+On requested base 22305ef, branch integration/ris-upgrade-candidate-01, audited
+all 19 upgrade/pipeline/buildspec*.yml files. Each uses `set -euo pipefail`;
+Plan and cleanup-plan additionally need mapfile/process substitution. Set
+`env.shell: bash` in all 19 without weakening strict mode or altering their
+guards. Added local shell regression tests: all phase command blocks pass
+`bash -n`; exact Preflight buildspec command executed locally under Bash with
+mocked S3 calls, real provenance/preflight, and verified handoff creation; a
+negative mock confirms failure propagates and no artifact is emitted.
+
+Committed G01 as 06e58d8da4dc54883f5698ee39c7221e3f089f40. Reused the existing
+pipeline source packaging script and verified clean Mays bundles at unchanged
+runtime db4f9e79980443de1cd3d5b688a33c0cf0eb771f and QA candidate
+6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4 (not promoted). Corrected ZIP is
+local only at C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-codepipeline-buildspec-shell-fix-01.zip,
+SHA-256 6979048f88eb27c765f49f3c5b4f4195a4b6fd883c17bbe8a0f43313748a67ea,
+59,804,221 bytes. Sidecar SHA-256
+71cc0a40ba21bbfcee35394148b0c02010d75d5c2619534bae006bdaa8e607b6. ZIP
+integrity, embedded bundle hashes/commit heads, repeated-build identical ZIP
+hash, and actual packaged Preflight shell execution/handoff passed. No source
+upload; S3 VersionId remains pending separate authorization.
+
+Prepared prospective pipeline variable updates in
+docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md. Terraform impact:
+existing enabled CodeBuild projects' buildspec source and provenance env vars
+would update in place; approved source commit also changes existing manual
+authorization CustomData. Source bucket/key and stages remain unchanged. The
+new local package alone does not update deployed CodeBuild configs; a separately
+authorized Terraform configuration update/apply is required before use. No
+Terraform plan/apply, AWS mutation, upload, pipeline execution/retry, target
+activation, extra gate approval, or main merge performed. Focused tests: 16
+passed. Detail: docs/reports/RIS-CODEPIPELINE-BUILDSPEC-SHELL-FIX-01.md.
+
+[RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-02 — 2026-12-09]
+Owner authorized ExecutionAuthorization only for existing execution
+6deae2b8-8948-4359-b7b8-cace42b24384. Before approval, reverified clean base
+774bfd3c1c8f66a7315772306bcf34dce35bfad8, caller/account, sole active
+execution, source VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM and SHA-256
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0; source
+manifest and CodeBuild provenance pins matched. Runtime target access remained
+false; target inputs empty; Plan guard preceded Terraform/SSM/STS; build roles
+had no target SSM/KMS/AssumeRole permissions. Configured timeout ceiling for
+the four stages plus Plan guard was $2.775 against $5. One authorization was
+approved at 2026-12-09T14:17:46.400+01:00; no later gate was approved.
+
+Execution failed at Preflight, CodeBuild ID
+ris-upgrade-b01-preflight:81ee144e-450e-4971-89fb-ac88b8071397. Build status
+FAILED; BUILD_GENERAL1_SMALL; start 14:17:47.787+01:00, end
+14:17:56.363+01:00 (8.576 seconds); API buildDurationInSeconds null. Log root
+cause: CodeBuild used sh, which rejected `set -euo pipefail` with
+`/codebuild/output/tmp/script.sh: 4: set: Illegal option -o pipefail`, exit 2.
+Artifact upload then failed because handoff.json was absent. Source and auth
+succeeded; CandidateEvidence, BuildPackage, Validate and Plan were not run.
+No generated build artifacts/provenance hashes exist; expected Plan guard was
+not reached. No retry/repair, Terraform, target calls, later approval, Apply,
+target activation or new execution occurred. Execution is terminal Failed.
+
+Cost: Frankfurt Linux small CodeBuild rate is $0.005/build-minute (Price List
+effective 2026-12-01). The 8.576-second measured interval rounds to one billed
+minute, tariff-derived gross compute $0.005, excluding credits/free tier and
+logs/S3/transfer. CodeBuild duration field was null; Cost Explorer for
+2026-12-09 currently reports zero with Estimated=true, so final ledger charge
+is not yet available. Treat $0.005 as tariff-derived billed-compute estimate,
+not settled billing evidence. Detailed report:
+docs/reports/RIS-CODEPIPELINE-FIRST-BUILD-ACCEPTANCE-01.md.
+
+[RIS-CODEPIPELINE-FIRST-EXECUTION-03 — 2026-12-09]
+Owner authorized one manual V1 start without source-revision override. At base
+e5aabea, reverified clean HEAD, STS default/devnemo 262370457690/eu-central-1,
+no active execution, actual RISSource action, V1/SUPERSEDED stage order with
+ExecutionAuthorization before Preflight, all optional stages absent and runtime
+target access false. S3 object had exactly one version and no delete marker;
+that version was latest and matched approved VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM. Downloaded 59,728,760 bytes; SHA-256 matched
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. Started
+once using `aws codepipeline start-pipeline-execution --name ris-upgrade-b01
+--profile default --region eu-central-1`; execution
+6deae2b8-8948-4359-b7b8-cace42b24384. Read-only result: Source Succeeded;
+actual artifact revision and S3 external execution ID both equal the approved
+VersionId. ExecutionAuthorization stage/action InProgress with pending manual
+approval; Preflight has not started. STOPPED at gate; no approval, Terraform,
+retry, or target activation. Console:
+https://eu-central-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/ris-upgrade-b01/view?region=eu-central-1
+
+[RIS-CODEPIPELINE-FIRST-EXECUTION-02 — 2026-12-09]
+At base 66ae60e, reran preflight: clean tree; STS default/devnemo account
+262370457690/eu-central-1; actual Source action RISSource; no active executions;
+optional stages absent; target access false; exact source VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM downloaded and SHA-256 matched
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. Locally
+validated the provided CLI arguments in AWS CLI skeleton mode. The single
+approved StartPipelineExecution request was rejected by AWS with
+ValidationException: "Source revisions can only be used with V2 pipelines."
+Pipeline is V1. No execution ID was returned; no new execution was created.
+No retry/alternate call, approval, Terraform, target activation, or resource
+mutation. Read-only check confirms only prior CreatePipeline execution
+db800f57-c350-4780-8724-47bb53122d13 remains failed at Source and Authorization
+unreached. Stop pending a separately approved V1-compatible source pin strategy
+or pipeline-type change. Details in docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-FIRST-EXECUTION-01 — 2026-12-09]
+Preflight passed at clean base 84ed679: default/devnemo account 262370457690,
+eu-central-1; no active executions; V1/SUPERSEDED S3 pipeline, polling false,
+expected stage order and no optional stages; target access false; exact S3
+VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM downloaded and SHA-256 verified as
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0. One local
+AWS CLI start invocation was rejected by parameter validation (`--name` is
+required; the command used `--pipeline-name`); no request reached AWS and no new
+execution was started. Per explicit no-retry instruction, STOPPED without a
+second invocation. Read-only listing confirms the only execution remains
+db800f57-c350-4780-8724-47bb53122d13, failed at Source; Authorization remains
+unreached. No gate approval, target activation, Apply, or AWS resource change.
+See docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md. A fresh explicit
+authorization is required before any corrected StartPipelineExecution call.
+
+[RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-02 — 2026-12-09]
+Owner replaced the prior malformed approval hash with the exact 64-char SHA-256
+for the unchanged saved plan. Repeated all G01 checks at base 6b9fe93: clean
+worktree, STS default/devnemo account 262370457690, eu-central-1, isolated
+TF_DATA_DIR/default workspace, expected S3 backend/key/lockfile, absent state
+and no current lock, exact source VersionId/hash, 28 create/0 change/0 destroy,
+runtime and optional stages false, V1/SUPERSEDED, source polling false, and
+ExecutionAuthorization before Preflight. Applied this saved plan once: 28 added,
+0 changed, 0 destroyed; no retry or cleanup.
+
+Read-only acceptance: state lineage 0393159f-3998-0906-6757-dbbde4549931,
+serial 1, 28 managed instances plus one data source. Verified pipeline, all
+seven CodeBuild projects, bucket versioning/AES256/PAB/TLS policy and log
+retention; inspected four rendered inline policies. Upgrade-deploy remains
+artifact/log-only, without target SSM/KMS/AssumeRole/write permissions; runtime
+target access false. CreatePipeline generated execution
+db800f57-c350-4780-8724-47bb53122d13, which failed at Source; neither
+ExecutionAuthorization nor Preflight was reached, and no approval/manual run
+occurred. CloudTrail records AccessDenied for the pipeline role's
+s3:GetBucketVersioning on the source bucket at 2026-12-09T11:48:09Z. Apply log
+shows pipeline and pipeline inline policy created concurrently; HCL has no
+depends_on from the pipeline to that policy. This is consistent with the
+automatic execution racing policy creation/availability. Current IAM simulation
+allows required bucket/object source reads. No retry or fix was made; any
+Terraform ordering change needs separate authorization. Console and details:
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-INFRASTRUCTURE-APPLY-01 — 2026-12-09]
+STOP before Terraform Apply. Preflight confirmed clean base 6afc3a0, default/devnemo
+account 262370457690, region, isolated TF_DATA_DIR/workspace=default, exact S3
+backend key, absent state, and no active lock (latest lock delete marker; current
+HeadObject absent). Exact source VersionId and downloaded SHA-256 matched.
+Apply approval supplied a 63-hex hash
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccdbb0381c0e572e1e718; saved plan
+hash is 64-hex
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718. Guard
+stopped before calling apply. No resources created, no retry/cleanup, and no
+post-apply verification. Owner must provide exact valid hash approval. See
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-03 — 2026-12-09]
+Resolved the workspace/data-dir isolation blocker without touching the foreign
+TF_DATA_DIR: inspected only backend metadata, then initialized the existing S3
+backend in a new external data directory with process-scoped TF_WORKSPACE=default
+and no state migration. Verified effective key pipeline/terraform.tfstate,
+S3 lockfile, STS default/devnemo in account 262370457690, and exact source ZIP
+VersionId/hash. Saved bootstrap plan outside the repo; SHA-256
+b4ed1291e91e9b9cbf2e7c4e936be01ea0189095c3ccddbb0381c0e572e1e718; 28 create,
+0 change, 0 destroy. Read-only conflict checks found all planned resource names
+absent. Plan confirms CodePipeline V1/SUPERSEDED, S3 source/no polling,
+ExecutionAuthorization before Preflight, later exact-plan Approval, and all
+runtime target/optional stages false. No target role, SSM, KMS key or target
+write policy. IAM policies are known-after-apply due computed ARNs; HCL/tests
+reviewed gates/actions. S3 lifecycle expiry is not configured; future artifact
+storage can grow. No Apply or pipeline run. Report:
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-02 — 2026-12-09]
+G01 targeted fix committed/pushed as 897a53b: split SSM, KMS and sts:AssumeRole
+into separately typed, individually gated IAM statements; KMS remains limited to
+Decrypt and exact SSM PARAMETER_ARN context. ExecutionAuthorization retained.
+terraform fmt -check and validate passed; 13 focused tests passed. G02 source
+VersionId/hash and STS identity were reverified. STOP before plan retry after
+finding inherited TF_WORKSPACE=ris-dev2 and TF_DATA_DIR pointing to another
+named RIS/MO session. That workspace would resolve to env:/ris-dev2/pipeline/
+terraform.tfstate rather than the authorized default-workspace key, and the
+previous init used the unrelated data directory. It was not inspected or
+modified further. No plan/hash/resource summary/cost review exists. Isolate the
+workspace/data directory and verify backend targeting before an authorized
+resume. See docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-INFRASTRUCTURE-PLAN-01 — 2026-12-09]
+Authorized bootstrap backend init/plan attempt at 780b7e2. Verified default/devnemo
+STS account 262370457690, eu-central-1, pipeline backend bucket/key region,
+versioning, SSE-S3 and public access block; the exact backend state key had no
+versions. Downloaded exact source VersionId v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM
+and computed SHA-256 matched 5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0.
+Initialized S3 backend with use_lockfile=true and -reconfigure, no state migration.
+Plan stopped before producing an artifact: Terraform reported inconsistent
+conditional result types for the three differently-shaped IAM statement objects
+versus empty tuple in upgrade/pipeline/main.tf:303. Per instruction STOP, no
+configuration fix or Terraform/AWS retry was made. No plan/hash/resource summary
+or defensible plan cost estimate; no apply or pipeline execution. Details in
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-TARGET-BOOTSTRAP-02 — 2026-12-08]
+Based on 26200d6; no AWS writes, backend init, Terraform execution or pipeline
+run. Preserved exact approved S3 VersionId/hash. Added default-off
+enable_runtime_target_access: target role/account/backend/SSM/KMS values are
+optional in bootstrap; deploy-role SSM GetParameter, KMS Decrypt and AssumeRole
+statements are conditional, KMS is constrained by exact PARAMETER_ARN context,
+and all target-sensitive buildspecs stop before SSM/STS. Restore/B05/B07 require
+runtime access. ExecutionAuthorization remains. Owner decision proposals:
+target 262370457690/eu-central-1 and existing AWS-managed alias/aws/ssm; existing
+Cognito pool/client IDs remain explicitly unconfirmed. No dummy SSM or target
+write policy; least-privilege target writes await authorized plan JSON.
+Configuration/tests and plan inputs prepared locally; plan not run. See
+docs/reports/RIS-CODEPIPELINE-TARGET-BOOTSTRAP-01.md.
+
+[RIS-CODEPIPELINE-SOURCE-UPLOAD-01 — 2026-12-08]
+Under explicit G01/G02 scope, verified default/devnemo in account 262370457690,
+created only source bucket ris-upgrade-b01-source-262370457690-eu-central-1 with
+BucketOwnerEnforced, versioning, AES256 SSE-S3, all four Public Access Block
+flags and a read-back-verified aws:SecureTransport deny policy. No CMK created.
+Rechecked RIS 50cd88e source ZIP (59,728,760 bytes, SHA-256
+5b0404af33acb1281efa3ea4195d6c35f5fc733b75d600a81f70ae426be7b9c0), runtime
+Mays db4f9e7 bundle/hash, QA-only Mays 6a52bb3 bundle/hash and manifest before
+the sole PUT to pipeline-source/ris-upgrade-source.zip. Captured VersionId
+v0smgrpeYd8N58CxOZgTZfzRm4z.IYcM; fetched that exact version and matched size,
+SSE-S3, SHA and metadata; version inventory has exactly one object version.
+Read-only G03 checks confirm DEV2 candidate state bucket/lock table in
+262370457690 but target account approval remains open; proposed role and SSM
+parameter are absent. Existing alias/aws/ssm resolves to AWS-managed key
+arn:aws:kms:eu-central-1:262370457690:key/cd475924-f361-4413-b9b2-9350bc134597;
+owner approval required before using it. No backend init, Terraform plan/apply,
+pipeline run, pin promotion or runtime change. See
+docs/reports/RIS-CODEPIPELINE-SOURCE-UPLOAD-01.md. Report/audit changes pending
+commit/push.
+
+[RIS-CODEPIPELINE-SOURCE-CORRECTION-01 — 2026-12-08]
+Replaced CodePipeline V1's mandatory CodeStarSourceConnection/GitHub source with
+a manually started, versioned S3 source artifact. The initial local fix pointed
+at the pipeline State bucket; this was corrected in the package follow-up:
+release artifacts use a separate proposed source bucket, never the State
+bucket. PollForSourceChanges=false; ExecutionAuthorization and B03–B07 gates
+retained. Local packaging binds the committed RIS SHA, integrated Mays builder
+bundle db4f9e7, QA-only Mays candidate bundle 6a52bb3, per-bundle hashes,
+whole-object SHA-256, and the externally recorded exact S3 VersionId.
+Candidate/runtime CodeBuild consumes local Git bundles; no GitHub clone remains
+in upgrade/pipeline. Added source verifier and exact-pin offline Module Builder
+mode. Focused tests: 16 passed; 19 buildspec YAML files parsed; pipeline
+Terraform backend-free init/validate and formatting passed. No source upload,
+AWS mutation, connection mutation, backend init, live Terraform plan/apply,
+pipeline run, target-role/SSM change, or Main merge. The separate bucket is not
+yet created; see package report for the read-only inventory, exact guarded
+commands and plan inputs.
+
+[RIS-CODEPIPELINE-AWS-BOOTSTRAP-01 — 2026-12-08]
+Scope: User-authorized bootstrap only in account 262370457690, profile default,
+region eu-central-1. Read-only preflight confirmed caller
+arn:aws:iam::262370457690:user/devnemo, region, requested bucket absent (404),
+and no GitHub CodeConnections. Created isolated pipeline S3 state bucket
+ris-upgrade-b01-tfstate-262370457690-eu-central-1; enabled versioning, all four
+Block Public Access controls, and a TLS-only deny policy. Read-only verification
+confirmed SSE-S3/AES256 (already default-encrypted by S3). The explicit
+put-bucket-encryption call failed locally in AWS CLI JSON parsing before an AWS
+request; it was not retried. Created GitHub CodeConnection
+ris-upgrade-b01-github, ARN
+arn:aws:codeconnections:eu-central-1:262370457690:connection/2abfcc62-d0bd-4102-8b9a-f6ed4aeaaf96.
+Read-only verification returned PENDING; owner must finish GitHub authorization
+at https://eu-central-1.console.aws.amazon.com/codesuite/settings/connections?region=eu-central-1.
+Report: docs/reports/RIS-CODEPIPELINE-AWS-BOOTSTRAP-01.md. No Terraform backend
+init/plan/apply, pipeline run, target-role/SSM/Identity operation, DEV2/OLD/
+RIS-DEV change, resource deletion, or Main merge.
+
+[RIS-AWS-CODEPIPELINE-DEPLOYMENT-READINESS-03 — local-only checkpoint]
+Baseline `bb0f2ecb9603dea763a8fcb634703c6c133d972e`. G01 changes set exact RIS source SHA `82cfee9987293fe33aa596ddc31cae26f2b6d095`, use existing QA-only candidate key `upgrade_candidate_remediated_v5` / Mays SHA `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`, and lock generated-module ZIP/manifest/tree/all-file SHA-256 values to prior Ubuntu evidence. Active integrated runtime builder pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Candidate/package provenance checks fail closed on source/config/report/artifact mismatch. Removed pipeline-owned CMK, grants and backup SSE-KMS upload; retain S3 AES256 defaults/backup, CodePipeline service-managed artifact encryption, and owner-supplied input KMS references. B03–B07 gates preserved. G02 proposal: separate owner-provisioned S3 backend `pipeline/terraform.tfstate`, native S3 lockfile, no DEV2/OLD state reuse; provisional DEV2 canonical recommendation is dedicated target bucket `env:/` state lineage `a0bd…`/serial 88, pending owner decision versus two divergent empty copies. Cost model: base controlled run CodeBuild `$0.825`; four sparse monthly runs `$3.30`, plus up to `$1` V1 CodePipeline/month; artifact/log volumes and run times are assumptions. Local verification: 14 focused tests pass; pipeline Terraform fmt/init with backend disabled/validate pass; buildspec YAML and config JSON parse; diff check passes. Candidate end-to-end CodeBuild execution and AWS operations not performed. No plans, pipeline runs, state operations, pin promotion, mutation, or Main merge. Report updated at `docs/reports/RIS-UPGRADE-GATE-FINAL-CLOSURE-01.md`; pending commit/push.
+
+[RIS-AWS-CODEPIPELINE-PREFLIGHT-02 — 2026-12-08]
+Scope: owner-authorized AWS_READ_ONLY_PREFLIGHT from baseline `8f98aeeb2e4b2bfad7216204d33943ee35e7b83b`; no Terraform plan/apply, CodePipeline execution, AWS mutation, pin promotion, Destroy, or Main merge. Verified CLI profile `default`, region `eu-central-1`, account `262370457690`, IAM user `devnemo` (shared credentials file; no role assumption). Read current OLD state lineage/serial 12 and target DEV2 lineage/serial 88/zero resources. Found two additional empty DEV2 state copies with lineages `ac0c40a7-c138-7c4f-da56-81814fafea89`/serial 13 and `7a59e178-e81d-142d-c7ee-2a938ed8926f`/serial 1; keep all copies untouched pending owner canonical-state disposition. State buckets versioned, AES256 encrypted, Block Public Access enabled; active lock tables have only `-md5` rows, no active lock rows. Verified current Cognito pool/client metadata only; no users enumerated; no DEV2 pool or owner-selected external Identity reference confirmed. CloudFront read found enabled distribution `EVCWG1XM0O797`; Route 53 zones and ACM certs were absent in the queried account/regions; all remain protected. No CodeConnections, pipeline, matching CodeBuild project, deployment role, or matching SSM target parameter was found in the configured region/account. Pipeline source/config still uses integrated Mays pin `db4f9e7`, not approved QA-only candidate `6a52bb3`; no pin promoted. Cost Explorer November account-level result: KMS $0, CloudWatch $3.7225926104; no project allocation. Deployment still blocked: pipeline backend/workspace, connection, target role/config, exact source/candidate path, duplicate state disposition, CMK/no-new-paid-resource conflict, costs/test window/cleanup owner and existing Legal/owner gates unresolved. Report: `docs/reports/RIS-UPGRADE-GATE-FINAL-CLOSURE-01.md`; machine-readable sanitized summary: `docs/reports/evidence/RIS-AWS-CODEPIPELINE-PREFLIGHT-02/read-only-preflight.json`.
+
+[RIS-DSGVO-UPGRADER-HANDOFF-01 — 2026-12-07]
+Scope: documentation-only handoff from DSGVO baseline `f2d4fa9` to existing
+Upgrade Orchestra baseline `65e16d0`. DEV2 is currently uninstalled (state
+lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources);
+`ris-dev-old` is a distinct populated source (lineage
+`f8d2714f-ff09-433d-1f87-0074d2c735d4`, serial 12, 261 managed instances).
+The existing config is OLD → DEV2; no parallel install, state recovery, AWS
+mutation, migration, activation, cleanup or Main merge.
+Required candidate runtime checkpoint is DSGVO `89dd45b` (included in `f2d4fa9`)
+or proven exact-equivalent behavior: existing durable deletion-ledger
+resource-digest C1A/C1B, fail-closed pre-serving restore gate, consent
+state/history and purpose/version/hash/owner bindings, tombstone filtering and
+withdrawal/erasure reconciliation. Preserve existing tests/evidence and reuse
+B03–B07 plus the existing installer/backup/restore/reconcile path; no second
+ledger or privacy reimplementation. Target backend/state/protected-resource and
+external Identity references require owner verification; no installation is
+authorized. Separately escalate the Dec-5 blocked/not-applied destroy report vs
+Dec-6 CloudTrail deletion events by `devnemo` to the approving operator/resource
+owner; actor attribution is not approval. Last read-only inventory: 2026-12-07;
+DEV2 bootstrap/archive remain, OLD runtime/state remain, project costs are not
+allocated, live-test window and cleanup owner/deadline are unresolved. See
+release matrix, operator runbook and linked DSGVO reconciliation report.
+
+[O-RIS-UPGRADER-B07-CONTROLLED-CLEANUP-2026-12-07]
+Scope: B07 opt-in OLD cleanup pipeline implementation from base `0406854`. Added fail-closed classification/evidence guards and dedicated cleanup plan/apply/verify CodeBuild projects. Reuses `installer.ris.is_plan_safe` and `installer.shared_infra_guard.evaluate_plan`; rejects protected Cognito/Identity, Route53, ACM, CloudFront, shared resources and any non-exact destroy action. KEEP must be transferred/external and absent OLD state; state must exactly equal REMOVE. REMOVE needs OLD-only/V2-dependency and data-disposition evidence. Requires hash-verified B06 acceptance, complete V2 write-release evidence, explicit rollback-window closure, retention/GDPR clearance and cost evidence. Saved plan binds OLD source/config/variables, state lineage/serial and approval evidence; apply rechecks everything; verify requires empty OLD state and no destroy-plan actions, and reports remaining KEEP/cost estimates. Optional pipeline stages remain disabled by default; no AWS reads/mutations, Pipeline execution, state access, destroy plan/apply or Main merge. Local full suite: 3376 passed, 145 skipped, 455 subtests; Terraform and 19-buildspec YAML/Bash/36 inline Python checks pass. READY FOR ORCHESTRA C locally only; live cleanup not run. See `docs/reports/RIS-UPGRADE-B07-CONTROLLED-CLEANUP.md`.
+
+[O-RIS-UPGRADER-B06-ACCEPTANCE-2026-12-07]
+Scope: B06 local acceptance implementation from BASE_HEAD `9b2b49f`. Classified and corrected the four prior suite failures (stale deterministic bundle review digests; immutable pre-B05 RIS-DEV2 reader artifact semantics; outdated Terraform pass-through assertion; outdated candidate status assertion). Existing same-run CandidateTests evidence now must prove Mays originals/module-build/XRepo contract/XRepo E2E PASS. PartnerAcceptanceCheck runs complementary RIS integration, GDPR consent/erasure, security/identity/tenant and upgrade data-integrity groups under network/AWS credential isolation. Final reconciliation adds consistent DynamoDB read-back, S3 object-content SHA-256 read-back and tombstone absence checks; B06 verifies sealed archive/sidecar, dataset summaries, receipt and hashes without emitting row values. Compact PASS/FAIL/BLOCKED `local-acceptance.json` gates partner acceptance; exact write-release plan and apply both require all B06 groups PASS. Full local suite: 3370 passed, 145 skipped, 455 subtests passed (one existing datetime deprecation warning). Terraform local validation/fmt, YAML/shell/inline Python syntax, and diff check passed. No AWS or partner actions and no Main merge. READY FOR B07 locally; live acceptance remains NOT RUN. See `docs/reports/RIS-UPGRADE-B06-ACCEPTANCE.md`.
+
+[O-RIS-UPGRADER-B05-COMPLETION-2026-12-07]
+Scope: Completed E02–E08 of the controlled B05 maintenance-window upgrade on `feature/ris-upgrader-old-f4-reuse`. E01 partial checkpoint is `38fb77d`. Added complete owner-approved OLD inventory binding and separate RIS/Mays-Orders writer, worker, mapping and queue evidence; Mays concurrency-zero proof requires matching CloudTrail fence events and timeout drainage. Wired final snapshot/delta artifacts through approved reconciliation using existing restore adapters; preserved deletion-ledger/consent decisions and external Identity. Added exact manual partner OLD/V2 URL switch and acceptance, read-only pre-write OLD rollback verification, narrow exact Terraform write-release plan/approval/apply, and conditional durable release marker as no-simple-rollback boundary. Focused suite: 86 passed. Root and Pipeline Terraform local validate/fmt passed; all 16 Pipeline YAML files parsed, CodeBuild shell and inline Python syntax passed, Python compile and diff check passed. No AWS reads/mutations, CodePipeline execution, or partner change. Status: READY FOR B06 for local implementation only; live run remains blocked on owner inventories, approvals, permissions, and collected runtime evidence. See `docs/reports/RIS-UPGRADE-B05-DELTA-SWITCH-STATUS.md`.
+
+[O-RIS-UPGRADER-B05-KISS-REASSESSMENT-2026-12-07]
+Scope: Continue local B05 work after the KISS decision. Added separate RIS API maintenance and worker-pause Terraform switches, runtime write/worker admission checks, read-only OLD maintenance/drain evidence collection, evidence-gated delta planning, a manual partner URL artifact, and a preliminary final reconciliation utility reusing restore adapters. No AWS reads/mutations, CodePipeline execution, partner config change, commit, or push. These are local partial implementations only: the current pipeline still lacks final reconciliation/apply, partner acceptance, V2 write-release, and rollback stages; the OLD evidence does not establish control over separately owned Mays-Orders writers/workers; reconciliation IAM/key/ownership semantics are not integration-proven. Status remains BLOCKED / NOT READY FOR B06. See `docs/reports/RIS-UPGRADE-B05-DELTA-SWITCH-STATUS.md`.
+
+[O-RIS-UPGRADER-B05-DELTA-SWITCH-2026-12-07]
+Scope: B05 preparatory local implementation from BASE_HEAD `ef85072`; no AWS credentials/reads/mutations, pipeline execution, live switch, cleanup, or Main merge. Added read-only `scripts/upgrade/delta.py` over verified B02-format archives. It classifies new/changed/deleted rows and document mappings by stable-key/content hashes, reports deletion-ledger-backed/unresolved removals, and blocks approval status for unresolved deletes or missing prior ledger evidence. Count/hash-only plan; no row values, imports, fences, or routing writes.
+Added optional, default-disabled CodePipeline DeltaPlan/DeltaReview with read-only CodeBuild S3 inputs. Approval explicitly authorizes classification review only. Existing per-subject erasure fence is not a migration-wide OLD write fence; partner `RIS_API_BASE_URL` is partner-owned and no owned API route switch was found; no V2→OLD reverse capture/reconciliation exists. Therefore delta application, final switch, and lossless rollback remain blocked. Not READY FOR B06; no commit/push because B05 acceptance is incomplete. See `docs/reports/RIS-UPGRADE-B05-DELTA-SWITCH-STATUS.md`.
+
+[O-RIS-UPGRADER-B04-RESTORE-IDENTITY-2026-12-07]
+Scope: B04 local implementation from BASE_HEAD `c8fdf95`; no AWS credentials/reads, CodePipeline execution, target writes, Cognito calls, Apply, or switch. Reused the existing B02 checksum/manifest verifier, B02 safe ZIP handling, and R08 deletion-ledger resource digest/recovery contracts. Extended the B02 document descriptor contract with explicit source/target tenant-owner mapping; archives without it fail closed.
+Restore verifies approved archive SHA, sidecar/embedded manifest, pinned source versions, exact included/excluded privacy scope, dataset/document checksums/counts, and full deletion-ledger schema. It filters tombstoned resources before importing and retains the deletion ledger. DynamoDB writes are conditional create; exact existing matches are idempotent no-ops, conflicts fail without overwrite. S3 document writes are create-only and checksum-matched on retry. External Cognito pool/client identity is read-only verified; no identity resources are created or mutated.
+CodePipeline now optionally sequences RestorePreflight → Manual Restore Approval → RestoreIdentity. It is disabled by default; plan preflight is no-write, checks owner-approved OLD operating-window expiry, target/backend state and external Identity, and emits count-only handoff. Apply re-downloads and re-verifies the archive, recomputes the plan, confirms state lineage/serial unchanged, then conditionally imports. Productive switch is explicitly absent.
+Validation: synthetic restore, idempotency, conflict, erasure filtering, backup checksums, R08 contracts and pipeline artifact tests 36 PASS; Terraform validate/fmt, YAML parsing, Python compile, standalone CLI and diff-check PASS. Runtime live gates remain owner Identity/backend/table/document references, exact backup SHA, restore approvals and approved OLD window. See `docs/reports/RIS-UPGRADE-B04-RESTORE-IDENTITY-STATUS.md`.
+
+[O-RIS-UPGRADER-B02-BACKUP-2026-12-07]
+Scope: B02 implementation from BASE_HEAD `62d632d1e18923e3e0e7eef4360fdf5cff6001b5`; local-only validation. No AWS credentials/reads, AWS mutations, CodePipeline/CodeBuild execution, or live backup.
+Configuration corrected to `ris-dev-old` -> `ris-dev2`. Source identity remains managed; target contract reuses the existing identity by external reference only. No user/identity export or Cognito mutation. Target identity IDs still require owner verification before B03.
+Reuse review: no general backup executor exists. Reused the existing R08 deletion-ledger/restore-reconciliation boundary; respected R08-B2A (metadata export partial, file contents separate), disabled receipt journal, and open R08 legal/retention/PITR decisions. B02 does not claim legal approval or complete user privacy export.
+Backup: `scripts/upgrade/backup.py` packs only a fully declared, already-exported OLD snapshot. Required partner registry/API-profile/partner-profile/application JSONL, consent JSONL, work-item JSONL, deletion ledger, and document files are checked against complete/count/SHA metadata. Only exact `COMPLETED` work items are included. Running/queued/failed/cancelled/unknown items and queue payloads are excluded; identity, credentials/secrets, privacy-receipt journal and separate Orders data excluded. Versioned embedded manifest hashes every payload; sidecar verifies archive and manifest. Verification rechecks all hashes. No restore/switch path.
+Pipeline: CodeBuild `Backup` consumes an explicitly configured, content-addressed S3 ZIP snapshot input; KMS-encrypted/versioned private artifact and backup buckets; separate least-privilege CodeBuild roles; PII-free build output. Backup stage and S3 input action are disabled by default; exact SHA and input KMS ARN required before separately authorized enablement. No pipeline apply or execution.
+B03 Orders decision: use proven integrated pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` for the first synthetic integration/upgrade test; retain `452993aed2f9a1ad313194182de6c79f501dd79c` separately as `BLOCKED_NOT_PROMOTED`. Fresh local evidence against db4f9e7: Mays Lambda 240 PASS, XRepo Contract 133 PASS + 4 subtests, XRepo E2E 40 PASS. Existing Privacy/Security evidence permits synthetic-only testing, not real PII or production privacy activation: subject-index/DSAR and anonymization-copy gaps remain, and production privacy-secret management is blocked. No full reassessment was performed.
+
+B03 implementation: AWS CodePipeline owns CandidateEvidence → BuildPackage → Validate → Plan → Manual Approval → Apply → Verify; every routine uses a CodeBuild project/buildspec and artifact handoff. Runtime Plan preflight requires owner-approved external Cognito references plus the explicit target account/backend bucket/region/key/lock table, verifies assumed account, state object, active lock table, and state lineage/serial. Local development remains offline. Orchestrator fixture defects fixed; focused B03/composite/backend/provenance/pipeline tests 101 PASS. Fresh db4f9e7 XRepo tests: contract 133 + 4 subtests PASS; synthetic E2E 40 PASS; Mays Lambda 240 PASS. Terraform pipeline validate/fmt, all buildspec YAML parsing, local preflight and artifact-chain contract checks PASS. No AWS operations/mutations, CodePipeline execution, Apply, or Main merge. Status: READY FOR B04 implementation, with runtime refs/deployment authorization still live gates.
+Validation: preflight PASS; focused synthetic tests `tests/test_upgrade_preflight.py tests/test_upgrade_backup.py` — 10 PASS; `py_compile` PASS; Terraform pipeline `init -backend=false`, `validate`, recursive fmt check PASS. No backup artifacts committed.
+
+[O-RIS-UPGRADER-B01-SOURCE-PIPELINE-FOUNDATION-2026-12-07]
+Scope: B01 only; local implementation and validation. No AWS calls/mutations; RIS-DEV and RIS-DEV-OLD unchanged.
+Reuse: `installer/ris.py` for installation identity/preflight; `installer/build_mays_orders_module.py` for generated Mays-Orders module; existing Mays-Orders and Jobsearch pin files; candidate provenance from `docs/reports/evidence/19F4/UPGRADE_GATE-upgrade_candidate.json`.
+Handoff: `upgrade/config.json`, schema v1, selects source `ris-dev` and target `ris-dev-old`, pins RIS `28376f7`, Mays-Orders installed baseline `5cf50a0`, candidate `5bc154e`, Jobsearch `29d8b73`, and managed identity on both. Candidate explicitly NOT AUTHORIZED: recorded evidence status is `CANDIDATE_TESTS_ONLY_NOT_UPGRADE_AUTHORIZATION` and candidate acceptance groups are blocked. B01 does not change installed pins or authorize candidate deployment.
+Implementation: `scripts/upgrade/preflight.py` verifies schema, installation IDs, immutable 40-character commit pins, identity mode, candidate hold, and no-mutation guards; optionally verifies an exact clean source checkout; emits a SHA-256-bound handoff. `upgrade/pipeline/` is a local-validatable GitHub CodeConnections -> CodeBuild source/preflight foundation with encrypted/versioned private artifact bucket and scoped roles. No deploy/apply stage.
+Validation: `python -m pytest tests/test_upgrade_preflight.py -q` (3 PASS); preflight PASS_SOURCE_SELECTION_ONLY; `terraform -chdir=upgrade/pipeline init -backend=false`, `validate`, and recursive fmt check pass. No backup, restore, or switch implementation.
+
+[O-RIS-UPGRADER-A-RECOVERY-V2-CLOSEOUT-2026-12-07]
+Current status: COMPLETE
+Closeout date/time: 2026-12-07 08:34–08:48 CET
+Project/account/region: ris-dev-old / 262370457690 / eu-central-1
+Authorized plan: `ris-dev-old-recovery-v2-20261207.plan`, SHA-256 768696957f0ada3f1f0c177fbf1c108fb4211092720431c58bfe9787a7bfbb6e; source fix commit 53a6a3d6c18d2c0c684942c41fb60c227f1672f2.
+Apply: exactly once with Terraform parallelism 1; exit 0. No automatic retry.
+A06 read-only verification: state serial 12 / lineage f8d2714f-ff09-433d-1f87-0074d2c735d4; all 14 recovery resources present. API, integrations and Lambda functions active; dispatch inline IAM policies have valid ARNs; five core queues plus DLQ use SSE-SQS; OLD document CORS remains restricted to reserved `.invalid`; no CloudFront/OAC or protected-resource changes.
+A07 smoke: direct RequestResponse invoke of `ris-dev-old-dev-agent` using synthetic `GET /health` event returned 200 / `status=ok`; handler is dependency-free. The API route remains JWT-protected.
+A08 synthetic reference fixture: atomic three-item DynamoDB transaction in OLD-only tables tagged `Project=ris-dev-old`. API profile `aprof_a06a202612070001` (PENDING); partner application `app_orchestra_a_synthetic_20261207` (INACTIVE); reservation `CLIENT#synthetic-noauth-orchestra-a-20261207` (RESERVED). Synthetic tenant/owner only; no Cognito client, credential, or real user data. All three items read back successfully. Fixture intentionally retained as the documented reference dataset.
+No changes to RIS-DEV or V2; no deletes/replacements; no other test writes. Orchestra A recovery is complete.
+
+[O-RIS-UPGRADER-A-A06-GA1-APPLY-2026-12-07]
+Current status: STOP / APPLY INCOMPLETE
+Audit date/time: 2026-12-07 06:43–06:55 CET
+Approved source commit: 41626fd2e22a568afba970f219bbdca2244f8a96
+Approved saved plan SHA-256: 200fbbeb47ab9c7b9156844716f617694ae7d5ce6fd5ae460ec8690e91b4cc4d
+Scope: one GA1-authorized saved-plan apply for ris-dev-old; no plan regeneration.
+Pre-apply checks: account 262370457690, eu-central-1, workspace ris-dev-old, backend ris-dev-old-tf-state-dev / ris-dev-old-tf-lock, state serial 1 with empty resources, plan shape 260/0/0/0, bundle hashes and safety gates passed. Approved 24-hour window was active.
+Result: Terraform apply returned exit 1. Read-only CloudTrail lookup identified an API Gateway `CreateRoute` failure (`TooManyRequestsException`) for `PATCH /orders/{orderId}/status` at 2026-12-07 06:52:03 CET. Do not retry without a new owner approval. The installer had captured but omitted Terraform stdout/stderr.
+Read-only post-failure state check: workspace ris-dev-old, serial 8, lineage f8d2714f-ff09-433d-1f87-0074d2c735d4, 281 state resource blocks / 264 instances. This is a partial apply; no claim of installation success.
+Recovery correction: saved-plan apply now supports an explicit Terraform `--parallelism` limit; failure output is emitted in full. Focused saved-plan tests: 19 passed. Next plan/apply uses concurrency 1 only after current-state plan review and separate apply approval.
+Recovery plan: created from source commit db62c2c79f3b0fc617a09cff5d9b9da09793a5dd and partial state serial 8. Saved plan `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev-old-recovery-20261207.plan`, SHA-256 c7028cbcdf9747038226596d038b58e7285d73178226bf761d77599b31230363; shape 13/0/0/0. Plan gates pass: no CloudFront/OAC actions, no protected-resource actions, no deletes/replacements, five core queues retain SSE-SQS. Apply not performed; new owner approval required.
+Second GA1 recovery apply (parallelism 1) returned exit 1; full Terraform diagnostics exposed: empty result queue/secret ARNs in dispatch IAM policies, S3 CORS rejected an empty allowed-origins list, and missing health writer/publisher ZIPs. Read-only state now serial 9, same lineage, 264 instances. No further apply authorized or attempted.
+Targeted fixes implemented: wire dispatch to managed Orders output locals; use a non-routable `.invalid` CORS origin when OLD's list is empty (preserving the resource address and other-workspace defaults); add deterministic health Lambda bundles to `--bundle all`. Local Terraform validate passed with existing provider deprecation warnings; focused tests 33 passed, 2 skipped. No further apply authorized or attempted; next step is a read-only plan against the current partial state.
+Recovery fixes commit: 53a6a3d6c18d2c0c684942c41fb60c227f1672f2 (pushed). The single apply authorized for plan c7028c... was consumed and failed; its errors were emitted in full. State remains partial at serial 9, same lineage; no rollback/destroy or further apply.
+Recovery plan v2: source commit 53a6a3d6c18d2c0c684942c41fb60c227f1672f2; state serial 9. Saved plan `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev-old-recovery-v2-20261207.plan`, SHA-256 768696957f0ada3f1f0c177fbf1c108fb4211092720431c58bfe9787a7bfbb6e; shape 14/0/0/0. Protected/shared gates pass; no CloudFront/OAC, deletes, replacements, or protected-resource actions. Five core queues remain SSE-SQS; bundle hashes and the corrected IAM/CORS values were verified. No apply performed; fresh one-time approval required.
+No A06 installation verification, A07 smoke test, test writes, A08 fixture preparation, or fixture insertion was performed.
+Resume point: owner review and explicit recovery/retry authorization required; preserve current partial state. No changes to RIS-DEV, V2, or existing protected resources were authorized.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC
@@ -318,8 +1765,8 @@ CHECKPOINT: YYYY-MM-DD HH:MM UTC â€” [THEMA] (Branch: [branch], HEAD: [sha]
 ==================================================
 ## AUDIT LOG INDEX
 
-Current Branch: main
-Latest HEAD: a846288
+Current Branch: integration/ris-upgrade-candidate-01
+Latest HEAD: b05b554 (baseline before this documentation reconciliation)
 
 Alle Audits/Reports liegen in `docs/reports/`. Bei inhaltlicher Doppelung mit einem Root-Dokument gehÃ¶rt der Report nach `docs/reports/`; das Root-Dokument bleibt Evidence-Kopie bzw. wird nach Absprache entfernt.
 
@@ -327,6 +1774,8 @@ The following tasks have been completed with reports in docs/reports/:
 
 | Datum | Bericht | Status | Kurzfassung |
 |---|---|---|---|
+| 2026-12-12 | [DEV2 Provenance Apply 55E66DB — Execution Log](reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md) | G01 abgeschlossen; G02 läuft | Einmaliger Provenance-Apply verifiziert; eine V1-Execution autorisiert, Preflight PASS, CandidateEvidence läuft |
+| 2026-12-12 | [CodePipeline History Reconciliation](reports/RIS-CODEPIPELINE-HISTORY-RECONCILIATION-01.md) | abgeschlossen | Ausführungen, Retries, Uploads, Pläne, Fixes, Evidenz und Kostenstatus abgeglichen; Provenance-Apply bleibt separat freigabepflichtig |
 | 2026-10-18 | [Cleanup & Verify](reports/2026-10-18-AWS-CLEANUP-AND-VERIFY.md) | abgeschlossen | Dev-Ressourcen gelÃ¶scht, Quittierungen gesichert (Rekonstruktion aus Root-Twin `AWS_CLEANUP_FINAL.md`) |
 | 2026-10-19 | [Cleanup-Verifikation](reports/2026-10-19-CLEANUP-VERIFICATION.md) | abgeschlossen | Bereinigung verifiziert, Quittierungen gesichert (Rekonstruktion aus Root-Twin `CLEANUP_VERIFICATION.md`) |
 | 2026-10-19 | [AI_AUDITLOG-Struktur-Check](reports/2026-10-19-AI-AUDITLOG-STRUCTUR-CHECK.md) | abgeschlossen | Template-konforme Struktur geprÃ¼ft, Index nachgetragen, LÃ¶schung/Wiederherstellung der datierten Reports dokumentiert; Index anschlieÃŸend auf vollstÃ¤ndigen Report-Bestand ergÃ¤nzt |
@@ -14741,3 +16190,829 @@ Evidence: RIS PR #17 merged at 8b9a706; accepted synthetic Addition result 19 + 
 Privacy: Synthetic technical acceptance is not approval for real personal data. Existing privacy findings remain open. Protected local 19F2 results JSON in the other checkout was not accessed or modified.
 Files: docs/integration/RIS-MAYS-ORDERS-INTEGRATION-DOSSIER.md; docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md; README.md; docs/AI_AUDITLOG.md.
 Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-order-aws/pull/3. RIS documentation PR #18 https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/18. Neither merge is authorized.
+
+## RIS-DEV2-PROVENANCE-APPLY-55E66DB — G02 Exact-Plan Approval boundary — 2026-12-12
+
+- The one authorized CodePipeline V1 execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` completed Preflight,
+  CandidateEvidence (zero failed groups), BuildPackage, Validate, and Plan.
+  Plan CodeBuild `ris-upgrade-b01-plan:f8857f3d-9184-4305-a4c3-93f9adc810b0`
+  succeeded. Source was the approved S3 VersionId
+  `x33pBNrgDNQu0vPR_nVRrv2F68IKRjVM`; no source override or second execution.
+- Exact saved-plan artifact: existing bucket
+  `ris-upgrade-b01-262370457690-eu-central-1`, key
+  `ris-upgrade-b01/saved_plan/oVP9By7`, VersionId
+  `cHWos5gFKPRLmz8bQST3q3avnNDbhk9m`. Saved-plan SHA-256
+  `4480007a4791e24abd51658204a95804256dc9bd22c29b01fd6062fddf26b0e3`;
+  manifest SHA-256
+  `2bf63ddeaa0516001517e49e2e9900d7d2b97734f1a4ef660c03756b5dc514b3`.
+  Manifest account/region/workspace: `262370457690` / `eu-central-1` /
+  `ris-dev2`; state lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial
+  88; plan shape `178/0/0/0`; source revision
+  `55e66db9e59b51fd05331b76a71fce1bff935f99`.
+- Independent saved-plan JSON inspection with Terraform 1.17.0: 178 create,
+  0 change, 0 destroy, 0 replace; two data reads. Five planned S3 encryption
+  configurations use AES256/SSE-S3. Five planned SQS queues use SQS-managed
+  SSE with no customer KMS key. No SSM parameter or KMS key resource appears
+  in the plan. IAM scope is not yet fully reviewed for approval.
+- Existing CodePipeline artifact-store bucket reports AES256 default
+  encryption, while the saved-plan ZIP object itself reports `aws:kms` using
+  an AWS-managed key (not a newly created CMK); bucket versioning is enabled.
+  Treat this as a frozen-encryption-boundary review item. No new key, CloudTrail,
+  WAF, Cognito change, or DEV2 application resource was applied.
+- Pipeline Approval action
+  `e84b557a-2990-470a-b510-323f0e246d37` is pending for this execution.
+  **No Exact-Plan Approval was submitted; no DEV2 application Apply began.**
+  Stop here; do not approve or start another execution absent explicit
+  authorization and completed exact-plan review. Actual billing was not queried;
+  costs remain unknown/estimates.
+- Full checkpoint and evidence notes:
+  `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
+### 2026-12-13 follow-up
+
+- Read-only pipeline check still shows the same execution waiting at
+  Exact-Plan Approval and no Apply execution. No new run or approval was
+  issued.
+- Existing Plan CodeBuild expects SSM target-config type `String`; a read-only
+  live metadata query confirmed actual type `String`. The Plan buildspec reads
+  this external parameter before planning, so no Terraform-managed SSM
+  parameter resource is expected in the saved plan.
+- Plan inventory: 178 creates (0 update/delete/replace), including 71 API
+  Gateway routes, 19 DynamoDB tables and 4 table items, 5 S3 buckets, 5 SQS
+  queues, 3 Lambda functions, and supporting monitoring/EventBridge/CloudFront
+  resources. IAM plan entries: 4 roles, 21 inline policies, 1 managed policy,
+  1 attachment, and 2 policy-document data reads. Resource deployment needs
+  permissions for those planned services plus IAM role/policy creation and
+  `iam:PassRole`. Effective least-privilege application policy review remains
+  incomplete; no application Apply is authorized.
+- Cost Explorer account-wide UnblendedCost for 2026-12-01 through 2026-12-12
+  (exclusive end 2026-12-13; data may be incomplete): $1.8839963339 including
+  tax and Cost Explorer charges. The CodeBuild, CloudWatch, S3, SQS, DynamoDB,
+  and Lambda service lines total $0.8314828557; this is not attributable solely
+  to the pipeline. G01 added no resources; the DEV2 plan remains unapplied,
+  hence no DEV2 application-resource charges have been incurred. Future
+  monthly run-rate is not established by this account-wide query. Actual
+  incremental pipeline cost cannot be isolated here.
+- Detailed evidence and cost caveats:
+  `docs/reports/RIS-DEV2-PROVENANCE-APPLY-55E66DB-EXECUTION_LOG.md`.
+
+## RIS-DEV2-EXACT-PLAN-ACCEPTANCE-01 — read-only owner review — 2026-12-13
+
+- Reused only the existing saved plan and existing pipeline execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607`. Recomputed SHA-256:
+  `4480007a4791e24abd51658204a95804256dc9bd22c29b01fd6062fddf26b0e3`.
+  Terraform 1.17.0 JSON review confirms 178 creates, 0 updates/deletes/
+  replacements, plus two data reads. Pipeline remains pending at exact-plan
+  Approval; Apply is not started.
+- Grouped all 178 creates by AWS service and reviewed all 29 IAM-related plan
+  entries (27 IAM mutations plus two policy-document data reads); reviewed
+  planned protected-resource actions, exact role/resource scope, runtime code,
+  configuration, and cost drivers. Architecture facts include five planned
+  SSE-S3 buckets, five SSE-SQS queues, no KMS key/Cognito/CloudTrail/WAF/
+  Mays-Orders resource actions, and live SSM parameter type `String`.
+- **Owner-review blockers:** (1) planned health-writer Lambda has no
+  `HEALTH_BUCKET` environment value, defaults to `test-bucket`, and is assigned
+  a generic role with work-items/data-bucket permissions but no write access
+  to the planned health-state bucket; (2) writer emits `cloudwatch_alarm`
+  while publisher allowlist is `api,lambda,dynamodb`; (3) unused data-bucket
+  S3 grants, wildcard logs grants, dormant disabled-feature table grants, and
+  dormant analysis role/policy require least-privilege disposition; (4) active
+  JobSearch list calls `Scan`, which the planned policy omits and converts to
+  an empty result; (5) the plan creates a CloudFront distribution/OAC, which
+  needs explicit protected-scope acceptance. Exact findings and the 21 inline
+  policy inventory are in `docs/reports/RIS-DEV2-EXACT-PLAN-ACCEPTANCE-01.md`.
+- The existing target role remains backend-read/lock-only. The report bundles
+  required application permission families and exact `iam:PassRole` targets
+  (`ris-dev2-dev-agent`, `ris-dev2-dev-health-publisher`,
+  `ris-dev2-lambda-role`, conditioned on `iam:PassedToService=lambda.amazonaws.com`);
+  no IAM policy was changed.
+- Frankfurt public-price estimate: `$3.70/month` for one dashboard and seven
+  standard alarms; scheduled publisher/Lambda/S3 usage yields modeled idle
+  monthly subtotal about `$4.37`, excluding dynamic API/CloudFront traffic,
+  log volume and data/storage growth. Conservative one-hour test reservation
+  about `$3.71`; estimates assume synthetic low traffic and cleanup after the
+  bounded window, not a hard cap under external traffic.
+- No pipeline execution, new plan, Exact-Plan Approval, IAM mutation, DEV2
+  application Apply, or cleanup. Review disposition: do not approve this exact
+  plan as-is; any source correction requires a new plan/hash and separate
+  review.
+
+## RIS-DEV2-RUNTIME-IAM-REMEDIATION-01 — local source fix/verify — 2026-12-13
+
+- Corrected health-writer bucket/env wiring and restricted its existing stable
+  execution role's S3 write to the health alarm component prefix. Reconciled
+  publisher allowlist and constrained publisher source/list/log grants;
+  publisher listing paginates.
+- Replaced JobSearch table Scan with paginated `gsi-user` Query filtered by
+  tenant and optional status. Repository errors now propagate rather than
+  returning an empty successful list. No Scan permission was added.
+- Removed unused data-bucket and DynamoDB grants from the stable writer role,
+  disabled erasure/deletion/upload feature
+  grants (their execution flags remain false), and account/region-wide runtime
+  logs grants. Existing active document, consent, privacy-receipt and partner
+  profile policies remain. CloudFront/OAC, SSE-S3, SSE-SQS, SSM String,
+  Cognito/auth and frozen architecture are unchanged; no KMS key, CMK,
+  CloudTrail, WAF or other infrastructure was added.
+- Residual owner disposition is still required: active offer/credential
+  administration and entitlement idempotency retain exact-table Scan paths;
+  document grants retain the existing tenant-wide object-key scope. These
+  were not represented as least-privilege or approval-ready, and were not
+  broadened or broken as a workaround.
+- Verification: focused health/JobSearch/privacy/Terraform-wiring suite
+  **180 passed, 1 skipped, 86 subtests passed**; Health Plane Terraform mock
+  plan and IAM-policy Terraform mock plan **1 passed each**; root
+  `terraform validate` and recursive fmt-check passed.
+  Validate emits only existing DynamoDB provider deprecation warnings.
+- Locally rebuilt bundles; SHA-256:
+  `terraform/lambda.zip`
+  `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`;
+  `lambda/dist/health-writer.zip`
+  `0436845f2745a4778882718402d443c262a87ea753518e00ac0fd0a7cbdd9820`;
+  `lambda/dist/health-publisher.zip`
+  `60c5f7a6f4486fa47fd68aca9c600701f8ad8a4becdc8362374c23423b5f7e59`.
+- Prepared owner-authoring deltas for a target Apply policy: PassRole only to
+  agent, existing stable `ris-dev2-lambda-role` (health writer), and
+  health-publisher roles, Lambda-service conditioned; no wildcard resource
+  authorization. Policy remains unattached and requires reconciliation against
+  a future corrected exact plan.
+- No AWS calls/mutations, pipeline execution, new saved plan, approval, Apply
+  or upload authorization. Prior plan `4480007a…` and execution
+  `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` remain unapproved/unapplied and are
+  superseded for source acceptance. Resolve residual IAM disposition before a
+  new exact-plan review. Details:
+  `docs/reports/RIS-DEV2-RUNTIME-IAM-REMEDIATION-01.md`.
+# 2026-12-13 — RIS-DEV2 controlled IAM test-scope disposition
+
+- Accepted existing exact-table administrative Scan paths only for evidenced
+  active DEV2 test functions, and existing `tenant/*` document grants only
+  with effective application-side tenant/user isolation. Scope is synthetic
+  data and authorized test principals; expressly not production approval.
+  Separate backlog: `docs/security/RIS-DEV2-IAM-TEST-SCOPE-BACKLOG.md`.
+- Existing authorization, security, privacy/DSGVO, and tenant-isolation
+  evidence is relied upon; no additional research or grants.
+- Mays-Orders runtime/candidate pins remain
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` /
+  `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`. Package is generated from
+  committed RIS source and clean pinned checkouts; manifest/hash are
+  provenance, not upload authorization.
+- CloudFront/OAC remains protected and excluded absent explicit approved
+  scope. The superseded 178-create plan includes a new distribution/OAC and
+  remains unapproved/unapplied, not a valid target apply plan. Target
+  apply-policy inventory is preparatory and unattached. No AWS calls, upload,
+  pipeline, plan, approval, or mutation.
+
+# 2026-12-13 — RIS-DEV2 controlled source upload
+
+- Verified package SHA-256
+  `d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`,
+  source commit `ec2990c199ac33e9ecee1e37797c61f5d024aa0d`, and unchanged
+  Mays-Orders pins (runtime `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`,
+  candidate `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`).
+- Per explicit one-time approval, uploaded with SSE-S3 to
+  `s3://ris-upgrade-b01-source-262370457690-eu-central-1/pipeline-source/ris-upgrade-source.zip`.
+  New VersionId: `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`. Downloaded that exact
+  version; read-back SHA matched. Bucket versioning is enabled and prior
+  versions remain present.
+- **HOLD:** no Terraform plan or V1 pipeline execution started. The uploaded
+  source's `health_public_cdn_enabled` default is `true`; target SSM config
+  does not override it, so CloudFront/OAC creation is not excluded. In
+  addition, existing CodeBuild source-provenance environment values still
+  identify the previous source commit/version/hash. Do not approve/start a
+  plan/execution until corrected source and provenance bindings exclude
+  CloudFront/OAC and are reviewed.
+
+[RIS-DEV2-CDN-CONFIG-FIX-01 — PLAN READY — 2026-12-13]
+DEV2 target SSM String schema and runtime preflight now require
+`health_public_cdn_enabled=false`; plan buildspec rejects `aws_cloudfront_*`
+resource mutations. Shared Terraform default remains unchanged. The existing
+health-public bucket/publisher contract is preserved.
+
+Reused the approved source version
+`PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`, commit
+`ec2990c199ac33e9ecee1e37797c61f5d024aa0d`, source SHA-256
+`d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`;
+no new upload. Updated all source provenance inputs and target config together
+in the saved Terraform plan. Verified account 262370457690, pipeline backend
+lineage `0393159f-3998-0906-6757-dbbde4549931`, serial 12, workspace `default`.
+Plan shape: 0 create / 9 in-place update / 0 delete / 0 replace; no
+CloudFront/OAC actions. Plan SHA-256
+`ff03c499235b9a4c789aa6ba7487d55d8e33a46a213174c076ab5a526c21e5f4`.
+Plan remains unapplied pending separate approval.
+
+Focused Python checks 36 passed; CDN-disabled health-public mock plan 1 passed;
+health writer/publisher contract mock plan 1 passed; Terraform formatting and
+pipeline validation passed. No source upload, IAM mutation, Apply, or pipeline
+execution. Detailed record: `docs/reports/RIS-DEV2-CDN-CONFIG-FIX-01.md`.
+
+[RIS-DEV2-CDN-PROVENANCE-APPLY-01 — G01 COMPLETE / G02 RUNNING — 2026-12-13]
+Verified AWS identity `arn:aws:iam::262370457690:user/devnemo`, pipeline
+Terraform workspace `default`, state lineage
+`0393159f-3998-0906-6757-dbbde4549931` / serial 12, approved plan SHA-256
+`ff03c499235b9a4c789aa6ba7487d55d8e33a46a213174c076ab5a526c21e5f4`, and
+scope 0 add / 9 update / 0 delete / 0 replace. Applied that saved plan exactly
+once. Terraform reported 0 added, 9 changed, 0 destroyed; pipeline state serial
+is now 13.
+
+Live SSM readback: `/ris-upgrade-b01/targets/ris-dev2` remains type `String`,
+version 2, `health_public_cdn_enabled=false`; CloudTrail, optional transport,
+analysis runtime remain disabled and Orders lifecycle remains disabled. Seven
+CodeBuild projects now pin RIS source `ec2990c199ac33e9ecee1e37797c61f5d024aa0d`,
+S3 VersionId `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR`, ZIP SHA-256
+`d58aa007be99d692bb33f2334dec9a23d4d9ec90def53c76cd07e3da01028a40`,
+runtime Mays `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, and candidate-only Mays
+`6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`.
+
+The superseded execution `3fc3b712-e09a-4ad6-8b80-4e3c03b55607` was stopped
+while waiting at its stale Exact-Plan Approval; it was not approved or applied.
+Started the one owner-authorized V1 execution
+`3e30edfa-daf2-4570-9f9a-1112c24849f7` from the exact pinned S3 version and
+approved its initial ExecutionAuthorization once after source revision
+verification. CandidateEvidence is running. Stop before Exact-Plan Approval;
+no DEV2 application Apply is authorized.
+
+[RIS-DEV2-CDN-PROVENANCE-APPLY-01 — G02 BLOCKED — 2026-12-13]
+Execution `3e30edfa-daf2-4570-9f9a-1112c24849f7` failed at CandidateEvidence
+after the exact source VersionId `PLAMNxyqIsA7i9Atox7ti_wqdrgVJSwR` and
+Preflight succeeded. CodeBuild candidate job
+`ris-upgrade-b01-candidate:2772b388-171e-4e94-97fb-a405406f1186` reports
+`UPGRADE_GATE`: 3 failed tests, 0 collection errors; other candidate profile
+groups passed. The retained CodeBuild artifact
+`s3://ris-upgrade-b01-262370457690-eu-central-1/ris-upgrade-b01/candidate_/XLpj242`
+contains the test summary. Failures:
+
+- `tests/test_analysis_ecosystem_wiring.py::ManifestPinTest::test_plan_and_bundle_manifest`:
+  the rebuilt `terraform/lambda.zip` hash was
+  `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`, but the
+  test pins review-candidate hash
+  `5b47bf0a80e6e528461de47204f69175e5e9001110dc1d8241462dfa2ac9e208`.
+- `tests/test_g06_iam_scope.py::test_upload_cutover_read_is_allowed_only_on_cutover_table`
+  and `::test_deletion_ledger_restore_scan_is_table_scoped`: the exact source
+  has no matching `lambda_upload_cutover` or `lambda_deletion_ledger`
+  `aws_iam_role_policy` blocks in `terraform/modules/lambda/main.tf`; the tests
+  require narrowly scoped DynamoDB permissions on their respective table ARNs.
+  Do not broaden IAM or change policy pins without resolving whether these
+  dormant capabilities are in scope.
+
+Build/Validate/Plan and Exact-Plan Approval were not reached; no plan hash was
+produced and no DEV2 application Apply occurred. No retry or new pipeline
+execution was started. The superseded execution
+`3fc3b712-e09a-4ad6-8b80-4e3c03b55607` remains stopped. G01 configuration and
+provenance Apply remains successful as recorded above. No IAM or other AWS
+resource changes were made for this diagnosis.
+
+[RIS-DEV2-CANDIDATE-CONTRACT-RECONCILIATION-01 — LOCAL FIXES COMPLETE / LINUX ACCEPTANCE BLOCKED — 2026-12-13]
+Base `e90ace9`; source-code commit
+`daf2a4b24ff81792753c0923d8e2863506585a76`. Traced the former worker-pin
+mismatch to the intended `3fb0041` Health writer/publisher and JobSearch
+repository changes, all included in the agent bundle. The failed Linux run
+reported worker SHA `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`;
+two independent local builds reproduced it with 117 files. Updated only current
+test/report expected pins; historical manifests remain unchanged.
+
+Updated dormant IAM tests: upload cutover and deletion ledger remain disabled
+with no grants; tests enforce a false-by-default opt-in and exact action/table
+scope for any future policy. No IAM/runtime/terraform implementation changed.
+Relevant focused suites: 49 passed on local Windows Python 3.15; no tests
+deleted, skipped, or weakened.
+
+Packaged source revision `daf2a4b24ff81792753c0923d8e2863506585a76` with
+unchanged runtime Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and
+candidate pin `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4`. ZIP:
+`C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-dev2-candidate-contract-daf2a4b.zip`,
+SHA-256
+`7940d77e17f0a1163dadcb7eff50f8e1f50d7ec223c32abe764b2abcb8366900`.
+Package validation passed; no upload.
+
+Required CandidateEvidence was not rerun: this environment has no WSL/Docker,
+and AWS CodePipeline/CodeBuild execution is outside the authorized no-AWS-
+mutation scope. The package is for upload review only. Next: run the Linux
+CandidateEvidence gate on this exact revision, then request upload approval.
+Detailed evidence: `docs/reports/RIS-DEV2-CANDIDATE-CONTRACT-RECONCILIATION-01.md`.
+
+[RIS-DEV2-RECOVERY-EXECUTION-01 — PLAN REFRESH FAILED / NO APPLY — 2026-12-14]
+Started exactly one authorized execution, 13fa0c1a-4504-456d-af68-222a8f37fbf2,
+using the verified existing Linux source VersionId
+i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and package SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102. Initial
+authorization was approved once. Preflight, CandidateEvidence, BuildPackage,
+and Validate passed. Plan Build
+ris-upgrade-b01-plan:f7cb99e1-98fa-40dd-a150-83c01c7c68bc failed during
+provider refresh on iam:GetRole for the three scoped IAM roles,
+dynamodb:DescribeTable for DEV2 tables, and sqs:GetQueueAttributes for
+ris-dev2-dev-dlq. No fresh plan/manifest/hash or Exact-Plan-Approval token was
+created; no plan approval or Apply was submitted. Read-only state remains
+lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082, serial 93, 40 resource blocks /
+35 instances. The preliminary temporary refresh inline policy was removed;
+readback confirms only the existing backend inline policy remains and no
+attached managed policies. Proposed scoped read-only permissions are recorded
+in docs/reports/RIS-DEV2-APPLY-POLICY-01/recovery-refresh-read.json. This
+execution cannot be retried under the one-execution limit; the fresh-plan-based
+four-policy Apply bundle and Exact-Plan approval packet remain blocked and
+must not be represented as ready. No resource/state mutation, Apply, Verify,
+smoke test, additional execution, repackage, or redundant QA.
+
+[RIS-DEV2-DIRECT-LOCAL-PLAN-01 — INSTALLER GUARD BLOCKED / TAINTED RESOURCES — 2026-12-14]
+Tested existing AWS profile default: STS account 262370457690 / region
+eu-central-1 / IAM user devnemo; installer preflight passed and it could read
+the existing backend state object and ACTIVE lock table. The user already has
+AWS-managed AdministratorAccess attached; no policy was expanded. Local source
+code matched approved RIS source daf2a4b24ff81792753c0923d8e2863506585a76.
+Used target SSM config and exact preserved DEV2 analysis/Orders-reader ZIPs;
+no source repackaging. The local Terraform plan had SHA-256
+9649f4679eae1d3497c7f76c406c8b5c9700bd45d55016ac45596c544f058971
+(142685 bytes), shape 137 create / 0 update / 0 delete / 27 replace. All 27
+replacements were replace_because_tainted across live DEV2 buckets, DynamoDB
+tables, IAM roles, and the DLQ alarm. Read-only state inspection confirms 27
+tainted / 8 ready instances, same lineage and serial 93, and same state-object
+VersionId 8hQEACeu9dc4IyQsgL1Fq2H9qPRkurFB. Installer shared-infrastructure
+guard refused the plan; it is not Apply-approved. No Apply, state untaint,
+import, state mutation, or resource mutation. No pipeline execution was
+started. Recovery and policy report:
+docs/reports/RIS-FINAL-DEV2-PARTIAL-APPLY-RECOVERY-01.md. Further execution
+requires explicit approval of a safe non-destructive resolution for tainted
+state and the proposed create scope; pipeline permissions remain unconsolidated
+because no installation succeeded.
+
+[RIS-CODEPIPELINE-END-TO-END-ACCEPTANCE-01 — LOCAL CHECKPOINT / LIVE APPROVALS PENDING — 2026-12-14]
+On integration/ris-upgrade-candidate-01 at 054aa81d934193825af1d227defa7ba5a23f2204,
+confirmed the isolated worktree was clean before documentation. Reviewed the
+existing pipeline reports and audit history rather than repeating prior
+investigations. The latest live run 00c3cc8b-3b49-4d49-99ec-5377c41ba111 passed
+Source through Validate and stopped at Plan's explicit disabled DEV2 target
+access guard; no exact target plan, Apply, or Verify exists. Its failure is
+expected fail-closed behavior, not an unexplained pipeline defect.
+
+Local checks at this HEAD: 37 focused pipeline/provenance/optional-input/
+dependency-profile/SQS tests passed; recursive Terraform format check passed;
+pipeline-stack `init -backend=false` and `validate` passed. These checks do not
+constitute live acceptance. No AWS read or mutation, source upload, pipeline
+execution/retry, target-access enablement, Terraform backend operation, or
+Apply occurred. Current last-known DEV2 state reference remains lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 133 from existing evidence; it
+was not refreshed in this local checkpoint.
+
+T01 remains blocked pending specific authorization for a new pipeline run and
+the separately required target-access/plan/Apply gates. T02 remains unprepared
+and blocked pending approval of a minimal reversible change, its exact plan,
+pipeline Apply, and approved rollback. Do not infer these permissions from
+historic approvals. Provider permissions across refresh/Apply/state-write/
+readback/Verify are not yet jointly evidenced against an authorized target plan.
+The existing synthetic-identity proposal remains separate and unexecuted.
+Details: `docs/reports/RIS-CODEPIPELINE-END-TO-END-ACCEPTANCE-01-CHECKPOINT.md`.
+Final status: `PIPELINE A–Z VERIFIED` NO; `APPLY SUCCESSFUL` NO;
+`VERIFY SUCCESSFUL` NO; `RELEASE READY` NO. No success claim or AWS mutation.
+
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — PREFLIGHT / REFRESH IAM APPROVAL REQUIRED — 2026-12-14]
+On branch integration/ris-upgrade-candidate-01 at 1f831ca9f558348d092ec666ea6f9dae3515effc,
+verified AWS caller devnemo / 262370457690 / eu-central-1. Read-only live checks
+confirmed ris-upgrade-b01 V1 version 11, seven CodeBuild projects, exact source
+pin i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW and Linux ZIP SHA-256
+92c3ab3912a9acf3a146d0df5c0e1352cd97d6ab3b1d77ee88ef80fdbcea5102; the
+downloaded artifact manifest matched. Runtime target flags remain true only on
+the deployed Plan/Apply/Verify projects; optional stages are false. SSM target
+configuration is String v2 with external identity and explicit
+orders_lifecycle=disabled / enable_agent_transport=false.
+
+Latest existing execution 13fa0c1a-4504-456d-af68-222a8f37fbf2 is terminal
+Failed at Plan; no active execution exists. Source through Validate passed.
+Plan refresh failed on provider reads (DynamoDB DescribeTable, IAM GetRole,
+SQS GetQueueAttributes). The console plan preview said 26 add / 0 change /
+0 destroy, but the refresh had 403s, no valid plan manifest/hash was emitted,
+and the plan is not approvable. No retry or new execution was started here.
+
+Direct read-only S3 state read confirms lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 133 / 166 resource blocks /
+172 instances / zero tainted. Target execution role has only its backend/lock
+inline policy and no managed attachments; no stale `ris-dev2-apply-plan-*`
+policies remain. Prior 169-create Apply policy bundle was removed and is stale;
+it must not be reattached. Existing exact read/refresh proposal
+`docs/reports/RIS-DEV2-APPLY-POLICY-01/recovery-refresh-read.json` SHA-256
+4d768684778b21eb8bb0183f12a10e1e208de3d05e65f6e4d7f3b3bed7f84121 was
+validated by IAM Access Analyzer with zero findings; it was not installed.
+Custom-policy simulation was not completed (IAM API rejected whole input over
+2,000 chars), so no simulation PASS is claimed. Owner approval is requested to
+attach this exact read-only policy only to ris-dev2-upgrade-execution. T01's
+one new execution remains authorized up to Exact-Plan-Approval and USD 5, but
+must wait for that IAM approval/readback to avoid repeating known Plan 403s.
+After a valid plan, create a fresh plan-specific Apply/Verify permission bundle
+and obtain approval before approving the exact plan. No Apply, target IAM
+mutation, source upload, or new execution occurred. Detailed checkpoint:
+`docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
+
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SOURCE REFRESH / EXECUTION GATE — 2026-12-15]
+Packaged and uploaded the already-pushed source commit
+`59e851efe18a361fa56e6ebb0865d708d38e9f9a` to the existing pipeline source
+bucket with SSE-S3 and versioning. The exact S3 VersionId is
+`7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`; artifact SHA-256
+`2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860`
+matched both S3 metadata and a full object readback.
+
+Refreshed the existing `ris-upgrade-b01` configuration using a saved Terraform
+plan (SHA-256
+`dec180bfb84a26157c43c5de33599f25ddf5a29c893c9875d1b7c93a40ae4698`).
+The plan contained exactly nine in-place updates (seven CodeBuild projects,
+the existing pipeline, and target SSM configuration), with no additions or
+deletions. It preserved disabled agent transport, analysis runtime, and orders
+lifecycle flags. Terraform apply completed successfully; source commit,
+version, and artifact hash now read back from all seven CodeBuild projects.
+
+Started execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` against that exact S3
+version. Source resolved successfully; the execution is currently paused at
+the mandatory `ExecutionAuthorization` manual approval. That approval is
+specific to this source execution and has not been granted here. No claim is
+made for this execution's later stages; prior stage statuses displayed by
+CodePipeline are from the preceding failed execution. Do not approve the
+execution or proceed to Plan/Apply without the required owner authorization
+and approved permission bundle. The prior Plan refresh-read gaps and missing
+plan-specific Apply permissions remain unresolved; no such IAM permissions
+were added. Apply and Verify are not complete, and pipeline success is not
+claimed.
+
+[RIS-CODEPIPELINE IAM APPROVAL BUNDLE 02 — 2026-12-15]
+Verified the active `ris-dev2-plan-refresh-read` default version is v2 with
+one attachment and no `ris-dev2-dev-data` bucket ARN. Historical Plan logs
+identify additional provider refresh-read denials; their inventory and
+approval boundary are documented in
+`docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md`. This is not a
+complete installable policy: `uvx`/IAM Policy Autopilot is unavailable, and
+the available Terraform plan JSON describes only the pipeline refresh, not a
+valid DEV2 target plan. No IAM policy change was installed.
+
+Rechecked execution `bf5913e5-a31b-46ab-80a9-10ce2b613815`: it remains
+`InProgress` at `ExecutionAuthorization` on source S3 VersionId
+`7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0`. Plan/Apply statuses shown for other stages
+are stale prior-execution results. No manual gate was approved; no additional
+execution was started. Apply/Verify grants remain deferred until a valid exact
+plan exists and receives separate approval. Pipeline success is not claimed.
+
+[RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01 — SINGLE EXECUTION / PLAN FAILED — 2026-12-14]
+Installed the owner-approved read-only policy
+`ris-dev2-plan-refresh-read` (source SHA-256
+`4d768684778b21eb8bb0183f12a10e1e208de3d05e65f6e4d7f3b3bed7f84121`)
+only on `ris-dev2-upgrade-execution`. AWS readback confirmed v1 and exactly one
+attachment; IAM simulation allowed the seven approved refresh actions and
+implicitly denied representative write actions.
+
+Ran exactly one owner-authorized execution:
+`818047ba-53df-49f3-90fb-463f2a5b7934`, using pinned source
+`i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW`. Source, ExecutionAuthorization,
+Preflight, CandidateEvidence, BuildPackage, and Validate succeeded. Plan
+`ris-upgrade-b01-plan:e42beeaa-462d-4b21-8a3e-6bf842a982ab` failed because
+Terraform refresh still lacked reads including S3 bucket versioning/encryption/
+public-access/CORS and object metadata, IAM inline-role-policy listing,
+DynamoDB TTL, SQS queue tags, CloudWatch Logs log-group listing, and API Gateway
+GetApi. No valid saved-plan manifest/hash was emitted; Exact-Plan Approval was
+not reached. The one authorized run is consumed; do not retry or broaden IAM
+without separate approval. State remained lineage
+`a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 133, object VersionId
+`nRjgpk2mev6W4RPzOuJsWSQUT1MUnUjW`. No Apply, product acceptance, health
+changes, Cognito user creation, or source upload occurred. See
+`docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
+
+[RIS-CODEPIPELINE-REFRESH-POLICY-OWNER-APPROVAL-REQUEST — PREPARED / NOT INSTALLED — 2026-12-15]
+For the already-running execution bf5913e5-a31b-46ab-80a9-10ce2b613815,
+pinned to RIS commit 59e851efe18a361fa56e6ebb0865d708d38e9f9a and source S3
+VersionId 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0, prepared a read-only refresh IAM
+policy candidate from the exact DEV2 state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 134 and HashiCorp AWS provider
+6.67.0 source commit e449e05eb24b58213c3c4b2bd07d22b0ca9be443. AWS Service
+Authorization Reference documents were used to check action/resource scopes.
+IAM Access Analyzer validate-policy returned no findings; the IAM policy
+document size is 5,993 characters excluding whitespace (under 6,144).
+
+Candidate file:
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02/refresh-read-candidate.json
+Exact-file SHA-256:
+0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de.
+The candidate excludes the retired ris-dev2-dev-data bucket and contains no
+write, IAM mutation, state-write, or Apply actions. It has not been installed
+or attached; no ExecutionAuthorization approval or pipeline action was made.
+The owner approval bundle is
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md. After owner approval,
+install/read back/simulate this exact policy, then separately approve the
+existing execution's ExecutionAuthorization. A plan-specific Apply/Verify
+bundle and separate approval remain mandatory after a valid saved plan exists.
+[END RIS-CODEPIPELINE-REFRESH-POLICY-OWNER-APPROVAL-REQUEST]
+
+[RIS-CODEPIPELINE-REFRESH-POLICY-APPROVED-INSTALLED — EXECUTION AUTHORIZED THROUGH PLAN ONLY — 2026-12-15]
+Owner approved exact candidate SHA-256
+0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de and
+separately approved initial ExecutionAuthorization for existing execution
+bf5913e5-a31b-46ab-80a9-10ce2b613815. Verified caller
+arn:aws:iam::262370457690:user/devnemo, target account 262370457690, target
+role arn:aws:iam::262370457690:role/ris-dev2-upgrade-execution, exact source
+commit/VersionId, and serial-134 state identity before mutation.
+
+Installed candidate as default managed-policy version v3 on
+ris-dev2-plan-refresh-read. GetPolicyVersion v3 is semantically identical to
+the approved file; it is default and the policy remains attached exactly once
+to the target execution role. IAM Access Analyzer validation had no findings.
+Principal-policy simulation allowed representative scoped reads and denied
+iam:PutRolePolicy, lambda:UpdateFunctionCode, s3:PutObject to the managed app
+object, dynamodb:PutItem to work-items, and s3:GetObject under retired bucket
+ris-dev2-dev-data. No permissions were added to that retired bucket.
+
+Approved the exact pending ExecutionAuthorization action for this execution;
+the pipeline then entered Preflight. This approval is for progression through
+Plan only. At the time of this record the execution remains InProgress and
+there is no valid saved plan. No Exact-Plan Approval, Apply, or Verify has
+occurred; do not infer authorization for those stages.
+Detailed evidence: docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md.
+[END RIS-CODEPIPELINE-REFRESH-POLICY-APPROVED-INSTALLED]
+
+[RIS-CODEPIPELINE-EXECUTION-FAILED-CANDIDATE-EVIDENCE — NO RETRY / NO PLAN — 2026-12-15]
+Existing execution bf5913e5-a31b-46ab-80a9-10ce2b613815 passed Preflight and
+failed CandidateEvidence before Plan. Candidate build
+ris-upgrade-b01-candidate:9fe48806-cb2f-435b-83d2-e99cef38f042 ran the
+mandatory UPGRADE_GATE: RIS-native 3,469 passed / 3 failed; remaining listed
+groups passed. Retrieved artifact
+s3://ris-upgrade-b01-262370457690-eu-central-1/ris-upgrade-b01/candidate_/dZaUtSN
+(SHA-256 1b2a55c0fc98c092cbc8078b1c4e8aa949c52f9a5f3704946024155fde85ba59)
+and reviewed upgrade-gate.json. Failures:
+1) test_preserved_ris_dev2_artifacts.py::test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes
+is a brittle spacing assertion against terraform/main.tf; preserved artifacts
+and their expected exact hashes are present in the pinned source ZIP.
+2) test_ris_dev2_test_identity_config.py's two managed-order-lifecycle
+assertions disagree with the pinned installer/project-configs/ris-dev2.json,
+which correctly retains orders_lifecycle=disabled under the frozen scope.
+
+No test rerun, CodePipeline stage retry, source change, new execution, Plan,
+Apply, or Verify was performed. Retry would repeat QA contrary to the
+no-redundant-QA instruction; modifying source and deploying a new source
+revision would require a new execution, which is not authorized. The current
+execution is terminal Failed and has no valid saved plan. The approved
+read-only policy remains default version v3. Full diagnostic and recovered
+test artifact evidence are in
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md and local temp
+C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-candidate-upgrade-gate.json.
+[END RIS-CODEPIPELINE-EXECUTION-FAILED-CANDIDATE-EVIDENCE]
+
+[RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01 — TEST FIX VERIFIED / SOURCE APPROVAL PENDING — 2026-12-15]
+At BASE 107bb8b6 on integration/ris-upgrade-candidate-01, corrected only the
+three CandidateEvidence test failures. Two RIS-DEV2 identity overlay tests now
+assert the approved orders_lifecycle=disabled contract; the preserved-artifact
+Terraform check now compares parsed/whitespace-normalized assignment values.
+All artifact hashes, path checks, filebase64sha256 checks, preserved ZIP
+integrity/member checks, security assertions, and B05 fence checks remain.
+Exactly these three tests passed: 3 passed in 0.28s. No full/redundant QA,
+product changes, Terraform changes, or pipeline buildspec changes.
+
+Commit 83d5536b6b7181186103f6f5d5c56bd2a90c12e5 was pushed. Packaged a new
+source ZIP from that exact clean commit with the pinned runtime/candidate Mays
+bundles. Artifact:
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-upgrade-source.zip;
+60,271,286 bytes; SHA-256
+62c4aaaac782d55452212c05d3ff94abd6d250a660b45d527e381c2cbfe699dd;
+2,256 members; CRC passed; all four shell scripts are LF; manifest and embedded
+bundle hashes match. Runtime Mays remains db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+(bundle 1a2b39b6bd9650a133dc14e4eb1a939d9307b0a0ee8d1eaaa8f1bf788bf2d7c3);
+QA-only candidate remains 6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4
+(bundle 31eba536a42b62634ca944b4e79e86d20bb824905fbd12d2cba4766ce2b2a5cd),
+not promoted.
+
+Source upload was subsequently approved explicitly and performed exactly once.
+Versioned object VersionId
+JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK; 60,271,286 bytes; SSE-S3 AES256; full-object
+SHA-256 checksum YsSqqseC1VRSISwF0/+Uq9bSUKZgtF1SfjgcLL/mmd0=. Downloaded exact
+version and independently confirmed SHA-256
+62c4aaaac782d55452212c05d3ff94abd6d250a660b45d527e381c2cbfe699dd. No pipeline
+execution was started.
+
+Generated exact provenance plan
+C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-provenance-83d5536.tfplan,
+SHA-256
+c0cf256694536eccc767e021bf7f2873c47a15dbe0c93f55b19d4539bd689b48; 0 add, 8
+in-place changes, 0 destroy. Changes are limited to the seven existing
+CodeBuild source pin environments and pipeline ExecutionAuthorization source
+commit text. DEV2 SSM, IAM, target role/resources, pipeline version/architecture,
+source polling, Mays pins, and optional stages are unchanged. Plan application
+awaits separate exact-plan approval.
+
+Prepared provenance request:
+docs/reports/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01.md. It binds the exact
+source commit and ZIP SHA to the existing versioned source key and details the
+subsequent version-ID-pinned Terraform plan and separate approval gates. The
+exact VersionId and plan hash are recorded above. Current live CodeBuild source
+pins remain the prior 59e851ef commit / 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0 /
+source hash 2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860
+pending separate approval and application of the exact provenance plan.
+
+The exact provenance plan was applied once after approval; Terraform reported
+0 added, 8 changed, 0 destroyed. Live readback confirmed all seven CodeBuild
+projects carry the new source commit/VersionId/hash, the pipeline remains V1
+(version 13) with source polling false, and ExecutionAuthorization names the
+exact new source commit. Refresh IAM policy remains unchanged at default v3
+and attached once.
+
+Started exactly one recovery execution:
+9fa5f17f-562a-4a72-8d45-d75f5bfdf04b, bound to S3 VersionId
+JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its ExecutionAuthorization was approved for
+this execution only and expressly limits the approval to preflight, candidate
+evidence, build, validation, and plan; it does not approve any Apply. Preflight
+succeeded. CandidateEvidence succeeded with full UPGRADE_GATE (CodeBuild BUILD
+phase 94 seconds). BuildPackage and Validate succeeded. Plan failed during
+read-only provider refresh with AccessDenied for logs:ListTagsForResource on
+the base log-group ARNs for /aws/lambda/ris-dev2-dev-agent and
+/aws/lambda/ris-dev2-dev-analysis (policy v3 only matches suffixed :* ARNs),
+and lambda:ListVersionsByFunction on the exact health-writer and
+health-publisher Lambda ARNs (missing in v3). Execution
+9fa5f17f-562a-4a72-8d45-d75f5bfdf04b is terminal Failed; it produced no
+saved plan and did not reach Apply.
+
+Policy ris-dev2-plan-refresh-read remains v3 unchanged and attached once; no
+IAM permission was added. Prepared a separate minimum supplemental policy
+candidate in
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy.json:
+only logs:ListTagsForResource on the two exact base log-group ARNs and
+lambda:ListVersionsByFunction on the two exact existing function ARNs. This
+policy JSON is 738 bytes with SHA-256
+5053f116c8f4eed4f5df262f0b0d32fa1b7e548f0d9bb866bbadffb9a179cfbf. Owner
+approved the exact policy and one retry. Created managed policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-01
+version v1 and attached only to ris-dev2-upgrade-execution. Existing refresh
+policy remains v3 unchanged and attached once.
+
+Started retry execution 3b898780-256f-4b65-8e50-57da9903e301 from the same
+source VersionId JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its exact-execution
+authorization was approved with scope limited to preflight, candidate
+evidence, build, validation, and plan; it explicitly does not authorize Apply.
+This retry passed Preflight, full UPGRADE_GATE CandidateEvidence, BuildPackage,
+and Validate, then Plan failed read-only on missing
+lambda:GetFunctionCodeSigningConfig for existing health-writer and
+health-publisher functions, plus lambda:ListVersionsByFunction for the
+existing agent function. Execution is terminal Failed without a saved plan or
+Apply.
+
+Prepared second exact read-only IAM proposal at
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-02.json,
+664 bytes, SHA-256
+27c0d4a4aed8fb514336edb4c5cacf2eba9f5f6987bf34dfcda8f3c7a2f11a77, validated
+with IAM Access Analyzer and not installed. It adds only
+lambda:GetFunctionCodeSigningConfig on the two exact health function ARNs and
+lambda:ListVersionsByFunction on the exact agent function ARN. The first
+supplemental policy remains v1 unchanged; refresh policy remains v3 unchanged.
+This new policy and one further retry await owner approval. Any DEV2
+saved-plan Apply/Verify still requires separate exact approval.
+
+Owner approved gap policy 02 and one retry. Created managed policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-02
+v1 and attached only to ris-dev2-upgrade-execution. Policy v3 and Gap-01 v1
+remain unchanged. Started execution 35208c99-de03-4563-bd76-43d497059969 from
+the same pinned source VersionId. Exact ExecutionAuthorization was approved,
+limited to CandidateEvidence, BuildPackage, Validate, and Plan; it excludes
+DEV2 Apply. Execution passed Preflight, CandidateEvidence/UPGRADE_GATE,
+BuildPackage, and Validate, then failed terminally in Plan. Read-only refresh
+denials included logs:ListTagsForResource on health-writer and health-publisher
+log groups and lambda:GetFunctionCodeSigningConfig on dev-agent. No saved plan,
+Apply, or Verify resulted. No further permission was added.
+[END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
+
+[RIS-MAIN-CONSOLIDATION-02 — RELEASE CONSOLIDATION PREPARED — 2026-12-15]
+Fetched and compared origin/main with integration/ris-upgrade-candidate-01:
+main f4e08edabfca38f5c86a72647a18dd963555f1a4 is the exact merge base;
+integration eafaaa77161f093e23ac8d3a5f499733fd4c0f9a is 165 commits ahead,
+zero behind. Diff: 213 files, +25,072/-689. Open PR review found #21 draft
+installer plan-metadata work not included in this branch and overlapping
+installer/ris.py; #19 draft CI-only privacy bootstrap has failed recorded
+Bandit/pip-audit and Trivy gates; #14 and #11 are draft cross-repository
+consent reports with dirty merge states. Their dependency/disposition is
+documented without merging them.
+
+Reused hosted QA run 49536568371, success for code SHA
+83d5536b6b7181186103f6f5d5c56bd2a90c12e5, and preserved the separately
+source-bound Linux evidence in RIS-UPGRADE-LINUX-FINAL-ACCEPTANCE-01. Exact
+pipeline execution 35208c99-de03-4563-bd76-43d497059969 is terminal Failed
+at Plan after earlier stages passed; no saved plan, Apply, or Verify. Privacy/
+legal and live migration limitations remain as stated by the existing
+ORCHESTRA-C release matrix. No repository release tag or GitHub Release was
+found. Proposed SemVer label 0.1.0-rc.1 is explicitly owner-pending.
+
+Prepared docs/reports/RIS-MAIN-CONSOLIDATION-02.md with a conditional
+non-squash PR/merge strategy, proposed release notes contents, reusable QA
+references, actual blockers, and PR dependency handling. No merge, tag,
+deployment, pipeline interruption, or new feature/architecture work was
+performed. Main consolidation and release remain pending exact-head CI,
+dependency reconciliation, and owner approvals.
+[END RIS-MAIN-CONSOLIDATION-02]
+
+[RIS-MAIN-CONSOLIDATION-02 FOLLOW-UP — PR #21 INTEGRATED / CI AND PIPELINE IN PROGRESS — 2026-12-15]
+Opened draft PR #23 from integration/ris-upgrade-candidate-01 to main. Exact
+PR-head 9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4 passed terraform-static run
+49548571168. Reviewed PR #21's changed files and semantics: its durable plans
+directory and unified plan-output rule were not already implemented in the
+integration source. Git automatically merged installer/ris.py and affected
+tests; the append-only AI_AUDITLOG conflict was resolved by retaining both
+sets of history. Integrated PR #21 through merge commit
+b195acd3644b31a8ce16bc176f21546898a8fb09 (parents 9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4 and
+bcba9ce91bebd820c29f665f6aef35a64a017ec3); four focused installer suites
+passed, 96 tests. PR #19/#14/#11 remain separate drafts. The updated exact
+head must pass CI again before presenting merge approval.
+
+Per the user's bounded request, created supplemental policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-03
+v1 and attached only to ris-dev2-upgrade-execution. Policy document
+docs/reports/evidence/RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01/plan-refresh-gap-policy-03.json
+is 662 bytes, SHA-256
+0debb647e65d1c451e998c7aca53cd1407e409852372b5e0ddddfcfba2ebe684; IAM Access
+Analyzer returned no findings. It adds only logs:ListTagsForResource to the
+two exact health log-group ARNs and lambda:GetFunctionCodeSigningConfig to the
+exact dev-agent function ARN. Refresh v3 and Gap-01/02 v1 remain unchanged;
+all DEV2 resource scopes are exact ARNs.
+
+Started execution 441a6496-5c34-4974-a5ac-cc4b00bb44d1 from the same exact S3
+source VersionId; its ExecutionAuthorization was owner-approved only through
+Plan. Preflight succeeded; CandidateEvidence was in progress at audit time.
+No Apply approval is implied. Any Apply requires approval of the concrete
+saved plan/hash/state. No merge to main, tag, or production deployment.
+[END RIS-MAIN-CONSOLIDATION-02 FOLLOW-UP]
+
+
+## 2026-11-30 — RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 (RIS side)
+
+- **Branch:** `feature/ris-installer-plan-metadata-consolidation-01` from `origin/main` `f4e08ed` (worktree; local `main` divergent and untouched). Execution log: `docs/reports/RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-01-EXECUTION_LOG.md`.
+- **Change:** `python -m installer` runs `installer.ris.main`; durable `RisInstallContext.plans_dir`; one plan-output rule (`_plan_output_path`) for plan and saved-plan apply; `_verify_saved_plan` uses it.
+- **Contract reference:** Orders `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` pinned at `27506ee` (`docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md`).
+- **Tests:** new 8 tests pass; changed existing expectations documented (test double `plans_dir`; relative `--out` now resolves to `plans_dir`). Full RIS suite: identical 6 pre-existing failures before and after; 3294 passed vs 3286 baseline.
+- **Not done:** no AWS, no plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`.
+
+## 2026-12-01 — RIS-INSTALLER-PLAN-METADATA-CONSOLIDATION-02 (contract alignment)
+
+- **Branch:** `feature/ris-installer-plan-metadata-consolidation-01` (PR #21, draft) · base `origin/main` `f4e08ed`. Local `main` remains divergent (12 local / 280 remote) and untouched.
+- **Alignment:** reference pin moved `27506ee` -> `57c0fab83c7dcb4539acbe9cd8a9e30e28114cfd` (Orders contract after the controlled 01A-01E integration). No Orders pin changed, no new manifest engine, no RIS behaviour change.
+- **Documented RIS differences:** no plan manifest, no single execution boundary (`init`-then-boundary), no drift-evidence binding, destroy cannot be described as contract-conformant.
+- **Tests:** 4 installer suites 94 passed; full suite 3294 passed / 6 failed / 137 skipped — failure set identical to `origin/main` (3286/6/137); the six are pre-existing (missing built `terraform/lambda.zip`, 3 orchestrator argument-ordering, lambda packaging exclusions, profile provenance).
+- **CI:** new job `installer-plan-tests` in the existing `ci-cd.yml` (no new workflow). Head `fb0ad63` run [46575293451](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/46575293451) SUCCESS, 2/2 checks. First attempt `15a98b1` failed on the dependency step; fixed by installing `pytest pytest-subtests boto3`.
+- **Not green:** the full RIS suite is not green and is not claimed as such; the gate covers only the four installer suites.
+- **Not done:** no AWS operation, no Terraform plan/apply/destroy, no state change, no main merge, no reset of the divergent local `main`, no tag change.
+
+## 2026-12-15 — PR #21 superseded by main consolidation
+
+PR #21's history-preserving merge is present on
+`integration/ris-upgrade-candidate-01` as merge commit
+`b195acd3644b31a8ce16bc176f21546898a8fb09`, included in consolidation PR #23.
+Closed PR #21 as superseded; no squash or rebase. PR #19, #14, and #11 remain
+open and separate. The updated PR #23 head
+`1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` has installer-plan-tests PASS
+(run 49549656833); terraform-static (same run) and pinned-local-qa (run
+49549641945) were still running at this audit update.
+
+Follow-up after final provider-read correction: execution
+441a6496-5c34-4974-a5ac-cc4b00bb44d1 passed Preflight,
+CandidateEvidence/UPGRADE_GATE, BuildPackage, and Validate. Plan failed closed
+because `module.health_plane.aws_lambda_function.health_publisher` requires an
+update, which the existing create-only guard forbids. No saved plan, Apply, or
+Verify. No guard was bypassed; no further permissions were added. Execution is
+terminal Failed.
+
+At this checkpoint PR #23 exact head
+a2929654556c80703621b4a248c7a1fb665480d3 had installer-plan-tests PASS
+(49550126914); terraform-static was pending. Final exact-head CI still needs to
+complete after this documentation commit. PR #19/#14/#11 remain separate; no
+main merge or release tag.
+
+## 2026-12-15 — RIS release and upgrade guard closure
+
+The prior PR #23 exact head `5477949039615461791349f7de3823bbdad890e7`
+passed `installer-plan-tests` and `terraform-static` in run `49550750032`.
+Changed the pipeline Plan policy to distinguish install (create-only, approved
+empty state) from upgrade (existing non-empty state; creates plus exact
+allowlisted in-place Lambda updates). Every update requires an approval
+reference and exact Terraform address. Deletes, replacements, protected
+CloudFront/CloudTrail/WAF/KMS/Cognito/Route53/ACM, and Mays-Orders module
+resources remain forbidden. The exact-plan Apply approval is unchanged and
+requires action-by-action and publisher before/after review.
+
+Observed prior Plan action:
+`module.health_plane.aws_lambda_function.health_publisher ["update"]`.
+Candidate publisher source includes paginated private S3 listing and
+`cloudwatch_alarm` in the allowlist (source commit `3fb0041f`). The failed run
+did not retain a binary plan or before/after attributes; this is a plausible
+code rationale, not verified evidence that the actual diff is only the code
+package. The next saved-plan diff must be reviewed before Apply.
+
+No DEV2 target SSM configuration, pipeline stack, or application resource was
+changed. No AWS-backed Terraform operation was run. Focused policy/runtime/
+pipeline regression tests: 72 passed. Local Terraform fmt and
+`init -backend=false`/validate passed. Exact-head CI is required after these
+source changes. No Apply/Verify, main merge, or tag authorization is implied.
+
+Exact-head checks for `1c727c412085ec9a69aa6aed0bce0577bc1f613a`: Terraform
+static and installer plan tests passed in run `49565964966`. Read-only
+pinned-local QA run `49565951992` ran the candidate profile with verified
+provenance and reported 3,495 RIS-native passes / 134 skips plus all Mays/XRepo
+groups passing, but failed one stale static contract:
+`tests/test_dev2_cdn_target_config.py::test_plan_guard_blocks_all_cloudfront_mutations`
+searched `buildspec-plan.yml` for a literal CloudFront prefix after policy
+ownership moved to `scripts/upgrade/plan_policy.py`. Updated the assertion to
+the new authoritative policy file. A new exact-head rerun is required; this is
+test ownership alignment, not a CloudFront guard relaxation.
+
+The fix was verified locally (79 focused tests passed), then pushed as
+`4b0cc320c2dc8384da4c871cf6c494c01c96cfc2`. Exact-head run `49566744430`
+passed terraform-static and installer-plan-tests; read-only QA run
+`49566733202` also passed on the same SHA, including verified candidate
+provenance, UPGRADE_GATE, and local-only buildspec stages. The former failure
+is superseded by this passing run. This packet/audit refresh is documentation
+only; the resulting final documentation head needs a new exact-head CI run
+before PR merge approval.

@@ -4,6 +4,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import installer.build_mays_orders_module as builder
 
@@ -108,6 +109,11 @@ class TransportOutputInjectionTest(unittest.TestCase):
         self.assertIn('required_outputs_count = 23', source)
         for name in builder.TRANSPORT_OUTPUT_NAMES:
             self.assertIn(f'"{name}"', source)
+
+    def test_terraform_lookup_uses_cross_platform_path_resolution(self):
+        with patch.object(builder.shutil, "which", return_value="/usr/bin/terraform") as which:
+            self.assertEqual("/usr/bin/terraform", builder._terraform_exe())
+        which.assert_called_once_with("terraform")
 
 
 class PatchFreeContractDetectionTest(unittest.TestCase):

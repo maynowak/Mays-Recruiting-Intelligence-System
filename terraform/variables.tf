@@ -602,8 +602,44 @@ variable "enable_agent_transport" {
   default     = false
 }
 
+variable "enable_cloudtrail" {
+  description = "Create this installation's account-wide multi-region CloudTrail. Disable only for an explicitly scoped test installation."
+  type        = bool
+  default     = true
+}
+
+variable "upgrade_maintenance_mode" {
+  description = "Fail closed on RIS writes and disable RIS worker/dispatch SQS polling for the controlled OLD-to-V2 maintenance window."
+  type        = bool
+  default     = false
+}
+
+variable "upgrade_workers_paused" {
+  description = "Pause worker and dispatch SQS event-source mappings only after maintenance write rejection and work drain are verified."
+  type        = bool
+  default     = false
+}
+
+variable "sqs_managed_sse_enabled" {
+  description = "Use SQS-managed SSE-SQS instead of the AWS-managed KMS key for the five core RIS queues."
+  type        = bool
+  default     = false
+}
+
+variable "health_public_cdn_enabled" {
+  description = "Publish the optional static health presentation through CloudFront/OAC."
+  type        = bool
+  default     = true
+}
+
 variable "enable_analysis_runtime" {
   description = "Create the dedicated Node parser Lambda for the internal analysis partner. Off by default so the reviewed plan baseline is unchanged."
+  type        = bool
+  default     = false
+}
+
+variable "enable_analysis_jobs_storage" {
+  description = "Provision/preserve temporary analysis-job storage independently of compute. Existing installations must keep this true until storage retirement is explicitly planned."
   type        = bool
   default     = false
 }
@@ -707,6 +743,28 @@ variable "order_result_secret_arn" {
   description = "Existing Mays-Orders result HMAC secret ARN exposed to the RIS agent Lambda."
   type        = string
   default     = ""
+}
+
+variable "orders_agent_result_enabled" {
+  description = "Enable managed Mays-Orders result transport. Plan-known gate; independent of RIS dispatch transport."
+  type        = bool
+  default     = false
+}
+
+variable "ris_dev_old_documents_test_origins" {
+  description = "Explicit browser origins for the isolated ris-dev-old documents bucket; empty denies browser CORS access."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for origin in var.ris_dev_old_documents_test_origins :
+      !can(regex("[*]", origin)) &&
+      !endswith(lower(origin), "mays-job-matcher.app") &&
+      can(regex("^https?://[^/]+$", origin))
+    ])
+    error_message = "ris-dev-old document test origins must be explicit HTTP(S) origins without paths, wildcards, or production Mays domains."
+  }
 }
 
 variable "ats_api_base_url" {

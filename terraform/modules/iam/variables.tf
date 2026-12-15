@@ -9,17 +9,15 @@ variable "tags" {
   default     = {}
 }
 
-variable "dynamodb_table_arn" {
-  description = "ARN der DynamoDB-Tabelle fuer DynamoDB-Berechtigungen in der IAM-Policy."
-  type        = string
-}
-
-variable "dynamodb_table_name" {
-  description = "Name der DynamoDB-Tabelle fuer DynamoDB-Berechtigungen in der IAM-Policy."
-  type        = string
-}
-
 variable "s3_bucket_arn" {
   description = "ARN des S3-Buckets fuer S3-Berechtigungen in der IAM-Policy."
   type        = string
+}
+
+variable "environment" {
+  type = string
+}
+
+variable "aws_region" {
+  type = string
 }

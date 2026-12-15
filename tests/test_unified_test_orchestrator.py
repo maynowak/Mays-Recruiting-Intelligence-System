@@ -23,6 +23,12 @@ SPEC.loader.exec_module(unified)
 
 
 class ProfileIsolationTests(unittest.TestCase):
+    def test_candidate_revisions_remain_separate_from_integrated_pin(self):
+        self.assertFalse(unified.is_upgrade_candidate_version("integrated"))
+        self.assertTrue(unified.is_upgrade_candidate_version("upgrade_candidate"))
+        self.assertTrue(unified.is_upgrade_candidate_version(
+            "upgrade_candidate_remediated"))
+
     def test_full_has_no_live_jobs_and_only_supported_profiles(self):
         jobs = unified.profile_jobs("FULL", unified.DEFAULT_MAYS)
         self.assertTrue(jobs)
@@ -62,10 +68,40 @@ class ProfileIsolationTests(unittest.TestCase):
         self.assertEqual("true", env["MODE"])
 
     def test_provenance_mismatch_blocks_stale_local_checkout(self):
-        _, errors = unified.verify_provenance(
-            unified.DEFAULT_MAYS, "upgrade_candidate", unified.load_versions()
-        )
+        with tempfile.TemporaryDirectory() as sandbox:
+            repo = Path(sandbox)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            (repo / "source.txt").write_text("deliberately stale source\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "source.txt"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "stale fixture"], check=True)
+            _, errors = unified.verify_provenance(
+                repo, "upgrade_candidate", unified.load_versions()
+            )
         self.assertTrue(any("!= required" in error for error in errors))
+
+    def test_short_module_manifest_sha_resolves_to_exact_checkout_commit(self):
+        with tempfile.TemporaryDirectory() as sandbox:
+            repo = Path(sandbox)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            (repo / "source.txt").write_text("verified source\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "source.txt"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "fixture"], check=True)
+            full = subprocess.run(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+            commit, error = unified.resolve_module_manifest_commit(full[:7], repo)
+        self.assertIsNone(error)
+        self.assertEqual(full, commit)
+
+    def test_invalid_module_manifest_sha_is_rejected(self):
+        commit, error = unified.resolve_module_manifest_commit("not-a-sha", ROOT)
+        self.assertIsNone(commit)
+        self.assertIn("invalid source commit", error)
 
     def test_result_parser_keeps_failed_skipped_and_subtests_separate(self):
         job = unified.Job("example", "RIS", str(ROOT), "pytest", [])

@@ -26,7 +26,7 @@ DEFAULT_MAYS = ROOT / "installer" / "projects" / "mays_order_builder"
 VERSIONS_FILE = ROOT / "installer" / "mays-orders-test-versions.json"
 SUPPORT_RUNNER = ROOT / "scripts" / "unified_test_process.py"
 DEFAULT_REPORT = ROOT / "docs" / "reports" / "RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json"
-EXPECTED_WORKER_BUNDLE_SHA256 = "507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d"
+EXPECTED_WORKER_BUNDLE_SHA256 = "b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a"
 AWS_ENV_KEYS = {
     "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
     "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "AWS_WEB_IDENTITY_TOKEN_FILE",
@@ -56,6 +56,11 @@ class Job:
 
 def load_versions() -> dict:
     return json.loads(VERSIONS_FILE.read_text(encoding="utf-8"))
+
+
+def is_upgrade_candidate_version(version_name: str) -> bool:
+    """Keep QA-only candidate revisions separate from the active integrated pin."""
+    return version_name.startswith("upgrade_candidate")
 
 
 def sha256(path: Path) -> str:
@@ -216,6 +221,25 @@ def verify_provenance(mays: Path, version_name: str, versions: dict) -> tuple[di
     return entry, problems
 
 
+def resolve_module_manifest_commit(manifest_commit: str, mays_source: Path) -> tuple[str | None, str | None]:
+    """Resolve Mays' abbreviated manifest SHA in the already verified exact checkout.
+
+    Current upstream B11 manifests intentionally record the Git short SHA. The
+    source checkout is independently required to be clean and at the full pinned
+    SHA; resolve the manifest object there and require exact equality rather than
+    weakening provenance to a prefix comparison.
+    """
+    if not re.fullmatch(r"[0-9a-f]{7,40}", str(manifest_commit)):
+        return None, "generated module manifest has an invalid source commit"
+    result = subprocess.run(
+        ["git", "-C", str(mays_source), "rev-parse", "--verify", f"{manifest_commit}^{{commit}}"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode:
+        return None, "generated module manifest source commit cannot be resolved in the exact Mays checkout"
+    return result.stdout.strip(), None
+
+
 def parse_result(job: Job, completed: subprocess.CompletedProcess[str], duration: float) -> dict:
     text = (completed.stdout or "") + "\n" + (completed.stderr or "")
     unittest_match = re.search(r"Ran (\d+) tests? in ([\d.]+)s", text)
@@ -338,24 +362,31 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
                             module_dir=module_dir, module_sha=module_sha,
                             source_commit=source_commit, sandbox_dir=sandbox_dir)
     preparation = None
-    if job.repository == "MAYS_ORDERS" and job.key == "mays_module_builder":
-        build_script = Path(job.cwd) / "lambda" / "build_zip.py"
-        if build_script.is_file():
+    if job.repository == "MAYS_ORDERS" and job.key in ("mays_lambda", "mays_module_builder"):
+        build_dir = Path(job.cwd) if job.key == "mays_lambda" else Path(job.cwd) / "lambda"
+        preparation = {"actions": []}
+        for script_name, artifact_name in (
+            ("build_zip.py", "lambda/dist/lambda.zip"),
+            ("build_cognito_backup_zip.py", "lambda/dist/cognito_backup.zip"),
+        ):
+            build_script = build_dir / script_name
+            if not build_script.is_file():
+                continue
             prepared = subprocess.run(
-                [python, "build_zip.py"], cwd=build_script.parent, env=env,
+                [python, script_name], cwd=build_dir, env=env,
                 capture_output=True, text=True, check=False,
             )
-            preparation = {
-                "action": "rebuild lambda/dist/lambda.zip in disposable exact-commit test clone",
+            preparation["actions"].append({
+                "action": f"rebuild {artifact_name} in disposable exact-commit test clone",
                 "return_code": prepared.returncode,
                 "stdout_tail": prepared.stdout[-1500:],
                 "stderr_tail": prepared.stderr[-1500:],
-            }
+            })
             if prepared.returncode:
                 sandbox_context.cleanup()
                 return {
                     "group": job.key, "repository": job.repository,
-                    "status": "BLOCKED", "reason": "candidate source artifact preparation failed",
+                    "status": "BLOCKED", "reason": f"candidate artifact preparation failed: {artifact_name}",
                     "source_commit": source_commit,
                     "source_mode": "temporary_detached_git_clone",
                     "preparation": preparation,
@@ -374,7 +405,7 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
     if job.repository == "MAYS_ORDERS":
         result["source_commit"] = source_commit
         result["source_mode"] = (
-            "temporary_detached_git_clone_with_rebuilt_lambda_artifact"
+            "temporary_detached_git_clone_with_rebuilt_lambda_artifacts"
             if preparation else "temporary_detached_git_clone"
         )
         if preparation:
@@ -384,10 +415,11 @@ def run_job(job: Job, *, python: str, base_env: dict[str, str], mays_source: Pat
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    versions = load_versions()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("--mays-version", default="integrated",
-                        choices=("integrated", "upgrade_candidate"))
+                        choices=tuple(versions["versions"]))
     parser.add_argument("--mays-source", type=Path, default=DEFAULT_MAYS)
     parser.add_argument(
         "--module-artifact-dir", type=Path,
@@ -398,7 +430,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--json-report", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args(argv)
 
-    versions = load_versions()
     version_key = args.mays_version
     profile = args.profile
     if profile == "LIVE":
@@ -468,21 +499,27 @@ def main(argv: Sequence[str] | None = None) -> int:
             expected_sha = module_manifest.get("artifacts_sha256", {}).get("lambda/dist/lambda.zip")
             if expected_sha != module_sha:
                 artifact_errors.append("generated-module ZIP hash differs from its manifest")
-            elif module_manifest.get("source", {}).get("commit") != mays_entry["commit"]:
-                artifact_errors.append(
-                    "generated module source commit differs from selected Mays test version"
-                )
+            manifest_commit = module_manifest.get("source", {}).get("commit", "")
+            resolved_commit, resolve_error = resolve_module_manifest_commit(
+                manifest_commit, args.mays_source
+            )
+            if resolve_error:
+                artifact_errors.append(resolve_error)
+            elif resolved_commit != mays_entry["commit"]:
+                artifact_errors.append("generated module source commit differs from selected full Mays SHA")
         else:
             module_dir = None
         result["module_artifact"] = {
             "path": str(module_dir or (ROOT / "terraform" / "modules" / "mays_orders")),
             "source_commit": module_manifest.get("source", {}).get("commit") if module_manifest else None,
+            "source_commit_resolved": resolved_commit if module_manifest else None,
             "zip_sha256": module_sha or None,
             "manifest_sha256": sha256(manifest_path) if manifest_path.is_file() else None,
             "status": "VERIFIED" if module_dir and not artifact_errors else "BLOCKED",
             "errors": artifact_errors,
         }
-        if profile in ("FULL", "UPGRADE_GATE") and args.mays_version == "upgrade_candidate":
+        candidate_version = is_upgrade_candidate_version(args.mays_version)
+        if profile in ("FULL", "UPGRADE_GATE") and candidate_version:
             result["upgrade_candidate_status"] = "CANDIDATE_TESTS_ONLY_NOT_UPGRADE_AUTHORIZATION"
         if profile == "UPGRADE_GATE" and args.mays_version == "integrated":
             result["upgrade_candidate_status"] = "BLOCKED: UPGRADE_GATE requires --mays-version upgrade_candidate"
@@ -502,7 +539,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if profile in ("MODULE_BUILD", "FULL", "UPGRADE_GATE") and result[
             "module_artifact"]["status"] != "VERIFIED":
             result["profile_status"] = "BLOCKED"
-        if profile == "UPGRADE_GATE" and args.mays_version != "upgrade_candidate":
+        if profile == "UPGRADE_GATE" and not candidate_version:
             result["profile_status"] = "BLOCKED"
 
     args.json_report.parent.mkdir(parents=True, exist_ok=True)

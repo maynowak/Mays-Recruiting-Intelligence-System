@@ -1,0 +1,210 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "apigateway:GET",
+      "Resource": [
+        "arn:aws:apigateway:eu-central-1::/apis/5lpgmsx8u4",
+        "arn:aws:apigateway:eu-central-1::/apis/5lpgmsx8u4/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:GetItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-catalog",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-agent-state",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-api-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-consents",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-credentials",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-deletion-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-entitlements",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-erasure-operations",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-jobsearches",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-offers",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-applications",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-partner-profiles",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-privacy-receipts",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-s3-erasure-phases",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-cutover",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-upload-ticket-ledger",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-user-profile",
+        "arn:aws:dynamodb:eu-central-1:262370457690:table/ris-dev2-dev-work-items"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:ListRolePolicies",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-agent",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-analysis",
+        "arn:aws:iam::262370457690:role/ris-dev2-dev-health-publisher",
+        "arn:aws:iam::262370457690:role/ris-dev2-lambda-role"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion"
+      ],
+      "Resource": [
+        "arn:aws:iam::262370457690:policy/ris-dev2-dev-health-publisher-policy"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetPolicy",
+        "lambda:ListTags"
+      ],
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-agent",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-publisher",
+        "arn:aws:lambda:eu-central-1:262370457690:function:ris-dev2-dev-health-writer"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetEventSourceMapping",
+        "lambda:ListTags"
+      ],
+      "Resource": [
+        "arn:aws:lambda:eu-central-1:262370457690:event-source-mapping:c640389b-a7c6-4e9b-af86-021d50b09a2e"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetAccelerateConfiguration",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketLocation",
+        "s3:GetBucketLogging",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketRequestPayment",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketWebsite",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-analysis-jobs",
+        "arn:aws:s3:::ris-dev2-dev-documents",
+        "arn:aws:s3:::ris-dev2-dev-health-public",
+        "arn:aws:s3:::ris-dev2-dev-health-state"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectAcl",
+        "s3:GetObjectTagging",
+        "s3:GetObjectVersionTagging"
+      ],
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-health-public/health.html"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sqs:GetQueueAttributes",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": [
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-ats-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-cv-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-dlq",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-match-queue",
+        "arn:aws:sqs:eu-central-1:262370457690:ris-dev2-dev-work-queue"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "events:DescribeRule",
+        "events:ListTargetsByRule",
+        "events:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:events:eu-central-1:262370457690:rule/ris-dev2-dev-health-alarms",
+        "arn:aws:events:eu-central-1:262370457690:rule/ris-dev2-dev-health-publisher-schedule"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:GetDashboard",
+        "cloudwatch:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudwatch::262370457690:dashboard/ris-dev2-overview",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-api-4xx",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-api-5xx",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-dlq-messages",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-dynamodb-throttled",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-duration",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-errors",
+        "arn:aws:cloudwatch:eu-central-1:262370457690:alarm:ris-dev2-lambda-throttles"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": [
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-agent:*",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-analysis:*",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-publisher:*",
+        "arn:aws:logs:eu-central-1:262370457690:log-group:/aws/lambda/ris-dev2-dev-health-writer:*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity",
+        "ec2:DescribeRegions"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetBucketPublicAccessBlock",
+      "Resource": [
+        "arn:aws:s3:::ris-dev2-dev-analysis-jobs",
+        "arn:aws:s3:::ris-dev2-dev-documents",
+        "arn:aws:s3:::ris-dev2-dev-health-public",
+        "arn:aws:s3:::ris-dev2-dev-health-state"
+      ]
+    }
+  ]
+}
