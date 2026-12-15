@@ -36,6 +36,47 @@ replay the prior failed CodePipeline execution or start another pipeline run.
 
 [END RIS-STORAGE-CONSOLIDATION-01]
 
+[RIS-STORAGE-CONSOLIDATION — APPROVED SAVED-PLAN APPLY VERIFIED — 2026-12-15]
+Authorized by the owner in the RIS-STORAGE-CONSOLIDATION APPLY request against
+BASE 287fdeed. Applied exactly the retained plan once through
+installer.ris --apply-saved-plan; the installer verified the approval reference,
+SHA-256, plan shape, AWS account/region/workspace, remote-state serial/lineage,
+standard plan safety and shared-infrastructure guard. No new plan or pipeline
+execution was created.
+
+Pre-apply checks: branch integration/ris-upgrade-candidate-01 at
+287fdeed699aa8424fd532c2e894f4e0adc1ad23; caller account 262370457690;
+region eu-central-1; workspace ris-dev2; backend
+ris-dev2-tf-state-dev / env:/ris-dev2/dev/terraform.tfstate /
+ris-dev2-tf-lock. State lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082,
+serial 133. The Data bucket inventory was empty (0 current objects, 0 object
+versions, 0 delete markers, 0 multipart uploads). No active Terraform/runtime
+references to the Data bucket were found. No pipeline execution was active.
+The approved Saved Plan SHA-256 was
+C6566F2ADD43C77F2035AE7C86AD936986AE5B6C493DA059B5A0608C967EBAC3.
+
+Apply returned exit 0. The approved scope was exactly four Data resource
+deletions, two Lambda filename-path updates, and four Analysis Jobs state
+moves; no other deletes were authorized or applied. Post-apply state serial
+134 retains lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082. All four root Data
+addresses are absent. Account bucket inventory no longer lists
+ris-dev2-dev-data; S3 HeadBucket returns 404. Analysis Jobs bucket resources
+remain at [0] and refer to ris-dev2-dev-analysis-jobs.
+
+Documents is intact in state at module.documents with bucket
+ris-dev2-dev-documents. Live bucket remains in eu-central-1 with versioning
+Enabled, all four Public Access Block settings enabled, and AES256 default
+encryption. The two updated Lambda functions are Active and report
+LastUpdateStatus Successful. Their deployed CodeSha256 values match the
+approved local ZIP contents: health-publisher
+YMX3pvRIb6R/1orKnGAHAfitikvs3INiN0wjQjtfflk= and health-writer
+BDaEXydFpHeIgnGEAtRDwmKofqdTUY4ArA/Qp8vdmCA=.
+
+The original saved plan and JSON evidence are retained in the approved temp
+paths; do not reuse the already-applied plan. No other environment or resource
+was intentionally changed.
+[END RIS-STORAGE-CONSOLIDATION — APPROVED SAVED-PLAN APPLY VERIFIED]
+
 [RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE — 2026-12-15]
 Accepted source baseline: 4e403affc6e3cc15e4562003b7a928f144660e32.
 Read-only confirmation in account 262370457690 / eu-central-1: the complete
