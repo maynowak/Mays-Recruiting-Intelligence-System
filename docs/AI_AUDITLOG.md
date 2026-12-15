@@ -16956,3 +16956,17 @@ open and separate. The updated PR #23 head
 `1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` has installer-plan-tests PASS
 (run 49549656833); terraform-static (same run) and pinned-local-qa (run
 49549641945) were still running at this audit update.
+
+Follow-up after final provider-read correction: execution
+441a6496-5c34-4974-a5ac-cc4b00bb44d1 passed Preflight,
+CandidateEvidence/UPGRADE_GATE, BuildPackage, and Validate. Plan failed closed
+because `module.health_plane.aws_lambda_function.health_publisher` requires an
+update, which the existing create-only guard forbids. No saved plan, Apply, or
+Verify. No guard was bypassed; no further permissions were added. Execution is
+terminal Failed.
+
+At this checkpoint PR #23 exact head
+a2929654556c80703621b4a248c7a1fb665480d3 had installer-plan-tests PASS
+(49550126914); terraform-static was pending. Final exact-head CI still needs to
+complete after this documentation commit. PR #19/#14/#11 remain separate; no
+main merge or release tag.

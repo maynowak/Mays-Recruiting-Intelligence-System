@@ -15,8 +15,8 @@ left running.**
 | Integration HEAD before this follow-up | `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` |
 | PR #21 history-preserving integration merge | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
 | Merge base | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
-| Latest integration HEAD at this checkpoint | `1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` |
-| Ahead / behind | 176 / 0 commits |
+| Latest integration HEAD at this checkpoint | `a2929654556c80703621b4a248c7a1fb665480d3` |
+| Ahead / behind | 177 / 0 commits |
 | Changed files | 221; +25,598 / -705 lines |
 | Working tree | Merge changes committed; policy-03 evidence pending commit |
 
@@ -52,20 +52,19 @@ infrastructure changes.
 
 ### Release/deployment blockers
 
-1. **Pipeline not end-to-end:** exact-source execution
-   `35208c99-de03-4563-bd76-43d497059969` passed Preflight,
-   CandidateEvidence/UPGRADE_GATE, BuildPackage, and Validate, then terminated
-   `Failed` in Plan during read-only Terraform refresh. Denials included
-   `logs:ListTagsForResource` on the health-writer and health-publisher log
-   groups and `lambda:GetFunctionCodeSigningConfig` on the dev-agent function.
-   No saved plan was produced; no Apply or Verify occurred. The current source
-   pipeline is therefore not verified through Plan/Apply/Verify. Do not treat
-   a future permission proposal or local test as closure of this blocker.
-2. **Exact-head gate after PR #21 integration is pending:** PR #23 exact-head
-   `1ce76f23fd7fa11d0558452a1536dbc6ee5a68f6` is running the pinned local QA
-   (run `49549641945`) and Ground Zero CI (run `49549656833`). The installer
-   plan/metadata check passed; terraform-static and pinned-local-qa are still
-   in progress at this checkpoint.
+1. **Pipeline not end-to-end:** after installing the exact read-only refresh
+   permissions, execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` passed
+   Preflight, full CandidateEvidence/UPGRADE_GATE, BuildPackage, and Validate.
+   Plan then failed closed because the existing create-only guard detected an
+   `update` to `module.health_plane.aws_lambda_function.health_publisher`.
+   No saved plan was emitted; no Apply or Verify occurred. This is a plan-scope
+   / target-drift blocker, not an unresolved provider-read denial. Do not weaken
+   the create-only guard or bypass existing DEV2 resource-scope rules.
+2. **Exact-head gate after PR #21 integration is pending:** PR #23 head
+   `a2929654556c80703621b4a248c7a1fb665480d3` has
+   installer-plan-tests PASS in run `49550126914`; terraform-static remains
+   in progress. Pinned-local candidate QA is running for code-identical head
+   `1ce76f23fd1d1bb016a9c2bff6d22e8e9ebab0e4` in run `49549641945`.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -131,7 +130,7 @@ capabilities are not PASS results.
 1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
    is open from `integration/ris-upgrade-candidate-01` to `main`;
    link this packet, the upgrade release matrix, candidate recovery report,
-   and QA run/evidence above. Keep the 176-commit history; use a regular merge
+   and QA run/evidence above. Keep the 177-commit history; use a regular merge
    commit (no squash/rebase/force push).
 2. Before asking for merge approval, confirm PR #21 remains superseded and
    state the disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
@@ -153,7 +152,7 @@ readiness is conditional on exact-head CI and PR dependency reconciliation.
 The branch is not end-to-end deployment/release ready while the blockers above
 remain open.
 
-## Pipeline permission recovery in progress
+## Pipeline permission correction and stop result
 
 The owner requested the two final least-privilege read permissions. The
 exact supplemental policy candidate is
@@ -171,9 +170,11 @@ It was created as managed policy
 v1 and attached only to `ris-dev2-upgrade-execution`. Existing refresh policy
 v3 and Gap-01/02 v1 were unchanged; no resource-scope wildcard was added.
 
-Pipeline execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` uses the pinned
-source S3 VersionId `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`. Its exact
-ExecutionAuthorization was approved for progression through Plan only.
-At this report update it had passed Preflight and CandidateEvidence was still
-running. Any saved plan requires separate review and exact-plan Apply approval.
-No DEV2 Apply or Verify result is claimed here.
+Pipeline execution `441a6496-5c34-4974-a5ac-cc4b00bb44d1` used pinned source
+S3 VersionId `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`; ExecutionAuthorization was
+approved through Plan only. Provider refresh proceeded with the added reads,
+but the pipeline's existing create-only guard stopped on the health-publisher
+update. The execution is terminal Failed without a saved plan, Apply, or Verify.
+No further IAM grants were made. Resolving the planned update requires fresh
+owner review of target state/provenance and an explicitly authorized new plan;
+the safety guard remains unchanged.

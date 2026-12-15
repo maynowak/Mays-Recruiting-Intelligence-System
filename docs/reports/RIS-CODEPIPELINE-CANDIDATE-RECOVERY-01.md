@@ -234,6 +234,18 @@ was owner-approved through Plan only. Preflight succeeded and CandidateEvidence
 was in progress at the time of this documentation update. A resulting plan
 must be reviewed by its exact digest/state and receive separate Apply approval.
 
+### Execution result
+
+The execution subsequently passed CandidateEvidence/UPGRADE_GATE, BuildPackage,
+and Validate. Plan reached provider refresh with the approved read permissions,
+then failed at the existing safety gate: Terraform reported an `update` for
+`module.health_plane.aws_lambda_function.health_publisher`, while this guarded
+empty-state installation permits create-only actions. The run is terminal
+Failed; the plan artifact and manifest were not produced. No Apply or Verify
+occurred. This failure is not another missing IAM read permission. Preserve the
+guard and exact DEV2 scope; any resolution requires owner review of state,
+provenance, and the proposed update, then a newly authorized plan.
+
 ## Policy and prior execution
 
 The existing execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` is terminal
