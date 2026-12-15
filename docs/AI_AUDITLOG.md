@@ -16670,3 +16670,28 @@ without separate approval. State remained lineage
 changes, Cognito user creation, or source upload occurred. See
 `docs/reports/RIS-CODEPIPELINE-LIVE-ACCEPTANCE-T01.md`.
 
+[RIS-CODEPIPELINE-REFRESH-POLICY-OWNER-APPROVAL-REQUEST — PREPARED / NOT INSTALLED — 2026-12-15]
+For the already-running execution bf5913e5-a31b-46ab-80a9-10ce2b613815,
+pinned to RIS commit 59e851efe18a361fa56e6ebb0865d708d38e9f9a and source S3
+VersionId 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0, prepared a read-only refresh IAM
+policy candidate from the exact DEV2 state lineage
+a0bd361d-5cd1-a207-a8c0-e6888f0be082 / serial 134 and HashiCorp AWS provider
+6.67.0 source commit e449e05eb24b58213c3c4b2bd07d22b0ca9be443. AWS Service
+Authorization Reference documents were used to check action/resource scopes.
+IAM Access Analyzer validate-policy returned no findings; the IAM policy
+document size is 5,993 characters excluding whitespace (under 6,144).
+
+Candidate file:
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02/refresh-read-candidate.json
+Exact-file SHA-256:
+0ffd593cd9f3190b3e5ea30e172787780c623dc93a7cc7d3543fe04cb2d827de.
+The candidate excludes the retired ris-dev2-dev-data bucket and contains no
+write, IAM mutation, state-write, or Apply actions. It has not been installed
+or attached; no ExecutionAuthorization approval or pipeline action was made.
+The owner approval bundle is
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md. After owner approval,
+install/read back/simulate this exact policy, then separately approve the
+existing execution's ExecutionAuthorization. A plan-specific Apply/Verify
+bundle and separate approval remain mandatory after a valid saved plan exists.
+[END RIS-CODEPIPELINE-REFRESH-POLICY-OWNER-APPROVAL-REQUEST]
+
