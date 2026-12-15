@@ -16798,8 +16798,22 @@ pins remain the prior 59e851ef commit / 7ZXInacXBoni1bt0WEJgCbMlBSyUUZN0 /
 source hash 2b2d5a99eb083eeceb2e6493dc1fbdde1962ed076f48b31ca8afbd7b50206860
 pending separate approval and application of the exact provenance plan.
 
-Refresh IAM policy remains unchanged at default v3 and attached once. No new
-execution was started. The previous execution remains terminal Failed before
-Plan; all new execution and Apply/Verify stages await their stated approvals.
+The exact provenance plan was applied once after approval; Terraform reported
+0 added, 8 changed, 0 destroyed. Live readback confirmed all seven CodeBuild
+projects carry the new source commit/VersionId/hash, the pipeline remains V1
+(version 13) with source polling false, and ExecutionAuthorization names the
+exact new source commit. Refresh IAM policy remains unchanged at default v3
+and attached once.
+
+Started exactly one recovery execution:
+9fa5f17f-562a-4a72-8d45-d75f5bfdf04b, bound to S3 VersionId
+JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK. Its ExecutionAuthorization was approved for
+this execution only and expressly limits the approval to preflight, candidate
+evidence, build, validation, and plan; it does not approve any Apply. Preflight
+succeeded. CandidateEvidence succeeded with full UPGRADE_GATE (CodeBuild BUILD
+phase 94 seconds). BuildPackage was InProgress at last observation. No
+Plan/Apply/Verify result is available yet. The prior execution remains terminal
+Failed before Plan. Any resulting saved plan and DEV2 Apply/Verify continue to
+require their exact separate approval.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
 

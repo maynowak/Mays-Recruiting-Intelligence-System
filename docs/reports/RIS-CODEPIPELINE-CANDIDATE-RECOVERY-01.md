@@ -120,9 +120,27 @@ occurred in this recovery preparation.
 | Explicitly unchanged | DEV2 SSM parameter, target role, IAM policies, pipeline version/architecture, source polling, runtime/candidate Mays pins, optional stages, and all DEV2 resources |
 
 The plan was produced using the uploaded version's independently verified
-provenance. Approval is requested only to apply these exact saved bytes once.
-It does not authorize a pipeline execution, manual action approval, IAM
-permission expansion, or target Apply.
+provenance and applied once after approval. Its approval did not authorize a
+pipeline execution, manual action approval, IAM permission expansion, or
+target Apply.
+
+## Recovery execution status
+
+After the provenance plan was approved and applied, one new execution was
+started:
+
+* Pipeline execution: `9fa5f17f-562a-4a72-8d45-d75f5bfdf04b`
+* Exact Source revision: `JtojVJVw4doXl8LhW69H7ZtZ6IDAP8kK`
+* ExecutionAuthorization: approved for this execution only, explicitly
+  limited to Preflight, CandidateEvidence, BuildPackage, Validate, and Plan.
+* Preflight: `Succeeded`.
+* CandidateEvidence: `Succeeded`; the full `UPGRADE_GATE` passed in the
+  94-second CodeBuild BUILD phase.
+* BuildPackage: `InProgress` at last observation. No Plan result is available
+  yet.
+
+No Apply approval is included in the execution authorization. The saved-plan
+approval and DEV2 Apply/Verify approval remain separate.
 
 ## Policy and prior execution
 
