@@ -1,24 +1,26 @@
 # RIS-MAIN-CONSOLIDATION-02 — Release consolidation packet
 
 **Prepared:** 2026-12-15
-**Status:** `CONSOLIDATION PREPARED / OWNER MERGE AND TAG APPROVAL REQUIRED`
-**No merge to `main`, tag, or deployment was performed. The live pipeline was
-left running.**
+**Status:** `MAIN VERIFIED / RC PACKAGE PREPARED / TAG AND DEPLOYMENT NOT AUTHORIZED`
+**Updated:** 2026-12-15. PR #23 was merged without squash; main CI passed.
+No release tag or deployment was performed. The live pipeline was not changed.
 
 ## Git reconciliation
 
 | Item | Observed |
 |---|---|
 | Repository | `maynowak/Mays-Recruiting-Intelligence-System` |
-| `origin/main` | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
+| `origin/main` | `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` |
 | Integration branch | `integration/ris-upgrade-candidate-01` |
 | Integration HEAD before this follow-up | `9d0c730baf1d1bb016a9c2bff6d22e8e9ebab0e4` |
 | PR #21 history-preserving integration merge | `b195acd3644b31a8ce16bc176f21546898a8fb09` |
 | Merge base | `f4e08edabfca38f5c86a72647a18dd963555f1a4` |
-| Guard and exact-QA tested integration HEAD | `4b0cc320c2dc8384da4c871cf6c494c01c96cfc2` |
-| Ahead / behind at tested head | 180 / 0 commits |
-| Changed files at tested head | 224; +26,238 / -705 lines |
-| Working tree | Clean at tested head; this packet/audit refresh will be a new commit |
+| PR #23 expected head | `b5e440bcd24c4dfaa33ef50320265730819383f0` |
+| PR #23 merge commit | `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` |
+| Merge parents | `f4e08edabfca38f5c86a72647a18dd963555f1a4` and `b5e440bcd24c4dfaa33ef50320265730819383f0` |
+| Merge method | Regular merge commit; full history preserved |
+| Main CI | Run `49569731311`: `terraform-static` and `installer-plan-tests` passed |
+| Live deployment / tag | Not performed / not created |
 
 `origin/main` is an ancestor of integration and contains no main-only commits
 to reconcile. This comparison is against the live fetched refs, not a local
@@ -64,7 +66,7 @@ infrastructure changes.
    allowlist (source commit `3fb0041f`). This remains a candidate rationale:
    verify the exact saved-plan diff is limited to the intended Lambda update
    before any Apply approval. This is no longer an IAM read-denial blocker.
-2. **Current exact-head gate:** PR #23 head
+2. **Exact-head gate:** PR #23 head
    `4b0cc320c2dc8384da4c871cf6c494c01c96cfc2` passed
    `installer-plan-tests` and `terraform-static` in run `49566744430`, and
    read-only pinned-local QA in run `49566733202`. That QA verified candidate
@@ -72,7 +74,7 @@ infrastructure changes.
    stages. A preceding QA run found one stale CloudFront guard assertion;
    it was corrected to check the centralized policy module and the rerun
    passed. This packet update changes docs only; the final documentation head
-   still needs exact-head CI before merge approval.
+   was followed by CI on the exact approved merge head `b5e440bcd24c4dfaa33ef50320265730819383f0` in run `49567993229`; both required checks passed. Main CI then passed on merge commit `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` in run `49569731311`.
 3. **Privacy/legal and live acceptance remain blocked:** the existing
    `RIS-UPGRADE-ORCHESTRA-C-01-RELEASE-MATRIX.md` remains authoritative.
    Legal basis, purposes/transparency, transfers, retention, full erasure,
@@ -135,30 +137,28 @@ capabilities are not PASS results.
 
 ## Proposed release package and merge sequence
 
-1. Draft PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
-   is open from `integration/ris-upgrade-candidate-01` to `main`;
+1. PR [#23](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/23)
+   is merged to `main` by regular merge commit
+   `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`;
    link this packet, the upgrade release matrix, candidate recovery report,
    and QA run/evidence above. Keep the 181-commit history; use a regular merge
    commit (no squash/rebase/force push).
-2. Before asking for merge approval, confirm PR #21 remains superseded and
-   state the disposition of PRs #19/#14/#11. Run required CI against the exact PR head;
-   examine all failures and skips rather than relying on an aggregate green.
+2. PR #21 remains superseded; PRs #19/#14/#11 remain separate drafts. Required
+   PR-head checks and main CI passed; see the exact run IDs above.
 3. Release notes should state source-only scope, default-off lifecycle/privacy
    gates, active Mays pin, candidate-vs-active provenance boundary, known
    skips, and that DEV2 pipeline Plan/Apply/Verify is incomplete. Do not claim
    DEV2 deployment, complete erasure, legal approval, or production readiness.
-4. Owner selects/approves the release version. If SemVer is accepted, proposed
-   label is `0.1.0-rc.1`; do not create a tag or GitHub Release before approval
-   and successful exact-head checks.
-5. After an approved merge, verify both parents and resulting `origin/main`,
-   then prepare (but do not create) the version tag/release notes for the
-   separately approved release action.
+4. RC `0.1.0-rc.1` release notes are prepared in
+   `docs/releases/0.1.0-rc.1.md`; this does not create a tag or GitHub Release.
+5. Tag creation, GitHub Release publication, and any deployment require
+   separate approval. This merge verifies source consolidation only.
 
-**Decision:** consolidation preparation is complete; `MAIN CONSOLIDATED` is
-not yet true because no merge was authorized or performed. Source merge
-readiness is conditional on exact-head CI and PR dependency reconciliation.
-The branch is not end-to-end deployment/release ready while the blockers above
-remain open.
+**Decision:** `MAIN VERIFIED` is true for source consolidation: expected PR
+head/base, required checks, regular merge parents, `origin/main`, and main CI
+were verified. This is not evidence of live pipeline success, DEV2 upgrade
+acceptance, production readiness, or tag authorization. The operational and
+privacy/legal blockers above remain open.
 
 ## Pipeline permission correction and stop result
 

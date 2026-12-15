@@ -17016,3 +17016,25 @@ provenance, UPGRADE_GATE, and local-only buildspec stages. The former failure
 is superseded by this passing run. This packet/audit refresh is documentation
 only; the resulting final documentation head needs a new exact-head CI run
 before PR merge approval.
+
+## 2026-12-15 — PR #23 source consolidation verified
+
+Owner authorized a regular merge only for expected PR head
+`b5e440bcd24c4dfaa33ef50320265730819383f0` onto expected base
+`f4e08edabfca38f5c86a72647a18dd963555f1a4`. Immediately before merge, PR #23
+was open, non-draft, mergeable, and its required `terraform-static` and
+`installer-plan-tests` checks were green (run `49567993229`); main protection
+required `terraform-static`, and no repository rulesets were returned.
+
+Merged PR #23 with the regular merge method. Merge commit
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` has exactly the expected parents:
+base `f4e08edabfca38f5c86a72647a18dd963555f1a4`, then PR head
+`b5e440bcd24c4dfaa33ef50320265730819383f0`. After fetching, `origin/main`
+resolved to that merge commit. Main CI run `49569731311` completed
+successfully: `terraform-static` and `installer-plan-tests` both passed.
+
+Prepared candidate release notes at `docs/releases/0.1.0-rc.1.md` and updated
+the consolidation packet. No tag, GitHub Release, AWS target/pipeline change,
+or deployment was performed. The prior DEV2 pipeline execution stopped at
+Plan without a saved plan; no live-upgrade or production acceptance is claimed.
+The release tag remains subject to separate explicit approval.
