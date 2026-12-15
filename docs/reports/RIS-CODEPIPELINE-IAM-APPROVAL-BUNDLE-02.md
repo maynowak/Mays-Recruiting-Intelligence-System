@@ -135,6 +135,40 @@ The owner-approved CodePipeline manual action
 `ExecutionAuthorization/AuthorizeThisExactSourceExecution` was approved for
 execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` using its action token after
 confirming its current source revision remained the approved S3 VersionId.
-Execution advanced to Preflight; it has not yet reached a valid target Plan.
+Execution passed Preflight but failed at CandidateEvidence before Plan.
 This approval authorizes technical progression through Plan only. No
 Exact-Plan Approval, Apply permission bundle, Apply, or Verify is authorized.
+
+## CandidateEvidence failure diagnosis — execution stopped before Plan
+
+The existing execution `bf5913e5-a31b-46ab-80a9-10ce2b613815` is terminal
+`Failed`; no valid Terraform target plan was created. Candidate CodeBuild
+`ris-upgrade-b01-candidate:9fe48806-cb2f-435b-83d2-e99cef38f042` completed
+the mandatory `UPGRADE_GATE`, which reported 3,469 passed and 3 failed
+RIS-native tests (other groups passed). Retrieved CodeBuild artifact
+`ris-upgrade-b01/candidate_/dZaUtSN` and its `upgrade-gate.json`; no Plan,
+Apply, or Verify artifact exists for this execution.
+
+The failures are source/test-contract mismatches, not provider refresh
+denials:
+
+* `test_ris_dev2_identity_config.py::test_ris_dev2_identity_overlay_is_managed_and_non_secret`
+  and `::test_installer_loads_only_the_dedicated_ris_dev2_overlay` expect
+  `orders_lifecycle=managed`, while the exact pinned source overlay contains
+  `orders_lifecycle=disabled`. Preserve `disabled`; changing it would violate
+  the frozen DEV2 configuration and is outside this IAM/pipeline task.
+* `test_preserved_ris_dev2_artifacts.py::test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes`
+  expects seven spaces in the `analysis_zip_path` assignment, while the
+  pinned `terraform/main.tf` has a differently aligned but semantically
+  equivalent assignment. The preserved artifact files and hashes are present
+  in the source ZIP; the failure is the brittle text-spacing assertion.
+
+No test was rerun, no source/pipeline configuration was changed, and no new
+execution or stage retry was started. Retrying CandidateEvidence would repeat
+the failed UPGRADE_GATE and is excluded by the no-redundant-QA constraint.
+Because this V1 execution is terminal, it cannot advance to Plan as-is. Any
+remediation requiring source changes and a new execution needs explicit
+owner direction; a retry would require an explicit exception to the frozen
+QA constraint. There is no plan-specific Apply/Verify approval package to
+prepare. The installed read-only policy remains v3; no DEV2 application
+mutation occurred.

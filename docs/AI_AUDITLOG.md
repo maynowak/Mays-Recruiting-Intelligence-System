@@ -16721,3 +16721,30 @@ occurred; do not infer authorization for those stages.
 Detailed evidence: docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md.
 [END RIS-CODEPIPELINE-REFRESH-POLICY-APPROVED-INSTALLED]
 
+[RIS-CODEPIPELINE-EXECUTION-FAILED-CANDIDATE-EVIDENCE — NO RETRY / NO PLAN — 2026-12-15]
+Existing execution bf5913e5-a31b-46ab-80a9-10ce2b613815 passed Preflight and
+failed CandidateEvidence before Plan. Candidate build
+ris-upgrade-b01-candidate:9fe48806-cb2f-435b-83d2-e99cef38f042 ran the
+mandatory UPGRADE_GATE: RIS-native 3,469 passed / 3 failed; remaining listed
+groups passed. Retrieved artifact
+s3://ris-upgrade-b01-262370457690-eu-central-1/ris-upgrade-b01/candidate_/dZaUtSN
+(SHA-256 1b2a55c0fc98c092cbc8078b1c4e8aa949c52f9a5f3704946024155fde85ba59)
+and reviewed upgrade-gate.json. Failures:
+1) test_preserved_ris_dev2_artifacts.py::test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes
+is a brittle spacing assertion against terraform/main.tf; preserved artifacts
+and their expected exact hashes are present in the pinned source ZIP.
+2) test_ris_dev2_test_identity_config.py's two managed-order-lifecycle
+assertions disagree with the pinned installer/project-configs/ris-dev2.json,
+which correctly retains orders_lifecycle=disabled under the frozen scope.
+
+No test rerun, CodePipeline stage retry, source change, new execution, Plan,
+Apply, or Verify was performed. Retry would repeat QA contrary to the
+no-redundant-QA instruction; modifying source and deploying a new source
+revision would require a new execution, which is not authorized. The current
+execution is terminal Failed and has no valid saved plan. The approved
+read-only policy remains default version v3. Full diagnostic and recovered
+test artifact evidence are in
+docs/reports/RIS-CODEPIPELINE-IAM-APPROVAL-BUNDLE-02.md and local temp
+C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-candidate-upgrade-gate.json.
+[END RIS-CODEPIPELINE-EXECUTION-FAILED-CANDIDATE-EVIDENCE]
+
