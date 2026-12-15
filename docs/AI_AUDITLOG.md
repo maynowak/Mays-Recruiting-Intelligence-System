@@ -36,6 +36,35 @@ replay the prior failed CodePipeline execution or start another pipeline run.
 
 [END RIS-STORAGE-CONSOLIDATION-01]
 
+[RIS-PIPELINE-ACCEPTANCE-CONTINUE — STALE DATA IAM ENTRY REMOVED — 2026-12-15]
+Against requested BASE a7235c35 on
+integration/ris-upgrade-candidate-01, read-only review found the current
+ris-upgrade-b01 source pin still on daf2a4b24ff81792753c0923d8e2863506585a76
+and S3 VersionId i.jFmnNVR1ZEDGS5E95hNQ7gh1LMRztW. Current DEV2 Terraform
+state is serial 134 / lineage a0bd361d-5cd1-a207-a8c0-e6888f0be082.
+
+Removed only the obsolete arn:aws:s3:::ris-dev2-dev-data entry from the
+S3BucketPolicyRefreshExactBuckets statement in the default version of managed
+policy ris-dev2-plan-refresh-read, attached only to ris-dev2-upgrade-execution.
+Version v2 is default; policy SHA-256
+e40b23183af0cb84886e98dea3dba03da625fbd786cde6fc21b04146ec082d63.
+The version differs from the previously installed v1 only by that one removed
+resource. Machine-readable v2 document:
+docs/reports/RIS-STORAGE-CONSOLIDATION-PIPELINE-01/plan-refresh-read-v2.json.
+Read-only inspection found no remaining Data-bucket grants in the three DEV2
+application roles inspected. Target execution role has no application
+create/update/delete grants; its only attached managed policy is plan-refresh
+read and its inline policy is backend/lock access. No stale ris-dev2-apply-plan
+policies are attached.
+
+No broader deployment permission was added. The existing pipeline's last Plan
+failed on other provider refresh reads not covered by the current policy; its
+Apply also lacks a plan-specific deployment permission bundle. Those exact
+requirements must be surfaced from a fresh plan and separately approved
+before Apply. Source upload, pipeline refresh, new pipeline execution, and
+DEV2 mutation have not yet occurred.
+[END RIS-PIPELINE-ACCEPTANCE-CONTINUE — STALE DATA IAM ENTRY REMOVED]
+
 [RIS-STORAGE-CONSOLIDATION — APPROVED SAVED-PLAN APPLY VERIFIED — 2026-12-15]
 Authorized by the owner in the RIS-STORAGE-CONSOLIDATION APPLY request against
 BASE 287fdeed. Applied exactly the retained plan once through
