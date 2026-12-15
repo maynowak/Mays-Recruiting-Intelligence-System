@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -13,6 +14,12 @@ OVERRIDES = TERRAFORM / "ris-dev2-19g2-artifact-overrides.tfvars.json"
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _assignment_value(block: str, name: str) -> str:
+    match = re.search(rf"(?m)^\s*{re.escape(name)}\s*=\s*(.*?)\s*$", block)
+    assert match is not None, f"missing Terraform argument: {name}"
+    return re.sub(r"\s+", "", match.group(1))
 
 
 def test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes():
@@ -37,8 +44,12 @@ def test_19g2_override_paths_are_terraform_inputs_and_match_preserved_hashes():
     root = (TERRAFORM / "main.tf").read_text(encoding="utf-8")
     analysis_module = root.split('module "analysis_runtime"', 1)[1].split("\n}", 1)[0]
     reader_module = root.split('module "orders_reader"', 1)[1].split("\n}", 1)[0]
-    assert "analysis_zip_path       = local.analysis_artifact_filename" in analysis_module
-    assert "filename          = local.reader_artifact_filename" in reader_module
+    assert _assignment_value(analysis_module, "analysis_zip_path") == (
+        "local.analysis_artifact_filename"
+    )
+    assert _assignment_value(reader_module, "filename") == (
+        "local.reader_artifact_filename"
+    )
     assert 'abspath("${path.root}/${var.analysis_lambda_zip_path}")' in root
     assert 'abspath("${path.root}/${var.filename}")' in root
     assert 'replace(local.reader_artifact_path, "/", "\\\\")' in root
