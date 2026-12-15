@@ -16854,5 +16854,13 @@ lambda:ListVersionsByFunction on the exact agent function ARN. The first
 supplemental policy remains v1 unchanged; refresh policy remains v3 unchanged.
 This new policy and one further retry await owner approval. Any DEV2
 saved-plan Apply/Verify still requires separate exact approval.
+
+Owner approved gap policy 02 and one retry. Created managed policy
+arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-02
+v1 and attached only to ris-dev2-upgrade-execution. Policy v3 and Gap-01 v1
+remain unchanged. Started execution 35208c99-de03-4563-bd76-43d497059969 from
+the same pinned source VersionId. Exact ExecutionAuthorization was approved,
+limited to CandidateEvidence, BuildPackage, Validate, and Plan; it excludes
+DEV2 Apply. At audit update time the execution is InProgress in Preflight.
 [END RIS-CODEPIPELINE-CANDIDATE-RECOVERY-01]
 

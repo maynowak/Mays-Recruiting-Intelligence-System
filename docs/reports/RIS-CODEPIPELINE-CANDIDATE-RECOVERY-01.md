@@ -197,6 +197,15 @@ SHA-256
 If approved, one further retry of
 the same pinned source through Plan is needed. No DEV2 Apply is authorized.
 
+The owner approved this second supplemental policy and one further retry.
+Managed policy
+`arn:aws:iam::262370457690:policy/ris-dev2-plan-refresh-read-terraform-gap-02`
+was created as v1 and attached only to `ris-dev2-upgrade-execution`. The
+original refresh policy remains v3, and Gap-01 remains v1; both are unchanged.
+Execution `35208c99-de03-4563-bd76-43d497059969` uses the same pinned source
+VersionId. Its exact-execution authorization covers CandidateEvidence,
+BuildPackage, Validate, and Plan only; no DEV2 Apply is authorized.
+
 AWS authorization references confirm `lambda:ListVersionsByFunction` maps to
 the ListVersionsByFunction API, is List-level access, and supports the Lambda
 function resource type; `logs:ListTagsForResource` is List-level access for
