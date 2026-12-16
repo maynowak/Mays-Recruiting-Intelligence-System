@@ -23,6 +23,16 @@ SPEC.loader.exec_module(unified)
 
 
 class ProfileIsolationTests(unittest.TestCase):
+    def test_dsgvo_candidate_verifier_uses_historical_test_paths(self):
+        source = Path("candidate")
+        jobs = unified.privacy_provider_jobs(
+            source, provenance_verified=True)
+        verifier = next(job for job in jobs
+                        if job.key == "orders_provider_jwt_verifier")
+        self.assertIn("lambda/tests/test_order_access_authorization.py",
+                      verifier.args)
+        self.assertIn("lambda/tests/test_index.py", verifier.args)
+
     def test_candidate_revisions_remain_separate_from_integrated_pin(self):
         self.assertFalse(unified.is_upgrade_candidate_version("integrated"))
         self.assertTrue(unified.is_upgrade_candidate_version("upgrade_candidate"))

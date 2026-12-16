@@ -22,6 +22,9 @@ REVIEW_CANDIDATE_BUNDLE_SHA256 = {
     # pin; build_bundle now canonicalizes its ZIP metadata/compression too.
     "analysis": "e00bf7ac87b1ea58ec9bff7463ce418e458664a9bc1b50f4ccb0db4511396870",
 }
+SUPERSEDED_REVIEW_CANDIDATE_WORKER_SHA256 = (
+    "518c407af70fb833dd92e57a3ecb9cd91052e9ea915acf10240bcdb36ffceefa"
+)
 
 from agents.runtime.pipeline import process_record  # noqa: E402
 from agents.runtime.remote_agent import LambdaAgentHandler  # noqa: E402
@@ -189,10 +192,9 @@ class ManifestPinTest(unittest.TestCase):
         self.assertEqual(0, manifest["plan"]["destroys"])
         self.assertEqual("NO_SHARED_DESTROY", manifest["plan"]["guard"])
         self.assertFalse(manifest["plan"]["applyApproved"])
-        # Preserve the historical reviewed hash as a baseline, but record and
-        # verify this implementation's independently generated candidate from
-        # package-bound Addition evidence rather than pinning the runtime ZIP to
-        # the old review artifact.
+        # Preserve the superseded review hash separately, and verify this
+        # implementation's reviewed candidate baseline plus its independently
+        # generated artifact from package-bound Addition evidence.
         worker_relative = "terraform/lambda.zip"
         worker_digest = hashlib.sha256((ROOT / worker_relative).read_bytes()).hexdigest()
         evidence = json.loads((ROOT / "agent-installations" / "addition-agent"
@@ -201,7 +203,11 @@ class ManifestPinTest(unittest.TestCase):
             evidence["artifact_sha256"], worker_digest, worker_relative
         )
         self.assertEqual(
-            "518c407af70fb833dd92e57a3ecb9cd91052e9ea915acf10240bcdb36ffceefa",
+            "b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a",
+            REVIEW_CANDIDATE_BUNDLE_SHA256["worker"],
+        )
+        self.assertNotEqual(
+            SUPERSEDED_REVIEW_CANDIDATE_WORKER_SHA256,
             REVIEW_CANDIDATE_BUNDLE_SHA256["worker"],
         )
         self.assertNotEqual(REVIEW_CANDIDATE_BUNDLE_SHA256["worker"], worker_digest)

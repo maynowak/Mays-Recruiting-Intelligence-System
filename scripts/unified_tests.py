@@ -303,6 +303,28 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
     return []
 
 
+def privacy_provider_jobs(mays_source: Path, *, provenance_verified: bool) -> list[Job]:
+    """Select provider privacy checks only for the verified exact checkout."""
+    if not provenance_verified:
+        return [
+            Job("orders_provider_original", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["original provider tests require exact clean pinned checkout"]),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["provider JWT verification requires exact clean pinned checkout"]),
+        ]
+    lambda_src = mays_source / "lambda" / "src"
+    python_path = os.pathsep.join((str(mays_source / "lambda"), str(lambda_src)))
+    return [
+        _unittest("orders_provider_original", "MAYS_ORDERS",
+                  mays_source / "lambda", "tests", python_path),
+        Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+            "pytest",
+            ["-q", "-ra", "lambda/tests/test_order_access_authorization.py",
+             "lambda/tests/test_index.py"],
+            python_path),
+    ]
+
+
 def verify_provenance(mays: Path, version_name: str, versions: dict) -> tuple[dict, list[str]]:
     entry = versions["versions"].get(version_name)
     if not entry:
@@ -808,29 +830,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             if provenance_errors:
                 # Continue independent RIS-local QA, but never execute provider
                 # tests from a missing, dirty, or wrong-revision checkout.
-                selected = [job for job in selected if job.repository == "RIS"] + [
-                    Job("orders_provider_original", "MAYS_ORDERS", str(args.mays_source),
-                        "blocked", ["original provider tests require exact clean pinned checkout"]),
-                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(args.mays_source),
-                        "blocked", ["provider JWT verification requires exact clean pinned checkout"]),
-                ]
+                selected = [job for job in selected if job.repository == "RIS"]
             else:
-                lambda_src = args.mays_source / "lambda" / "src"
-                selected = [
-                    _unittest("orders_provider_original", "MAYS_ORDERS",
-                              args.mays_source / "lambda", "tests",
-                              os.pathsep.join((str(args.mays_source / "lambda"),
-                                              str(lambda_src))))
-                    if job.key == "orders_provider_original" else
-                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS",
-                        str(args.mays_source), "pytest",
-                        ["-q", "-ra", "lambda/tests/test_ownership.py",
-                         "lambda/tests/test_index.py"],
-                        os.pathsep.join((str(args.mays_source / "lambda"),
-                                        str(lambda_src))))
-                    if job.key == "orders_provider_jwt_verifier" else job
-                    for job in selected
-                ]
+                selected = [job for job in selected
+                            if job.repository == "RIS"]
+            selected.extend(privacy_provider_jobs(
+                args.mays_source, provenance_verified=not provenance_errors))
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
             junit_output = (args.json_report.with_name(f"{exact_group}.{job.key}.junit.xml")
