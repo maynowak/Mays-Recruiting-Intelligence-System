@@ -350,6 +350,19 @@ def evaluate_plan(
                            if f.address in root_data_blockers),
             plan_sha256=plan_sha256,
         )
+    if root_data_bucket_changes:
+        # A DEV2 Root Data deletion is explicitly part of the shared teardown
+        # approval surface, even though its Terraform address is project-local.
+        # Keep it in the findings so the normal intent gate must authorize it.
+        findings.extend(
+            Finding(
+                address=str(change.get("address") or ""),
+                actions=tuple((change.get("change") or {}).get("actions") or []),
+                protection="explicit:dev2_root_data_teardown",
+                resource_type=str(change.get("type") or ""),
+            )
+            for change in root_data_bucket_changes
+        )
     if protected_names:
         lowered = {n.lower() for n in protected_names}
         for change in plan_json.get("resource_changes") or []:
