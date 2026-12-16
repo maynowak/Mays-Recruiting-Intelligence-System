@@ -2326,6 +2326,13 @@ Evidence: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-01.md; docs/privacy/DSGVO-MA
 Safety: nine active evidence packages retained; ATS/Analysis INACTIVE; pin db4f9e7 unchanged. No AWS mutation, activation, DEV2 change, credential/auth configuration change, Main merge, or live test.
 
 <!-- End parallel audit append 1. -->
+[RIS-PR25-SECURITY-CUT-RECONCILIATION-01]
+Date: 2026-12-16. Starting PR source HEAD: fcbacfd26134396e9d592e99d246e56c4a861e57; Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 3,324 / 2,677 present / 647 new cut is historical run 49744925189 (baseline total 2,708; 31 absent), not exact-head evidence. Retained exact-tree run 49795842066 checked out merge SHA 94b8eb6ee5abc969089d9a8b5c4c22204b8dec47, parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and PR head fcbacfd26134396e9d592e99d246e56c4a861e57, tree 275f70c3784ff0f88b39324bebdb5fa508ebda22; 3,344 findings, 2,678 baseline-present, 666 new, 30 absent. reports_complete=false; gate FAIL: mandatory scanner evidence incomplete, new findings, unresolved HIGH/CRITICAL.
+
+Triage: two exact-tree NEW Trivy HIGH AWS-0135 SQS findings remain OPEN. They concern the KMS fallback already on Main and differ from the DSGVO parent; no customer-managed KMS/cost-bearing change approved. Six other Trivy HIGHs retain baseline dispositions. Sensitive logging was removed by 0c4ea6b4 and absent from exact-tree Python SARIF. Pinned hashicorp/setup-terraform in .github/workflows/ci-cd.yml to existing SHA b9cd54a3c349d3f38e8881555d616ced269862dd; this remains CORRECTED_PENDING_RESCAN. Nine CodeQL workflow trust warnings remain OPEN pending owner confirmation. Preserve B101/B103 tests; Linux/POSIX evidence for B103 remains required. Gitleaks log reports 30 commits/no leaks, but recorded range coverage and exact checkout/tree provenance remain unverified; no clean gate inferred. Persistent lifecycle/status register: docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json; execution report updated.
+
+No AWS identity/resource query or mutation was performed. Temporary environment status, outstanding resources/costs, live-test window, cleanup owner/deadline, and last read-only AWS check remain UNKNOWN/NOT CHECKED. No resources created, provider pin activated, functional rediscovery, blanket suppression, Main merge, or release. PR remains draft; exact-head CI, complete security evidence, and exact Candidate-922 UPGRADE_GATE remain blocking. No security PASS claimed.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC

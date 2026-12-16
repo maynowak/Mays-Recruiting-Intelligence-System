@@ -32,7 +32,53 @@
       "workflow_source_sha": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
       "artifact_summary_sha": "612c623ee99b0ac647b5e43c541c9449b1129fdb",
       "recovery_action": "retained existing fingerprints and dispositions; no rediscovery or broad suppression",
-      "parent_fingerprint_reconciliation": "OPEN; retain prior inventory and distinct findings; no rediscovery or broad suppressions."
+      "parent_fingerprint_reconciliation": "OPEN; retain prior inventory and distinct findings; no rediscovery or broad suppressions.",
+        "cut_reconciliation": {
+          "earlier_retained_cut": {
+            "run": 49744925189,
+            "workflow_source_sha": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
+            "summary_candidate_sha": "612c623ee99b0ac647b5e43c541c9449b1129fdb",
+            "finding_count": 3324,
+            "baseline_total": 2708,
+            "baseline_present": 2677,
+            "new": 647,
+            "no_longer_present": 31,
+            "status": "HISTORICAL_NOT_EXACT_HEAD"
+          },
+          "retained_exact_tree_cut": {
+            "run": 49795842066,
+            "workflow_merge_sha": "94b8eb6ee5abc969089d9a8b5c4c22204b8dec47",
+            "pr_head_sha": "fcbacfd26134396e9d592e99d246e56c4a861e57",
+            "main_parent_sha": "b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9",
+            "pr_parent_sha": "fcbacfd26134396e9d592e99d246e56c4a861e57",
+            "tree_sha": "275f70c3784ff0f88b39324bebdb5fa508ebda22",
+            "finding_count": 3344,
+            "baseline_total": 2708,
+            "baseline_present": 2678,
+            "new": 666,
+            "no_longer_present": 30,
+            "reports_complete": false,
+            "gate": "FAIL",
+            "blockers": [
+              "mandatory_scanner_evidence_incomplete",
+              "new",
+              "unresolved_high_or_critical_findings"
+            ],
+            "artifact_directory": "%LOCALAPPDATA%\\Temp\\opencode\\ris-security-cut-49795842066",
+            "status": "EXACT_TREE_EVIDENCE_FAILED_GATE"
+          },
+          "note": "The requested 3324/2677/647 cut is historical, not exact-head. Baseline total is 2708; 2677 and 2678 are matched counts in different scan cuts, not baseline totals."
+        },
+        "current_security_status": {
+          "two_new_sqs_high": "OPEN; AWS-0135 at terraform/modules/sqs/main.tf:130,144; no CMK/cost-bearing change authorized",
+          "six_historical_trivy_high": "RETAIN_EXISTING_BASELINE_DISPOSITIONS; not new in exact-tree comparison",
+          "sensitive_logging": "RESOLVED_IN_SOURCE_AT_0c4ea6b4; exact-tree Python SARIF no longer reports py/clear-text-logging-sensitive-data",
+          "unpinned_terraform_action": "CORRECTED_LOCALLY_PENDING_EXACT_HEAD_RESCAN; hashicorp/setup-terraform pinned to b9cd54a3c349d3f38e8881555d616ced269862dd",
+          "nine_workflow_trust_warnings": "OPEN_PENDING_OWNER_CONFIRMATION; no suppressions or permission changes",
+          "b101_b103_tests": "PRESERVE; test assertions and negative permission tests remain unchanged",
+          "gitleaks": "INCOMPLETE_EVIDENCE; retained log reports 30 commits and no leaks, but range coverage of PR changes and exact checkout/tree is not established",
+          "bandit_runtime": "NO_RUNTIME_HIGH_OR_MEDIUM_IN_EXACT_TREE_CUT; LOW heuristic rows remain inventoried"
+        }
     },
     "new_local_verification": {
       "focused_regression_suite": {

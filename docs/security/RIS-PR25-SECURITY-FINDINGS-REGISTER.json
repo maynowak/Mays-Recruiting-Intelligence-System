@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "review": "RIS-PR25-SECURITY-FINDINGS-REGISTER",
+  "updated": "2026-12-16",
+  "repository": "maynowak/Mays-Recruiting-Intelligence-System",
+  "pr": 25,
+  "expected_head_at_review": "fcbacfd26134396e9d592e99d246e56c4a861e57",
+  "exact_tree_evidence": {
+    "run_id": 49795842066,
+    "workflow_merge_sha": "94b8eb6ee5abc969089d9a8b5c4c22204b8dec47",
+    "tree_sha": "275f70c3784ff0f88b39324bebdb5fa508ebda22",
+    "finding_count": 3344,
+    "baseline_total": 2708,
+    "baseline_present": 2678,
+    "new": 666,
+    "no_longer_present": 30,
+    "reports_complete": false,
+    "gate": "FAIL",
+    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\ris-security-cut-49795842066"
+  },
+  "historical_cut": {
+    "run_id": 49744925189,
+    "workflow_source_sha": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
+    "finding_count": 3324,
+    "baseline_total": 2708,
+    "baseline_present": 2677,
+    "new": 647,
+    "no_longer_present": 31,
+    "status": "HISTORICAL_NOT_EXACT_HEAD"
+  },
+  "findings": [
+    {
+      "fingerprint": "937ac5a0b65fdabe31f2-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "OPEN",
+      "tool": "Trivy",
+      "rule": "AWS-0135",
+      "severity": "HIGH",
+      "path": "terraform/modules/sqs/main.tf",
+      "line": 130,
+      "summary": "SQS KMS fallback is not encrypted with a customer-managed key.",
+      "provenance": "Already present on Main; reintroduced relative to DSGVO parent through merge 6c28d541. Exact-tree comparison marks new.",
+      "disposition": "Keep open. Do not introduce customer-managed KMS or another cost-bearing resource without explicit authorization. Inventory active configuration/state and obtain owner-approved read-only deployed-encryption evidence before considering a separately authorized state-safe correction."
+    },
+    {
+      "fingerprint": "937ac5a0b65fdabe31f2-2",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "OPEN",
+      "tool": "Trivy",
+      "rule": "AWS-0135",
+      "severity": "HIGH",
+      "path": "terraform/modules/sqs/main.tf",
+      "line": 144,
+      "summary": "SQS DLQ KMS fallback is not encrypted with a customer-managed key.",
+      "provenance": "Already present on Main; reintroduced relative to DSGVO parent through merge 6c28d541. Exact-tree comparison marks new.",
+      "disposition": "Keep open with the paired queue finding. No CMK/cost-bearing change. Requires configuration/state inventory and authorized read-only deployment evidence before any correction proposal."
+    },
+    {
+      "fingerprint": "200410581449159f1eff-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "CORRECTED_PENDING_RESCAN",
+      "tool": "CodeQL",
+      "rule": "actions/unpinned-tag",
+      "severity": "WARNING",
+      "path": ".github/workflows/ci-cd.yml",
+      "line": 34,
+      "summary": "hashicorp/setup-terraform action referenced a mutable v3 tag.",
+      "provenance": "Inherited from Main; DSGVO parent used the exact SHA.",
+      "disposition": "Pinned locally to b9cd54a3c349d3f38e8881555d616ced269862dd, matching existing verified workflow usages. Do not mark RESOLVED until exact-head CI/CodeQL re-scan confirms absence."
+    },
+    {
+      "fingerprint": "aa122d10854950832113-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": "2026-12-16",
+      "reopened": null,
+      "status": "RESOLVED",
+      "tool": "CodeQL",
+      "rule": "py/clear-text-logging-sensitive-data",
+      "severity": "WARNING",
+      "path": "lambda/handler.py",
+      "line": 7029,
+      "summary": "Smoke entry point printed the complete handler response.",
+      "provenance": "Main contained the print; DSGVO parent had already removed it; recovery commit 0c4ea6b4 restored the safe no-print call.",
+      "disposition": "Exact-tree Python SARIF no longer contains this rule result; source has no print of the handler response."
+    }
+  ],
+  "unresolved_groups": [
+    {
+      "group": "workflow trust boundary",
+      "count": 9,
+      "status": "OPEN_PENDING_OWNER_CONFIRMATION",
+      "details": "CodeQL actions/untrusted-checkout and actions/cache-poisoning heuristic findings in exact-source QA workflows. Static review found workflow_dispatch/push triggers, contents:read, persist-credentials:false, ephemeral GitHub-hosted runners, and no actions/cache step; owner confirmation of dispatch authorization, source trust, artifact consumers, runner isolation, and cache assumptions remains required."
+    },
+    {
+      "group": "Bandit B103 test findings",
+      "count": 4,
+      "status": "OPEN_PRESERVE_TESTS",
+      "details": "Permission-negative tests in tests/test_ris_admin_credentials.py. Preserve chmod assertions and tests; obtain Linux/POSIX execution evidence. No suppression."
+    },
+    {
+      "group": "Gitleaks evidence",
+      "count": 1,
+      "status": "INCOMPLETE_EVIDENCE",
+      "details": "Action log says 30 commits scanned and no leaks, but its logged range 202a318^..fe0ba39 has not been proven to cover the PR changes or bind to the exact checkout/tree. Do not record a clean gate."
+    },
+    {
+      "group": "scanner evidence completeness",
+      "count": 1,
+      "status": "BLOCKED",
+      "details": "Exact-tree report has reports_complete=false; Trivy and Bandit jobs failed and Gitleaks emitted no SARIF. No security PASS."
+    }
+  ],
+  "required_transitions": "Append dated evidence for every FIRST_SEEN, LAST_SEEN, RESOLVED, or REOPENED transition. Do not close findings based solely on source edits; require exact-head scanner evidence and reviewer disposition."
+}

@@ -175,3 +175,37 @@ not merge or release until security failures and baseline reconciliation are
 resolved through reviewed evidence, all required exact-head checks pass, and
 existing authorization is verified. Raw scanner captures remain local and are
 not included in this report commit.
+
+## Security-cut reconciliation — 2026-12-16
+
+- The earlier retained cut `49744925189` is historical, not exact-head:
+  3,324 findings, baseline 2,708 total / 2,677 present, 647 new, 31 absent.
+- Exact-tree evidence is run `49795842066`, workflow merge SHA
+  `94b8eb6ee5abc969089d9a8b5c4c22204b8dec47`, PR head
+  `fcbacfd26134396e9d592e99d246e56c4a861e57`, tree
+  `275f70c3784ff0f88b39324bebdb5fa508ebda22`: 3,344 findings, 2,708
+  baseline total / 2,678 present, 666 new, 30 absent. The differing cuts are
+  not combined. Exact-tree gate is **FAIL** (`reports_complete=false`) with
+  incomplete scanner evidence, new findings, and unresolved HIGH/CRITICAL
+  blockers. Artifact directory:
+  `%LOCALAPPDATA%\Temp\opencode\ris-security-cut-49795842066`.
+- Register:
+  `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`. It records the
+  two new SQS AWS-0135 HIGHs as OPEN; do not add customer-managed KMS or
+  cost-bearing resources without authorization. The six other Trivy HIGHs
+  retain their historical baseline dispositions.
+- `lambda/handler.py` sensitive-response logging was corrected by `0c4ea6b4`;
+  exact-tree Python SARIF no longer reports `py/clear-text-logging-sensitive-data`.
+- Pinned `hashicorp/setup-terraform` in `.github/workflows/ci-cd.yml` to the
+  existing SHA `b9cd54a3c349d3f38e8881555d616ced269862dd`. This local correction
+  is **pending exact-head re-scan**, not yet a resolved scanner finding.
+- Nine workflow trust-boundary warnings remain OPEN pending owner confirmation.
+  Preserve B101 assertions and B103 negative tests; Linux/POSIX evidence for
+  B103 is still required. Gitleaks says 30 commits/no leaks, but its recorded
+  range has not been shown to cover this PR's changes or exact checkout/tree.
+- No AWS status query or mutation was performed; temporary environment status,
+  outstanding resources/costs, live-test window, and cleanup owner/deadline
+  remain **UNKNOWN / NOT CHECKED**. No AWS resources were created.
+- PR remains OPEN/DRAFT; merge and release remain BLOCKED. No security PASS is
+  claimed. Exact-head CI, complete retained scanner evidence, and Candidate-922
+  exact `UPGRADE_GATE` acceptance remain outstanding.
