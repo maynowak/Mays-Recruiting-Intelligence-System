@@ -19514,3 +19514,44 @@ external QA JSON under C:/Users/DCI-Student/AppData/Local/Temp/opencode/.
   Release / runtime / AWS impact: Release unpublished; no deployment or live acceptance; no AWS operations. Temporary-environment and cleanup status not rechecked.
   Risks / next action: Finish semantic review and required exact-tree checks; commit only reviewed intended paths; regenerate Addition evidence after commit with normal producer; rerun validators/QA before any push.
   Execution report: docs/reports/RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01-EXECUTION_REPORT.md
+[
+  RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01]
+  Current status: PARTIAL / BLOCKED (integration and evidence commits created; XRepo exact-922 gates pass; native/privacy/provider gates remain blocked)
+  Audit date: 2026-12-16 (timezone not independently verified)
+  Run ID: RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01
+  Repository / branch: maynowak/Mays-Recruiting-Intelligence-System / integration/ris-dsgvo-main-consolidation-01
+  Main baseline: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (origin/main, 2026-12-15)
+  DSGVO source: 8b69ad34cf28e59e79ee2f89631e5371014652ad (2026-12-07)
+  Integration merge: 6c28d541ac379ddefc60c3552a2dd550f4c61ca0 (2026-12-16), parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and DSGVO 8b69ad34cf28e59e79ee2f89631e5371014652ad
+  Addition evidence commit: 69b75394814e7764e73a5f508bd03e46709f19e4 (2026-12-16), parent integration merge 6c28d541ac379ddefc60c3552a2dd550f4c61ca0
+  Provider references: active Mays pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f (2026-11-25, unchanged); DSGVO candidate 922e7e9873550b4e2a08e847230a57d94c03f4e7 (2026-12-04, QA-only); upgrader candidate 452993aed2f9a1ad313194182de6c79f501dd79c (2026-12-04, QA-only)
+  Commander / model provenance: OpenCode, openai/gpt-6-luna
+  Reviewer / model provenance: Three read-only workgroup reviews; reviewer identity unavailable
+  Scope: Existing merge review, exact QA recovery, normal Addition evidence refresh, commit, and release/Main impact; no AWS mutation or pin activation.
+  Work performed:
+    - Reviewed staged content by runtime/privacy, installer/QA/provider/Terraform, and docs/API/security/tests groups; left independent unstaged and untracked changes untouched.
+    - Preserved all Main provider matrix registrations and retained the 922 DSGVO candidate under a distinct QA-only key. Active pin remains db4f9e79980443de1cd3d5b688a33c0cf0eb771f.
+    - Explained the historical 140/current 134 delta: six tests omitted by current XREPO_CONTRACT selection (one test in tests/test_mo_privacy_owner_contract.py, five in tests/test_ris_mo_owner_contract.py). Restored both test files to the profile; current exact Contract is 140/140 with four subtests.
+    - Fixed QA test-result accounting and source runner/workflow integration; repaired the scanner completion gate to fail when any mandatory scanner job fails even with existing reports; reconciled OpenAPI ErasurePreview wording.
+    - Created merge commit 6c28d541ac379ddefc60c3552a2dd550f4c61ca0, then invoked the normal Addition privacy-evidence producer against that committed input and committed its evidence separately as 69b75394814e7764e73a5f508bd03e46709f19e4.
+  Verified QA:
+    - Exact Candidate 922 XREPO_CONTRACT: 140 passed, four subtests, no skips; provenance verified.
+    - Exact Candidate 922 XREPO_E2E: 39 passed, no skips; provenance verified.
+    - Addition evidence: producer PASS; 102 required tests PASS; source SHA-256 25eb5680a9cb5ed71d3d74fe52fdd0b5d1a6c31f7fdd9287c0a2f7afb8f70c75; artifact SHA-256 7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e; test-report SHA-256 a12b8a8d777b78d6f55667f6341a408fcbd07f044958f0a125a67699c63c7855.
+    - RIS_NATIVE blocked: 3,623 passed, 25 failed, 142 skipped.
+    - RIS_PRIVACY blocked: two failing test groups and one unavailable Candidate-922 provider verifier test path.
+    - MAYS_MODULE blocked at exact 922: Builder 147 passed/2 Windows failures; Installer 80 passed/1 skip; Lambda 600, seed 28, backup 2 passed.
+    - UPGRADE_GATE blocked at exact 452 (2026-12-04); exact source provenance verified, but builder, installer, contract/E2E, RIS builder contract, and generated artifact gates did not pass.
+  Evidence paths:
+    - docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-CONTRACT-postcommit.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-E2E-postcommit.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-NATIVE-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-PRIVACY-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\MAYS-MODULE-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\UPGRADE-GATE-checkpoint-final.json
+  Release/Main impact: Release remains UNRELEASED/BLOCKED; no Main merge, tag, release, or deployment. Main baseline verified at b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (2026-12-15). Exact-HEAD CI not run yet; requires push.
+  Git impact: Local merge and separate evidence commits created. Push and draft PR remain to be completed. Unstaged/untracked work intentionally excluded.
+  Runtime/AWS impact: Active provider pin unchanged; no AWS command or mutation. Temporary environment status, costs, test window, and cleanup ownership not rechecked.
+  Next action: Index report, validate audit/release gates, push branch and create draft PR. Do not merge Main or publish release while required gates are blocked.
+  Execution report: docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md

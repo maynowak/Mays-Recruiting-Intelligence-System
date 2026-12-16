@@ -1213,3 +1213,4 @@ Files inventoried: 1201
 | `docs/reports/test-evidence/pytest-collection.txt` | `LEGACY_UNCLASSIFIED` ? file inventory only |
 | `docs/reports/test-evidence/pytest-test-matrix.json` | `LEGACY_UNCLASSIFIED` ? file inventory only |
 | `docs/reports/RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01-EXECUTION_REPORT.md` | Current task execution report; partial/blocked, evidence recorded in report |
+| `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md` | Current checkpoint closure; partial/blocked, exact QA and commit evidence recorded in report |
