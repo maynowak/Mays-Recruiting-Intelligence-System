@@ -79,7 +79,7 @@ def test_analysis_jobs_storage_is_gated_migrated_and_destroy_protected():
     assert "explicit false plus a reviewed" in preflight
 
 
-def test_data_bucket_retirement_is_not_misclassified_as_shared_teardown():
+def test_data_bucket_retirement_requires_scoped_shared_teardown():
     addresses = (
         ("aws_s3_bucket.data", "aws_s3_bucket"),
         ("aws_s3_bucket_versioning.data", "aws_s3_bucket_versioning"),
@@ -96,15 +96,27 @@ def test_data_bucket_retirement_is_not_misclassified_as_shared_teardown():
             {
                 "address": address,
                 "type": resource_type,
-                "change": {"actions": ["delete"]},
+                "change": {
+                    "actions": ["delete"],
+                    "before": {"bucket": "ris-dev2-dev-data"},
+                },
             }
             for address, resource_type in addresses
         ],
     }
 
-    decision = evaluate_plan(plan)
-    assert decision.safe
-    assert decision.code == "NO_SHARED_DESTROY"
+    unscoped = evaluate_plan(plan)
+    assert not unscoped.safe
+    assert unscoped.code == "ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED"
+
+    authorized = evaluate_plan(
+        plan,
+        "CHG-approved DEV2 retirement",
+        allow_dev2_root_data_teardown=True,
+    )
+    assert authorized.safe
+    assert authorized.code == "SHARED_TEARDOWN_AUTHORIZED"
+    assert len(authorized.findings) == 4
 
     documents_plan = {
         **plan,

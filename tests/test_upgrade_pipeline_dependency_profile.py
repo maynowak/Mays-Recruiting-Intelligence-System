@@ -36,7 +36,7 @@ def test_pipeline_requirements_preserve_base_constraints_without_optional_typing
     assert pipeline
     assert pipeline <= base
     assert "mypy>=1.10.0" in base
-    assert "types-all>=2024.1.0" in base
+    assert not any(line.lower().startswith("types-all") for line in base)
     assert not any(line.lower().startswith(("mypy", "types-all")) for line in pipeline)
 
 

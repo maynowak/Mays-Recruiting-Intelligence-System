@@ -696,10 +696,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     exact_group = args.exact_node_group
     expected_nodeids: list[str] = []
     if exact_group:
+        required_profile: str | None = None
         try:
             required_profile, expected_nodeids = exact_node_group(exact_group)
         except (ValueError, OSError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
+        if required_profile is None:
+            parser.error(f"{exact_group} did not resolve to a required profile")
         if profile != required_profile:
             parser.error(f"{exact_group} requires existing profile {required_profile}")
     if profile == "LIVE":
