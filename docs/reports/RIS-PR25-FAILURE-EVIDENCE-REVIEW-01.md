@@ -9,6 +9,8 @@
 **AWS provider lock:** `hashicorp/aws 6.67.0`, constraint `~> 6.0`
 **Evidence commit date / SHA:** 2026-12-16 /
 `8621e933` (`docs: record PR25 failure evidence review`)
+**Pushed handoff commit:** `5a090be9c30b003df737559c211a9c79c9ca04f3`
+on `integration/ris-dsgvo-main-consolidation-01` (documentation-only)
 **Audit:** `docs/AI_AUDITLOG.md` (append-only entry added)
 **Commander/model:** OpenCode, `openai/gpt-6-luna`; requested commander/reviewer
 models were not available to this session; no independent reviewer established.
@@ -200,10 +202,18 @@ any future guard edit or use.
 ## Main baseline and branch state
 
 Read-only `git ls-remote origin refs/heads/main` returned
-`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. Expected PR HEAD remains
-`f46a234dd7329215d9ad7e52d66df7ad8a38ac0e`; the current worktree is detached
-there. The prior AI audit entry and implementation files remain modified;
-they were not included in the documented commit requested by the user.
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. The initial evidence commit
+`8621e933c363b702deb0646e180239c7a53076d9` and metadata follow-up
+`5a090be9c30b003df737559c211a9c79c9ca04f3` were pushed to the PR branch.
+Implementation files `installer/shared_infra_guard.py`, `lambda/handler.py`,
+`scripts/unified_tests.py`, and `tests/test_shared_infra_guard.py` remain dirty
+and were excluded. Untracked earlier execution report and raw downloaded scan
+artifacts were also excluded.
+
+After the documentation push, GitHub started new checks on the pushed SHA:
+Gitleaks passed; Bandit/pip-audit, Trivy, installer plan tests, Terraform
+static and CodeQL were pending at the last query. These are not acceptance
+results and do not supersede run `49744925189`'s exact-`f46a234d` findings.
 
 ## Decision / next authorized work
 

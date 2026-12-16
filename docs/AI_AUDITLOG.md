@@ -19676,3 +19676,13 @@ only. `installer/shared_infra_guard.py`, `lambda/handler.py`,
 uncommitted and unstaged. Raw downloaded scanner artifacts and the earlier
 execution report remain untracked and were excluded. Push status is pending.
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED — 2026-12-16]
+Documentation-only evidence commits 8621e933c363b702deb0646e180239c7a53076d9
+and 5a090be9c30b003df737559c211a9c79c9ca04f3 were pushed successfully to
+integration/ris-dsgvo-main-consolidation-01. Read-only remote check returned
+5a090be9c30b003df737559c211a9c79c9ca04f3 for the PR branch and
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 for Main. New CI triggered; Gitleaks
+passed, all other queried checks were pending. Existing dirty implementation
+paths and raw scanner artifacts remain excluded. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED]
