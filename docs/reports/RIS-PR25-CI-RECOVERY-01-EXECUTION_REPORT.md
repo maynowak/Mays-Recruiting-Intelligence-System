@@ -271,3 +271,52 @@ not included in this report commit.
   state change, or suppression. Main baseline remains
   `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; PR remains OPEN/DRAFT and
   Main merge/release remain BLOCKED.
+
+## Security remediation groups A/B/C — exact-head closeout — 2026-12-16
+
+- Final PR HEAD is `ac30a8ecfb03abf94d2faa6878b99f47708db408`. Security run
+  [49888823083](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49888823083)
+  records that `headSha`; its consolidated report is bound to candidate
+  `bf67beae8c633992dada047a2ba678a11803dc66`. Ground Zero run
+  [49888823114](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49888823114)
+  on the same HEAD succeeded (terraform-static and installer-plan-tests).
+- Group A reviewed the exact-run Bandit B105/B106/B107 counts (66/7/3).
+  Credential-format prefixes, omitted `None` secret fields, JWT claim values,
+  Terraform output references, and test fixtures were not exposed credential
+  values. No source changes or suppressions were warranted.
+- Group B reviewed 15 B110 findings: best-effort paths retain their original
+  exception/fail-closed behavior; other findings concern optional metadata or
+  tests/cleanup. B112 at `agents/analysis/job_store.py` was corrected:
+  `cleanup_expired()` now surfaces `head_object` metadata failures rather than
+  silently skipping an object. The exact-head Bandit artifact has B112 = 0.
+- Group C changed report semantics and regression tests: structurally present
+  scanner reports count as report evidence independently of scanner exit
+  status. Scanner failures are explicitly listed and independently block the
+  gate. A successful Gitleaks job is accepted as its clean signal because this
+  workflow disables SARIF/artifact upload and enables the action summary.
+- Focused local regression command
+  `python -m pytest tests/test_security_qa_report.py
+  tests/test_analysis_canary_matrix.py -q`: **29 passed, 11 skipped**;
+  `git diff --check` passed. B101 assertions and B103 negative-test contracts
+  were preserved; no suppressions were introduced.
+- Exact-run Bandit reports **2,977 findings**: B101=2,717, B103=4, B105=66,
+  B106=7, B107=3, B108=0, B110=15, B112=0. Across all scanners the report
+  contains **3,336 findings**: 2,677 baseline-present, 659 new, and 31 absent.
+- `reports_complete=true` means required report artifacts and the configured
+  Gitleaks clean job signal were available. It is not a security PASS:
+  Bandit exit 1, Trivy job failure, and the Python security job failure are
+  separately recorded; CodeQL and Gitleaks succeeded, and pip-audit exit was
+  0. Trivy's log reports a failed Terraform module load (`main.tf:265-283`,
+  missing directory). The exact-head gate remains **FAIL** with
+  `new`, `scanner_execution_failed`, and
+  `unresolved_high_or_critical_findings`.
+- Both SQS AWS-0135 HIGHs remain independently OPEN/BLOCKED pending authorized
+  configuration/state evidence and a separately authorized state-safe,
+  cost-relevant proposal. No AWS query or mutation, paid-resource change, or
+  SQS suppression was performed. Temporary AWS environment/resources/costs,
+  test window, cleanup owner/deadline, and last AWS read-only check remain
+  **UNKNOWN / NOT CHECKED**.
+- Main was read-only verified at
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. PR #25 remains OPEN/DRAFT;
+  exact Candidate-922 `UPGRADE_GATE` acceptance and other required gates remain
+  outstanding. Main merge and release remain **BLOCKED**.

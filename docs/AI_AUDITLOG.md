@@ -19841,3 +19841,49 @@ No AWS identity/resource query or operation occurred; temporary-environment
 status, resources/costs, live-test window, cleanup owner/deadline and last
 read-only AWS check remain UNKNOWN/NOT CHECKED. No rediscovery, blanket
 suppression, Main merge, or release. Main merge and release remain BLOCKED.
+
+[RIS-PR25-SECURITY-REMEDIATION-ABC — EXACT-HEAD CLOSEOUT — 2026-12-16]
+Final PR HEAD `ac30a8ecfb03abf94d2faa6878b99f47708db408` was pushed to
+integration/ris-dsgvo-main-consolidation-01. Exact PR Security run
+49888823083 identifies that head and consolidated candidate
+bf67beae8c633992dada047a2ba678a11803dc66; Ground Zero run 49888823114 on the
+same head succeeded.
+
+Group A reviewed exact-run Bandit B105/B106/B107 (66/7/3). The production
+matches are credential-format prefixes, omitted secret values, JWT claim
+values, or Terraform output references; other matches are test fixtures.
+No unsafe credential exposure was established, so no production edit or
+suppression was made.
+
+Group B reviewed 15 B110 results and retained intentional best-effort,
+optional-metadata, fail-closed, and test-cleanup behavior. Corrected B112 in
+agents/analysis/job_store.py: cleanup_expired now propagates head_object
+metadata-read failures instead of silently skipping the object. Exact-head
+Bandit B112=0. Focused test added; B101 assertions and B103 negative tests
+were preserved.
+
+Group C separated report artifact completeness from scanner execution
+outcomes. A structured report remains evidence when a finding causes nonzero
+exit, but scanner failures independently block the security gate. Successful
+Gitleaks execution is accepted as the configured clean signal because the
+workflow disables SARIF/artifact output and enables the action summary.
+Focused tests: `python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q` = 29 passed, 11 skipped.
+
+Exact-head Bandit: 2,977 total (B101=2,717, B103=4, B105=66, B106=7,
+B107=3, B108=0, B110=15, B112=0). Consolidated scan: 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent. `reports_complete=true` now
+describes available required artifacts, not successful scanner completion or
+a PASS. The exact-head gate remains FAIL: Bandit exit 1, Trivy failed to load
+a Terraform module (`main.tf:265-283`, missing directory), and Python security
+job failed; CodeQL/Gitleaks succeeded and pip-audit exit was 0. Blockers:
+new findings, scanner execution failure, and unresolved HIGH/CRITICAL findings.
+
+The two SQS AWS-0135 HIGHs remain separately OPEN/BLOCKED. No AWS read or
+mutation, paid-resource change, or suppression occurred. Temporary AWS
+environment/resource/cost status, live-test window, cleanup owner/deadline,
+and last read-only AWS check remain UNKNOWN / NOT CHECKED. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (read-only verified); PR remains
+OPEN/DRAFT, Main merge/release BLOCKED, and Candidate-922 exact UPGRADE_GATE
+acceptance outstanding.
+[END RIS-PR25-SECURITY-REMEDIATION-ABC]

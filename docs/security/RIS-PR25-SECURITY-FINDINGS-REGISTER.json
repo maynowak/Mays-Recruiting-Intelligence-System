@@ -4,23 +4,23 @@
   "updated": "2026-12-16",
   "repository": "maynowak/Mays-Recruiting-Intelligence-System",
   "pr": 25,
-  "expected_head_at_review": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
+  "expected_head_at_review": "ac30a8ecfb03abf94d2faa6878b99f47708db408",
   "exact_tree_evidence": {
-    "run_id": 49808194221,
-    "candidate_sha": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
-    "pr_head_sha": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
-    "finding_count": 3337,
+    "run_id": 49888823083,
+    "candidate_sha": "bf67beae8c633992dada047a2ba678a11803dc66",
+    "pr_head_sha": "ac30a8ecfb03abf94d2faa6878b99f47708db408",
+    "finding_count": 3336,
     "baseline_total": 2708,
-    "baseline_present": 2678,
+    "baseline_present": 2677,
     "new": 659,
-    "no_longer_present": 30,
-    "reports_complete": false,
+    "no_longer_present": 31,
+    "reports_complete": true,
     "gate": "FAIL",
-    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\ris-security-head-49808194221",
+    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\pr25-security-rescan-49888823083",
     "scanner_coverage": {
       "bandit": "failure:REPORT_FOUND",
       "codeql": "success:REPORT_FOUND",
-      "gitleaks": "failure:REPORT_MISSING",
+      "gitleaks": "success:CLEAN_NO_SARIF_EMITTED",
       "pip_audit": "success:REPORT_FOUND",
       "trivy": "failure:REPORT_FOUND"
     },
@@ -29,10 +29,15 @@
       "pip_audit": 0
     },
     "bandit_result_counts": {
-      "bandit_findings": 2978,
+      "bandit_findings": 2977,
       "bandit_b108": 0,
       "bandit_b103": 4,
-      "bandit_b101": 2717
+      "bandit_b101": 2717,
+      "bandit_b105": 66,
+      "bandit_b106": 7,
+      "bandit_b107": 3,
+      "bandit_b110": 15,
+      "bandit_b112": 0
     },
     "verified_reduction": {
       "group": "Bandit B108 fixed temporary paths in tests",
@@ -41,7 +46,8 @@
       "finding_delta": -6,
       "exact_head_bandit_b108": 0,
       "status": "RESOLVED_BY_EXACT_HEAD_RESCAN"
-    }
+    },
+    "report_semantics": "All required artifacts were structurally present; scanner execution failures are represented separately and still block the gate."
   },
   "historical_cut": {
     "run_id": 49744925189,
@@ -135,14 +141,40 @@
     {
       "group": "Gitleaks evidence",
       "count": 1,
-      "status": "INCOMPLETE_EVIDENCE",
-      "details": "Action log says 30 commits scanned and no leaks, but its logged range 202a318^..fe0ba39 has not been proven to cover the PR changes or bind to the exact checkout/tree. Do not record a clean gate."
+      "status": "CLEAN_JOB_SIGNAL_NO_SARIF",
+      "details": "For run 49888823083, the exact PR-head Gitleaks job succeeded. This workflow disables SARIF/artifact upload and enables the action job summary; successful completion is treated as its authoritative clean signal. This does not make the overall security gate PASS."
     },
     {
       "group": "scanner evidence completeness",
       "count": 1,
-      "status": "BLOCKED",
-      "details": "Exact-tree report has reports_complete=false; Trivy and Bandit jobs failed and Gitleaks emitted no SARIF. No security PASS."
+      "status": "ARTIFACTS_COMPLETE_EXECUTION_FAILED",
+      "details": "Run 49888823083 has reports_complete=true because required report artifacts and Gitleaks' successful clean job signal are present. Bandit exit 1 and Trivy job failure are separately recorded in scanner_failures; the gate remains FAIL. No security PASS."
+    }
+  ],
+  "reviewed_groups": [
+    {
+      "group": "Bandit B105/B106/B107 credential-like strings",
+      "evidence_run": 49888823083,
+      "status": "REVIEWED_NO_PRODUCTION_CREDENTIAL_EXPOSURE_ESTABLISHED",
+      "counts": {"B105": 66, "B106": 7, "B107": 3},
+      "disposition": "Credential-format prefixes, omitted secret fields, JWT claim values, Terraform references, and test fixtures were not credential values exposed at runtime. No production change or suppression."
+    },
+    {
+      "group": "Bandit B110 swallowed exceptions",
+      "evidence_run": 49888823083,
+      "status": "REVIEWED_NO_ADDITIONAL_CORRECTION",
+      "count": 15,
+      "disposition": "Best-effort paths retain their original exception/fail-closed behavior; other cases are optional metadata or tests/cleanup. See dated execution report for location-level review."
+    }
+  ],
+  "resolved_groups": [
+    {
+      "group": "Bandit B112 silent retention-metadata read failure",
+      "evidence_run": 49888823083,
+      "status": "RESOLVED_BY_EXACT_HEAD_RESCAN",
+      "exact_head_count": 0,
+      "change_commit": "7f48ccc97096ef1c67bb677f44573439f2b22c29",
+      "details": "S3JobStore.cleanup_expired now propagates head_object failures rather than silently skipping potentially expired records; a focused regression test verifies the failure is surfaced."
     }
   ],
   "required_transitions": "Append dated evidence for every FIRST_SEEN, LAST_SEEN, RESOLVED, or REOPENED transition. Do not close findings based solely on source edits; require exact-head scanner evidence and reviewer disposition."
