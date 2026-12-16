@@ -240,6 +240,9 @@ The later documentation-only commit
 for that SHA reported Bandit/pip-audit, CodeQL, Gitleaks, Trivy,
 installer-plan-tests, and terraform-static all **pending**. No latest-head CI
 result is represented as PASS.
+Parent-suite evidence/caveats were subsequently committed and pushed as
+`410b19dc75f79f75b54774eedfdb1d71d543b3a1`. The check query for that SHA
+reported all six checks pending (runs `49752178491` and `49752178303`).
 
 ## Decision / next authorized work
 

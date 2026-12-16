@@ -19714,3 +19714,14 @@ parent worktree is tracked or modified. Exact focused execution of all 37
 Native failure nodes against both parents remains incomplete; acceptance
 remains blocked. No AWS CLI/API or Terraform backend operation was run.
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS — 2026-12-16]
+Parent execution scope addendum 410b19dc75f79f75b54774eedfdb1d71d543b3a1 was
+pushed to the PR branch. `gh pr checks 25` then reported all six checks
+pending: Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static (runs 49752178491 and 49752178303). This is not a CI pass.
+The temporary parent worktrees created for comparison were removed after
+confirming they had no tracked changes. Temporary AWS environment status,
+resource/cost inventory, live-test window and cleanup owner remain unknown;
+no AWS query was made. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS]
