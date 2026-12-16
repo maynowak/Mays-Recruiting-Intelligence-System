@@ -19725,3 +19725,52 @@ confirming they had no tracked changes. Temporary AWS environment status,
 resource/cost inventory, live-test window and cleanup owner remain unknown;
 no AWS query was made. Release remains blocked.
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS]
+
+
+[RIS-PR25-CI-RECOVERY-01 ? CHECKPOINT PUSHED / RELEASE BLOCKED ? 2026-12-16]
+Correction/addendum to the pre-push entry above: reviewed source commits
+8c1038e0 and 4a9b5474 were pushed to PR #25 branch
+integration/ris-dsgvo-main-consolidation-01. Exact remote/PR head is
+4a9b5474b8106acd3f961bd08c7788c5d8b87e62. PR #25 is OPEN and DRAFT; verified
+Main/base remains b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 8c1038e0 commit
+contains reviewed checkpoint test corrections; 4a9b5474 selects the existing
+Mays ownership/verifier test contract against the exact integrated and 922
+checkouts, fails closed if required files are absent, and retains the index test.
+Candidate 922 remains QA-only; no active pin/provider activation or privacy-gate
+weakening occurred.
+
+Verification: focused suite 33 passed. Integrated RIS_PRIVACY PASS (12 groups);
+Candidate 922 RIS_PRIVACY PASS (12 groups, 600 provider-original, 64 verifier,
+16 verifier subtests); worker/agent suite 150 passed plus 5 subtests. RIS_NATIVE
+reported 3,654 passed, 0 failed, 142 skipped, 459 subtests and remains BLOCKED
+because skips are prerequisites/platform limitations. All 37 historical Native
+failure nodes were individually repeated and passed; matrix rows mark these
+RESOLVED while keeping direct-only observations distinct. Nine active synthetic
+package privacy evidence/report pairs were force-refreshed and hash-verified;
+their actual package-input source commit 6c28d541ac379ddefc60c3552a2dd550f4c61ca0
+is recorded faithfully. analysis-agent and ats-agent are inactive/no evidence.
+
+Hosted exact-source Candidate-922 Ubuntu MAYS_MODULE run 49794418904 completed
+SUCCESS on RIS head 4a9b5474... / Mays 922e7e9873550b4e2a08e847230a57d94c03f4e7:
+600 lambda, 149 module-builder, 81 installer, 28 seed, 2 Cognito tests passed;
+no skips. Includes Linux symlink rejection and Terraform fmt/init/validate.
+Exact report: docs/reports/evidence-review-01/linux-candidate-922/...
+/MAYS_MODULE-candidate-922.json. Windows local module failure is superseded by
+this Linux acceptance and retained historically.
+
+Exact-head PR CI is still BLOCKED/FAIL: Bandit/pip-audit job, Trivy Terraform,
+separate CodeQL check, and Security baseline gate failed; Actions+Python CodeQL,
+consolidated scanner evidence, Gitleaks, installer-plan-tests and terraform-static
+passed. Security inventory remains 3,324; parent fingerprint reconciliation is
+OPEN; no rediscovery, suppression, or risk waiver. The security workflow is
+49794409943 at exact source head. Execution report and failure matrix were
+updated; raw scanner captures remain local and are excluded from commits.
+
+No AWS operation, merge, release, deployment, or live acceptance occurred.
+Temporary AWS resources/costs, test window, cleanup owner/deadline and last
+read-only check remain UNKNOWN; do not infer cleanup authorization. Release
+impact: UNRELEASED/BLOCKED. Keep PR draft; resolve security and required CI gates
+with reviewed evidence before any merge/release.
+Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+Failure/security review: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+Machine matrix: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json

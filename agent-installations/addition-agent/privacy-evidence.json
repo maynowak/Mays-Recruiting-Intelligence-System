@@ -2,7 +2,7 @@
   "agent_id": "addition_agent",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e",
+  "artifact_sha256": "16bcbc2f51a0cfc4232e02f0aca27e0f2b7e3218afe14b77a1cd3da075d35a32",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "math.add",
   "contract_path": "agent-installations/addition-agent/privacy-contract.json",
@@ -35,7 +35,7 @@
     "tests/test_privacy_bootstrap_boundary.py"
   ],
   "test_report_path": "agent-installations/addition-agent/privacy-test-report.json",
-  "test_report_sha256": "a12b8a8d777b78d6f55667f6341a408fcbd07f044958f0a125a67699c63c7855",
+  "test_report_sha256": "30b06b58fc5f2b7f735935581adeb88aa5b333b93ad438974aa636c192e2d2c8",
   "test_selection_sha256": "a1882bde4bf57fb43a36ae9abbf52853de9ee6c1313707f8c841ac6415940e79",
   "tests_passed": true
 }

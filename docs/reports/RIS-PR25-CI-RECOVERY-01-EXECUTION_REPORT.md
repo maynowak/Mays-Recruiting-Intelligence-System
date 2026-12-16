@@ -1,0 +1,177 @@
+# RIS-PR25-CI-RECOVERY-01 — Execution Report
+
+- Status: `PARTIAL` / `BLOCKED`
+- Date/time and timezone: 2026-12-16; exact local time/timezone not verified
+- Repository / branch: `maynowak/Mays-Recruiting-Intelligence-System` /
+  detached recovery worktree at PR #25 source
+- Baseline commit: `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` (`origin/main`,
+  verified 2026-12-16)
+- Source commit: `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`
+- Commander / model provenance: OpenCode, `openai/gpt-6-luna`
+- Reviewer / model provenance: Not established
+- Scope and exclusions: Recover PR #25 CI and locally verify focused fixes.
+  No new provider analysis, architecture, pin changes, AWS mutation, security
+  waiver, Main merge, tag, or release publication.
+- Owner authorization and boundaries: Local PR recovery work authorized by the
+  task. Merge/release remain conditional on passing required gates and existing
+  authorization; neither was performed.
+
+## DID / DONE / OPEN / BLOCKED
+- DID:
+  - Preserved the detached worktree at exact PR HEAD and the independent primary
+    worktree's unrelated changes.
+  - Added DEV2 destroy `--plan-only` handling, exact workspace/state/context and
+    disposition gates, Root Data protection integration, and the narrowly
+    scoped empty-workspace Cognito-create guard.
+  - Formatted the two Terraform files identified by PR CI.
+  - Removed a local smoke entry point's printing of the full Lambda response.
+  - Added a fail-closed profile-resolution check in `scripts/unified_tests.py`.
+  - Ran focused tests and a local `RIS_NATIVE` profile; recorded the latter's
+    blockers without weakening any guards.
+- DONE:
+  - Focused installer/shared-infrastructure/plan-guard/security-report/profile
+    tests: 113 passed.
+  - `python -m py_compile installer/ris.py installer/shared_infra_guard.py
+    scripts/unified_tests.py lambda/handler.py`: passed.
+  - `python -m compileall -q installer lambda`: passed.
+  - `terraform fmt -check -recursive`: passed.
+  - `git diff --check`: passed.
+- OPEN:
+  - Review changed installer paths and complete security triage.
+  - Obtain a compatible Linux/CI run with exact Mays source and generated
+    artifacts; the current local Windows `RIS_NATIVE` run is not an acceptance
+  run.
+  - Rerun remaining blocked Native, Privacy, Mays-Module, Upgrader, and exact
+    PR-head CI gates after resolving their independent prerequisites/findings.
+- BLOCKED:
+  - Local `RIS_NATIVE`: `BLOCKED`; 3,608 passed, 37 failed, 145 skipped.
+    Provenance was blocked because the pinned integrated Mays checkout is absent.
+    Failed cases also require built/generated artifacts or isolated profile
+    inputs; one Root Data retirement expectation conflicts with the exact-DEV2
+    fail-closed guard already present at the source commit. Preserved run output
+    at `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json`.
+  - PR #25 exact-head CI remains failed at source HEAD: installer plan tests,
+    terraform-static, Bandit/pip-audit job, Trivy Terraform scan, Security
+    baseline gate, and CodeQL. `pip-audit` reported no known vulnerabilities;
+    scanner/security findings remain unwaived. The recorded baseline summary
+    had 528 OPEN findings and incomplete scanner evidence.
+  - Historical RIS_PRIVACY, MAYS_MODULE, UPGRADE_GATE and other acceptance
+    results remain blocked as documented in
+    `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md`.
+
+## Summary and changes
+
+The PR's installer regressions and two Terraform formatting failures were
+addressed locally, and focused checks pass. These changes have not been
+committed or pushed, so GitHub checks still describe the unchanged source HEAD.
+The broad local profile is not a valid green acceptance result in this Windows
+worktree and exposed no basis for relaxing the guard contracts.
+
+Changed paths:
+- `installer/ris.py`
+- `installer/shared_infra_guard.py`
+- `lambda/handler.py`
+- `scripts/unified_tests.py`
+- `terraform/main.tf`
+- `terraform/modules/lambda/main.tf`
+- This execution report and the appended audit entry
+
+The canonical report/audit templates were not present in the exact-HEAD
+recovery checkout; their required field structure was followed from the
+templates available in the separate primary worktree. Those source files and
+all other independent primary-worktree changes were left untouched.
+
+## Verification evidence
+| Check | Result (`PASS`/`FAIL`/`BLOCKED`/`NOT RUN`) | Exact evidence |
+|---|---|---|
+| Focused tests | PASS | `python -m pytest tests/test_ris_installer.py tests/test_shared_infra_guard.py tests/test_ris_plan_guard.py tests/test_security_qa_report.py tests/test_qa_workflow_provenance.py -q` — 113 passed |
+| Python compilation | PASS | `py_compile` on changed Python files and `python -m compileall -q installer lambda` |
+| Terraform formatting | PASS | `terraform fmt -check -recursive` |
+| Diff whitespace | PASS | `git diff --check` |
+| RIS_NATIVE local | BLOCKED | `python scripts/unified_tests.py RIS_NATIVE` — 3,608 passed, 37 failed, 145 skipped; task-specific evidence at `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json`; Mays checkout missing and runtime reports provenance blocked |
+| PR #25 checks | FAIL | `gh pr checks 25` at HEAD `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`; installer-plan-tests, terraform-static, Bandit/pip-audit, Trivy, baseline gate, and CodeQL failed |
+| Main baseline | PASS | `git ls-remote origin refs/heads/main` returned `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` |
+| AWS/live environment status | NOT RUN | No AWS identity/resource query or mutation was performed in this recovery task; temporary environment status, costs, test window, and cleanup ownership remain unverified |
+| Merge, tag, release | BLOCKED | Required CI and acceptance gates are not green; no merge or publication performed |
+
+## Release impact
+- Release classification: `UNRELEASED / BLOCKED`
+- Version / tag impact: None; no version or tag changed.
+- Commit / push / PR / merge impact: No recovery commit or push; PR #25 remains
+  open and draft at the expected source HEAD. No Main merge.
+- Deployment and live-acceptance status: None; no deployment or live acceptance.
+
+## Risks and evidence gaps
+- Security findings were not waived, hidden, or mitigated by architecture/pin
+  changes. Exact current finding disposition still requires review.
+- CI has not run on the local fixes because they are uncommitted and unpushed.
+- `RIS_NATIVE` includes environment/prerequisite failures and is not accepted
+  as a valid gate result; the complete result JSON is retained locally.
+- Temporary AWS environment inventory, cost drivers, live-test window, and
+  cleanup ownership were not checked; treat them as `UNKNOWN`.
+- Historical checkpoint evidence remains as previously recorded; missing or
+  unavailable evidence was not inferred.
+
+## Resume point and next actions
+- Review the six changed source/config paths and security scanner evidence.
+- Run the required isolated QA profiles in a compatible environment with the
+  exact Mays checkout/artifacts. Resolve only in-scope, genuine findings.
+- Commit/push reviewed paths only when appropriate; rerun exact-head CI.
+- Do not merge or publish until all required gates pass and authorization is
+  verified.
+
+## Final checkpoint addendum ? 2026-12-16
+
+This addendum supersedes the earlier *pre-push* status statements above. The
+reviewed source fixes were committed and pushed to draft PR #25:
+`8c1038e0` (checkpoint test contracts) and `4a9b5474` (version-aware Mays
+privacy verifier selection). Exact PR head and remote branch are
+`4a9b5474b8106acd3f961bd08c7788c5d8b87e62`; PR #25 remains OPEN/DRAFT, base
+Main `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`.
+
+### Final local/hosted evidence
+
+- Focused checkpoint tests: **33 passed**.
+- `RIS_NATIVE` on integrated source: **3,654 passed, 0 failed, 142 skipped,
+  459 subtests passed**; profile remains **BLOCKED** because skips represent
+  unmet/platform-specific prerequisites. Every one of the 37 historical Native
+  failure nodes was repeated and passed; the matrix records all 37 individually
+  as resolved. Direct-run-only observations remain separately classified.
+- Integrated `RIS_PRIVACY`: **PASS**, 12 groups. Candidate `922e7e9` `RIS_PRIVACY`:
+  **PASS**, 12 groups, 600 provider-original tests, 64 JWT-verifier tests and
+  16 subtests. The worker/agent suite: **150 passed, 5 subtests passed**.
+- All nine active synthetic-package privacy evidence records and reports were
+  force-refreshed at source HEAD `4a9b5474...`; their hashes were verified.
+  The producer reports package-input commit `6c28d541...`, which is retained
+  accurately rather than rewritten to enclosing source HEAD. `analysis-agent`
+  and `ats-agent` remain inactive without evidence.
+- Hosted exact-source Candidate-922 Ubuntu MAYS_MODULE workflow
+  [run 49794418904](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49794418904)
+  completed **success** on RIS head `4a9b5474...`, verified Mays commit
+  `922e7e9...`, Linux/Python 3.14.10/Terraform 1.17.0. Results: lambda 600/600,
+  module builder 149/149 (including symlink rejection and Terraform fmt/init/
+  validate), installer 81/81, seed tools 28/28, Cognito backup 2/2; no skips.
+  Downloaded exact report is at
+  `evidence-review-01/linux-candidate-922/candidate-922-mays-module-4a9b5474b8106acd3f961bd08c7788c5d8b87e62/MAYS_MODULE-candidate-922.json`.
+  Thus the two Windows-only module/credential failures are superseded by this
+  successful exact-source Linux acceptance, not silently deleted.
+- Exact-head PR checks are **not green**. Passing: CodeQL (Actions + Python),
+  consolidated scanner evidence, Gitleaks, installer-plan-tests, terraform-static.
+  Failing: Bandit/pip-audit job, Trivy Terraform misconfiguration scan, separate
+  CodeQL check, and Security baseline gate. See workflow run
+  `49794409943` at exact head `4a9b5474...`; the baseline retains 3,324 findings
+  and parent-fingerprint reconciliation remains OPEN. No findings were waived.
+  This is the latest exact-head CI observation; no later source change occurred.
+- Main remains verified at `b1f8ddf...`; no merge, release, deploy, or AWS
+  operation occurred. Temporary AWS resources/costs, live-test window, cleanup
+  owner/deadline, and latest AWS read-only status remain UNKNOWN under the
+  no-AWS boundary.
+
+### Current disposition
+
+`CHECKPOINT PUSHED / QA EVIDENCE UPDATED / RELEASE BLOCKED`. Candidate 922 remains
+QA-only; provider pins and privacy gates are unchanged. Keep PR #25 draft and do
+not merge or release until security failures and baseline reconciliation are
+resolved through reviewed evidence, all required exact-head checks pass, and
+existing authorization is verified. Raw scanner captures remain local and are
+not included in this report commit.

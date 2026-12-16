@@ -16,6 +16,145 @@
   "same_test_in_both_runs": 18,
   "native_only": 19,
   "direct_only": 15,
+  "recovery_checkpoint": {
+    "date": "2026-12-16",
+    "base_commit": "de9fca9e58106ddf743ebb573a9de11f063f5daa",
+    "historical_native_failure_cut": {
+      "MERGE_REGRESSION": 11,
+      "MISSING_ARTIFACT": 23,
+      "STALE_TEST_CONTRACT": 3,
+      "total": 37,
+      "note": "The original 37-observation native cut remains historical; the direct 33-observation run remains separately classified TEST_CONFIGURATION."
+    },
+    "security_inventory": {
+      "finding_count": 3324,
+      "source_run": 49744925189,
+      "workflow_source_sha": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
+      "artifact_summary_sha": "612c623ee99b0ac647b5e43c541c9449b1129fdb",
+      "recovery_action": "retained existing fingerprints and dispositions; no rediscovery or broad suppression",
+      "parent_fingerprint_reconciliation": "OPEN; retain prior inventory and distinct findings; no rediscovery or broad suppressions."
+    },
+    "new_local_verification": {
+      "focused_regression_suite": {
+        "command": "python -m pytest tests/test_shared_infra_guard.py tests/test_storage_consolidation.py tests/test_build_mays_orders_transport_outputs.py tests/test_g2c7d_plan_input_contract.py tests/test_health_security.py tests/test_upgrade_pipeline_dependency_profile.py tests/test_partner_privacy_inspection.py tests/test_consent_repository.py -q",
+        "result": "PASS",
+        "passed": 113
+      },
+      "worker_and_agent_suite": {
+        "command": "scripts/unified_test_process.py --pytest with explicit synthetic privacy flags; empty AWS config/credentials; network-guarded child",
+        "result": "PASS",
+        "passed": 150,
+        "failed": 0,
+        "subtests_passed": 5,
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62"
+      },
+      "status": "LOCAL_ONLY_NOT_COMMITTED_OR_EXACT_HEAD_CI",
+      "ris_privacy": {
+        "integrated": {
+          "profile": "RIS_PRIVACY",
+          "version_key": "integrated",
+          "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+          "result": "PASS",
+          "groups": 12,
+          "failed": 0,
+          "report": "docs/reports/evidence-review-01/RIS_PRIVACY-integrated-final-4a9b5474.json"
+        },
+        "dsgvo_candidate_922": {
+          "profile": "RIS_PRIVACY",
+          "version_key": "dsgvo_candidate",
+          "mays_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+          "result": "PASS",
+          "groups": 12,
+          "failed": 0,
+          "provider_original": 600,
+          "jwt_verifier": 64,
+          "jwt_subtests": 16,
+          "report": "docs/reports/evidence-review-01/RIS_PRIVACY-dsgvo-candidate-final-4a9b5474.json"
+        }
+      },
+      "ris_native": {
+        "profile": "RIS_NATIVE",
+        "version_key": "integrated",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "result": "BLOCKED",
+        "passed": 3654,
+        "failed": 0,
+        "skipped": 142,
+        "subtests_passed": 459,
+        "historical_native_rows": {
+          "total": 37,
+          "retested": 37,
+          "pass": 37,
+          "resolved": 37,
+          "open": 0
+        },
+        "report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "skip_classification": {
+          "skipped_test_count": 142,
+          "reason_counts": {
+            "Cross-repository Mays source is not in RIS-native scope": 1,
+            "MO_ORDERS_MODULE not set": 9,
+            "MO_ORDERS_SRC is required for the consumer": 8,
+            "MO_ORDERS_SRC is required for the real MO validator": 5,
+            "MO_ORDERS_SRC not set": 40,
+            "RIS_PARSER_CLI/RIS_PARSER_NODE not configured": 11,
+            "Windows does not enforce POSIX file modes": 5,
+            "Windows st_mode cannot represent ACL bits": 2,
+            "Windows st_mode does not express POSIX ACL bits": 2,
+            "Windows symlink privilege unavailable": 7,
+            "captured real plan not present in this environment": 2,
+            "keine AWS-Credentials (Contract-Tests brauchen Live)": 6,
+            "keine mayaws-Credentials": 2,
+            "local DynamoDB not configured: RIS_TEST_DYNAMODB_ENDPOINT is not set; refusing to guess an endpoint": 39,
+            "run in isolated XRepo contract profile": 1,
+            "saved plan is not present on this host": 1,
+            "saved plan not present on this host": 1
+          },
+          "note": "Mutually exclusive exact per-test skip reasons; no skipped test is treated as PASS."
+        }
+      },
+      "mays_module_dsgvo_candidate_windows": {
+        "profile": "MAYS_MODULE",
+        "version_key": "dsgvo_candidate",
+        "mays_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+        "result": "BLOCKED",
+        "lambda_passed": 600,
+        "builder_passed": 147,
+        "builder_failed": 2,
+        "installer_passed": 80,
+        "installer_skipped": 1,
+        "report": "docs/reports/evidence-review-01/MAYS_MODULE-dsgvo-candidate-Windows-final-4a9b5474.json",
+        "failures": [
+          "Windows symlink privilege unavailable (WinError 1314)",
+          "Terraform validation test attempted S3 backend credential resolution despite no credentials; no AWS call succeeded"
+        ]
+      }
+    },
+    "status": "CHECKPOINT_READY_BLOCKED_PENDING_LINUX_ACCEPTANCE_AND_EXACT_HEAD_CI",
+    "parent_fingerprint_reconciliation": "OPEN; retain the existing 3,324-finding inventory and distinct historical/new dispositions; no rediscovery or suppression.",
+    "source_followup_commits": [
+      "8c1038e0",
+      "4a9b5474"
+    ],
+    "candidate_922_test_contract": {
+      "verified_mays_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "commit_time": "2026-12-04T12:00:05+01:00",
+      "present": [
+        "lambda/tests/test_order_access_authorization.py",
+        "lambda/tests/test_index.py"
+      ],
+      "absent": [
+        "lambda/tests/test_ownership.py"
+      ],
+      "selection": "Version-specific existing test file selected, index test retained; missing contract files fail closed.",
+      "independent_review": "opencode-go/claude-haiku-5-5: no omission/gate weakening; notes presence-based selector can be made stricter for hypothetical future checkouts containing both files."
+    },
+    "independent_review": {
+      "source_commit_0c4ea6b4": "Prior opencode-go/claude-haiku-5-5 review approved checkpoint; current independent review conditionally accepts, with candidate-ledger contract guard-by-marker hardening noted as non-current-risk/open.",
+      "extra_test_contract_fixes": "opencode-go/deepseek-v4.1-flash and opencode-go/claude-haiku-5-5 approved scoped corrections; b677 candidate baseline corroborated by committed audit records; superseded 518 hash retained separately.",
+      "candidate_test_selection": "opencode-go/claude-haiku-5-5 approved behavior for exact db4f and 922 commits; open medium note limited to hypothetical future checkout containing both legacy and replacement files."
+    }
+  },
   "failure_observations": [
     {
       "test_id": "tests.test_addition_agent.TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
@@ -46,6 +185,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -109,6 +256,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -174,6 +329,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -238,6 +401,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -309,6 +480,14 @@
         "main_upgrader": "failed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -342,6 +521,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -408,6 +595,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -474,6 +669,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -540,6 +743,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -606,6 +817,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -670,6 +889,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -733,6 +960,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -802,6 +1037,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -834,6 +1077,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -865,6 +1116,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -896,6 +1155,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -927,6 +1194,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -959,6 +1234,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -990,6 +1273,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1024,6 +1315,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1061,6 +1360,14 @@
         "main_upgrader": "skipped",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1095,6 +1402,14 @@
         "main_upgrader": "failed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1127,6 +1442,14 @@
         "main_upgrader": "failed",
         "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1163,6 +1486,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1235,6 +1566,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1269,6 +1608,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1303,6 +1650,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "passed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1339,6 +1694,14 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1375,13 +1738,21 @@
         "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
-      "test_id": "tests.test_storage_consolidation::test_data_bucket_retirement_is_not_misclassified_as_shared_teardown",
+      "test_id": "tests.test_storage_consolidation::test_data_bucket_retirement_requires_scoped_shared_teardown",
       "test_file": "tests/test_storage_consolidation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_data_bucket_retirement_is_not_misclassified_as_shared_teardown`; test assertion/exception expectations are at line(s) 106, 107, 118, 119 in tests/test_storage_consolidation.py.",
+      "expected_behavior": "Historical test expected an unscoped Root Data delete to be treated as unshared. Corrected contract permits only exact ris-dev2-dev-data pure deletions for the four retired addresses after the existing DEV2 lifecycle gate and with explicit teardown intent.",
       "actual_behavior": "AssertionError: assert False\n +  where False = GuardDecision(safe=False, code='ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED', message='refusing Root Data deletion outside th...ardown contract. Blocked: aws_s3_bucket.data', findings=(), transport_flags={}, teardown_intent=None, plan_sha256=None).safe",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1395,8 +1766,16 @@
         "dsgvo": "TEST_FILE_ABSENT",
         "expected_head": "TEST_PRESENT_STATIC_ONLY"
       },
-      "shared_root_cause": "Root Data destruction guard refuses unscoped delete; lifecycle contract requires exact DEV2 plan-only authorization and data disposition.",
-      "classification": "EXPECTED_FAIL_CLOSED",
+      "shared_root_cause": "The original contract was overly strict relative to the Main storage-consolidation retirement, but a general exemption would bypass the documented DEV2 lifecycle gate. The recovery preserves exact-name/type/action checks, requires the existing DEV2 teardown-ready predicate, and keeps the deletions in the explicit shared-teardown intent gate.",
+      "classification": "MERGE_REGRESSION",
+      "recovery_status": "RESOLVED_LOCALLY",
+      "recovery_verification": {
+        "date": "2026-12-16",
+        "working_tree_base": "de9fca9e58106ddf743ebb573a9de11f063f5daa",
+        "test": "python -m pytest tests/test_storage_consolidation.py tests/test_shared_infra_guard.py -q",
+        "result": "PASS",
+        "provenance_note": "Local regression verification only; recovery changes are not committed and exact-head CI has not run."
+      },
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 82,
       "assertion_lines": [
@@ -1409,6 +1788,14 @@
         "main_upgrader": "passed",
         "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1444,6 +1831,14 @@
         "main_upgrader": "passed",
         "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1484,6 +1879,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1557,6 +1960,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1660,6 +2071,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1873,6 +2292,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -1938,6 +2365,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {
@@ -2303,6 +2738,14 @@
         "main_upgrader": "passed",
         "dsgvo": "failed",
         "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      },
+      "current_retest": {
+        "run_report": "docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json",
+        "profile": "RIS_NATIVE",
+        "source_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+        "node_status": "PASS",
+        "result": "RESOLVED",
+        "evidence_note": "Exact historical test node repeated in process-isolated RIS_NATIVE; no broad inference."
       }
     },
     {

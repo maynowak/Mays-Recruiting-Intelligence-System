@@ -84,6 +84,14 @@ full-suite observation where it could be mapped; `NOT_OBSERVED` is not a pass.
 Exact focused comparisons for all 37 Native nodes against both parents remain
 incomplete.
 
+Recovery classification update (2026-12-16): Root Data is the 11th
+`MERGE_REGRESSION`, not `EXPECTED_FAIL_CLOSED`, because Main records the
+four-address retirement while the PR guard blocked the authorized lifecycle.
+The correction does **not** make an unscoped delete safe: exact bucket
+identity/type/action checks, the installer’s existing DEV2-ready predicate,
+and explicit teardown intent remain required. Focused guard/storage tests pass
+locally; exact-head CI remains unrun.
+
 | Failure group | Count / run | Evidence and actual result | Classification |
 |---|---:|---|---|
 | Addition, AgentBody, worker, API-profile, order transport | 18 Native observations; 33 direct observations, 18 same test IDs | Native reports candidate rejection, `eligible=0`; direct run reports same rejection or downstream `assert False` / `KeyError: data`. Direct run fails before entitlement assertions. Current package/evidence loader returns no declaration for eight synthetic packages in this Windows checkout. | Native: `MISSING_ARTIFACT`; direct: `TEST_CONFIGURATION`. Positive and negative permission cases are not conflated: negative cases did **not** reach their intended authorization check and are inconclusive, not PASS. |
@@ -91,7 +99,7 @@ incomplete.
 | Mays builder candidate / patch-free helpers | 7 Native | Tests call `validate_candidate_source` and `make_optional_lambda_log_output_safe`, which are missing from merged source; both exist in DSGVO parent. A portability test also observes hard-coded Windows Git executable path instead of PATH resolution. | `MERGE_REGRESSION` |
 | Lambda bundle / generated module | 3 Native | Missing `terraform/lambda.zip` and generated `terraform/modules/mays_orders/outputs.tf`. | `MISSING_ARTIFACT` |
 | Synthetic privacy evidence package | 2 Native | Privacy material tests receive `None` for Addition/dummy package declaration/evidence; hash-bound source/artifact material is absent or not current. | `MISSING_ARTIFACT` |
-| Root Data retirement test | 1 Native | Test expects an unscoped `aws_s3_bucket.data` deletion to be safe; source guard returns `ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED`. DSGVO lifecycle requires exact DEV2 plan-only authorization and data disposition. | `EXPECTED_FAIL_CLOSED`; no guard relaxation |
+| Root Data retirement test | 1 Native | Historical test expected an unscoped `aws_s3_bucket.data` deletion to be safe. Corrected coverage permits only pure deletes at the four retired addresses for exact `ris-dev2-dev-data`, when the existing DEV2 lifecycle gate is ready and explicit teardown intent is supplied. | `MERGE_REGRESSION`; locally regression-tested; no broad guard relaxation |
 | Lambda privacy flags contract | 1 Native | Assertion expects `tostring(var...)`; current flags are literal `"false"` defaults. Opt-in remains false, but the asserted expression shape is not the source contract. | `STALE_TEST_CONTRACT` |
 | CloudFront OAC test | 1 Native | Test expects an unindexed OAC expression; source uses `health_public[0].id`. This is source/test expression-shape mismatch; no evidence here of a runtime OAC defect. | `STALE_TEST_CONTRACT` pending parent execution |
 | Pipeline dependency constraint test | 1 Native | Assertion expects `types-all>=2024.1.0`, while source omits it; historical audit says that optional dependency constraint was invalid on PyPI and had been deliberately removed. | `STALE_TEST_CONTRACT` |
@@ -251,3 +259,64 @@ matrix, resolve the report artifact SHA mismatch, and obtain valid parent-run
 and exact-head scanner evidence. Keep PR open; no Main merge/release. No
 implementation, security suppression, blanket risk acceptance, or AWS
 resource creation is authorized by this reconciliation.
+
+## Checkpoint finalization ? 2026-12-16
+
+The historical 37-row Native failure cut is retained unchanged as history. Each
+of its 37 exact test IDs was matched to and passed in the current, process-isolated
+`RIS_NATIVE` run at source `4a9b5474b8106acd3f961bd08c7788c5d8b87e62`:
+**3,654 passed, 0 failed, 142 skipped, 459 subtests passed**. All 37 rows now
+carry an individual `current_retest` result and are `RESOLVED` only on that PASS.
+The separate 33 direct-run observations remain `TEST_CONFIGURATION`; they are
+not closed by the Native profile. The exact run and mutually exclusive skip
+reasons are retained in `evidence-review-01/RIS_NATIVE-final-4a9b5474.json` and
+the machine-readable matrix.
+
+The 142 skips are not passes. Exact pytest reasons group them as: 62 Mays source,
+consumer, module, or validator prerequisites; 39 local DynamoDB endpoint;
+11 parser CLI/Node; 16 Windows symlink/POSIX permission capabilities; 8 explicitly
+live AWS credentials; 4 saved/captured plan files; and 2 tests assigned to the
+isolated XRepo scope. These mutually exclusive groups total 142; all 142 exact
+node-level reasons are in the linked JSON. None was silently removed or inferred
+as PASS.
+
+Current privacy evidence and profiles: all nine active synthetic packages
+verify against their report and `terraform/lambda.zip` SHA-256
+`16bcbc2f51a0cfc4232e02f0aca27e0f2b7e3218afe14b77a1cd3da075d35a32`.
+Their declared package-source commit is `6c28d541ac379ddefc60c3552a2dd550f4c61ca0`
+(the evidence producer binds the latest commit of the declared package source
+files; the enclosing reviewed RIS source is `4a9b5474...`). `analysis-agent` and
+`ats-agent` remain inactive and have no generated evidence. Integrated `RIS_PRIVACY`
+passes all 12 groups. The exact Candidate-922 `RIS_PRIVACY` profile also passes:
+12 groups, 600 provider-original tests, 64 verifier tests, and 16 verifier
+subtests. Separately, the network-guarded synthetic worker/agent test set passes
+150 tests and 5 subtests.
+
+The Candidate-922 source commit is `922e7e9873550b4e2a08e847230a57d94c03f4e7`
+(2026-12-04 12:00:05 +01:00). Its actual test tree contains
+`lambda/tests/test_order_access_authorization.py` and `lambda/tests/test_index.py`,
+not `lambda/tests/test_ownership.py`. The version-aware selector now runs the
+existing ownership/authorization test for each exact checkout and keeps the
+index test; it blocks if neither contract file or the index test is present and
+never runs provider tests on unverified provenance. Exact integrated and 922
+privacy reports are retained. The source selector has an independent review;
+a non-current medium future-proofing note remains because selection currently
+uses file presence (both files in a future checkout would need explicit handling).
+
+The Candidate-922 Windows `MAYS_MODULE` profile remains blocked locally: its
+lambda, seed, and Cognito groups pass (600, 28, and 2 tests); builder tests report
+147 pass and 2 environment failures (Windows symlink privilege and Terraform's
+S3-backend credential resolution with empty AWS credentials); installer reports
+80 pass and 1 skip. Exact Linux Candidate-922 `MAYS_MODULE` is running via the
+existing Ubuntu workflow; see the execution report for the run ID/result. No AWS
+call was made or permitted by that workflow.
+
+The existing security register remains at **3,324 findings**. No scanner rerun,
+new discovery, blanket suppression, or risk acceptance was performed. Parent
+fingerprint reconciliation remains OPEN; historical findings and new checkpoint
+findings remain separate. Provider pins are unchanged, and Candidate 922 remains
+QA-only. `main` was verified read-only at
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` on 2026-12-16; PR #25 remains draft.
+No merge, release, deployment, or AWS operation occurred. Temporary AWS
+resources/costs/window/cleanup ownership remain UNKNOWN because this task
+prohibited AWS operations.
