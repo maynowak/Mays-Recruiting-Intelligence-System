@@ -209,3 +209,41 @@ not included in this report commit.
 - PR remains OPEN/DRAFT; merge and release remain BLOCKED. No security PASS is
   claimed. Exact-head CI, complete retained scanner evidence, and Candidate-922
   exact `UPGRADE_GATE` acceptance remain outstanding.
+
+## Security remediation continuation — 2026-12-16
+
+- Review scope: independent line-by-line review of the six Bandit B108 changes
+  in `tests/test_composite_lifecycle.py` and
+  `tests/test_plan_metadata_consolidation.py`. All are test-only fixtures.
+  `tempfile.gettempdir()` preserves the intended temporary-root contract; the
+  absolute-output-path case now uses an actual platform-absolute path, fixing
+  the former Windows-inaccurate `/abs/...` fixture. No test or assertion was
+  removed. No B101 assertion or B103 negative-test fixture was changed.
+- Regression evidence: focused command
+  `python -m pytest tests/test_composite_lifecycle.py
+  tests/test_plan_metadata_consolidation.py -q` — **51 passed**. Local Bandit
+  JSON on these two files reports **0 B108**; exit 1 remains because 43
+  unrelated Bandit results remain in these files. This is local evidence only,
+  not exact-HEAD hosted evidence.
+- The pre-fix exact-source run `49801623711` scanned PR head
+  `ebcc6c24012d266844d9df7a79877a4d57637387` via synthetic merge candidate
+  `d28b30a45b43859b88e5ca3fbd810ce9fef6fba8`: 3,343 findings, 2,678
+  baseline-present, 665 new, 30 absent. The six B108 findings are pending
+  exact pushed-HEAD confirmation; do not claim them resolved before the new
+  Bandit artifact is inspected.
+- Next severity/root-cause group remains the two Trivy HIGH `AWS-0135` findings
+  in `modules/sqs/main.tf` (queue and DLQ lack customer-managed-key
+  encryption). They remain OPEN: no AWS access/evidence or approved CMK/cost
+  change is authorized, and no safe state-preserving IaC correction was
+  established. No SQS change or suppression was made.
+- The exact-source Security run `49801623711` remains FAIL:
+  `reports_complete=false`; Bandit exit 1 with report, Trivy failed with report,
+  CodeQL and Gitleaks jobs succeeded, pip-audit exit 0. Gate blockers include
+  incomplete evidence, new findings, and unresolved HIGH/CRITICAL findings.
+- Main baseline read-only verification on 2026-12-16:
+  `origin/main` = `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`.
+- PR #25 remains OPEN/DRAFT on `ebcc6c24012d266844d9df7a79877a4d57637387`
+  before this continuation. Main merge and release remain BLOCKED.
+- AWS status was NOT CHECKED; no AWS operation was performed. Temporary
+  environment status, outstanding resources/costs, live-test window, and
+  cleanup owner/deadline remain UNKNOWN / NOT CHECKED.

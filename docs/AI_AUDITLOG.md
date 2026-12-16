@@ -19781,3 +19781,39 @@ with reviewed evidence before any merge/release.
 Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
 Failure/security review: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
 Machine matrix: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json
+
+[RIS-PR25-SECURITY-REMEDIATION-CONTINUE-2026-12-16]
+Date: 2026-12-16. PR #25 was OPEN/DRAFT at
+ebcc6c24012d266844d9df7a79877a4d57637387; verified Main was
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (`git ls-remote origin
+refs/heads/main`, read-only). Independently reviewed the six pending Bandit
+B108 test-fixture edits in tests/test_composite_lifecycle.py and
+tests/test_plan_metadata_consolidation.py. All fixed temporary paths now use
+tempfile.gettempdir(); the absolute-path case now tests a platform-absolute
+path. No test/assertion was removed, and B101 assertions and B103 negative
+tests remain unchanged.
+
+Regression evidence: `python -m pytest tests/test_composite_lifecycle.py
+tests/test_plan_metadata_consolidation.py -q` = 51 passed. A post-edit local
+Bandit JSON run on those files reports 0 B108 and 43 other findings; Bandit
+exit remains 1. This is not exact-HEAD evidence. Prior exact-source run
+49801623711 scanned PR head ebcc6c24012d266844d9df7a79877a4d57637387 via
+synthetic merge candidate d28b30a45b43859b88e5ca3fbd810ce9fef6fba8:
+3,343 total, 2,678 baseline-present, 665 new, 30 absent. Full report was
+incomplete and gate FAIL. Register and execution report updated; B108 remains
+pending until the pushed exact-HEAD Bandit artifact is checked.
+
+Next severity/root-cause group reviewed from that run: two Trivy HIGH
+AWS-0135 findings for SQS queue and DLQ encryption. Kept OPEN because no
+AWS operation, state evidence, CMK/cost-bearing change, or safe state-preserving
+correction is authorized. No source suppression/change. Current Security run
+49801623711 remains FAIL; CodeQL/Gitleaks/terraform-static/consolidation and
+installer-plan-tests passed; Bandit/pip-audit job, Trivy, separate CodeQL and
+security baseline gate failed. Exact report coverage: Bandit and Trivy
+failure:REPORT_FOUND; CodeQL success:REPORT_FOUND; Gitleaks
+success:CLEAN_NO_SARIF_EMITTED; pip-audit exit 0.
+
+No AWS identity/resource query or operation occurred; temporary-environment
+status, resources/costs, live-test window, cleanup owner/deadline and last
+read-only AWS check remain UNKNOWN/NOT CHECKED. No rediscovery, blanket
+suppression, Main merge, or release. Main merge and release remain BLOCKED.
