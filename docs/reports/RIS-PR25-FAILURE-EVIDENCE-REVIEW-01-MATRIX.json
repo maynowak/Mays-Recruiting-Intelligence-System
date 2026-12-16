@@ -41,7 +41,12 @@
       "test_definition_line": 163,
       "assertion_lines": [
         173
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_addition_agent.py::TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
@@ -67,7 +72,12 @@
       "test_definition_line": 163,
       "assertion_lines": [
         173
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_addition_agent.TestAdditionRegistration::test_executes_through_existing_agent_body",
@@ -94,7 +104,12 @@
       "assertion_lines": [
         160,
         161
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_addition_agent.py::TestAdditionRegistration::test_executes_through_existing_agent_body",
@@ -121,7 +136,12 @@
       "assertion_lines": [
         160,
         161
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_agent_order_body.TestEndToEnd::test_agent_order_executes_and_returns_42",
@@ -149,7 +169,12 @@
         315,
         316,
         317
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_agent_order_body.py::TestEndToEnd::test_agent_order_executes_and_returns_42",
@@ -177,7 +202,12 @@
         315,
         316,
         317
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_agent_order_body.TestEndToEnd::test_decimal_addition_is_exact",
@@ -203,7 +233,12 @@
       "test_definition_line": 319,
       "assertion_lines": [
         329
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_agent_order_body.py::TestEndToEnd::test_decimal_addition_is_exact",
@@ -229,13 +264,18 @@
       "test_definition_line": 319,
       "assertion_lines": [
         329
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_analysis_ecosystem_wiring.ManifestPinTest::test_plan_and_bundle_manifest",
       "test_file": "tests/test_analysis_ecosystem_wiring.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_plan_and_bundle_manifest`; test assertion/exception expectations are at line(s) not statically located in tests/test_analysis_ecosystem_wiring.py.",
+      "expected_behavior": "Pass the named contract `test_plan_and_bundle_manifest`; test assertion/exception expectations are at line(s) 187, 188, 189, 190, 191, 200, 203, 207, 208, 224 in tests/test_analysis_ecosystem_wiring.py.",
       "actual_behavior": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\DCI-Student\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\pr25-ci-recovery\\\\terraform\\\\lambda.zip'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -253,13 +293,29 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 182,
-      "assertion_lines": []
+      "assertion_lines": [
+        187,
+        188,
+        189,
+        190,
+        191,
+        200,
+        203,
+        207,
+        208,
+        224
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "failed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestPipelinePassesProfileToEntitlement::test_check_worker_entitlement_receives_the_work_item_profile",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) 384, 385, 386 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -277,13 +333,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 370,
-      "assertion_lines": []
+      "assertion_lines": [
+        384,
+        385,
+        386
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestPipelinePassesProfileToEntitlement::test_check_worker_entitlement_receives_the_work_item_profile",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) 384, 385, 386 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -301,13 +366,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 370,
-      "assertion_lines": []
+      "assertion_lines": [
+        384,
+        385,
+        386
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_entitlement_revoked_between_enqueue_and_execution_is_denied",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) 357, 358, 360 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -325,13 +399,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "negative",
       "test_definition_line": 355,
-      "assertion_lines": []
+      "assertion_lines": [
+        357,
+        358,
+        360
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_entitlement_revoked_between_enqueue_and_execution_is_denied",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) 357, 358, 360 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -349,13 +432,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "negative",
       "test_definition_line": 355,
-      "assertion_lines": []
+      "assertion_lines": [
+        357,
+        358,
+        360
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_foreign_profile_is_denied_by_the_worker",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) 339, 340, 341 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -373,13 +465,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "negative",
       "test_definition_line": 336,
-      "assertion_lines": []
+      "assertion_lines": [
+        339,
+        340,
+        341
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_foreign_profile_is_denied_by_the_worker",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) 339, 340, 341 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -397,13 +498,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "negative",
       "test_definition_line": 336,
-      "assertion_lines": []
+      "assertion_lines": [
+        339,
+        340,
+        341
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_partner_scoped_work_without_profile_is_denied",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) 346, 347, 348 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -421,13 +531,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "negative",
       "test_definition_line": 343,
-      "assertion_lines": []
+      "assertion_lines": [
+        346,
+        347,
+        348
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_partner_scoped_work_without_profile_is_denied",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) 346, 347, 348 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -445,13 +564,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "negative",
       "test_definition_line": 343,
-      "assertion_lines": []
+      "assertion_lines": [
+        346,
+        347,
+        348
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_profile_bound_entitlement_authorises_and_executes",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) 331, 332, 334 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -469,13 +597,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "positive",
       "test_definition_line": 329,
-      "assertion_lines": []
+      "assertion_lines": [
+        331,
+        332,
+        334
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_profile_bound_entitlement_authorises_and_executes",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) 331, 332, 334 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -493,13 +630,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "positive",
       "test_definition_line": 329,
-      "assertion_lines": []
+      "assertion_lines": [
+        331,
+        332,
+        334
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_unrelated_profile_row_does_not_authorise",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) 366 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -517,13 +663,20 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "negative",
       "test_definition_line": 362,
-      "assertion_lines": []
+      "assertion_lines": [
+        366
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_unrelated_profile_row_does_not_authorise",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) 366 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -541,13 +694,20 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "negative",
       "test_definition_line": 362,
-      "assertion_lines": []
+      "assertion_lines": [
+        366
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_user_wide_semantics_are_preserved",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) 352, 353 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -565,13 +725,21 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 350,
-      "assertion_lines": []
+      "assertion_lines": [
+        352,
+        353
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_user_wide_semantics_are_preserved",
       "test_file": "tests/test_api_profile_propagation.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) 352, 353 in tests/test_api_profile_propagation.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -589,13 +757,21 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 350,
-      "assertion_lines": []
+      "assertion_lines": [
+        352,
+        353
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.TransportOutputInjectionTest::test_active_provider_contract_excludes_candidate_ledger_requirements",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_active_provider_contract_excludes_candidate_ledger_requirements`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_active_provider_contract_excludes_candidate_ledger_requirements`; test assertion/exception expectations are at line(s) 108, 109, 110, 111, 112, 113, 115 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "ValueError: substring not found",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -613,13 +789,26 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 104,
-      "assertion_lines": []
+      "assertion_lines": [
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        115
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_candidate_requires_exact_clean_expected_origin",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_candidate_requires_exact_clean_expected_origin`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_candidate_requires_exact_clean_expected_origin`; test assertion/exception expectations are at line(s) 217, 221 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -637,13 +826,21 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 209,
-      "assertion_lines": []
+      "assertion_lines": [
+        217,
+        221
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_candidate_requires_matching_versioned_manifest",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_candidate_requires_matching_versioned_manifest`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_candidate_requires_matching_versioned_manifest`; test assertion/exception expectations are at line(s) 205 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -661,13 +858,20 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 204,
-      "assertion_lines": []
+      "assertion_lines": [
+        205
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_dirty_candidate_fails_closed",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_dirty_candidate_fails_closed`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_dirty_candidate_fails_closed`; test assertion/exception expectations are at line(s) 232 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -685,13 +889,20 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 224,
-      "assertion_lines": []
+      "assertion_lines": [
+        232
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.BuilderToolResolutionTest::test_git_commands_use_path_without_windows_executable_rewrite",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_git_commands_use_path_without_windows_executable_rewrite`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_git_commands_use_path_without_windows_executable_rewrite`; test assertion/exception expectations are at line(s) 249 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AssertionError: 'git' != 'C:\\\\Program Files\\\\Git\\\\bin\\\\git.exe'\n- git\n+ C:\\Program Files\\Git\\bin\\git.exe",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -709,13 +920,20 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 244,
-      "assertion_lines": []
+      "assertion_lines": [
+        249
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.PatchFreeContractDetectionTest::test_optional_lambda_log_output_is_safe_when_monitoring_disabled",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_is_safe_when_monitoring_disabled`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_is_safe_when_monitoring_disabled`; test assertion/exception expectations are at line(s) 176, 181 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'make_optional_lambda_log_output_safe'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -733,13 +951,21 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 166,
-      "assertion_lines": []
+      "assertion_lines": [
+        176,
+        181
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_build_mays_orders_transport_outputs.PatchFreeContractDetectionTest::test_optional_lambda_log_output_patch_fails_closed_on_contract_drift",
       "test_file": "tests/test_build_mays_orders_transport_outputs.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_patch_fails_closed_on_contract_drift`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_patch_fails_closed_on_contract_drift`; test assertion/exception expectations are at line(s) 188 in tests/test_build_mays_orders_transport_outputs.py.",
       "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'make_optional_lambda_log_output_safe'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -757,7 +983,14 @@
       "classification": "MERGE_REGRESSION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 183,
-      "assertion_lines": []
+      "assertion_lines": [
+        188
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_g2c7d_plan_input_contract::test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default",
@@ -786,7 +1019,12 @@
         79,
         90,
         91
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_health_security::test_public_presentation_via_cloudfront_oac",
@@ -818,13 +1056,18 @@
         70,
         71,
         72
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "skipped",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_lambda_packaging.TestPackage::test_c_exclusions",
       "test_file": "tests/test_lambda_packaging.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_c_exclusions`; test assertion/exception expectations are at line(s) not statically located in tests/test_lambda_packaging.py.",
+      "expected_behavior": "Pass the named contract `test_c_exclusions`; test assertion/exception expectations are at line(s) 75, 77, 78, 79 in tests/test_lambda_packaging.py.",
       "actual_behavior": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\DCI-Student\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\pr25-ci-recovery\\\\terraform\\\\lambda.zip'",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -842,7 +1085,17 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 72,
-      "assertion_lines": []
+      "assertion_lines": [
+        75,
+        77,
+        78,
+        79
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "failed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_old_managed_orders_result_wiring::test_db4_outputs_are_native_builder_contract_not_reinjected",
@@ -869,7 +1122,12 @@
       "assertion_lines": [
         55,
         57
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "failed",
+        "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
@@ -900,7 +1158,12 @@
         351,
         352,
         353
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_order_transport_contract.py::TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
@@ -931,7 +1194,12 @@
         351,
         352,
         353
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_partner_privacy_inspection::test_consent_snapshot_exports_all_purposes_and_complete_history",
@@ -962,7 +1230,12 @@
         277,
         278,
         279
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_partner_privacy_inspection::test_export_marks_consent_store_unavailable_instead_of_empty",
@@ -991,7 +1264,12 @@
         249,
         250,
         251
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_partner_privacy_inspection::test_export_with_ready_cv_file_is_not_reported_complete",
@@ -1020,13 +1298,18 @@
         318,
         319,
         320
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_privacy_package_material::test_addition_package_material_is_current_and_synthetic_only",
       "test_file": "tests/test_privacy_package_material.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_addition_package_material_is_current_and_synthetic_only`; test assertion/exception expectations are at line(s) not statically located in tests/test_privacy_package_material.py.",
+      "expected_behavior": "Pass the named contract `test_addition_package_material_is_current_and_synthetic_only`; test assertion/exception expectations are at line(s) 19, 20, 21, 22, 24, 25 in tests/test_privacy_package_material.py.",
       "actual_behavior": "AssertionError: expected privacy declaration/evidence is None.",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1044,13 +1327,25 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 16,
-      "assertion_lines": []
+      "assertion_lines": [
+        19,
+        20,
+        21,
+        22,
+        24,
+        25
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_privacy_package_material::test_refreshed_active_synthetic_packages_have_current_evidence",
       "test_file": "tests/test_privacy_package_material.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_refreshed_active_synthetic_packages_have_current_evidence`; test assertion/exception expectations are at line(s) not statically located in tests/test_privacy_package_material.py.",
+      "expected_behavior": "Pass the named contract `test_refreshed_active_synthetic_packages_have_current_evidence`; test assertion/exception expectations are at line(s) 39, 40, 41, 42, 44, 45 in tests/test_privacy_package_material.py.",
       "actual_behavior": "AssertionError: expected privacy declaration/evidence is None.",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1068,7 +1363,19 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 28,
-      "assertion_lines": []
+      "assertion_lines": [
+        39,
+        40,
+        41,
+        42,
+        44,
+        45
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_storage_consolidation::test_data_bucket_retirement_is_not_misclassified_as_shared_teardown",
@@ -1097,7 +1404,12 @@
         107,
         118,
         119
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_upgrade_pipeline_dependency_profile::test_pipeline_requirements_preserve_base_constraints_without_optional_typing",
@@ -1127,13 +1439,18 @@
         38,
         39,
         40
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "NOT_OBSERVED_IN_FULL_PARENT_RUN",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_completed_order_work_forwards_one_order_result",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) 797, 799, 800, 801, 802, 804, 806, 809, 810, 811 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1151,13 +1468,29 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 791,
-      "assertion_lines": []
+      "assertion_lines": [
+        797,
+        799,
+        800,
+        801,
+        802,
+        804,
+        806,
+        809,
+        810,
+        811
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_completed_order_work_forwards_one_order_result",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) 797, 799, 800, 801, 802, 804, 806, 809, 810, 811 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1175,13 +1508,29 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 791,
-      "assertion_lines": []
+      "assertion_lines": [
+        797,
+        799,
+        800,
+        801,
+        802,
+        804,
+        806,
+        809,
+        810,
+        811
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_correlation_is_persisted_on_the_row",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) 787, 788, 789 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1199,13 +1548,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 781,
-      "assertion_lines": []
+      "assertion_lines": [
+        787,
+        788,
+        789
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_correlation_is_persisted_on_the_row",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) 787, 788, 789 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1223,13 +1581,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 781,
-      "assertion_lines": []
+      "assertion_lines": [
+        787,
+        788,
+        789
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_duplicate_delivery_no_second_run",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_duplicate_delivery_no_second_run`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_no_second_run`; test assertion/exception expectations are at line(s) 658, 662, 663, 664, 666, 667 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1247,13 +1614,25 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 654,
-      "assertion_lines": []
+      "assertion_lines": [
+        658,
+        662,
+        663,
+        664,
+        666,
+        667
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_duplicate_delivery_reemits_the_same_result",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) 871, 872, 873, 874 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1271,13 +1650,23 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 863,
-      "assertion_lines": []
+      "assertion_lines": [
+        871,
+        872,
+        873,
+        874
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_duplicate_delivery_reemits_the_same_result",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) 871, 872, 873, 874 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1295,13 +1684,23 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 863,
-      "assertion_lines": []
+      "assertion_lines": [
+        871,
+        872,
+        873,
+        874
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_execution_fence_can_suppress_after_admission",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_execution_fence_can_suppress_after_admission`; test assertion/exception expectations are at line(s) 608 in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_execution_fence_can_suppress_after_admission`; test assertion/exception expectations are at line(s) 608, 612 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1320,14 +1719,20 @@
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 597,
       "assertion_lines": [
-        608
-      ]
+        608,
+        612
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_existing_queued_item_claim_executes_without_retry_claim",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_existing_queued_item_claim_executes_without_retry_claim`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_existing_queued_item_claim_executes_without_retry_claim`; test assertion/exception expectations are at line(s) 291, 292, 296, 297, 298, 299, 300 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1345,13 +1750,26 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 269,
-      "assertion_lines": []
+      "assertion_lines": [
+        291,
+        292,
+        296,
+        297,
+        298,
+        299,
+        300
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_happy_path_selects_reference_agent_via_ecosystem",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_happy_path_selects_reference_agent_via_ecosystem`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_happy_path_selects_reference_agent_via_ecosystem`; test assertion/exception expectations are at line(s) 618, 619, 620, 621, 622, 624, 625, 626, 627, 628, 629, 630, 632 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1369,13 +1787,32 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 614,
-      "assertion_lines": []
+      "assertion_lines": [
+        618,
+        619,
+        620,
+        621,
+        622,
+        624,
+        625,
+        626,
+        627,
+        628,
+        629,
+        630,
+        632
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_lost_initial_claim_suppresses_execution",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_lost_initial_claim_suppresses_execution`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_lost_initial_claim_suppresses_execution`; test assertion/exception expectations are at line(s) 333, 334, 335, 336 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1393,13 +1830,23 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 302,
-      "assertion_lines": []
+      "assertion_lines": [
+        333,
+        334,
+        335,
+        336
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_missing_correlation_is_skipped",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) 830, 832, 833 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1417,13 +1864,22 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 822,
-      "assertion_lines": []
+      "assertion_lines": [
+        830,
+        832,
+        833
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_missing_correlation_is_skipped",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) 830, 832, 833 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1441,13 +1897,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 822,
-      "assertion_lines": []
+      "assertion_lines": [
+        830,
+        832,
+        833
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_no_result_transport_configuration_skips",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) 845, 846 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1465,13 +1930,21 @@
       "classification": "MISSING_ARTIFACT",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 835,
-      "assertion_lines": []
+      "assertion_lines": [
+        845,
+        846
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_no_result_transport_configuration_skips",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) 845, 846 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1489,13 +1962,21 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 835,
-      "assertion_lines": []
+      "assertion_lines": [
+        845,
+        846
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_non_order_work_is_not_forwarded",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_non_order_work_is_not_forwarded`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_non_order_work_is_not_forwarded`; test assertion/exception expectations are at line(s) 820 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1513,13 +1994,20 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 814,
-      "assertion_lines": []
+      "assertion_lines": [
+        820
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_permanent_agent_error_is_terminal_and_not_retried",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_permanent_agent_error_is_terminal_and_not_retried`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_permanent_agent_error_is_terminal_and_not_retried`; test assertion/exception expectations are at line(s) 593, 594, 595 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1537,13 +2025,22 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 576,
-      "assertion_lines": []
+      "assertion_lines": [
+        593,
+        594,
+        595
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_preexisting_running_item_remains_suppressed",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_preexisting_running_item_remains_suppressed`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_preexisting_running_item_remains_suppressed`; test assertion/exception expectations are at line(s) 355, 356, 357, 358, 359 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1561,7 +2058,18 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 338,
-      "assertion_lines": []
+      "assertion_lines": [
+        355,
+        356,
+        357,
+        358,
+        359
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_blocks_existing_inflight_row_after_fence",
@@ -1587,13 +2095,18 @@
       "test_definition_line": 453,
       "assertion_lines": [
         465
-      ]
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_blocks_replay_after_fence_and_missing_row",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_production_admission_blocks_replay_after_fence_and_missing_row`; test assertion/exception expectations are at line(s) 444 in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_production_admission_blocks_replay_after_fence_and_missing_row`; test assertion/exception expectations are at line(s) 444, 449, 450, 451 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1612,14 +2125,22 @@
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 432,
       "assertion_lines": [
-        444
-      ]
+        444,
+        449,
+        450,
+        451
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_uses_atomic_fence_transaction_for_create",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_production_admission_uses_atomic_fence_transaction_for_create`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_production_admission_uses_atomic_fence_transaction_for_create`; test assertion/exception expectations are at line(s) 478, 479 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1637,13 +2158,21 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 470,
-      "assertion_lines": []
+      "assertion_lines": [
+        478,
+        479
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_retry_after_failure_is_new_attempt",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_retry_after_failure_is_new_attempt`; test assertion/exception expectations are at line(s) 687 in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_retry_after_failure_is_new_attempt`; test assertion/exception expectations are at line(s) 687, 689, 690, 693, 694, 695, 696, 697 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1662,14 +2191,26 @@
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 669,
       "assertion_lines": [
-        687
-      ]
+        687,
+        689,
+        690,
+        693,
+        694,
+        695,
+        696,
+        697
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_retry_claim_lost_does_not_execute_agent",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_retry_claim_lost_does_not_execute_agent`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_retry_claim_lost_does_not_execute_agent`; test assertion/exception expectations are at line(s) 391, 392, 393, 394 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1687,13 +2228,23 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 361,
-      "assertion_lines": []
+      "assertion_lines": [
+        391,
+        392,
+        393,
+        394
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_selection_by_capability_not_hardcoded",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_selection_by_capability_not_hardcoded`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_selection_by_capability_not_hardcoded`; test assertion/exception expectations are at line(s) 651, 652 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1711,13 +2262,21 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 634,
-      "assertion_lines": []
+      "assertion_lines": [
+        651,
+        652
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_sender_failure_keeps_row_completed_and_raises",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "native",
-      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856 in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856, 860, 861 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
       "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1736,14 +2295,21 @@
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 849,
       "assertion_lines": [
-        856
-      ]
+        856,
+        860,
+        861
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_sender_failure_keeps_row_completed_and_raises",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856 in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856, 860, 861 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1762,14 +2328,21 @@
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 849,
       "assertion_lines": [
-        856
-      ]
+        856,
+        860,
+        861
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "failed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     },
     {
       "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_terminal_dead_letter_is_suppressed",
       "test_file": "tests/test_worker_pipeline.py",
       "run": "direct",
-      "expected_behavior": "Pass the named contract `test_terminal_dead_letter_is_suppressed`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "expected_behavior": "Pass the named contract `test_terminal_dead_letter_is_suppressed`; test assertion/exception expectations are at line(s) 572, 573, 574 in tests/test_worker_pipeline.py.",
       "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
       "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
       "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
@@ -1787,7 +2360,16 @@
       "classification": "TEST_CONFIGURATION",
       "authorization_polarity": "not an authorization test",
       "test_definition_line": 561,
-      "assertion_lines": []
+      "assertion_lines": [
+        572,
+        573,
+        574
+      ],
+      "parent_full_suite_observation": {
+        "main_upgrader": "passed",
+        "dsgvo": "passed",
+        "method": "whole-parent pytest suite; observational only, not a clean focused rerun"
+      }
     }
   ],
   "limitations": [
@@ -1796,5 +2378,20 @@
     "Direct pytest command omitted explicit synthetic flags; effective inherited environment was not captured.",
     "Expected behavior is summarized from test name because the shell run did not preserve JUnit assertions for all nodes.",
     "No synthetic-flag changes have been applied globally; direct run is not authorization acceptance evidence."
-  ]
+  ],
+  "parent_suite_runs": {
+    "main_upgrader": {
+      "tests": 4220,
+      "failures": 14,
+      "errors": 0,
+      "skipped": 148
+    },
+    "dsgvo": {
+      "tests": 4202,
+      "failures": 35,
+      "errors": 0,
+      "skipped": 145
+    },
+    "caveat": "An initial selector conversion error invoked the full parent suite rather than target IDs. These aggregate results are reported transparently as broad observations; they are not treated as an isolated regression test. A subsequent focused DSGVO selection observed 5 passed / 2 failed, including both privacy-package evidence tests failing because declarations were None. Main targeted selection did not complete (unmatched IDs)."
+  }
 }

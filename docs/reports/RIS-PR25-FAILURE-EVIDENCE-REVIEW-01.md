@@ -18,10 +18,12 @@ models were not available to this session; no independent reviewer established.
 
 ## Executive disposition
 
-**NOT DONE — independent parent executions, exact row-level first-seen security
-evidence, and full test traces are not all available.** The functional failures
-are enumerated and classified with the evidence that exists; `UNKNOWN` and
-parent-static-only results are explicit rather than treated as passes.
+**NOT DONE — the exact parent-node comparison is incomplete, exact row-level
+first-seen security evidence is unavailable, and the direct failure run has no
+committed JUnit trace.** Parent-wide exploratory runs are now recorded below;
+they are not represented as focused regression proof. Functional failures are
+enumerated and classified with the evidence that exists; unknowns remain
+explicit rather than treated as passes.
 
 PR #25 remains blocked. No finding was suppressed or blanket-accepted. This
 review did not run an AWS command or create AWS resources. Temporary AWS
@@ -62,6 +64,25 @@ presence against each parent. Eighteen tests appear in both captured runs;
 in the local OpenCode shell capture, not as a committed JUnit report.
 
 ### Failure groups and classifications
+
+### Parent execution evidence (scope limitation)
+
+Exploratory, network-guarded whole-suite executions were performed in clean
+parent worktrees with scoped synthetic flags and empty AWS config/credential
+files: Main parent `b1f8ddf5`: 4,220 collected, 3,599 passed, 14 failed,
+148 skipped; DSGVO parent `8b69ad34`: 4,202 collected, 3,559 passed,
+35 failed, 145 skipped. One selector-format error inadvertently invoked each
+whole suite instead of the selected nodes; these broad results are disclosed
+and are not treated as isolated regression evidence. A subsequent focused
+DSGVO selection resolved seven requested nodes: five passed and the two
+privacy-package-material tests failed because their declarations were `None`.
+The Main focused selection did not complete because pytest could not resolve
+four selected node IDs; those results are not inferred. JUnit outputs and
+console captures remain local under `docs/reports/evidence-review-01/` and are
+excluded from the pushed, redacted handoff. The matrix gives each row's
+full-suite observation where it could be mapped; `NOT_OBSERVED` is not a pass.
+Exact focused comparisons for all 37 Native nodes against both parents remain
+incomplete.
 
 | Failure group | Count / run | Evidence and actual result | Classification |
 |---|---:|---|---|

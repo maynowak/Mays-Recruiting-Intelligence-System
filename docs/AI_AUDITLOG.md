@@ -19697,3 +19697,20 @@ terraform-static all pending. Do not infer completion. No implementation path
 was staged; dirty runtime/guard files and untracked raw evidence remain
 excluded. Merge/release remain blocked.
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE — 2026-12-16]
+Correction/addendum: isolated parent worktrees were created and tested under
+the network guard, with command-scoped synthetic flags and empty AWS config/
+credential files. A node-selector conversion error caused the first invocation
+to run each entire parent suite rather than just the requested nodes. Main:
+4,220 collected / 14 failed / 148 skipped. DSGVO: 4,202 collected / 35 failed /
+145 skipped. These broad observations are disclosed, not treated as focused
+regression proof. The subsequent focused DSGVO selection resolved seven
+requested nodes: five passed and two privacy-package-material tests failed
+because declarations were None. Main focused selection failed to resolve four
+node IDs and ran no tests. Per-row status was added to the matrix, with this
+caveat. JUnit/captures remain local and untracked; no generated file in either
+parent worktree is tracked or modified. Exact focused execution of all 37
+Native failure nodes against both parents remains incomplete; acceptance
+remains blocked. No AWS CLI/API or Terraform backend operation was run.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE]
