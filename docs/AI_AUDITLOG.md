@@ -19782,6 +19782,30 @@ Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
 Failure/security review: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
 Machine matrix: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json
 
+[RIS-PR25-SECURITY-EXACT-HEAD-RESCAN-2026-12-16]
+Date: 2026-12-16. Reviewed exact run 49808194221 from workflow_dispatch at PR
+commit 94d8ab5ada56c01c67ee2f1f9338684e8b2e9308 (same as run headSha and
+consolidated candidate_sha). Exact Bandit report contains 2,978 findings:
+B108=0, B103=4, B101=2,717. Thus the six fixed test-path B108 rows are absent
+at the pushed HEAD. Focused tests remain 51/51 PASS. No B101 assertions or B103
+negative tests were removed.
+
+Consolidated scan contains 3,337 findings (2,678 baseline-present, 659 new,
+30 absent), down six from pre-fix run 49801623711 (3,343/2,678/665/30).
+This matches the six B108 findings only. Security gate remains FAIL and
+reports_complete=false: Bandit exit 1 with report, Trivy failed with report,
+CodeQL passed with report, Gitleaks failed with report missing, pip-audit exit
+0. No PASS inferred. Report and persistent register updated.
+
+Next severity/root cause: the two SQS queue/DLQ AWS-0135 HIGHs remain OPEN.
+No safe authorized remediation exists without state/deployed-configuration
+evidence or a separately approved cost-bearing change; no AWS operation or
+resource change performed. No blanket suppression or further discovery.
+Main verified at b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains
+OPEN/DRAFT; merge/release BLOCKED. Temporary AWS status, resources/costs,
+live-test window, cleanup responsibility/deadline and last read-only AWS
+check remain UNKNOWN / NOT CHECKED.
+
 [RIS-PR25-SECURITY-REMEDIATION-CONTINUE-2026-12-16]
 Date: 2026-12-16. PR #25 was OPEN/DRAFT at
 ebcc6c24012d266844d9df7a79877a4d57637387; verified Main was

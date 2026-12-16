@@ -4,29 +4,43 @@
   "updated": "2026-12-16",
   "repository": "maynowak/Mays-Recruiting-Intelligence-System",
   "pr": 25,
-  "expected_head_at_review": "ebcc6c24012d266844d9df7a79877a4d57637387",
+  "expected_head_at_review": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
   "exact_tree_evidence": {
-    "run_id": 49801623711,
-    "workflow_merge_sha": "d28b30a45b43859b88e5ca3fbd810ce9fef6fba8",
-    "pr_head_sha": "ebcc6c24012d266844d9df7a79877a4d57637387",
-    "finding_count": 3343,
+    "run_id": 49808194221,
+    "candidate_sha": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
+    "pr_head_sha": "94d8ab5ada56c01c67ee2f1f9338684e8b2e9308",
+    "finding_count": 3337,
     "baseline_total": 2708,
     "baseline_present": 2678,
-    "new": 665,
+    "new": 659,
     "no_longer_present": 30,
     "reports_complete": false,
     "gate": "FAIL",
-    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\ris-security-head-49801623711",
+    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\ris-security-head-49808194221",
     "scanner_coverage": {
       "bandit": "failure:REPORT_FOUND",
       "codeql": "success:REPORT_FOUND",
-      "gitleaks": "success:CLEAN_NO_SARIF_EMITTED",
+      "gitleaks": "failure:REPORT_MISSING",
       "pip_audit": "success:REPORT_FOUND",
       "trivy": "failure:REPORT_FOUND"
     },
     "scanner_exit_codes": {
       "bandit": 1,
       "pip_audit": 0
+    },
+    "bandit_result_counts": {
+      "bandit_findings": 2978,
+      "bandit_b108": 0,
+      "bandit_b103": 4,
+      "bandit_b101": 2717
+    },
+    "verified_reduction": {
+      "group": "Bandit B108 fixed temporary paths in tests",
+      "before_new_findings": 665,
+      "after_new_findings": 659,
+      "finding_delta": -6,
+      "exact_head_bandit_b108": 0,
+      "status": "RESOLVED_BY_EXACT_HEAD_RESCAN"
     }
   },
   "historical_cut": {
@@ -106,12 +120,6 @@
     }
   ],
   "unresolved_groups": [
-    {
-      "group": "Bandit B108 test temporary-path findings",
-      "count": 6,
-      "status": "CORRECTED_PENDING_EXACT_HEAD_RESCAN",
-      "details": "Six MEDIUM findings (three in tests/test_composite_lifecycle.py and three in tests/test_plan_metadata_consolidation.py) were reviewed and changed from fixed POSIX /tmp and /abs fixtures to tempfile.gettempdir()-based paths. All test assertions remain; B101 assertions and B103 negative tests were not changed. Focused regression evidence is 51 passed. A post-correction local Bandit JSON run reports zero B108 (exit 1 for 43 other findings). Do not mark the six resolved until an exact pushed-HEAD Bandit artifact confirms the reduction."
-    },
     {
       "group": "workflow trust boundary",
       "count": 9,

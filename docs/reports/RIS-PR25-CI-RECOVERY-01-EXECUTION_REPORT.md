@@ -247,3 +247,27 @@ not included in this report commit.
 - AWS status was NOT CHECKED; no AWS operation was performed. Temporary
   environment status, outstanding resources/costs, live-test window, and
   cleanup owner/deadline remain UNKNOWN / NOT CHECKED.
+
+## Exact-head Bandit rescan — 2026-12-16
+
+- Commit `94d8ab5ada56c01c67ee2f1f9338684e8b2e9308` was pushed to the PR #25
+  branch and scanned directly by Security workflow dispatch run
+  [49808194221](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49808194221).
+  The run's `headSha` and consolidated `candidate_sha` both equal this PR HEAD.
+- Exact pushed-HEAD Bandit artifact: **2,978 findings; B108 = 0**. B103 = 4
+  and B101 = 2,717 remain present; no negative tests or test assertions were
+  removed. The six B108 findings are verified absent.
+- Exact consolidated count fell from 3,343 to **3,337**: baseline-present
+  remains 2,678, new findings fell from 665 to **659**, and 30 baseline
+  findings remain absent. The six-row delta matches the B108 group; no broader
+  reduction is claimed.
+- Regression tests remain **51 passed**. Register updated to resolve the B108
+  group based on this exact-head evidence and to record run `49808194221`.
+- The full security gate remains **FAIL** (`reports_complete=false`): Bandit
+  exit 1 with report, Trivy failed with report, CodeQL succeeded with report,
+  Gitleaks failed with no report, and pip-audit exit 0. Findings, incomplete
+  evidence, and unresolved HIGH/CRITICAL blockers remain. No security PASS.
+- Two SQS AWS-0135 HIGHs remain OPEN; no AWS operation, CMK, paid resource,
+  state change, or suppression. Main baseline remains
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; PR remains OPEN/DRAFT and
+  Main merge/release remain BLOCKED.
