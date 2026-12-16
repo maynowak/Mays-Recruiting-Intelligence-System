@@ -9,6 +9,7 @@ def test_report_normalizes_findings_without_secret_values(tmp_path):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
     (artifacts / "bandit.json").write_text(json.dumps({
+        "errors": [], "metrics": {},
         "results": [{"issue_severity": "HIGH", "test_id": "B602",
                      "filename": "agents/example.py", "line_number": 7,
                      "issue_text": "subprocess call with shell=True"}],
@@ -43,9 +44,11 @@ def test_missing_reports_are_not_called_clean(tmp_path):
 def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
-    (artifacts / "bandit.json").write_text('{"results": []}')
+    (artifacts / "bandit.json").write_text(
+        '{"errors": [], "metrics": {}, "results": []}')
     (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
-    (artifacts / "trivy.json").write_text('{"Results": []}')
+    (artifacts / "trivy.json").write_text(
+        '{"SchemaVersion": 2, "Results": []}')
     (artifacts / "codeql.sarif").write_text(json.dumps({
         "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
                   "results": []}]}))
@@ -65,7 +68,12 @@ def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
 def test_combined_python_job_reports_independent_scanner_results(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
-    (artifacts / "bandit.json").write_text('{"results": [{"test_id":"B101"}]}')
+    (artifacts / "bandit.json").write_text(json.dumps({
+        "errors": [], "metrics": {},
+        "results": [{"test_id": "B101", "issue_severity": "LOW",
+                     "filename": "tests/test_example.py", "line_number": 1,
+                     "issue_text": "assert used"}],
+    }))
     (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":1,"pip_audit_exit":0}')
@@ -82,11 +90,13 @@ def test_combined_python_job_reports_independent_scanner_results(tmp_path, monke
 def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
-    (artifacts / "bandit.json").write_text('{"results": []}')
+    (artifacts / "bandit.json").write_text(
+        '{"errors": [], "metrics": {}, "results": []}')
     (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":0,"pip_audit_exit":0}')
-    (artifacts / "trivy.json").write_text('{"Results": []}')
+    (artifacts / "trivy.json").write_text(
+        '{"SchemaVersion": 2, "Results": []}')
     (artifacts / "codeql.sarif").write_text(json.dumps({
         "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
                   "results": []}]}))
@@ -107,6 +117,47 @@ def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkey
     assert result["reports_complete"] is False
     assert result["gate"]["status"] == "FAIL"
     assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
+    assert "scanner_execution_failed" in result["gate"]["blockers"]
+
+
+def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text(json.dumps({
+        "errors": [], "metrics": {},
+        "results": [{"issue_severity": "LOW", "test_id": "B101",
+                     "filename": "tests/test_example.py", "line_number": 1,
+                     "issue_text": "assert used"}],
+    }))
+    (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
+    (artifacts / "scanner-status.json").write_text(
+        '{"bandit_exit":1,"pip_audit_exit":0}')
+    (artifacts / "trivy.json").write_text(
+        '{"SchemaVersion": 2, "Results": []}')
+    (artifacts / "codeql.sarif").write_text(json.dumps({
+        "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
+                  "results": []}]}))
+    (artifacts / "npm-applicability.json").write_text(
+        '{"status": "NOT_APPLICABLE", "manifests": []}')
+    (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
+    monkeypatch.setenv("CODEQL_RESULT", "success")
+    monkeypatch.setenv("PYTHON_RESULT", "failure")
+    monkeypatch.setenv("GITLEAKS_RESULT", "success")
+    monkeypatch.setenv("TERRAFORM_RESULT", "success")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is True
+    assert result["scan_coverage"]["bandit"] == "failure:REPORT_FOUND"
+    assert result["scan_coverage"]["gitleaks"] == "success:CLEAN_NO_SARIF_EMITTED"
+    assert "bandit-exit-1" in result["scanner_failures"]
+    assert result["gate"]["status"] == "FAIL"
+    assert "scanner_execution_failed" in result["gate"]["blockers"]
+    assert "new" in result["gate"]["blockers"]
 
 
 def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):

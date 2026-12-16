@@ -151,11 +151,14 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
 
 
 def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
-                  comparison: dict[str, Any], reports_complete: bool) -> dict[str, Any]:
+                  comparison: dict[str, Any], reports_complete: bool,
+                  scanner_failures: list[str] | None = None) -> dict[str, Any]:
     """Fail closed on evidence gaps and policy blockers; never suppress findings."""
     blockers: list[str] = []
     if not reports_complete:
         blockers.append("mandatory_scanner_evidence_incomplete")
+    if scanner_failures:
+        blockers.append("scanner_execution_failed")
     reviewed_ids = sorted(
         entry["finding_id"] for entry in baseline["findings"]
         if entry.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
@@ -210,24 +213,41 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
             continue
         name = path.name.lower()
         if "bandit" in name and isinstance(data, dict):
-            statuses["bandit"] = "REPORT_FOUND"
-            for row in data.get("results", []):
+            results = data.get("results")
+            errors = data.get("errors")
+            metrics = data.get("metrics")
+            statuses["bandit"] = (
+                "REPORT_FOUND"
+                if isinstance(results, list) and isinstance(errors, list)
+                and not errors and isinstance(metrics, dict)
+                else "REPORT_INCOMPLETE"
+            )
+            for row in results if isinstance(results, list) else []:
                 loc = row.get("issue_text", "")
                 findings.append(_finding(
                     "Bandit", row.get("issue_severity", ""),
                     row.get("test_id", ""), row.get("filename", ""),
                     row.get("line_number"), loc))
         elif "pip-audit" in name and isinstance(data, dict):
-            statuses["pip-audit"] = "REPORT_FOUND"
-            for dep in data.get("dependencies", []):
+            dependencies = data.get("dependencies")
+            statuses["pip-audit"] = (
+                "REPORT_FOUND" if isinstance(dependencies, list)
+                else "REPORT_INCOMPLETE"
+            )
+            for dep in dependencies if isinstance(dependencies, list) else []:
                 for vuln in dep.get("vulns", []):
                     findings.append(_finding(
                         "pip-audit", "UNKNOWN",
                         vuln.get("id", ""), dep.get("name", ""), None,
                         vuln.get("description", "")))
         elif "trivy" in name and isinstance(data, dict):
-            statuses["trivy"] = "REPORT_FOUND"
-            for result in data.get("Results", []):
+            results = data.get("Results")
+            statuses["trivy"] = (
+                "REPORT_FOUND"
+                if data.get("SchemaVersion") == 2 and isinstance(results, list)
+                else "REPORT_INCOMPLETE"
+            )
+            for result in results if isinstance(results, list) else []:
                 for misconfig in result.get("Misconfigurations") or []:
                     findings.append(_finding(
                         "Trivy", misconfig.get("Severity", ""),
@@ -246,7 +266,7 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
 
     for path in root.rglob("*.sarif"):
         data = _load(path)
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or not isinstance(data.get("runs"), list):
             continue
         for run in data.get("runs", []):
             driver = (run.get("tool", {}).get("driver", {}).get("name", "")
@@ -299,8 +319,12 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
 def write_report(artifacts: Path, output: Path, candidate: str,
                  baseline_path: Path | None = None) -> dict[str, Any]:
     findings, report_status = collect(artifacts)
+    job_results = {
+        env_key: os.environ.get(env_key, "UNKNOWN")
+        for env_key in set(JOB_ENV.values())
+    }
     statuses = {
-        scanner: os.environ.get(env_key, "UNKNOWN")
+        scanner: job_results[env_key]
         for scanner, env_key in JOB_ENV.items()
     }
     scanner_status_path = next(iter(artifacts.rglob("scanner-status.json")), None)
@@ -314,19 +338,18 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     mode_report = next(iter(artifacts.rglob("git-mode-audit.json")), None)
     mode_data = _load(mode_report) if mode_report else None
     mode_complete = isinstance(mode_data, dict) and mode_data.get("passed") is True
-    scanner_jobs_success = all(state == "success" for state in statuses.values())
     scanner_artifacts_complete = all(
         report_status[name] == "REPORT_FOUND"
         or (name == "gitleaks" and statuses[name] == "success")
         for name in report_status
     )
-    scanner_exit_codes_success = all(
-        code == 0 for code in scanner_exit_codes.values()
-    )
-    reports_complete = (
-        mode_complete and scanner_jobs_success and scanner_artifacts_complete
-        and scanner_exit_codes_success
-    )
+    # Artifact completeness is independent of scanner outcomes: valid reports
+    # remain usable evidence when findings cause a scanner's exit code to be
+    # nonzero. The execution failure is recorded and separately blocks the gate.
+    reports_complete = mode_complete and scanner_artifacts_complete
+    # This workflow's Gitleaks job is the scanner action itself; successful
+    # completion is its authoritative clean signal and intentionally emits no
+    # SARIF/artifact. A failed job without a report remains missing evidence.
     if report_status["gitleaks"] != "REPORT_FOUND" and statuses["gitleaks"] == "success":
         statuses["gitleaks"] += ":CLEAN_NO_SARIF_EMITTED"
     for scanner, state in report_status.items():
@@ -334,8 +357,14 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             exit_code = scanner_exit_codes.get(scanner)
             result = ("success" if exit_code == 0 else
                       "failure" if exit_code is not None else
-                      statuses[scanner])
+                      job_results[JOB_ENV[scanner]])
             statuses[scanner] = f"{result}:REPORT_FOUND"
+        elif state == "REPORT_INCOMPLETE":
+            exit_code = scanner_exit_codes.get(scanner)
+            result = ("success" if exit_code == 0 else
+                      "failure" if exit_code is not None else
+                      job_results[JOB_ENV[scanner]])
+            statuses[scanner] = f"{result}:REPORT_INCOMPLETE"
         elif scanner != "gitleaks" or not statuses[scanner].endswith(
                 ":CLEAN_NO_SARIF_EMITTED"):
             statuses[scanner] += ":REPORT_MISSING"
@@ -346,10 +375,28 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         if isinstance(manifests, list):
             npm_status = "SCANNED" if manifests else "NOT_APPLICABLE"
     reports_complete = reports_complete and npm_status != "BLOCKED_MISSING_REPORT"
+    job_names = {
+        "CODEQL_RESULT": "codeql",
+        "PYTHON_RESULT": "python-security",
+        "GITLEAKS_RESULT": "gitleaks",
+        "TERRAFORM_RESULT": "trivy",
+    }
+    scanner_failures = sorted(
+        job_names[env_key]
+        for env_key, result in job_results.items()
+        if result != "success"
+    )
+    scanner_failures.extend(
+        f"{scanner}-exit-{code}"
+        for scanner, code in scanner_exit_codes.items()
+        if code != 0 and f"{scanner}-exit-{code}" not in scanner_failures
+    )
+    scanner_failures = sorted(set(scanner_failures))
     summary = {
         "candidate_sha": candidate or "UNKNOWN",
         "scan_coverage": statuses,
         "scanner_exit_codes": scanner_exit_codes,
+        "scanner_failures": scanner_failures,
         "finding_count": len(findings),
         "reports_complete": reports_complete,
         "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
@@ -361,7 +408,8 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         baseline = _load(baseline_path)
         summary["baseline_comparison"] = compare_baseline(findings, baseline)
         summary["gate"] = evaluate_gate(
-            findings, baseline, summary["baseline_comparison"], reports_complete)
+            findings, baseline, summary["baseline_comparison"], reports_complete,
+            scanner_failures=scanner_failures)
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
