@@ -101,12 +101,16 @@ class TransportOutputInjectionTest(unittest.TestCase):
         for name in builder.TRANSPORT_OUTPUT_NAMES:
             self.assertIn(f'output "{name}"', block)
 
-    def test_active_build_calls_injection_before_validation(self):
+    def test_active_provider_contract_excludes_candidate_ledger_requirements(self):
         source = Path(builder.__file__).read_text(encoding="utf-8")
         inject = source.index("inject_transport_outputs(TEMP_MODULE_DIR)")
-        validate = source.index("validate_generated_contract(TEMP_MODULE_DIR)")
+        validate = source.index("validate_generated_contract(\n            TEMP_MODULE_DIR,")
         self.assertLess(inject, validate)
         self.assertIn('required_outputs_count = 23', source)
+        self.assertIn('if include_erasure_ledger:', source)
+        self.assertIn('candidate_ledger_contract = (source_root / "provider-candidate.json").is_file()', source)
+        self.assertIn('"erasure_ledger_table_name"', source)
+        self.assertIn('"erasure_ledger_table_arn"', source)
         for name in builder.TRANSPORT_OUTPUT_NAMES:
             self.assertIn(f'"{name}"', source)
 
@@ -158,6 +162,91 @@ class PatchFreeContractDetectionTest(unittest.TestCase):
 
     def test_incomplete_module_falls_back_to_legacy(self):
         self.assertFalse(builder.is_patch_free_contract(self.root / "absent"))
+
+    def test_optional_lambda_log_output_is_safe_when_monitoring_disabled(self):
+        module = self._module()
+        outputs = module / "modules" / "lambda" / "outputs.tf"
+        outputs.write_text(
+            'output "log_group_name" {\n'
+            '  value       = aws_cloudwatch_log_group.handler[0].name\n'
+            '}\n', encoding="utf-8",
+        )
+        builder.make_optional_lambda_log_output_safe(module)
+        patched = outputs.read_text(encoding="utf-8")
+        self.assertIn(
+            'try(aws_cloudwatch_log_group.handler[0].name, "")', patched
+        )
+        before = patched
+        builder.make_optional_lambda_log_output_safe(module)
+        self.assertEqual(before, outputs.read_text(encoding="utf-8"))
+
+    def test_optional_lambda_log_output_patch_fails_closed_on_contract_drift(self):
+        module = self._module()
+        outputs = module / "modules" / "lambda" / "outputs.tf"
+        outputs.write_text('output "log_group_name" { value = "changed" }\n',
+                           encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            builder.make_optional_lambda_log_output_safe(module)
+
+
+class CandidateSourceValidationTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "provider-candidate.json").write_text(
+            '{"candidate_id":"candidate-test","version":"1.0.0-alpha.1"}',
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_candidate_requires_matching_versioned_manifest(self):
+        with self.assertRaisesRegex(RuntimeError, "ID/version"):
+            builder.validate_candidate_source(self.root, "wrong-id")
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_candidate_requires_exact_clean_expected_origin(self, run):
+        from subprocess import CompletedProcess
+
+        run.side_effect = [
+            CompletedProcess([], 0, "a" * 40 + "\n", ""),
+            CompletedProcess([], 0, "https://github.com/maynowak/mays-order-aws.git\n", ""),
+            CompletedProcess([], 0, "", ""),
+        ]
+        self.assertEqual(
+            self.root.resolve(),
+            builder.validate_candidate_source(self.root, "candidate-test"),
+        )
+        self.assertEqual(3, run.call_count)
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_dirty_candidate_fails_closed(self, run):
+        from subprocess import CompletedProcess
+
+        run.side_effect = [
+            CompletedProcess([], 0, "a" * 40 + "\n", ""),
+            CompletedProcess([], 0, "https://github.com/maynowak/mays-order-aws.git", ""),
+            CompletedProcess([], 0, " M lambda/src/index.py\n", ""),
+        ]
+        with self.assertRaisesRegex(RuntimeError, "clean and committed"):
+            builder.validate_candidate_source(self.root, "candidate-test")
+
+
+class BuilderToolResolutionTest(unittest.TestCase):
+    @patch("installer.build_mays_orders_module.shutil.which")
+    def test_terraform_is_resolved_from_path_on_any_platform(self, which):
+        which.return_value = "/usr/bin/terraform"
+        self.assertEqual("/usr/bin/terraform", builder._terraform_exe())
+        which.assert_called_once_with("terraform")
+
+    @patch("installer.build_mays_orders_module.subprocess.run")
+    def test_git_commands_use_path_without_windows_executable_rewrite(self, run):
+        from subprocess import CompletedProcess
+
+        run.return_value = CompletedProcess(["git", "status"], 0, "", "")
+        builder.run(["git", "status"])
+        self.assertEqual("git", run.call_args.args[0][0])
 
 
 if __name__ == "__main__":

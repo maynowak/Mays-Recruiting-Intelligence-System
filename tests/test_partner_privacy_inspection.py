@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lambda"))
 
 import handler  # noqa: E402
+from jobsearch.consent_contract import CONSENT_PURPOSES  # noqa: E402
 
 
 CTX = {
@@ -226,6 +227,97 @@ def test_export_marks_unreachable_categories_unavailable():
     assert category["status"] == "UNAVAILABLE"
     assert category["storageStatus"] == "unavailable"
     assert category["code"] == "unavailable"
+
+
+def test_export_marks_consent_store_unavailable_instead_of_empty():
+    repo = FakeRepo(empty=True)
+    with patch("handler._partner_profile_context", return_value=(CTX, None)), \
+            patch("handler._manual_profile_repo", return_value=repo), \
+            patch("handler._privacy_read_user_profile", return_value=None), \
+            patch("handler._privacy_consent_data",
+                  side_effect=RuntimeError("consent table unavailable")), \
+            patch("handler._privacy_export_collect", return_value=[]), \
+            patch("handler._privacy_export_receipts", return_value=[]):
+        result = _body(handler._handle_api_event({
+            "httpMethod": "GET",
+            "path": "/v1/partner/me/privacy/export",
+            "queryStringParameters": {},
+        }, None))
+
+    category = result["metadataExport"]["categories"]["consents"]
+    assert category["status"] == "UNAVAILABLE"
+    assert category["storageStatus"] == "unavailable"
+    assert category["code"] == "unavailable"
+    assert result["status"] == "PARTIAL"
+
+
+def test_consent_snapshot_exports_all_purposes_and_complete_history():
+    calls = []
+
+    class ConsentRepo:
+        def get(self, ctx, purpose):
+            assert (ctx.user_id, ctx.tenant_id, ctx.partner_application_id,
+                    ctx.issuer) == (
+                CTX["userId"], CTX["tenantId"],
+                CTX["partnerApplicationId"], CTX["issuer"])
+            return {"purpose": purpose, "status": "GRANTED", "version": 2}
+
+        def history(self, _ctx, purpose, *, limit, cursor=None):
+            assert limit == 100
+            calls.append((purpose, cursor))
+            if cursor is None:
+                return ([{"event": "GRANTED", "purpose": purpose}],
+                        {"page": purpose})
+            return ([{"event": "WITHDRAWN", "purpose": purpose}], None)
+
+    with patch("jobsearch.consent_repository.ConsentRepository", ConsentRepo):
+        items, stored = handler._privacy_consent_data(CTX, include_history=True)
+
+    assert stored is True
+    assert [item["purpose"] for item in items] == sorted(CONSENT_PURPOSES)
+    assert all(len(item["history"]) == 2 for item in items)
+    assert len(calls) == 2 * len(CONSENT_PURPOSES)
+
+
+def test_export_with_ready_cv_file_is_not_reported_complete():
+    repo = FakeRepo(empty=True)
+    ready_cv = _cv(1)
+    ready_cv.processing_status = "ready"
+    ready_cv.document_id = "doc-1"
+    repo.items["CVDocument"] = [ready_cv]
+
+    class ApplicationRepo:
+        def __init__(self):
+            pass
+
+        def list(self, _ctx, *, limit, cursor=None):
+            return [], None
+
+    def collect(_event, *, resource_type, **_kwargs):
+        if resource_type == "CVDocument":
+            return [handler._serialize_cv(ready_cv)]
+        return []
+
+    with patch("handler._partner_profile_context", return_value=(CTX, None)), \
+            patch("handler._manual_profile_repo", return_value=repo), \
+            patch("handler._privacy_read_user_profile", return_value=None), \
+            patch("handler._privacy_consent_data", return_value=([], False)), \
+            patch("handler._privacy_export_collect", side_effect=collect), \
+            patch("handler._privacy_export_receipts", return_value=[]), \
+            patch("jobsearch.application_repository.ApplicationRepository",
+                  ApplicationRepo):
+        result = _body(handler._handle_api_event({
+            "httpMethod": "GET",
+            "path": "/v1/partner/me/privacy/export",
+            "queryStringParameters": {},
+        }, None))
+
+    incomplete = {key: value for key, value in result["metadataExport"]["categories"].items()
+                  if value["status"] != "COMPLETE"}
+    assert result["metadataExport"]["status"] == "COMPLETE", incomplete
+    assert result["fileExport"]["complete"] is False
+    assert result["fileExport"]["items"]
+    assert result["status"] == "PARTIAL"
 
 
 def test_export_requires_verified_context():

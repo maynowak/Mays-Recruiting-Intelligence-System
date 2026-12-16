@@ -1,0 +1,23 @@
+{
+  "capability": "orders.cancel",
+  "processing_purpose": "local synthetic cancellation-state transition QA",
+  "technical_inputs": ["workId", "tenantId", "userId", "capability", "orderId"],
+  "business_inputs": ["orderId"],
+  "allowed_input_fields": ["orderId"],
+  "input_field_types": [["orderId", "opaque-reference"]],
+  "prohibited_inline_categories": ["credentials", "customer-profile-data", "unrelated-free-text"],
+  "actor_identity": "verified-runtime-context",
+  "requester_identity": "verified-runtime-requester",
+  "tenant_identity": "verified-runtime-tenant",
+  "authorization_requirements": ["existing-order-or-api-authorization", "owner-and-tenant-check", "local-synthetic-only"],
+  "storage_locations": ["Mays-Orders provider storage updated via OrdersPort when separately approved", "existing RIS WorkItem/result storage"],
+  "external_recipients": ["Mays-Orders OrdersPort API — blocked outside isolated synthetic QA"],
+  "result_categories": ["minimized cancellation status projection"],
+  "allowed_result_fields": ["order_id", "result_type", "reason", "order", "processing", "processing_status", "order_status", "order_type", "http_status", "contract_error", "workId"],
+  "order_result_disposition": "forbidden",
+  "allowed_order_result_fields": [],
+  "result_field_types": [["order_id", "nullable:string"], ["result_type", "nullable:string"], ["reason", "nullable:string"], ["order", "nullable:object"], ["processing", "nullable:object"], ["processing_status", "nullable:string"], ["order_status", "nullable:string"], ["order_type", "nullable:string"], ["http_status", "nullable:integer"], ["contract_error", "nullable:string"], ["workId", "string"]],
+  "lifecycle_phases": ["admission", "authorized-cancel-request", "provider-transition", "result-persistence", "existing-fence-erasure"],
+  "cleanup_mechanism": "Mays-Orders owns cancellation and resulting record lifecycle; retention remains undecided",
+  "synthetic_scope_only": true
+}

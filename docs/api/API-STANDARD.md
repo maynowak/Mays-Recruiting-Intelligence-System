@@ -71,7 +71,18 @@ weder entfernt noch durch Cognito ersetzt.
 | `GET /me/documents/{docId}` | JWT | 200 (Presigned GET) | 400, 404, 500 |
 | `DELETE /me/documents/{docId}` | JWT | 200 | 400, 404, 500 |
 | `GET /agents` | JWT | 200 | — |
-| `POST /me/erasure` | JWT | 200, 207 (partial) | 401, 500, 503 |
+| `POST /me/erasure` | JWT | 200, 207 (partial) | 400, 401, 403, 404, 500, 503 |
+
+`POST /me/erasure?mode=preview` performs read-only inventory for explicitly
+supported identity-scoped categories and marks every unsupported category;
+read failures have status `UNKNOWN` rather than a false zero, and
+`inventoryComplete` remains false while any category is unsupported/unknown.
+`mode=execute`
+accepts only an `idempotencyKey`; `mode=resume` and `mode=inspect` accept only
+an `operationId`. These operations use the verified RIS JWT identity and the
+existing durable C1A/C1B lifecycle. They fail closed when a public lifecycle
+adapter is unavailable. The current versioned S3 adapter remains local/test
+only; this documentation does not authorize production activation.
 | `GET /v1/introspection` | JWT | 200 | 401, 404, 503 |
 | `GET /v1/offers` | JWT | 200 | 401, 503 |
 | `POST /v1/offers` | JWT | 201 | 400, 401, 403, 409, 503 |
@@ -133,6 +144,20 @@ Antwort 202: `{"workId": string, "status": string, "requestId": string}`
 | `POST /v1/partner/me/cvs/{cvId}/document/upload` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 422, 500, 503 |
 | `POST /v1/partner/me/cvs/{cvId}/document/complete` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 500, 503 |
 | `GET /v1/partner/me/cvs/{cvId}/document` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 409, 500, 503 |
+
+CV upload contract (migration-compatible): the upload route continues to return
+the existing `documentId`, `uploadUrl`, `expiresAt`, and `requiredHeaders`
+shape. When the durable upload-ticket ledger gate is enabled, `uploadUrl` is a
+presigned PUT for one S3 multipart part; clients still PUT the bytes and then
+call the existing authenticated `/document/complete` route. The client must
+not complete an S3 multipart upload or submit an S3 upload ID/ETag. Only the
+server completion handler can commit the final object, after a durable
+`ISSUED -> COMPLETING` ticket transition that is fenced by erasure freeze.
+Legacy direct-PUT tickets remain recognizable during migration and are never
+treated as quiescent based only on URL expiry. The generic `/me/documents`
+issuer remains legacy and is fail-closed whenever ledger/cutover enforcement
+is enabled; already issued direct-PUT grants require explicit cutover evidence
+and cannot be silently upgraded in place.
 | `GET /v1/partner/me/cvs/{cvId}/search-profiles` | JWT **+** `X-Api-Credential` | 200 | 400, 401, 403, 404, 500, 503 |
 | `POST /v1/partner/me/cvs/{cvId}/search-profiles` | JWT **+** `X-Api-Credential` | 201 | 400, 401, 403, 404, 409, 422, 500, 503 |
 | `GET /v1/partner/me/cvs/{cvId}/search-profiles/{searchProfileId}` | JWT **+** `X-Api-Credential` | 200 | 401, 403, 404, 500, 503 |
@@ -566,3 +591,26 @@ Produkt-/API-Autorisierung innerhalb dieses authentifizierten Kontexts.*
 | Orders-Übergänge, `limit` | `lambda/orders_reader.py` |
 | Live-Verhalten der Kernrouten | `tests/test_p17_credential_lifecycle.py`, `tests/test_machine_entrypoint.py`, `tests/test_p20_health_contract.py` |
 | Offer-Vertrag, Grant, Rollen | `agents/ecosystem/offers.py`, `tests/test_p23_offer_product_admin.py` |
+
+# Privacy boundary note (DSGVO-02C)
+
+An AgentOrder is an execution request, not a document store, but `input.data`
+is opaque domain payload and is not content-classified by the schema validator.
+The serialized AgentOrder may be stored in `orderDescription` and in the
+provider's internal `agentOrder` copy; RIS dispatch copies `input.data` into a
+WorkItem. RIS WorkItems persist result bodies, and ORDER_RESULT transport may
+send those bodies to the Orders result queue. The Orders public projection also
+allows `processing.result`. Therefore do not claim that AgentOrders are
+metadata-only or that sensitive results remain exclusively in RIS stores.
+
+Stored CV PDFs resolved by `cvId` use the existing tenant/user-scoped RIS S3
+document path and are not copied to WorkItems by `RequestCvResolver`. This is
+distinct from accepted inline structured CV data and CV-derived result bodies.
+Use the existing RIS privacy inspect/export/erasure routes; never create an
+AgentOrder for a privacy request. See
+[`../privacy/DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md`](../privacy/DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md)
+for source paths, limitations and the `PARTIAL` conclusion.
+
+The capability-level privacy declaration, input/result policy and proposed
+`RIS_PRIVACY` QA gate are design-only; see
+[`../privacy/RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01.md`](../privacy/RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01.md).

@@ -82,11 +82,42 @@ def resolve_admin_authorization(
     # else: a world-writable file would let any local user grant themselves
     # RIS admin rights for any tenant.
     try:
-        info = os.stat(authorization_file)
+        info = os.lstat(authorization_file)
     except OSError as exc:
         raise AdminAuthorizationError(
             "authorization file not readable (%s); refusing to %s"
             % (type(exc).__name__, operation))
+    # Protect the path leading to the trust anchor too: a correctly-owned,
+    # mode-0600 file can still be replaced if an untrusted user can rename its
+    # directory entry. Sticky shared directories (for example /tmp) are safe
+    # for this purpose because other users cannot remove this user's file.
+    if os.name != "nt":
+        absolute = os.path.abspath(authorization_file)
+        current = os.path.abspath(os.sep)
+        for part in absolute.split(os.sep)[1:-1]:
+            if not part:
+                continue
+            current = os.path.join(current, part)
+            try:
+                directory = os.lstat(current)
+            except OSError as exc:
+                raise AdminAuthorizationError(
+                    "authorization path unavailable (%s); refusing to %s"
+                    % (type(exc).__name__, operation))
+            if not stat.S_ISDIR(directory.st_mode):
+                raise AdminAuthorizationError(
+                    "authorization path contains a non-directory or symlink; "
+                    "refusing to %s" % operation)
+            mode = directory.st_mode
+            shared_sticky = bool(mode & stat.S_ISVTX)
+            if mode & (stat.S_IWGRP | stat.S_IWOTH) and not shared_sticky:
+                raise AdminAuthorizationError(
+                    "authorization path directory is group/other writable; "
+                    "refusing to %s" % operation)
+    if not stat.S_ISREG(info.st_mode):
+        raise AdminAuthorizationError(
+            "authorization path is not a regular file; refusing to %s"
+            % operation)
     # Windows st_mode does not represent ACL bits: a normally ACL-restricted
     # file still reports 0666. The same rule is already applied to the parent
     # directory checks in precheck_output_destination; POSIX keeps the strict

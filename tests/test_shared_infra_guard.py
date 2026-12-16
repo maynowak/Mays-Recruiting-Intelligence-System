@@ -100,6 +100,55 @@ class TestSharedInfraGuard(unittest.TestCase):
                    "aws_dynamodb_table")))
         self.assertFalse(decision.safe)
 
+    def test_root_data_bucket_delete_is_blocked_even_with_teardown_intent(self):
+        decision = evaluate_plan(
+            plan(change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket")),
+            "CHG-reviewed teardown",
+            plan_sha256="a" * 64,
+        )
+        self.assertFalse(decision.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+        self.assertIn("exact verified DEV2 bucket-only teardown contract",
+                      decision.message)
+        self.assertFalse(decision.authorized_teardown)
+
+    def test_root_data_bucket_replacement_is_blocked_even_with_intent(self):
+        decision = evaluate_plan(
+            plan(change("aws_s3_bucket.data", ["delete", "create"],
+                        "aws_s3_bucket")),
+            "CHG-reviewed replacement",
+        )
+        self.assertFalse(decision.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+
+    def test_exact_empty_dev2_root_data_bucket_delete_is_in_lifecycle_scope(self):
+        decision = evaluate_plan(
+            plan(change(
+                "aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
+                before={"bucket": "ris-dev2-dev-data"},
+            )),
+            "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+            allow_dev2_root_data_teardown=True,
+            plan_sha256="a" * 64,
+        )
+        self.assertTrue(decision.safe, decision.message)
+        self.assertEqual("SHARED_TEARDOWN_AUTHORIZED", decision.code)
+
+    def test_root_data_lifecycle_scope_rejects_other_bucket_and_replacement(self):
+        for item in (
+            change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
+                   before={"bucket": "ris-dev-data"}),
+            change("aws_s3_bucket.data", ["delete", "create"],
+                   "aws_s3_bucket", before={"bucket": "ris-dev2-dev-data"}),
+        ):
+            decision = evaluate_plan(
+                plan(item), "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+                allow_dev2_root_data_teardown=True,
+            )
+            self.assertFalse(decision.safe)
+            self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
+                             decision.code)
+
     def test_protected_names_catch_renamed_resources(self):
         decision = evaluate_plan(
             plan(change("module.custom.aws_sqs_queue.queue", ["delete"],
@@ -231,6 +280,7 @@ class FakeRunner:
         self.plan_json = plan_json or {"resource_changes": []}
         self.applies = 0
         self.last_plan = None
+        self.state_stdout = ""
 
     def _write(self, out_file):
         if not out_file:
@@ -250,6 +300,9 @@ class FakeRunner:
 
     def show_json(self, path):
         return self.plan_json
+
+    def state_list(self):
+        return ris.TerraformResult(["state", "list"], 0, self.state_stdout)
 
     def run_and_get_result(self, args, **kwargs):
         if args and args[0] == "apply":
@@ -325,6 +378,34 @@ class TestPlanAndApplyWiring(unittest.TestCase):
         results = self.ris._cmd_apply(ctx, out_file="apply.tfplan")
         self.assertEqual(1, runner.applies)
         self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_allows_cognito_create_only_for_empty_dev2_workspace(self):
+        ctx = self._ctx(dry_run=False)
+        cognito_plan = plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        ))
+        runner = FakeRunner(self.tmp.name, cognito_plan)
+        ctx.make_runner = lambda: runner
+        original_mirror = self.ris.mirror_project_state
+        self.ris.mirror_project_state = lambda *a, **k: None
+        self.addCleanup(setattr, self.ris, "mirror_project_state",
+                        original_mirror)
+        results = self.ris._cmd_apply(ctx, out_file="initial.tfplan")
+        self.assertEqual(1, runner.applies)
+        self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_keeps_cognito_create_blocked_for_nonempty_dev2_state(self):
+        ctx = self._ctx(dry_run=False)
+        runner = FakeRunner(self.tmp.name, plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        )))
+        runner.state_stdout = "module.cognito[0].aws_cognito_user_pool.users"
+        ctx.make_runner = lambda: runner
+        results = self.ris._cmd_apply(ctx, out_file="upgrade.tfplan")
+        self.assertEqual(0, runner.applies)
+        self.assertEqual(1, results[-1].returncode)
 
     def test_apply_refuses_changed_plan_file(self):
         ctx = self._ctx(dry_run=False)

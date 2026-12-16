@@ -19,6 +19,7 @@ from agents.ecosystem.event_hook import TriggerType
 from agents.ecosystem.health_plane import Component, HealthTracker
 from agents.ecosystem.registry import AgentRegistry
 from agents.runtime.pipeline import process_record
+from privacy_test_fixtures import synthetic_reference_descriptor
 
 
 def work_item(work_id="work-1", capability="reference.echo",
@@ -84,6 +85,8 @@ class TestPipelineEmitsHealthEvents(unittest.TestCase):
     def setUp(self):
         self.table = FakeTable()
         self.registry = AgentRegistry()
+        # Test-only identity: package evidence is intentionally unavailable.
+        self.registry.register('reference_agent', synthetic_reference_descriptor())
         self.tracker = RecordingTracker()
 
     def _run(self, work, message_id="msg-1"):

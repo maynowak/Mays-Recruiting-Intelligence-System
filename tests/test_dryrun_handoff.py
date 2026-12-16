@@ -398,8 +398,9 @@ class TestRealPlanFixture:
     @pytest.fixture()
     def real_plan(self):
         import pathlib
+        import tempfile
 
-        path = pathlib.Path("/tmp/opencode/mo-plan.json")
+        path = pathlib.Path(tempfile.gettempdir()) / "opencode" / "mo-plan.json"
         if not path.exists():
             pytest.skip("captured real plan not present in this environment")
         return json.loads(path.read_text())

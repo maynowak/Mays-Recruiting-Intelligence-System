@@ -177,7 +177,12 @@ class PrivacyErasure:
     @staticmethod
     def preview(user_id: str, tenant_id: Optional[str] = None,
                 inventory: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Return a non-mutating plan; preview is never an execution token."""
+        """Return a non-mutating plan and caller-provided inventory evidence.
+
+        The route performs only read operations to build ``inventory``. The
+        result remains incomplete whenever any category is unsupported or an
+        inventory read fails; preview is never an execution token.
+        """
         if not user_id:
             raise ValueError("user_id is required")
         inventory = inventory or {

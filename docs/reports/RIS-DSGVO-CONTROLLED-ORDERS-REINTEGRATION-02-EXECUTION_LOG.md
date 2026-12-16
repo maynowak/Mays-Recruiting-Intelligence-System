@@ -1,0 +1,11 @@
+# RIS-DSGVO Controlled Orders Reintegration 02 — Execution Log
+
+- **Date:** 2026-12-04
+- **Target branch:** `feature/ris-mo-dsgvo-integration-05`
+- **Approved source transition:** `8e87289883e232b64bd1a9df9ee81b47c10d58b0` → `81acac15e2fd1db59bd87477ec61615125935597`
+- **Backup:** `backup/ris-mo-dsgvo-before-orders-06` remains at `dae1d9c309c14e6e23a30c93c799fd4e5420dd5f`; not used as a merge input.
+- **Operation:** Confirmed clean worktree, local/remote target SHA, local/remote integration SHA, backup refs, and ancestor relationship; performed `git merge --ff-only` only. Four integration commits fast-forwarded, with no conflict resolution.
+- **Candidate:** `922e7e9873550b4e2a08e847230a57d94c03f4e7`, `mo-ris-dsgvo-integration-05` / `0.1.0-alpha.2`; clean source checkout and primary artifact SHA-256 `26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d` verified against manifest. QA registration points to this exact SHA; active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- **Generated module:** Local ignored module previously reflected `ae70aaf`. Regenerated through the supported RIS candidate wrapper using the exact candidate source/id, `--project-name ris-dev2` (wrapper-derived component `ris-dev2-mays-orders`). Manifest source SHA is 922; manifest SHA-256 `73f6198b6a67eb7475572c303241376e12dc620e210bbdb160e890d88f710b39`; copied Lambda ZIP hash matches candidate. Wrapper check passed: 16 inputs, 26 outputs, IAM SQS contract; Terraform fmt, `init -backend=false`, validate passed. No manual module edits or AWS access.
+- **Common regression on resulting RIS HEAD:** XREPO_CONTRACT **140 passed / 0 failed / 0 skipped / 4 subtests**; XREPO_E2E **39 passed / 0 failed / 0 skipped**; provenance VERIFIED. Reports: `dsgvo-xrepo-contract-922-phase2.json`, `dsgvo-xrepo-e2e-922-phase2.json`.
+- **Boundaries:** Candidate-specific `owner_assertion` node now passes against 922, superseding only the old candidate-specific 0709 result. Active runtime pin remains unchanged. Overall DSGVO status remains NOT READY / NO-GO for outstanding G04/G06, Native, live and owner-evidence blockers; C1A/C1B criteria v2 unchanged. No AWS mutation, deployment, erasure activation, Jobsearch administration, paid resources, or Main merge.

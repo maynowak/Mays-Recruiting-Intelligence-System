@@ -1,0 +1,34 @@
+schemaVersion: "1.0"
+package:
+  name: reference-agent
+  version: "1.0.0"
+  status: controlled-test
+  classification: synthetic-only
+agent:
+  agentId: reference_agent
+  capability: reference.echo
+  workType: agent_reference_agent
+  runtimeAgentVersion: "1.0.0"
+source:
+  sha: e186df5cc1ac8caa5690d404229aa0cee3e6f935
+versions:
+  transport: "1"
+  resultBody: "1"
+ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/reference_agent/service.py
+    - agents/reference_agent/registry.py
+    - agents/runtime/pipeline.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/eligibility.py
+    - agents/ecosystem/registry.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_reference_agent.py
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip

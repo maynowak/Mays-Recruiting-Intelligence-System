@@ -25,6 +25,9 @@ BODY_VERSION = "1.0.0"
 
 
 def get_job_parser_descriptor() -> AgentDescriptor:
+    from agents.ecosystem.local_privacy import load_local_privacy_material
+    declaration, evidence, source_sha, artifact_sha = load_local_privacy_material(
+        "job-parser-agent", JOB_PARSER_CAPABILITY)
     return AgentDescriptor(
         agent_id=JOB_PARSER_AGENT_ID,
         name=JOB_PARSER_AGENT_ID,
@@ -39,6 +42,13 @@ def get_job_parser_descriptor() -> AgentDescriptor:
             "Deterministischer Stellenanzeigen-Parser (parse.job) auf der "
             "geteilten Jobsearch-ATS-Parserbibliothek; keine Persistenz"
         ),
+        privacy_contract_version=(
+            "RIS-CAPABILITY-PRIVACY/1" if declaration else None),
+        privacy_declarations=({JOB_PARSER_CAPABILITY: declaration}
+                              if declaration else {}),
+        privacy_evidence=({JOB_PARSER_CAPABILITY: evidence}
+                          if evidence else {}),
+        source_sha=source_sha, artifact_sha256=artifact_sha,
     )
 
 

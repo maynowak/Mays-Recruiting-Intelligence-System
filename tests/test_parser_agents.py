@@ -24,6 +24,9 @@ from agents.parsers.node_adapter import (  # noqa: E402
     ParserUnavailable,
     parse_via_node,
 )
+from agents.ecosystem.privacy_contract import (  # noqa: E402
+    declaration_from_mapping, validate_capability_input,
+)
 
 JOBSEARCH_CLI = Path(os.environ.get(
     "RIS_PARSER_CLI",
@@ -98,6 +101,13 @@ class TestCvParserAgent(unittest.TestCase):
         self.assertFalse(out["success"])
         self.assertEqual([], called)
 
+    def test_contract_bounds_inline_synthetic_text(self):
+        contract = declaration_from_mapping(json.loads(
+            (ROOT / "agent-installations/cv-parser-agent/privacy-contract.json")
+            .read_text(encoding="utf-8")))
+        self.assertTrue(validate_capability_input(contract, {"text": "x" * 100000}))
+        self.assertFalse(validate_capability_input(contract, {"text": "x" * 100001}))
+
     def test_unavailable_runtime_propagates_for_retry(self):
         def unavailable(capability, payload):
             raise ParserUnavailable("no node")
@@ -135,6 +145,24 @@ class TestJobParserAgent(unittest.TestCase):
         agent = JobParserAgent(runner=lambda c, p: envelope(c))
         out = agent.process_work(self.work({"company": "Example"}))
         self.assertFalse(out["success"])
+
+    def test_job_rejects_extra_fields_and_oversized_title(self):
+        agent = JobParserAgent(runner=lambda c, p: envelope(c))
+        self.assertFalse(agent.process_work(
+            self.work({"title": "Engineer", "company": "Example"}))['success'])
+        self.assertFalse(agent.process_work(
+            self.work({"title": "x" * 257}))['success'])
+
+    def test_contract_bounds_job_fields_and_rejects_unrelated_data(self):
+        contract = declaration_from_mapping(json.loads(
+            (ROOT / "agent-installations/job-parser-agent/privacy-contract.json")
+            .read_text(encoding="utf-8")))
+        self.assertTrue(validate_capability_input(contract, {"job": {
+            "title": "Engineer", "descriptionPlain": "Synthetic description"}}))
+        self.assertFalse(validate_capability_input(contract, {"job": {
+            "title": "Engineer", "email": "person@example.invalid"}}))
+        self.assertFalse(validate_capability_input(contract, {"job": {
+            "title": "x" * 257}}))
 
 
 class TestRegistration(unittest.TestCase):

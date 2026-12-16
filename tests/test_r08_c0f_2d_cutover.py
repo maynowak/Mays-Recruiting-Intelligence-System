@@ -11,7 +11,8 @@ from agents.ecosystem.privacy_s3_erasure import (
     InMemoryS3QuiescenceLeaseStore, S3QuiescenceCoordinator)
 from agents.ecosystem.privacy_upload_cutover import (
     CUTOVER_BLOCKED, CUTOVER_PROVEN, UploadCutoverConflict,
-    UploadCutoverEvidenceV1, UploadCutoverRepository, UploadCutoverStateV1)
+    UploadCutoverEvidenceV1, UploadCutoverRepository, UploadCutoverStateV1,
+    UploadCutoverUnavailable)
 
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -74,14 +75,38 @@ class Table:
             raise Exception("ConditionalCheckFailedException")
         self.items[key] = kwargs["Item"]
 
+    def get_item(self, *, Key, ConsistentRead):
+        assert ConsistentRead is True
+        return {"Item": self.items.get(Key["resourceId"])}
+
 
 def test_cutover_repository_is_versioned_and_replay_conflicts():
     table = Table()
-    repo = UploadCutoverRepository(table=table, table_name="cutovers", enabled=True)
+    repo = UploadCutoverRepository(table=table, table_name="cutovers",
+                                   enabled=True, cutover_id="cutover-1")
     first = state(evidence())
     repo.save(first, expected_version=0)
+    restarted = UploadCutoverRepository(
+        table=table, table_name="cutovers", enabled=True,
+        cutover_id="cutover-1")
+    recovered = restarted.get()
+    assert recovered == first
+    assert recovered.evaluate(now=NOW).status == CUTOVER_PROVEN
     with pytest.raises(UploadCutoverConflict):
         repo.save(first, expected_version=0)
+    with pytest.raises(UploadCutoverUnavailable):
+        restarted.get("another-cutover")
+
+
+def test_cutover_repository_rejects_missing_or_malformed_configured_identity():
+    table = Table()
+    missing = UploadCutoverRepository(table=table, table_name="cutovers", enabled=True)
+    with pytest.raises(UploadCutoverUnavailable):
+        missing.get()
+    malformed = UploadCutoverRepository(
+        table=table, table_name="cutovers", enabled=True, cutover_id="../shared")
+    with pytest.raises(UploadCutoverUnavailable):
+        malformed.get()
 
 
 def test_legacy_generic_issuer_is_blocked_at_cutover(monkeypatch):

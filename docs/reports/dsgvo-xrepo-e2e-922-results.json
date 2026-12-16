@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-04T12:04:32.255584+00:00",
+  "profile": "XREPO_E2E",
+  "ris_commit": "173044fea94bf2116b4b48b0e4b93a450ff2398c",
+  "mays_orders": {
+    "version_key": "upgrade_candidate",
+    "expected_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
+    "checkout": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\mo-dsgvo-builder-integration-06",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": null,
+    "worker_bundle_expected": "4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f",
+    "worker_bundle_matches_baseline": false,
+    "mays_test_version_map": "3171b26bedaaec30cc98bcb76de33ec67e9fc8d1d05ad68093aa581f6e2423a5"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "xrepo_e2e",
+      "repository": "RIS",
+      "status": "FAIL",
+      "return_code": 1,
+      "passed": 24,
+      "failed": 15,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.36,
+      "tests_run": 39,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-mo-dsgvo-orders-integration-06\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_mo_dispatch_handoff.py",
+        "tests/test_agent_order_dispatch_e2e.py",
+        "tests/test_partner_e2e_real.py",
+        "tests/test_lambda_bridge_e2e.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-s_mhbhqg\\pytest-junit.xml"
+      ],
+      "stdout_tail": "              Execution-Time-Re-check (Gate 08). None = kein Re-check\n                (nur Test-/Harness-Modus, debug-geloggt); Produktion\n                injiziert immer einen Resolver (Handler-SQS-Pfad).\n            health_tracker: Optionaler HealthTracker (Gate-02 P3). Emittiert\n                HEALTH_DEGRADED/HEALTH_RECOVERED an den echten Grenzen der\n                Verarbeitung. None = keine Health-Events (best existing\n                behaviour). Health-Instrumentierung darf den Work-Pfad NIE\n                fehlschlagen; Fehler werden verschluckt.\n        \"\"\"\n        work = _parse_record(record)\n        validated = WorkItem(work)  # wirft bei fehlenden Pflichtfeldern (keine Registrierung)\n        work = validated.to_dict()\n    \n        # Gate-02 P3: Health-Events an den echten Grenzen der Verarbeitung.\n        # Jede Aufzeichnung ist defensiv gekapselt -- Observability darf den\n        # Work-Pfad nicht zum Fehlschlagen bringen.\n        def _health(fn_name, *args, **kwargs):\n            if health_tracker is None:\n                return\n            try:\n                events = getattr(health_tracker, fn_name)(*args, **kwargs)\n                if events:\n                    try:\n                        health_sink.emit(events)\n                    except Exception:\n                        # Emission failure must not break business processing.\n                        # Swallow after logging to avoid recursive health events.\n                        logger.warning(\"health sink emission failed; event dropped\")\n            except Exception as exc:  # pragma: no cover - defensiv\n                logger.warning(\"health instrumentation failed: %s\", exc)\n    \n        tenant_id = work.get(\"tenantId\")\n        work_id = work.get(\"workId\")\n    \n        if erasure_admission is not None:\n            # The production caller must inject a durable RIS fence. Test harnesses\n            # may omit it explicitly; omission never creates a durable claim here.\n            erasure_admission(work, \"before_registration\")\n    \n        table = table if table is not None else _resolve_table()\n        registry, body = ensure_reference_agent(registry, body,\n                                                analysis_agent=analysis_agent)\n    \n        hook = EventHook()\n        envelope = hook.handle_event(_to_event(work, record.get(\"messageId\")))\n    \n        discovery = AgentDiscovery(registry)\n        candidates = discovery.find_from_envelope(envelope)\n        if not candidates:\n            candidates = discovery.find(\n                capability=work.get(\"capability\"),\n                agent_id=work.get(\"agentId\"),\n                status=AgentStatus.ACTIVE,\n            )\n        pipeline = EligibilityPipeline(registry).check_candidates(candidates, envelope)\n        eligible_ids = {c.agent_id for c in pipeline.eligible}\n        eligible = [c for c in candidates if c.agent_id in eligible_ids]\n        decision = EcosystemRouter(registry=registry).select(eligible)\n        if decision is None:\n>           raise ValueError(\n                f\"Kein geeigneter Agent (eligible={len(pipeline.eligible)}, \"\n                f\"rejected={len(pipeline.rejected)})\"\n            )\nE           ValueError: Kein geeigneter Agent (eligible=0, rejected=1)\n\nagents\\runtime\\pipeline.py:636: ValueError\n------------------------------ Captured log call ------------------------------\nWARNING  agents.ecosystem.routing:routing.py:116 No candidates to select from\n=========================== short test summary info ===========================\nFAILED tests/test_agent_order_dispatch_e2e.py::TestAgentOrderDispatchE2E::test_addition_order_round_trip_and_authorized_read_back\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_cancelled_order_accepts_no_result\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_dispatch_envelope_uses_the_bound_work_id\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_duplicate_result_is_idempotent\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_no_secret_in_transport_or_response\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_partner_a_gets_42_through_the_real_stack\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_stale_attempt_is_rejected\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_tampered_result_signature_is_rejected\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_work_item_reaches_the_addition_agent_unchanged\nFAILED tests/test_partner_e2e_real.py::PartnerE2E::test_wrong_work_id_is_rejected\nFAILED tests/test_lambda_bridge_e2e.py::LambdaBridgeE2E::test_duplicate_result_is_idempotent\nFAILED tests/test_lambda_bridge_e2e.py::LambdaBridgeE2E::test_foreign_partner_gets_404\nFAILED tests/test_lambda_bridge_e2e.py::LambdaBridgeE2E::test_full_bridge_returns_42_to_the_owner\nFAILED tests/test_lambda_bridge_e2e.py::LambdaBridgeE2E::test_no_secret_material_anywhere\nFAILED tests/test_lambda_bridge_e2e.py::LambdaBridgeE2E::test_tampered_result_is_rejected_by_the_consumer\n15 failed, 24 passed in 1.36s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_cancelled_order_is_not_dispatched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_consumer_rejects_unsigned_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_duplicate_result_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_foreign_owner_cannot_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_full_round_trip_returns_42_to_the_same_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_send_state_is_recorded_and_repeatable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_stale_attempt_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_tampered_fingerprint_blocks_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_work_id_is_stable_across_repeated_dispatch_attempts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_mo_dispatch_handoff.TestDispatchHandoff::test_wrong_work_id_result_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_addition_order_round_trip_and_authorized_read_back",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_rejects_identity_spoof_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_agent_order_write_derives_mo_privacy_owner_from_verified_identity",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_ats_order_never_executes_or_emits_order_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_foreign_profile_is_rejected_before_persistence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_internal_agent_order_is_mo_compatible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_retail_order_is_never_dispatched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_order_dispatch_e2e.TestAgentOrderDispatchE2E::test_verified_client_mismatch_fails_closed_before_write",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_cancelled_order_accepts_no_result",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_dispatch_envelope_uses_the_bound_work_id",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_duplicate_result_is_idempotent",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_foreign_tenant_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_html_contains_no_credentials",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_missing_dispatch_message_never_reports_success",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_missing_identity_reference_blocks_dispatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_no_secret_in_transport_or_response",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_partner_a_gets_42_through_the_real_stack",
+          "status": "FAIL",
+          "reason": "KeyError: 'workId'"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_partner_b_cannot_read_a_foreign_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_repeated_dispatch_does_not_duplicate_the_execution",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_stale_attempt_is_rejected",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_tampered_result_signature_is_rejected",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_unsupported_capability_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_work_item_reaches_the_addition_agent_unchanged",
+          "status": "FAIL",
+          "reason": "TypeError: 'NoneType' object is not subscriptable"
+        },
+        {
+          "nodeid": "tests.test_partner_e2e_real.PartnerE2E::test_wrong_work_id_is_rejected",
+          "status": "FAIL",
+          "reason": "AssertionError: no result envelope produced"
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_duplicate_result_is_idempotent",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_foreign_partner_gets_404",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_full_bridge_returns_42_to_the_owner",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_no_secret_material_anywhere",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        },
+        {
+          "nodeid": "tests.test_lambda_bridge_e2e.LambdaBridgeE2E::test_tampered_result_is_rejected_by_the_consumer",
+          "status": "FAIL",
+          "reason": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)"
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    }
+  ],
+  "profile_status": "BLOCKED",
+  "module_artifact": {
+    "path": "terraform\\modules\\mays_orders",
+    "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+    "manifest_sha256": "8f4b8f195d7935388b95320b01ff948032f83255ddcfe6ef7e16c768e1ce0a13",
+    "status": "VERIFIED",
+    "errors": []
+  }
+}

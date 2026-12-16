@@ -1,0 +1,413 @@
+"""Normalize supported security scanner outputs without retaining secrets."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+
+JOB_ENV = {
+    "codeql": "CODEQL_RESULT",
+    "bandit": "PYTHON_RESULT",
+    "pip-audit": "PYTHON_RESULT",
+    "gitleaks": "GITLEAKS_RESULT",
+    "trivy": "TERRAFORM_RESULT",
+}
+
+
+def _load(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _finding(tool: str, severity: str, rule: str, path: str,
+             line: Any, cause: str, fingerprint: str = "") -> dict[str, Any]:
+    return {
+        "tool": tool,
+        "severity": (severity or "UNKNOWN").upper(),
+        "rule": rule or "unspecified",
+        "path": path or "",
+        "line": line,
+        "root_cause": (cause or "No scanner explanation supplied.")[:500],
+        "_scanner_fingerprint": fingerprint,
+    }
+
+
+def _stable_ids(findings: list[dict[str, Any]]) -> None:
+    """Assign location-line-independent IDs; retain multiplicity for duplicates."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for finding in findings:
+        fingerprint = finding.pop("_scanner_fingerprint", "")
+        identity = "\0".join((
+            finding["tool"].casefold(), finding["rule"],
+            finding["path"].replace("\\", "/").casefold(),
+            fingerprint or finding["root_cause"].casefold().strip(),
+        ))
+        digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+        groups.setdefault(digest, []).append(finding)
+    for digest, rows in groups.items():
+        # Identical findings have no distinguishing scanner identity. A stable
+        # ordinal preserves their count without depending on source line numbers.
+        for occurrence, finding in enumerate(rows, start=1):
+            finding["finding_id"] = f"{digest}-{occurrence}"
+
+
+def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str, Any]:
+    """Compare current normalized findings with the reviewed baseline."""
+    if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
+        raise ValueError("unsupported or invalid security baseline schema")
+    entries = baseline.get("findings")
+    if not isinstance(entries, list):
+        raise ValueError("security baseline findings must be a list")
+    known: dict[str, dict[str, Any]] = {}
+    accepted_risk_missing_expiry: list[str] = []
+    allowed = {"FIXED", "FALSE_POSITIVE", "EXPECTED_TEST_BEHAVIOR",
+               "ACCEPTED_RISK", "BACKLOG", "OPEN"}
+    for entry in entries:
+        if not isinstance(entry, dict) or not entry.get("finding_id"):
+            raise ValueError("baseline entry missing finding_id")
+        if entry.get("disposition", "OPEN") not in allowed:
+            raise ValueError("baseline entry has invalid disposition")
+        disposition = entry.get("disposition", "OPEN")
+        evidence = entry.get("decision_evidence", [])
+        if disposition in {"FIXED", "FALSE_POSITIVE", "EXPECTED_TEST_BEHAVIOR"} \
+                and (not isinstance(evidence, list) or not evidence):
+            raise ValueError("reviewed baseline decision requires evidence")
+        if disposition == "ACCEPTED_RISK":
+            required = ("owner", "approval_reference", "decision_date")
+            if any(not entry.get(field) for field in required) \
+                    or not isinstance(evidence, list) or not evidence:
+                raise ValueError("accepted risk requires owner, evidence, approval and expiry")
+            try:
+                date.fromisoformat(entry["decision_date"])
+                if entry.get("expires_at"):
+                    date.fromisoformat(entry["expires_at"])
+            except (TypeError, ValueError):
+                raise ValueError("accepted-risk dates must use ISO YYYY-MM-DD") from None
+            if not entry.get("expires_at"):
+                accepted_risk_missing_expiry.append(entry["finding_id"])
+        if entry["finding_id"] in known:
+            raise ValueError("duplicate finding_id in baseline")
+        known[entry["finding_id"]] = entry
+    current: dict[str, dict[str, Any]] = {}
+    for row in findings:
+        finding_id = row.get("finding_id")
+        if not isinstance(finding_id, str) or not finding_id:
+            raise ValueError("current finding missing a valid finding_id")
+        if finding_id in current:
+            raise ValueError("duplicate finding_id in current scan")
+        current[finding_id] = row
+    current_ids = set(current)
+    severity_rank = {"UNKNOWN": -1, "LOW": 0, "WARNING": 0,
+                     "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
+    common = current_ids & known.keys()
+    changed = sorted(finding_id for finding_id in common
+                     if current[finding_id].get("severity")
+                     != known[finding_id].get("severity"))
+    worsened = sorted(finding_id for finding_id in common
+                      if severity_rank.get(current[finding_id].get("severity", "UNKNOWN"), -1)
+                      > severity_rank.get(known[finding_id].get("severity", "UNKNOWN"), -1))
+    expired = sorted(finding_id for finding_id in common
+                     if known[finding_id].get("disposition") == "ACCEPTED_RISK"
+                     and known[finding_id].get("expires_at")
+                     and known[finding_id]["expires_at"] < date.today().isoformat())
+    reopened = sorted(finding_id for finding_id in common
+                      if known[finding_id].get("disposition") == "FIXED")
+    return {
+        "status": "COMPARISON_ONLY_NOT_GATE_ENFORCED",
+        "new": sorted(current_ids - known.keys()),
+        "changed": changed,
+        "severity_worsened": worsened,
+        "expired_decisions": expired,
+        "accepted_risk_missing_expiry": sorted(
+            finding_id for finding_id in accepted_risk_missing_expiry
+            if finding_id in current),
+        "reopened_fixed": reopened,
+        "present": sorted(current_ids & known.keys()),
+        "no_longer_present": sorted(known.keys() - current_ids),
+        "open_or_unreviewed": sorted(
+            finding_id for finding_id in current_ids
+            if finding_id not in known
+            or known[finding_id].get("disposition", "OPEN") == "OPEN"
+            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
+                and severity_rank.get(
+                    current[finding_id].get("severity", "UNKNOWN"), -1
+                ) >= severity_rank["HIGH"])
+            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
+                and current[finding_id].get("severity", "UNKNOWN") == "UNKNOWN")
+            or finding_id in expired or finding_id in worsened
+            or finding_id in accepted_risk_missing_expiry
+            or finding_id in changed or finding_id in reopened),
+        "decisions": {finding_id: known[finding_id].get("disposition", "OPEN")
+                      for finding_id in sorted(current_ids & known.keys())},
+    }
+
+
+def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
+                  comparison: dict[str, Any], reports_complete: bool) -> dict[str, Any]:
+    """Fail closed on evidence gaps and policy blockers; never suppress findings."""
+    blockers: list[str] = []
+    if not reports_complete:
+        blockers.append("mandatory_scanner_evidence_incomplete")
+    reviewed_ids = sorted(
+        entry["finding_id"] for entry in baseline["findings"]
+        if entry.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+        and entry.get("reviewer_approval_scope") != "SEPARATE_DECISION"
+    )
+    approval = baseline.get("reviewer_approval")
+    expected_hash = hashlib.sha256("\n".join(reviewed_ids).encode()).hexdigest()
+    if reviewed_ids and not (
+        isinstance(approval, dict)
+        and approval.get("status") == "APPROVED"
+        and approval.get("reviewer") == "maynowak"
+        and approval.get("approval_reference") == "RIS-SECURITY-GATE-ACTIVATION-03"
+        and approval.get("baseline_version") == baseline.get("baseline_version")
+        and isinstance(approval.get("approval_commit"), str)
+        and len(approval["approval_commit"]) == 40
+        and all(char in "0123456789abcdef" for char in approval["approval_commit"])
+        and isinstance(approval.get("decision_date"), str)
+        and approval.get("finding_count") == len(reviewed_ids)
+        and approval.get("finding_ids_sha256") == expected_hash
+    ):
+        blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
+    elif reviewed_ids:
+        try:
+            date.fromisoformat(approval["decision_date"])
+        except (TypeError, ValueError):
+            blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
+
+    for key in ("new", "changed", "severity_worsened", "expired_decisions",
+                "accepted_risk_missing_expiry",
+                "reopened_fixed"):
+        if comparison.get(key):
+            blockers.append(key)
+    by_id = {row["finding_id"]: row for row in findings}
+    if any(row.get("severity", "UNKNOWN").upper() == "UNKNOWN" for row in findings):
+        blockers.append("unknown_severity")
+    if any(by_id[finding_id].get("severity", "UNKNOWN").upper()
+           in {"HIGH", "CRITICAL"}
+           for finding_id in comparison.get("open_or_unreviewed", [])
+           if finding_id in by_id):
+        blockers.append("unresolved_high_or_critical_findings")
+    return {"status": "PASS" if not blockers else "FAIL",
+            "blockers": sorted(set(blockers))}
+
+
+def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    findings: list[dict[str, Any]] = []
+    statuses = {name: "BLOCKED_MISSING_REPORT" for name in JOB_ENV}
+
+    for path in root.rglob("*.json"):
+        data = _load(path)
+        if data is None:
+            continue
+        name = path.name.lower()
+        if "bandit" in name and isinstance(data, dict):
+            statuses["bandit"] = "REPORT_FOUND"
+            for row in data.get("results", []):
+                loc = row.get("issue_text", "")
+                findings.append(_finding(
+                    "Bandit", row.get("issue_severity", ""),
+                    row.get("test_id", ""), row.get("filename", ""),
+                    row.get("line_number"), loc))
+        elif "pip-audit" in name and isinstance(data, dict):
+            statuses["pip-audit"] = "REPORT_FOUND"
+            for dep in data.get("dependencies", []):
+                for vuln in dep.get("vulns", []):
+                    findings.append(_finding(
+                        "pip-audit", "UNKNOWN",
+                        vuln.get("id", ""), dep.get("name", ""), None,
+                        vuln.get("description", "")))
+        elif "trivy" in name and isinstance(data, dict):
+            statuses["trivy"] = "REPORT_FOUND"
+            for result in data.get("Results", []):
+                for misconfig in result.get("Misconfigurations") or []:
+                    findings.append(_finding(
+                        "Trivy", misconfig.get("Severity", ""),
+                        misconfig.get("ID", ""),
+                        result.get("Target", "") or misconfig.get("CauseMetadata", {}).get("Resource", ""),
+                        misconfig.get("CauseMetadata", {}).get("StartLine"),
+                        misconfig.get("Message", "") or misconfig.get("Description", "")))
+        elif "gitleaks" in name and isinstance(data, list):
+            statuses["gitleaks"] = "REPORT_FOUND"
+            for row in data:
+                # Deliberately do not copy Secret/Match fields into the report.
+                findings.append(_finding(
+                    "Gitleaks", "HIGH", row.get("RuleID", ""),
+                    row.get("File", ""), row.get("StartLine"),
+                    "Potential secret detected; matched value redacted."))
+
+    for path in root.rglob("*.sarif"):
+        data = _load(path)
+        if not isinstance(data, dict):
+            continue
+        for run in data.get("runs", []):
+            driver = (run.get("tool", {}).get("driver", {}).get("name", "")
+                      or path.stem).lower()
+            if "codeql" in driver or "codeql" in path.name.lower():
+                statuses["codeql"] = "REPORT_FOUND"
+                tool = "CodeQL"
+            elif "gitleaks" in driver or "gitleaks" in path.name.lower():
+                statuses["gitleaks"] = "REPORT_FOUND"
+                tool = "Gitleaks"
+            else:
+                continue
+            rules = {rule.get("id"): rule for rule in
+                     run.get("tool", {}).get("driver", {}).get("rules", [])}
+            for row in run.get("results", []):
+                rule = rules.get(row.get("ruleId"), {})
+                loc = ((row.get("locations") or [{}])[0]
+                       .get("physicalLocation", {}))
+                artifact = (loc.get("artifactLocation", {}).get("uri", ""))
+                region = loc.get("region", {})
+                message = row.get("message", {}).get("text", "")
+                properties = rule.get("properties", {})
+                severity_value = properties.get("security-severity")
+                if tool == "Gitleaks":
+                    severity = "HIGH"
+                elif severity_value is not None:
+                    try:
+                        score = float(severity_value)
+                        severity = ("CRITICAL" if score >= 9 else
+                                    "HIGH" if score >= 7 else
+                                    "MEDIUM" if score >= 4 else "LOW")
+                    except (TypeError, ValueError):
+                        severity = row.get("level", "warning")
+                else:
+                    severity = row.get("level", "warning")
+                findings.append(_finding(
+                    tool, severity, row.get("ruleId", ""),
+                    artifact, region.get("startLine"),
+                    ("Potential secret detected; value redacted."
+                     if tool == "Gitleaks" else
+                     message or rule.get("shortDescription", {}).get("text", "")),
+                    fingerprint=(
+                        "" if tool == "Gitleaks" else
+                        json.dumps(row.get("partialFingerprints", {}), sort_keys=True))))
+
+    _stable_ids(findings)
+    return findings, statuses
+
+
+def write_report(artifacts: Path, output: Path, candidate: str,
+                 baseline_path: Path | None = None) -> dict[str, Any]:
+    findings, report_status = collect(artifacts)
+    statuses = {
+        scanner: os.environ.get(env_key, "UNKNOWN")
+        for scanner, env_key in JOB_ENV.items()
+    }
+    scanner_status_path = next(iter(artifacts.rglob("scanner-status.json")), None)
+    scanner_status = _load(scanner_status_path) if scanner_status_path else None
+    scanner_exit_codes = {
+        "bandit": scanner_status.get("bandit_exit"),
+        "pip-audit": scanner_status.get("pip_audit_exit"),
+    } if isinstance(scanner_status, dict) else {}
+    findings.sort(key=lambda item: (item["severity"], item["tool"],
+                                    item["path"], str(item["line"]), item["rule"]))
+    mode_report = next(iter(artifacts.rglob("git-mode-audit.json")), None)
+    mode_data = _load(mode_report) if mode_report else None
+    mode_complete = isinstance(mode_data, dict) and mode_data.get("passed") is True
+    scanner_jobs_success = all(state == "success" for state in statuses.values())
+    scanner_artifacts_complete = all(
+        report_status[name] == "REPORT_FOUND"
+        or (name == "gitleaks" and statuses[name] == "success")
+        for name in report_status
+    )
+    scanner_exit_codes_success = all(
+        code == 0 for code in scanner_exit_codes.values()
+    )
+    reports_complete = (
+        mode_complete and scanner_jobs_success and scanner_artifacts_complete
+        and scanner_exit_codes_success
+    )
+    if report_status["gitleaks"] != "REPORT_FOUND" and statuses["gitleaks"] == "success":
+        statuses["gitleaks"] += ":CLEAN_NO_SARIF_EMITTED"
+    for scanner, state in report_status.items():
+        if state == "REPORT_FOUND":
+            exit_code = scanner_exit_codes.get(scanner)
+            result = ("success" if exit_code == 0 else
+                      "failure" if exit_code is not None else
+                      statuses[scanner])
+            statuses[scanner] = f"{result}:REPORT_FOUND"
+        elif scanner != "gitleaks" or not statuses[scanner].endswith(
+                ":CLEAN_NO_SARIF_EMITTED"):
+            statuses[scanner] += ":REPORT_MISSING"
+    npm_data = _load(next(iter(artifacts.rglob("npm-applicability.json")), Path("")))
+    npm_status = "BLOCKED_MISSING_REPORT"
+    if isinstance(npm_data, dict):
+        manifests = npm_data.get("manifests")
+        if isinstance(manifests, list):
+            npm_status = "SCANNED" if manifests else "NOT_APPLICABLE"
+    reports_complete = reports_complete and npm_status != "BLOCKED_MISSING_REPORT"
+    summary = {
+        "candidate_sha": candidate or "UNKNOWN",
+        "scan_coverage": statuses,
+        "scanner_exit_codes": scanner_exit_codes,
+        "finding_count": len(findings),
+        "reports_complete": reports_complete,
+        "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
+        "findings": findings,
+        "npm_applicability": npm_status,
+        "npm_manifests": npm_data.get("manifests", []) if isinstance(npm_data, dict) else [],
+    }
+    if baseline_path is not None:
+        baseline = _load(baseline_path)
+        summary["baseline_comparison"] = compare_baseline(findings, baseline)
+        summary["gate"] = evaluate_gate(
+            findings, baseline, summary["baseline_comparison"], reports_complete)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    lines = ["# RIS consolidated security scan", "",
+             f"Candidate: `{summary['candidate_sha']}`", "",
+             f"Total findings: **{len(findings)}**", "",
+             "## Scanner coverage", "", "| Scanner | Status |", "|---|---|"]
+    lines.extend(f"| {name} | `{state}` |" for name, state in statuses.items())
+    if scanner_exit_codes:
+        lines.extend(["", "Scanner exit codes: " + ", ".join(
+            f"{name}={code}" for name, code in sorted(scanner_exit_codes.items()))])
+    lines.extend(["", "Git index mode audit: **" +
+                  ("PASS" if mode_complete else "BLOCKED") + "**", ""])
+    lines.extend(["", "## Findings", "",
+                  "| Severity | Scanner | Rule | File:line | Root cause |",
+                  "|---|---|---|---|---|"])
+    if findings:
+        for finding in findings:
+            location = finding["path"]
+            if finding["line"] is not None:
+                location += f":{finding['line']}"
+            cause = finding["root_cause"].replace("|", "\\|").replace("\n", " ")
+            lines.append(f"| {finding['severity']} | {finding['tool']} | "
+                         f"{finding['rule']} | `{location}` | {cause} |")
+    else:
+        lines.append("| — | — | — | — | No finding was present in available machine-readable reports. This is not a clean scan unless all mandatory report statuses are complete. |")
+    lines.extend(["", f"npm applicability: **{npm_status}**", ""])
+    (output / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--baseline", type=Path,
+                        help="Versioned reviewed baseline used by the enforced security gate")
+    args = parser.parse_args()
+    summary = write_report(args.artifacts, args.output,
+                           os.environ.get("CANDIDATE_SHA", ""), args.baseline)
+    print(json.dumps({"candidate_sha": summary["candidate_sha"],
+                      "finding_count": summary["finding_count"],
+                      "scan_coverage": summary["scan_coverage"],
+                      "gate": summary.get("gate")}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

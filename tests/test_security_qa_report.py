@@ -1,0 +1,391 @@
+import json
+
+from scripts.security_qa_report import (
+    _finding, _stable_ids, collect, compare_baseline, evaluate_gate, write_report,
+)
+
+
+def test_report_normalizes_findings_without_secret_values(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text(json.dumps({
+        "results": [{"issue_severity": "HIGH", "test_id": "B602",
+                     "filename": "agents/example.py", "line_number": 7,
+                     "issue_text": "subprocess call with shell=True"}],
+    }))
+    (artifacts / "gitleaks.json").write_text(json.dumps([{
+        "RuleID": "generic-api-key", "File": "config.py", "StartLine": 9,
+        "Secret": "DO_NOT_COPY_THIS_SECRET", "Description": "API key",
+    }]))
+
+    findings, status = collect(artifacts)
+    assert len(findings) == 2
+    assert status["bandit"] == "REPORT_FOUND"
+    assert status["gitleaks"] == "REPORT_FOUND"
+    assert "DO_NOT_COPY_THIS_SECRET" not in json.dumps(findings)
+
+    output = tmp_path / "report"
+    result = write_report(artifacts, output, "abc123")
+    assert result["candidate_sha"] == "abc123"
+    assert result["finding_count"] == 2
+    assert (output / "summary.md").is_file()
+
+
+def test_missing_reports_are_not_called_clean(tmp_path):
+    findings, status = collect(tmp_path)
+    assert not findings
+    assert set(status.values()) == {"BLOCKED_MISSING_REPORT"}
+    result = write_report(tmp_path, tmp_path / "out", "candidate")
+    assert result["reports_complete"] is False
+    assert result["git_index_mode_audit"]["status"] == "BLOCKED_MISSING_REPORT"
+
+
+def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text('{"results": []}')
+    (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
+    (artifacts / "trivy.json").write_text('{"Results": []}')
+    (artifacts / "codeql.sarif").write_text(json.dumps({
+        "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
+                  "results": []}]}))
+    (artifacts / "npm-applicability.json").write_text(
+        '{"status": "NOT_APPLICABLE", "manifests": []}')
+    (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
+    for key in ("CODEQL_RESULT", "PYTHON_RESULT", "GITLEAKS_RESULT", "TERRAFORM_RESULT"):
+        monkeypatch.setenv(key, "success")
+
+    result = write_report(artifacts, tmp_path / "out", "candidate-sha")
+
+    assert result["reports_complete"] is True
+    assert result["scan_coverage"]["codeql"].endswith(":REPORT_FOUND")
+    assert result["npm_applicability"] == "NOT_APPLICABLE"
+
+
+def test_combined_python_job_reports_independent_scanner_results(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text('{"results": [{"test_id":"B101"}]}')
+    (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
+    (artifacts / "scanner-status.json").write_text(
+        '{"bandit_exit":1,"pip_audit_exit":0}')
+    monkeypatch.setenv("PYTHON_RESULT", "failure")
+
+    result = write_report(artifacts, tmp_path / "out", "candidate")
+
+    assert result["scan_coverage"]["bandit"] == "failure:REPORT_FOUND"
+    assert result["scan_coverage"]["pip-audit"] == "success:REPORT_FOUND"
+    assert result["scanner_exit_codes"] == {"bandit": 1, "pip-audit": 0}
+    assert result["reports_complete"] is False
+
+
+def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "bandit.json").write_text('{"results": []}')
+    (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
+    (artifacts / "scanner-status.json").write_text(
+        '{"bandit_exit":0,"pip_audit_exit":0}')
+    (artifacts / "trivy.json").write_text('{"Results": []}')
+    (artifacts / "codeql.sarif").write_text(json.dumps({
+        "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
+                  "results": []}]}))
+    (artifacts / "npm-applicability.json").write_text(
+        '{"status": "NOT_APPLICABLE", "manifests": []}')
+    (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
+    for key in ("CODEQL_RESULT", "PYTHON_RESULT", "GITLEAKS_RESULT",
+                "TERRAFORM_RESULT"):
+        monkeypatch.setenv(key, "success")
+    monkeypatch.setenv("GITLEAKS_RESULT", "failure")
+
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is False
+    assert result["gate"]["status"] == "FAIL"
+    assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
+
+
+def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "npm-applicability.json").write_text(
+        '{"status": "SCANNED", "manifests": ["package.json"]}')
+    result = write_report(artifacts, tmp_path / "out", "candidate")
+
+    assert result["npm_applicability"] == "SCANNED"
+    assert result["npm_manifests"] == ["package.json"]
+    assert result["reports_complete"] is False
+
+
+def test_gitleaks_sarif_message_is_redacted(tmp_path):
+    secret = "ghp_NEVER_COPY_THIS_TOKEN"
+    (tmp_path / "gitleaks.sarif").write_text(json.dumps({
+        "runs": [{
+            "tool": {"driver": {"name": "Gitleaks", "rules": [{"id": "secret"}]}},
+            "results": [{"ruleId": "secret", "message": {"text": secret}}],
+        }],
+    }))
+
+    findings, statuses = collect(tmp_path)
+
+    assert statuses["gitleaks"] == "REPORT_FOUND"
+    assert secret not in json.dumps(findings)
+    assert "redacted" in findings[0]["root_cause"]
+
+
+def test_stable_finding_id_ignores_line_shifts():
+    first = [_finding("Bandit", "LOW", "B101", "tests/test_x.py", 10,
+                      "assert used")]
+    shifted = [_finding("Bandit", "LOW", "B101", "tests/test_x.py", 900,
+                        "assert used")]
+    _stable_ids(first)
+    _stable_ids(shifted)
+    assert first[0]["finding_id"] == shifted[0]["finding_id"]
+
+
+def test_codeql_fingerprint_keeps_identity_across_line_shift():
+    first = [_finding("CodeQL", "warning", "py/unused-import", "a.py", 10,
+                      "unused import", '{"primaryLocationLineHash":"abc"}')]
+    shifted = [_finding("CodeQL", "warning", "py/unused-import", "a.py", 99,
+                        "unused import", '{"primaryLocationLineHash":"abc"}')]
+    _stable_ids(first)
+    _stable_ids(shifted)
+    assert first[0]["finding_id"] == shifted[0]["finding_id"]
+
+
+def test_baseline_comparison_defaults_unknown_to_open_and_flags_new():
+    current = [{"finding_id": "known", "severity": "LOW"},
+               {"finding_id": "new", "severity": "LOW"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "known", "severity": "LOW", "disposition": "BACKLOG"},
+    ]}
+    result = compare_baseline(current, baseline)
+    assert result["new"] == ["new"]
+    assert result["open_or_unreviewed"] == ["new"]
+    assert result["decisions"] == {"known": "BACKLOG"}
+    assert result["status"] == "COMPARISON_ONLY_NOT_GATE_ENFORCED"
+
+
+def test_baseline_comparison_rejects_duplicate_current_finding_ids():
+    import pytest
+
+    with pytest.raises(ValueError, match="duplicate finding_id in current scan"):
+        compare_baseline(
+            [{"finding_id": "same", "severity": "LOW"},
+             {"finding_id": "same", "severity": "HIGH"}],
+            {"schema_version": 1, "findings": [
+                {"finding_id": "same", "disposition": "EXPECTED_TEST_BEHAVIOR",
+                 "decision_evidence": ["reviewed fixture"]},
+            ]},
+        )
+
+
+def test_high_or_unknown_backlog_remains_a_blocker():
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "high", "severity": "HIGH", "disposition": "BACKLOG"},
+        {"finding_id": "unknown", "severity": "UNKNOWN", "disposition": "BACKLOG"},
+        {"finding_id": "low", "severity": "LOW", "disposition": "BACKLOG"},
+    ]}
+
+    result = compare_baseline(
+        [{"finding_id": "high", "severity": "HIGH"},
+         {"finding_id": "unknown", "severity": "UNKNOWN"},
+         {"finding_id": "low", "severity": "LOW"}],
+        baseline,
+    )
+
+    assert result["open_or_unreviewed"] == ["high", "unknown"]
+
+
+def test_baseline_comparison_rejects_invalid_decisions_and_duplicates():
+    import pytest
+
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [
+            {"finding_id": "x", "disposition": "ACCEPT_EVERYTHING"},
+        ]})
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [
+            {"finding_id": "x"}, {"finding_id": "x"},
+        ]})
+
+
+def test_baseline_expired_risk_and_severity_change_require_review():
+    current = [{"finding_id": "risk", "severity": "CRITICAL"}]
+    baseline = {"schema_version": 1, "findings": [{
+        "finding_id": "risk", "severity": "HIGH", "disposition": "ACCEPTED_RISK",
+        "owner": "security owner", "approval_reference": "APPROVAL-1",
+        "decision_date": "2020-01-01", "expires_at": "2020-02-01",
+        "decision_evidence": ["evidence reference"],
+    }]}
+    result = compare_baseline(current, baseline)
+    assert result["changed"] == ["risk"]
+    assert result["severity_worsened"] == ["risk"]
+    assert result["expired_decisions"] == ["risk"]
+    assert result["open_or_unreviewed"] == ["risk"]
+
+
+def test_accepted_risk_requires_expiry_and_approval():
+    import pytest
+
+    with pytest.raises(ValueError):
+        compare_baseline([], {"schema_version": 1, "findings": [{
+            "finding_id": "risk", "disposition": "ACCEPTED_RISK",
+        }]})
+
+
+def test_accepted_risk_without_policy_defined_expiry_is_explicit_blocker():
+    current = [{"finding_id": "risk", "severity": "HIGH"}]
+    baseline = {"schema_version": 1, "findings": [{
+        "finding_id": "risk", "severity": "HIGH", "disposition": "ACCEPTED_RISK",
+        "owner": "maynowak", "approval_reference": "RIS-ORCHESTRA-TRIVY-CLOSURE-01",
+        "decision_date": "2026-12-05", "decision_evidence": ["owner decision"],
+    }]}
+    comparison = compare_baseline(current, baseline)
+    gate = evaluate_gate(current, baseline, comparison, reports_complete=True)
+    assert comparison["accepted_risk_missing_expiry"] == ["risk"]
+    assert comparison["open_or_unreviewed"] == ["risk"]
+    assert "accepted_risk_missing_expiry" in gate["blockers"]
+    assert "unresolved_high_or_critical_findings" in gate["blockers"]
+
+
+def test_finding_reappearing_after_fixed_decision_is_reopened():
+    result = compare_baseline(
+        [{"finding_id": "fixed-again", "severity": "LOW"}],
+        {"schema_version": 1, "findings": [{
+            "finding_id": "fixed-again", "severity": "LOW",
+            "disposition": "FIXED", "decision_evidence": ["clean scan ref"],
+        }]},
+    )
+    assert result["reopened_fixed"] == ["fixed-again"]
+    assert result["open_or_unreviewed"] == ["fixed-again"]
+
+
+def test_missing_baseline_file_fails_comparison_closed(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError):
+        write_report(tmp_path, tmp_path / "out", "candidate",
+                     tmp_path / "missing-baseline.json")
+
+
+def test_gate_fails_closed_for_missing_batch_approval_and_open_high():
+    findings = [
+        {"finding_id": "fixture", "severity": "LOW"},
+        {"finding_id": "secret", "severity": "HIGH"},
+    ]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "fixture", "severity": "LOW",
+         "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"]},
+        {"finding_id": "secret", "severity": "HIGH", "disposition": "OPEN"},
+    ]}
+    comparison = compare_baseline(findings, baseline)
+
+    result = evaluate_gate(findings, baseline, comparison, reports_complete=True)
+
+    assert result == {"status": "FAIL", "blockers": [
+        "classified_findings_missing_valid_batch_reviewer_approval",
+        "unresolved_high_or_critical_findings",
+    ]}
+
+
+def test_gate_allows_evidence_backed_low_backlog_only_after_batch_approval():
+    import hashlib
+
+    findings = [{"finding_id": "fixture", "severity": "LOW"},
+                {"finding_id": "maintenance", "severity": "LOW"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "fixture", "severity": "LOW",
+         "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"]},
+        {"finding_id": "maintenance", "severity": "LOW", "disposition": "BACKLOG"},
+    ]}
+    ids_hash = hashlib.sha256(b"fixture").hexdigest()
+    baseline["reviewer_approval"] = {
+        "status": "APPROVED", "reviewer": "maynowak",
+        "approval_reference": "RIS-SECURITY-GATE-ACTIVATION-03",
+        "approval_commit": "e774b023f1d031d60c67c9797fbcc4171b6b40e1",
+        "baseline_version": "1.0.0",
+        "decision_date": "2026-12-05",
+        "finding_count": 1, "finding_ids_sha256": ids_hash,
+    }
+    baseline["baseline_version"] = "1.0.0"
+    comparison = compare_baseline(findings, baseline)
+
+    assert evaluate_gate(findings, baseline, comparison, reports_complete=True) == {
+        "status": "PASS", "blockers": [],
+    }
+
+
+def test_batch_approval_is_bound_to_version_ids_reviewer_and_commit():
+    import copy
+    import hashlib
+
+    findings = [{"finding_id": "fixture", "severity": "LOW"}]
+    baseline = {"baseline_version": "1.0.0", "schema_version": 1, "findings": [{
+        "finding_id": "fixture", "severity": "LOW",
+        "disposition": "EXPECTED_TEST_BEHAVIOR", "decision_evidence": ["test"],
+    }], "reviewer_approval": {
+        "status": "APPROVED", "reviewer": "maynowak",
+        "approval_reference": "RIS-SECURITY-GATE-ACTIVATION-03",
+        "approval_commit": "e774b023f1d031d60c67c9797fbcc4171b6b40e1",
+        "baseline_version": "1.0.0", "decision_date": "2026-12-05",
+        "finding_count": 1,
+        "finding_ids_sha256": hashlib.sha256(b"fixture").hexdigest(),
+    }}
+    comparison = compare_baseline(findings, baseline)
+    for field, value in (("baseline_version", "2.0.0"),
+                         ("finding_ids_sha256", "0" * 64),
+                         ("reviewer", "unknown"),
+                         ("approval_commit", "not-a-commit")):
+        candidate = copy.deepcopy(baseline)
+        candidate["reviewer_approval"][field] = value
+        result = evaluate_gate(findings, candidate, comparison, reports_complete=True)
+        assert result["status"] == "FAIL"
+        assert "classified_findings_missing_valid_batch_reviewer_approval" in result["blockers"]
+
+
+def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
+    import hashlib
+    from pathlib import Path
+
+    baseline_path = (
+        Path(__file__).parents[1]
+        / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json"
+    )
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    reviewed_ids = sorted(
+        row["finding_id"] for row in baseline["findings"]
+        if row.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
+        and row.get("reviewer_approval_scope") != "SEPARATE_DECISION"
+    )
+
+    separate_ids = {
+        row["finding_id"] for row in baseline["findings"]
+        if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
+    }
+    assert separate_ids == {"8e1acb290d32ba48d408-1", "526f86e9538cc9986b7a-1"}
+    assert len(reviewed_ids) == 2120
+    assert baseline["reviewer_approval"]["finding_count"] == len(reviewed_ids)
+    assert baseline["reviewer_approval"]["finding_ids_sha256"] == hashlib.sha256(
+        "\n".join(reviewed_ids).encode()
+    ).hexdigest()
+    assert evaluate_gate([], baseline, compare_baseline([], baseline), True) == {
+        "status": "PASS", "blockers": [],
+    }
+
+
+def test_gate_blocks_unknown_severity_and_incomplete_evidence():
+    findings = [{"finding_id": "unknown", "severity": "UNKNOWN"}]
+    baseline = {"schema_version": 1, "findings": [
+        {"finding_id": "unknown", "severity": "UNKNOWN", "disposition": "OPEN"},
+    ]}
+    result = evaluate_gate(findings, baseline,
+                           compare_baseline(findings, baseline), reports_complete=False)
+
+    assert result["status"] == "FAIL"
+    assert "unknown_severity" in result["blockers"]
+    assert "mandatory_scanner_evidence_incomplete" in result["blockers"]

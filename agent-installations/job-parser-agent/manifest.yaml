@@ -9,6 +9,24 @@ agent:
   capability: parse.job
   workType: agent_job_parser_agent
   runtimeAgentVersion: "1.0.0"
+privacy:
+  contractVersion: RIS-CAPABILITY-PRIVACY/1
+  contractPath: privacy-contract.json
+  sourcePaths:
+    - agents/job_parser_agent/agent.py
+    - agents/job_parser_agent/registry.py
+    - agents/ecosystem/local_privacy.py
+    - agents/ecosystem/privacy_contract.py
+    - agents/ecosystem/registry.py
+    - agents/ecosystem/eligibility.py
+    - agents/runtime/pipeline.py
+    - agents/agent_body/executor.py
+    - scripts/unified_test_process.py
+  testPaths:
+    - tests/test_parser_agents.py
+  testArgs: [-k, TestJobParserAgent]
+  evidencePath: privacy-evidence.json
+  evidenceArtifact: terraform/lambda.zip
 source:
   repository: mays-ris
   path: agents/job_parser_agent
@@ -22,7 +40,7 @@ source:
     branch: feature/ris-analysis-parser-cli-04
     commit: aaa260c
   ordersRepository: maynowak/mays-order-aws
-  ordersPin: 016cdfd6ac62565dcec9a2fee78cb898fb919e59
+  ordersPin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
 versions:
   workItem: "1.0"
   agentOrder: "1.0"

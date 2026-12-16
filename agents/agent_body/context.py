@@ -7,7 +7,6 @@ Provides user, tenant, and execution context for agents.
 
 import logging
 from typing import Dict, Any, Optional
-from datetime import datetime
 import uuid
 
 logger = logging.getLogger(__name__)

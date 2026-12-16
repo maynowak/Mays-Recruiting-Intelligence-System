@@ -1,0 +1,376 @@
+﻿Mays-Orders module builder (Linux)	Set up job	´╗┐2026-12-03T16:47:16.3647737Z Current runner version: '2.338.2'
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3666409Z ##[group]Runner Image Provisioner
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3667120Z Hosted Compute Agent
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3667576Z Version: 20261111.635
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3668044Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3668573Z Build Date: 2026-11-11T01:49:01Z
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3669080Z Worker ID: {e9985559-2efc-434d-a96b-b79cddc07959}
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3669933Z Region: us-west-2
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3670361Z Cloud: AWS
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3670747Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3671742Z ##[group]Operating System
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3672206Z Ubuntu
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3672588Z 26.04.1
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3672942Z LTS
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3673336Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3673725Z ##[group]Runner Image
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3674151Z Image: ubuntu-26.04
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3674603Z Version: 20261129.15.1
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3675355Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3676647Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3677369Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3678153Z ##[group]GITHUB_TOKEN Permissions
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3679953Z Contents: read
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3680380Z Metadata: read
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3680748Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3682563Z Secret source: Actions
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3683211Z Cache mode: write
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.3683735Z Prepare workflow directory
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.4043931Z Prepare all required actions
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.4101981Z Getting action download info
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:16.8335925Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:18.8901616Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:19.0215493Z Download action repository 'hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd' (SHA:b9cd54a3c349d3f38e8881555d616ced269862dd)
+Mays-Orders module builder (Linux)	Set up job	2026-12-03T16:47:19.5166051Z Complete job name: Mays-Orders module builder (Linux)
+Mays-Orders module builder (Linux)	Checkout task source	´╗┐2026-12-03T16:47:19.5860204Z ##[group]Run actions/checkout@v4
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5861449Z with:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5862291Z   persist-credentials: false
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5863383Z   repository: maynowak/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5870689Z   token: ***
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5871514Z   ssh-strict: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5872315Z   ssh-user: git
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5873104Z   clean: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5873948Z   sparse-checkout-cone-mode: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5874865Z   fetch-depth: 1
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5875654Z   fetch-tags: false
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5876451Z   show-progress: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5877283Z   lfs: false
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5878024Z   submodules: false
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5878810Z   set-safe-directory: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5879894Z   allow-unsafe-pr-checkout: false
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5881008Z env:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5882769Z   TF_PLUGIN_CACHE_DIR: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.terraform-plugin-cache
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5884863Z   AWS_EC2_METADATA_DISABLED: true
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5885961Z   AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5887293Z   AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5888499Z   AWS_PROFILE: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5889290Z   AWS_DEFAULT_PROFILE: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5890287Z   AWS_ACCESS_KEY_ID: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5891134Z   AWS_SECRET_ACCESS_KEY: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5891977Z   AWS_SESSION_TOKEN: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5892887Z   AWS_SECURITY_TOKEN: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5893783Z   AWS_ENDPOINT_URL: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5894667Z   AWS_ENDPOINT_URL_DYNAMODB: 
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:19.5895586Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2067845Z Syncing repository: maynowak/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2069335Z ##[group]Getting Git version info
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2070786Z Working directory is '/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System'
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2071797Z [command]/usr/bin/git version
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2081973Z git version 2.56.1
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2095024Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2105462Z Temporarily overriding HOME='/home/runner/work/_temp/793cec49-17f1-41ff-894b-58ec8c099077' before making global git config changes
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2106258Z Adding repository directory to the temporary git global config as a safe directory
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2109039Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2531003Z Deleting the contents of '/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System'
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2541149Z ##[group]Initializing the repository
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.2548851Z [command]/usr/bin/git init /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4262613Z hint: Using 'master' as the name for the initial branch. This default branch name
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4263953Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4264814Z hint: to use in all of your new repositories, which will suppress this warning,
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4265621Z hint: call:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4266178Z hint:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4267513Z hint: 	git config --global init.defaultBranch <name>
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4268020Z hint:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4268350Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4268850Z hint: 'development'. The just-created branch can be renamed via this command:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4269248Z hint:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4269692Z hint: 	git branch -m <name>
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4270103Z hint:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4270514Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4295294Z Initialized empty Git repository in /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.git/
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4305609Z [command]/usr/bin/git remote add origin https://github.com/maynowak/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4379879Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4380760Z ##[group]Disabling automatic garbage collection
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4382867Z [command]/usr/bin/git config --local gc.auto 0
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4408476Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4409093Z ##[group]Setting up auth
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4413840Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.4436309Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.8957693Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.8980627Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9158708Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9181009Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9358460Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9384185Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9384808Z ##[group]Fetching the repository
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:24.9392309Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3ede06e3c7c068fc78e598a2d24f6f45d002420d:refs/remotes/origin/task/ris-mays-orders-linux-builder-qa-20261203
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4452780Z From https://github.com/maynowak/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4453792Z  * [new ref]         3ede06e3c7c068fc78e598a2d24f6f45d002420d -> origin/task/ris-mays-orders-linux-builder-qa-20261203
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4466579Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4467343Z ##[group]Determining the checkout info
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4467780Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4468075Z [command]/usr/bin/git sparse-checkout disable
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4540705Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4541829Z ##[group]Checking out the ref
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.4561195Z [command]/usr/bin/git checkout --progress --force -B task/ris-mays-orders-linux-builder-qa-20261203 refs/remotes/origin/task/ris-mays-orders-linux-builder-qa-20261203
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.5894187Z Switched to a new branch 'task/ris-mays-orders-linux-builder-qa-20261203'
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.5901865Z branch 'task/ris-mays-orders-linux-builder-qa-20261203' set up to track 'origin/task/ris-mays-orders-linux-builder-qa-20261203'.
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.5907429Z ##[endgroup]
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.5964015Z [command]/usr/bin/git log -1 --format=%H
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.5982263Z 3ede06e3c7c068fc78e598a2d24f6f45d002420d
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6011697Z ##[group]Removing auth
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6012234Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6017795Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6210638Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6218429Z http.https://github.com/.extraheader
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6223418Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6243959Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6416057Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6437140Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Mays-Orders module builder (Linux)	Checkout task source	2026-12-03T16:47:26.6608662Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	´╗┐2026-12-03T16:47:26.6813107Z ##[group]Run actions/setup-python@v5
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6813390Z with:
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6813749Z   python-version: 3.14.10
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6814012Z   check-latest: false
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6815934Z   token: ***
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6816168Z   update-environment: true
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6816457Z   allow-prereleases: false
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6816686Z   freethreaded: false
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6816912Z env:
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6817346Z   TF_PLUGIN_CACHE_DIR: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.terraform-plugin-cache
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6817892Z   AWS_EC2_METADATA_DISABLED: true
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6818176Z   AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6818732Z   AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6819109Z   AWS_PROFILE: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6819332Z   AWS_DEFAULT_PROFILE: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6819779Z   AWS_ACCESS_KEY_ID: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6820018Z   AWS_SECRET_ACCESS_KEY: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6820345Z   AWS_SESSION_TOKEN: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6820668Z   AWS_SECURITY_TOKEN: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6820908Z   AWS_ENDPOINT_URL: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6821174Z   AWS_ENDPOINT_URL_DYNAMODB: 
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.6821412Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.7864282Z ##[group]Installed versions
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.9636505Z (node:2444) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.9637366Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.9655882Z Successfully set up CPython (3.14.10)
+Mays-Orders module builder (Linux)	Set up Python 3.14.10	2026-12-03T16:47:26.9659142Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	´╗┐2026-12-03T16:47:26.9764816Z ##[group]Run hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9765368Z with:
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9765784Z   terraform_version: 1.17.0
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9766130Z   terraform_wrapper: false
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9766528Z   cli_config_credentials_hostname: app.terraform.io
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9766931Z env:
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9767670Z   TF_PLUGIN_CACHE_DIR: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.terraform-plugin-cache
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9768521Z   AWS_EC2_METADATA_DISABLED: true
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9768928Z   AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9769471Z   AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9770213Z   AWS_PROFILE: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9770505Z   AWS_DEFAULT_PROFILE: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9770914Z   AWS_ACCESS_KEY_ID: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9771229Z   AWS_SECRET_ACCESS_KEY: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9771548Z   AWS_SESSION_TOKEN: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9771965Z   AWS_SECURITY_TOKEN: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9772278Z   AWS_ENDPOINT_URL: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9772622Z   AWS_ENDPOINT_URL_DYNAMODB: 
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9773031Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9773599Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9774298Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9774869Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9775413Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9775932Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:26.9776387Z ##[endgroup]
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:27.2103001Z (node:2452) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:27.2104711Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Mays-Orders module builder (Linux)	Set up Terraform 1.17.0	2026-12-03T16:47:27.5799916Z [command]/usr/bin/unzip -o -q /home/runner/work/_temp/cb6f7079-ce32-46b7-9e39-c380d8985e04
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	´╗┐2026-12-03T16:47:28.2819473Z ##[group]Run set -euo pipefail
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2820206Z ^[[36;1mset -euo pipefail^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2820503Z ^[[36;1mmkdir -p "$TF_PLUGIN_CACHE_DIR"^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2820818Z ^[[36;1m: > "$AWS_CONFIG_FILE"^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2821092Z ^[[36;1m: > "$AWS_SHARED_CREDENTIALS_FILE"^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2821353Z ^[[36;1mpython --version^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2821618Z ^[[36;1mterraform version^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.2822155Z ^[[36;1mtest "$(python -c 'import json; print(json.load(open("installer/mays-orders-builder.pinned.json"))["commit"])')" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"^[[0m
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3190525Z shell: /usr/bin/bash -e {0}
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3190847Z env:
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3191354Z   TF_PLUGIN_CACHE_DIR: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.terraform-plugin-cache
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3191881Z   AWS_EC2_METADATA_DISABLED: true
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3192175Z   AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3192651Z   AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3192979Z   AWS_PROFILE: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3193205Z   AWS_DEFAULT_PROFILE: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3193467Z   AWS_ACCESS_KEY_ID: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3193697Z   AWS_SECRET_ACCESS_KEY: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3193978Z   AWS_SESSION_TOKEN: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3194195Z   AWS_SECURITY_TOKEN: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3194423Z   AWS_ENDPOINT_URL: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3194671Z   AWS_ENDPOINT_URL_DYNAMODB: 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3194959Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3195476Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3195880Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3196231Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3196603Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3196943Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.3197244Z ##[endgroup]
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.8559389Z Python 3.14.10
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9167667Z Terraform v1.17.0
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9168503Z on linux_amd64
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9168675Z 
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9168989Z Your version of Terraform is out of date! The latest version
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9169814Z is 1.17.3. You can update by downloading from https://developer.hashicorp.com/terraform/install
+Mays-Orders module builder (Linux)	Prepare isolated, credential-free runner	2026-12-03T16:47:28.9170225Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	´╗┐2026-12-03T16:47:29.4738195Z ##[group]Run set -euo pipefail
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4738532Z ^[[36;1mset -euo pipefail^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4738949Z ^[[36;1mpython -m installer.build_mays_orders_module --project-name ris-dev2 --force^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4739448Z ^[[36;1mbuilder="$GITHUB_WORKSPACE/installer/projects/mays_order_builder"^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4740075Z ^[[36;1mactual="$(git -C "$builder" rev-parse HEAD)"^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4740440Z ^[[36;1mtest "$actual" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4740779Z ^[[36;1mecho "BUILDER_SOURCE_SHA=$actual"^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4741190Z ^[[36;1mecho "Builder clone status (module_builder regenerates its tracked lambda/dist/lambda.zip artifact):"^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4741631Z ^[[36;1mgit -C "$builder" status --short^[[0m
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4760581Z shell: /usr/bin/bash -e {0}
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4760870Z env:
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4761343Z   TF_PLUGIN_CACHE_DIR: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/.terraform-plugin-cache
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4761969Z   AWS_EC2_METADATA_DISABLED: true
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4762274Z   AWS_CONFIG_FILE: /tmp/ris-builder-empty-aws-config
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4762667Z   AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-builder-empty-aws-credentials
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4763013Z   AWS_PROFILE: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4763242Z   AWS_DEFAULT_PROFILE: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4763489Z   AWS_ACCESS_KEY_ID: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4763736Z   AWS_SECRET_ACCESS_KEY: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4763990Z   AWS_SESSION_TOKEN: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4764228Z   AWS_SECURITY_TOKEN: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4764461Z   AWS_ENDPOINT_URL: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4764705Z   AWS_ENDPOINT_URL_DYNAMODB: 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4765006Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4765388Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4765773Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4766105Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4766491Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4766833Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:29.4767157Z ##[endgroup]
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:31.9694113Z Cloning into '/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder'...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:31.9694950Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0531251Z Note: switching to 'db4f9e79980443de1cd3d5b688a33c0cf0eb771f'.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0531785Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0532173Z You are in 'detached HEAD' state. You can look around, make experimental
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0532716Z changes and commit them, and you can discard any commits you make in this
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0533129Z state without impacting any branches by switching back to a branch.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0533465Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0533988Z If you want to create a new branch to retain commits you create, you may
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0534584Z do so (now or later) by using -c with the switch command. Example:
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0534958Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0535948Z   git switch -c <new-branch-name>
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0536236Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0536477Z Or undo this operation with:
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0536697Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0536867Z   git switch -
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0537043Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0537354Z Turn off this advice by setting config variable advice.detachedHead to false
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0537733Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0537953Z HEAD is now at db4f9e7 docs(rc4): record MO-RIS-UPDATER-03B results
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:32.0538286Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5479078Z Cloning mays-order-aws into /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5482367Z $ git clone https://github.com/maynowak/mays-order-aws.git /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder (Working Directory: .)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5484109Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5484777Z $ git -C /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder checkout db4f9e79980443de1cd3d5b688a33c0cf0eb771f (Working Directory: .)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5485500Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5486076Z Project name validation: 'ris-dev2' ÔåÆ expected component 'ris-dev2-mays-orders'
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5486663Z   Component name check: OK (20/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5487108Z   Resource name check (ris-dev2-mays-orders-handler): OK (28/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5487635Z   Resource name check (ris-dev2-mays-orders-handler-role): OK (33/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5488125Z   Resource name check (ris-dev2-mays-orders-orders-queue): OK (33/80)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5488610Z   Resource name check (ris-dev2-mays-orders): OK (20/255)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5489181Z Project name validation: 'ris-dev2' ÔåÆ expected component 'ris-dev2-mays-orders'
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5489896Z   Component name check: OK (20/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5490331Z   Resource name check (ris-dev2-mays-orders-handler): OK (28/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5490872Z   Resource name check (ris-dev2-mays-orders-handler-role): OK (33/64)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5491410Z   Resource name check (ris-dev2-mays-orders-orders-queue): OK (33/80)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5491885Z   Resource name check (ris-dev2-mays-orders): OK (20/255)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5492858Z Building module via module_builder from /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5494817Z $ /opt/hostedtoolcache/Python/3.14.10/x64/bin/python -m module_builder build --preset orders-service --target /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481 --project-name ris-dev2-mays-orders --force (Working Directory: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/installer/projects/mays_order_builder)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5496764Z Build OK: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5497474Z   Preset:      orders-service (Terraform-Modul)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5498216Z   Vertrag:     Orders-Service = API+Handler, Worker, SQS, DynamoDB, IAM, Cognito (fest, nicht abw├ñhlbar)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5498739Z   Projekt:     ris-dev2-mays-orders
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5498910Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5499037Z Nutzung als lokales Modul:
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5500155Z   module "orders" { source = "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481" project_name = "ris-dev2-mays-orders" }
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5501405Z Apply/Destroy ausschlie├ƒlich nach menschlicher Freigabe.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5501738Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5502049Z Patch-free MO contract detected: no RIS post-processing applied.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5503268Z   Zus├ñtzliche Inputs (erlaubt): additional_environment, enable_agent_transport, lambda_execution_boundary, ris_result_producer_role_arns
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5504807Z   Inputs OK: ['additional_environment', 'enable_agent_transport', 'external_cognito', 'lambda_execution_boundary', 'log_retention_days', 'monitoring_enabled', 'project_name', 'ris_result_producer_role_arns', 'tags'] (mindestens 5 Pflicht-Inputs, 9 insgesamt)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5506080Z   Outputs OK: 23 (mindestens 23 erwartet, sqs_queue_name vorhanden)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5506647Z   IAM contract OK: sqs_enabled present, 2 gate-dependent counts
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5507231Z   sqs_queue_name contract OK: value = module.sqs.queue_name
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5507884Z   IAM SQS-dokument OK: keine Wildcard, resources = [var.sqs_queue_arn]
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5510084Z $ /home/runner/work/_temp/9876c194-c0f7-4f78-84b0-ead05150770a/terraform fmt -recursive (Working Directory: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5511475Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5511670Z fmt -recursive: OK
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5513077Z $ /home/runner/work/_temp/9876c194-c0f7-4f78-84b0-ead05150770a/terraform fmt -check -recursive (Working Directory: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5514168Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5514557Z fmt -check: OK
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5515727Z $ /home/runner/work/_temp/9876c194-c0f7-4f78-84b0-ead05150770a/terraform init -backend=false -input=false -no-color (Working Directory: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5516982Z Initializing modules...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5517421Z - dynamodb in modules/dynamodb
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5517771Z - api in modules/api
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5518112Z - cognito in modules/cognito
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5518479Z - sqs in modules/sqs
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5518832Z - agent_transport in modules/agent_transport
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5519360Z - lambda in modules/lambda
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5519961Z - iam in modules/iam
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5520338Z - sqs_worker in modules/sqs-worker
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5520580Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5520755Z Initializing provider plugins...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5521230Z - Finding hashicorp/time versions matching "~> 0.11"...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5521742Z - Finding hashicorp/aws versions matching ">= 6.0.0"...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5522155Z - Installing hashicorp/time v0.14.2...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5522566Z - Installed hashicorp/time v0.14.2 (signed by HashiCorp)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5523140Z - Installing hashicorp/aws v6.74.0...
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5523732Z - Installed hashicorp/aws v6.74.0 (signed by HashiCorp)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5524067Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5524464Z Terraform has created a lock file .terraform.lock.hcl to record the provider
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5525119Z selections it made above. Include this file in your version control repository
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5525768Z so that Terraform can guarantee to make the same selections by default when
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5526407Z you run "terraform init" in the future.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5526650Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5526819Z Terraform has been successfully initialized!
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5527062Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5527364Z You may now begin working with Terraform. Try running "terraform plan" to see
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5527955Z any changes that are required for your infrastructure. All Terraform commands
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5528401Z should now work.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5528580Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5528855Z If you ever set or change modules or backend configuration for Terraform,
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5529847Z rerun this command to reinitialize your working directory. If you forget, other
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5530476Z commands will detect it and remind you to do so if necessary.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5530853Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5531028Z init -backend=false -input=false -no-color: OK
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5532106Z $ /home/runner/work/_temp/9876c194-c0f7-4f78-84b0-ead05150770a/terraform validate -no-color (Working Directory: /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/.mays_orders_tmp_2481)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5534192Z Success! The configuration is valid.
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5534477Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5534484Z 
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5534599Z validate -no-color: OK
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5535288Z Module installed at /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/mays_orders
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5536612Z Boundary known: arn:aws:iam::240571105849:policy/Mays-Orders-Lambda-Execution-Boundary (kontospezifisch, Portabilit├ñt nicht gepr├╝ft)
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5537630Z Module installed at /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/mays_orders
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5592546Z BUILDER_SOURCE_SHA=db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5593183Z Builder clone status (module_builder regenerates its tracked lambda/dist/lambda.zip artifact):
+Mays-Orders module builder (Linux)	Run documented Mays-Orders module builder	2026-12-03T16:47:38.5646843Z  M lambda/dist/lambda.zip
+Mays-Orders module builder (Linux)	Post Set up Python 3.14.10	´╗┐2026-12-03T16:47:38.5717793Z Post job cleanup.
+Mays-Orders module builder (Linux)	Post Set up Python 3.14.10	2026-12-03T16:47:38.6585273Z (node:2575) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+Mays-Orders module builder (Linux)	Post Set up Python 3.14.10	2026-12-03T16:47:38.6585900Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Mays-Orders module builder (Linux)	Post Checkout task source	´╗┐2026-12-03T16:47:38.6690050Z Post job cleanup.
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7371530Z [command]/usr/bin/git version
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7392961Z git version 2.56.1
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7417548Z Temporarily overriding HOME='/home/runner/work/_temp/2fffda3c-a40f-4756-9906-4d1622e33834' before making global git config changes
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7418622Z Adding repository directory to the temporary git global config as a safe directory
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7422150Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7451042Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7476253Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7671844Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7699412Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7896406Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Mays-Orders module builder (Linux)	Post Checkout task source	2026-12-03T16:47:38.7916355Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Mays-Orders module builder (Linux)	Complete job	´╗┐2026-12-03T16:47:38.8219830Z Cleaning up orphan processes
+Mays-Orders module builder (Linux)	Complete job	2026-12-03T16:47:38.8471990Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

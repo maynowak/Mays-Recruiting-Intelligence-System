@@ -299,6 +299,7 @@ def evaluate_plan(
     *,
     protected_names: Optional[List[str]] = None,
     plan_sha256: Optional[str] = None,
+    allow_dev2_root_data_teardown: bool = False,
 ) -> GuardDecision:
     """Decide whether a plan may proceed (fail closed on doubt)."""
     shape_error = validate_plan_shape(plan_json)
@@ -318,6 +319,37 @@ def evaluate_plan(
         )
 
     findings = collect_findings(plan_json)
+    # Root Data is only included in the exact DEV2 lifecycle when the current
+    # plan shows the verified DEV2 bucket name and a pure delete. Replacements,
+    # other projects/buckets, and ordinary shared teardown remain blocked.
+    root_data_bucket_changes = [
+        change for change in plan_json.get("resource_changes") or []
+        if str(change.get("address") or "") == "aws_s3_bucket.data"
+        and any(action in DESTRUCTIVE_ACTIONS
+                for action in ((change.get("change") or {}).get("actions") or []))
+    ]
+    root_data_blockers = []
+    for change in root_data_bucket_changes:
+        payload = change.get("change") or {}
+        before = payload.get("before") or {}
+        actions = payload.get("actions") or []
+        if not (allow_dev2_root_data_teardown
+                and change.get("type") == "aws_s3_bucket"
+                and actions == ["delete"]
+                and before.get("bucket") == "ris-dev2-dev-data"):
+            root_data_blockers.append("aws_s3_bucket.data")
+    if root_data_blockers:
+        addresses = ", ".join(root_data_blockers)
+        return GuardDecision(
+            safe=False, code="ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
+            message=(
+                "refusing Root Data deletion outside the exact verified DEV2 "
+                "bucket-only teardown contract. Blocked: " + addresses
+            ),
+            findings=tuple(f for f in findings
+                           if f.address in root_data_blockers),
+            plan_sha256=plan_sha256,
+        )
     if protected_names:
         lowered = {n.lower() for n in protected_names}
         for change in plan_json.get("resource_changes") or []:

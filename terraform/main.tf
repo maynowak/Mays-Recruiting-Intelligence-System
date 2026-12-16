@@ -195,6 +195,9 @@ module "lambda" {
   applications_cursor_secret_arn      = var.applications_cursor_secret_arn
   partner_surface_enabled             = var.partner_surface_enabled
   application_consent_enforced        = var.application_consent_enforced
+  cv_storage_consent_enforced         = var.cv_storage_consent_enforced
+  search_profile_storage_consent_enforced = var.search_profile_storage_consent_enforced
+  consent_notice_state_enforced       = var.consent_notice_state_enforced
   applications_gsi_owner_arn          = module.dynamodb.applications_gsi_owner_arn
   documents_bucket_name               = module.documents.bucket_name
   documents_bucket_arn                = module.documents.bucket_arn

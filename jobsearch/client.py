@@ -4,13 +4,10 @@ JobSearch API Client
 Provides client-side interface for the JobSearch API.
 """
 
-import json
-import os
 import logging
 from typing import Dict, Any, List, Optional
 
 import aiohttp
-import asyncio
 
 import sys
 sys.path.insert(0, '.')

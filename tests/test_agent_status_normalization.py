@@ -79,8 +79,9 @@ class TestNormalize(unittest.TestCase):
 
 class TestEligibilityStatus(unittest.TestCase):
     def test_active_eligible(self):
-        check = check_eligibility("test-agent", _descriptor(AgentStatus.ACTIVE),
-                                  capability="test.cap")
+        # This test covers status normalization only. Capability execution
+        # separately requires a declaration plus package-bound evidence.
+        check = check_eligibility("test-agent", _descriptor(AgentStatus.ACTIVE))
         self.assertTrue(check.eligible)
 
     def test_inactive_ineligible(self):
@@ -144,12 +145,16 @@ class TestPipelineStatusBoundary(unittest.TestCase):
 
 
 class TestActiveBehaviorIntact(unittest.TestCase):
-    def test_reference_echo_still_runs(self):
+    def test_reference_echo_descriptor_without_evidence_is_denied(self):
         from agents.agent_body import AgentBody
         from agents.ecosystem.registry import AgentRegistry
         from agents.runtime.pipeline import process_record
 
         registry = AgentRegistry()
+        registry.register("reference_agent", AgentDescriptor(
+            agent_id="reference_agent", name="Reference Agent", version="1.0.0",
+            status=AgentStatus.ACTIVE, capabilities=["reference.echo"],
+        ))
         body = AgentBody()
         work = {"workId": "work-active-1", "type": "agent_reference_agent",
                 "tenantId": "t", "idempotencyKey": "k-active",
@@ -183,8 +188,9 @@ class TestActiveBehaviorIntact(unittest.TestCase):
                 pass
 
         table = FakeTable()
-        out = process_record(record, table=table, registry=registry, body=body)
-        self.assertEqual(out["workId"], "work-active-1")
+        with self.assertRaisesRegex(ValueError, "Kein geeigneter Agent"):
+            process_record(record, table=table, registry=registry, body=body)
+        self.assertEqual(table.items, {})
 
 
 if __name__ == "__main__":
