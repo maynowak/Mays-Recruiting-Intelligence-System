@@ -7,7 +7,8 @@
 **DSGVO parent:** `8b69ad34cf28e59e79ee2f89631e5371014652ad`
 **Original test source:** `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`
 **AWS provider lock:** `hashicorp/aws 6.67.0`, constraint `~> 6.0`
-**Commit date / SHA:** 2026-12-16 / documentation-only commit pending
+**Evidence commit date / SHA:** 2026-12-16 /
+`8621e933` (`docs: record PR25 failure evidence review`)
 **Audit:** `docs/AI_AUDITLOG.md` (append-only entry added)
 **Commander/model:** OpenCode, `openai/gpt-6-luna`; requested commander/reviewer
 models were not available to this session; no independent reviewer established.

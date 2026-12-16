@@ -19665,3 +19665,14 @@ performed, must include only redacted audit/report evidence, never runtime/guard
 changes.
 Report: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT — 2026-12-16]
+Committed the redacted review, exact Native JSON report, 70-row run-specific
+failure matrix, and sanitized scanner finding inventory in
+8621e933c363b702deb0646e180239c7a53076d9 (`docs: record PR25 failure evidence
+review`, commit date 2026-12-16). This commit contains documentation/evidence
+only. `installer/shared_infra_guard.py`, `lambda/handler.py`,
+`scripts/unified_tests.py`, and `tests/test_shared_infra_guard.py` remain
+uncommitted and unstaged. Raw downloaded scanner artifacts and the earlier
+execution report remain untracked and were excluded. Push status is pending.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT]
