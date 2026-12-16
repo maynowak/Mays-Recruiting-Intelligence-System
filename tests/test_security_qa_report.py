@@ -1,4 +1,5 @@
 import json
+from unittest import TestCase
 
 from scripts.security_qa_report import (
     _finding, _stable_ids, collect, compare_baseline, evaluate_gate, write_report,
@@ -121,6 +122,7 @@ def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkey
 
 
 def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatch):
+    case = TestCase()
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
     (artifacts / "bandit.json").write_text(json.dumps({
@@ -151,13 +153,16 @@ def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatc
 
     result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
 
-    assert result["reports_complete"] is True
-    assert result["scan_coverage"]["bandit"] == "failure:REPORT_FOUND"
-    assert result["scan_coverage"]["gitleaks"] == "success:CLEAN_NO_SARIF_EMITTED"
-    assert "bandit-exit-1" in result["scanner_failures"]
-    assert result["gate"]["status"] == "FAIL"
-    assert "scanner_execution_failed" in result["gate"]["blockers"]
-    assert "new" in result["gate"]["blockers"]
+    case.assertTrue(result["reports_complete"])
+    case.assertEqual(result["scan_coverage"]["bandit"], "failure:REPORT_FOUND")
+    case.assertEqual(
+        result["scan_coverage"]["gitleaks"],
+        "success:CLEAN_NO_SARIF_EMITTED",
+    )
+    case.assertIn("bandit-exit-1", result["scanner_failures"])
+    case.assertEqual(result["gate"]["status"], "FAIL")
+    case.assertIn("scanner_execution_failed", result["gate"]["blockers"])
+    case.assertIn("new", result["gate"]["blockers"])
 
 
 def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
