@@ -314,13 +314,31 @@ def privacy_provider_jobs(mays_source: Path, *, provenance_verified: bool) -> li
         ]
     lambda_src = mays_source / "lambda" / "src"
     python_path = os.pathsep.join((str(mays_source / "lambda"), str(lambda_src)))
+    lambda_tests = mays_source / "lambda" / "tests"
+    if (lambda_tests / "test_ownership.py").is_file():
+        ownership_test = "lambda/tests/test_ownership.py"
+    elif (lambda_tests / "test_order_access_authorization.py").is_file():
+        ownership_test = "lambda/tests/test_order_access_authorization.py"
+    else:
+        return [
+            _unittest("orders_provider_original", "MAYS_ORDERS",
+                      mays_source / "lambda", "tests", python_path),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["exact checkout has no registered ownership test file"]),
+        ]
+    if not (lambda_tests / "test_index.py").is_file():
+        return [
+            _unittest("orders_provider_original", "MAYS_ORDERS",
+                      mays_source / "lambda", "tests", python_path),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["exact checkout is missing lambda/tests/test_index.py"]),
+        ]
     return [
         _unittest("orders_provider_original", "MAYS_ORDERS",
                   mays_source / "lambda", "tests", python_path),
         Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
             "pytest",
-            ["-q", "-ra", "lambda/tests/test_order_access_authorization.py",
-             "lambda/tests/test_index.py"],
+            ["-q", "-ra", ownership_test, "lambda/tests/test_index.py"],
             python_path),
     ]
 
@@ -827,13 +845,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             except ValueError as exc:
                 parser.error(str(exc))
         if profile == "RIS_PRIVACY":
-            if provenance_errors:
-                # Continue independent RIS-local QA, but never execute provider
-                # tests from a missing, dirty, or wrong-revision checkout.
-                selected = [job for job in selected if job.repository == "RIS"]
-            else:
-                selected = [job for job in selected
-                            if job.repository == "RIS"]
+            # Continue independent RIS-local QA, but never execute provider
+            # tests from a missing, dirty, or wrong-revision checkout.
+            selected = [job for job in selected if job.repository == "RIS"]
             selected.extend(privacy_provider_jobs(
                 args.mays_source, provenance_verified=not provenance_errors))
         for job in selected:

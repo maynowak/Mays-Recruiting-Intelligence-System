@@ -23,15 +23,32 @@ SPEC.loader.exec_module(unified)
 
 
 class ProfileIsolationTests(unittest.TestCase):
-    def test_dsgvo_candidate_verifier_uses_historical_test_paths(self):
-        source = Path("candidate")
-        jobs = unified.privacy_provider_jobs(
-            source, provenance_verified=True)
-        verifier = next(job for job in jobs
-                        if job.key == "orders_provider_jwt_verifier")
-        self.assertIn("lambda/tests/test_order_access_authorization.py",
-                      verifier.args)
-        self.assertIn("lambda/tests/test_index.py", verifier.args)
+    def test_provider_verifier_selects_versioned_existing_ownership_tests(self):
+        with tempfile.TemporaryDirectory() as sandbox:
+            root = Path(sandbox)
+            integrated = root / "integrated"
+            candidate = root / "candidate"
+            missing = root / "missing"
+            for checkout, ownership_name in (
+                (integrated, "test_ownership.py"),
+                (candidate, "test_order_access_authorization.py"),
+            ):
+                tests = checkout / "lambda" / "tests"
+                tests.mkdir(parents=True)
+                (tests / ownership_name).touch()
+                (tests / "test_index.py").touch()
+
+            def verifier(checkout):
+                jobs = unified.privacy_provider_jobs(
+                    checkout, provenance_verified=True)
+                return next(job for job in jobs
+                            if job.key == "orders_provider_jwt_verifier")
+
+            self.assertIn("lambda/tests/test_ownership.py",
+                          verifier(integrated).args)
+            self.assertIn("lambda/tests/test_order_access_authorization.py",
+                          verifier(candidate).args)
+            self.assertEqual("blocked", verifier(missing).kind)
 
     def test_candidate_revisions_remain_separate_from_integrated_pin(self):
         self.assertFalse(unified.is_upgrade_candidate_version("integrated"))
