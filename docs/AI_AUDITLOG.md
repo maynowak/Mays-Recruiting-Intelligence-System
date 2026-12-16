@@ -19686,3 +19686,14 @@ b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 for Main. New CI triggered; Gitleaks
 passed, all other queried checks were pending. Existing dirty implementation
 paths and raw scanner artifacts remain excluded. Release remains blocked.
 [END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD / CI PENDING — 2026-12-16]
+Final report/audit status update was committed as
+f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a and pushed to the PR branch.
+Read-only remote refs: PR branch f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a;
+Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Latest check query for f0db
+reported Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static all pending. Do not infer completion. No implementation path
+was staged; dirty runtime/guard files and untracked raw evidence remain
+excluded. Merge/release remain blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD]

@@ -214,6 +214,11 @@ After the documentation push, GitHub started new checks on the pushed SHA:
 Gitleaks passed; Bandit/pip-audit, Trivy, installer plan tests, Terraform
 static and CodeQL were pending at the last query. These are not acceptance
 results and do not supersede run `49744925189`'s exact-`f46a234d` findings.
+The later documentation-only commit
+`f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a` was also pushed. The last query
+for that SHA reported Bandit/pip-audit, CodeQL, Gitleaks, Trivy,
+installer-plan-tests, and terraform-static all **pending**. No latest-head CI
+result is represented as PASS.
 
 ## Decision / next authorized work
 
