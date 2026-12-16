@@ -19555,3 +19555,113 @@ external QA JSON under C:/Users/DCI-Student/AppData/Local/Temp/opencode/.
   Runtime/AWS impact: Active provider pin unchanged; no AWS command or mutation. Temporary environment status, costs, test window, and cleanup ownership not rechecked.
   Next action: Index report, validate audit/release gates, push branch and create draft PR. Do not merge Main or publish release while required gates are blocked.
   Execution report: docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md
+
+[RIS-PR25-CI-RECOVERY-01 — LOCAL FIXES / GATES BLOCKED — 2026-12-16]
+Task identity and provenance:
+  Repository/source: maynowak/Mays-Recruiting-Intelligence-System,
+  detached recovery worktree at 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba.
+  Main baseline: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9, verified by
+  `git ls-remote origin refs/heads/main`.
+  Commander/model: OpenCode, openai/gpt-6-luna. Reviewer unavailable.
+  Scope: PR #25 local CI recovery. No provider/architecture/pin change, AWS
+  mutation, security waiver, merge, tag, or release publication.
+  Status: PARTIAL / BLOCKED.
+
+Execution record:
+  Added exact DEV2 plan-only destroy workflow and protections in
+  `installer/ris.py` and `installer/shared_infra_guard.py`; formatted
+  `terraform/main.tf` and `terraform/modules/lambda/main.tf`; changed the local
+  Lambda smoke output to emit only status metadata; hardened exact profile
+  resolution in `scripts/unified_tests.py`. No fail-closed guard was relaxed.
+  Focused tests passed: 113. Python py_compile/compileall, recursive Terraform
+  fmt check, and `git diff --check` passed.
+  `RIS_NATIVE` returned BLOCKED: 3,608 passed / 37 failed / 145 skipped.
+  Its Mays provenance was blocked because the exact integrated checkout is
+  absent; the complete run is preserved at
+  `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json`. The tracked
+  default unified-test report was restored to its source-HEAD contents.
+  PR checks at source HEAD remain failed for Installer, Terraform Static,
+  Bandit/pip-audit job, Trivy, Security baseline gate, and CodeQL. The prior
+  security baseline summary reports 528 OPEN findings and incomplete scanner
+  evidence; no scanner finding was suppressed. `pip-audit` reported no known
+  vulnerabilities.
+  Files changed: installer/ris.py, installer/shared_infra_guard.py,
+  lambda/handler.py, scripts/unified_tests.py, terraform/main.tf,
+  terraform/modules/lambda/main.tf, report and audit entry.
+  The report/audit template files were absent at exact source HEAD. Their field
+  structures were followed from the separate primary worktree; those files and
+  unrelated primary-worktree changes were not modified.
+  AWS/live checks: NOT RUN. Temporary environment status, cost drivers,
+  scheduled test window, cleanup owner/deadline, and latest read-only check are
+  UNKNOWN. No AWS resources or Terraform state were changed.
+
+Impact and follow-up:
+  No fix commit or push; PR #25 remains OPEN/DRAFT at expected source HEAD.
+  No Main merge, release candidate publication, deployment, or live acceptance.
+  Resume by reviewing changed paths and security evidence; execute isolated QA
+  with exact Mays sources/artifacts; rerun exact-head CI after reviewed fixes.
+  Do not merge or publish until required gates pass and existing authorization
+  is verified.
+  Execution report:
+  docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — BLOCKED / CLASSIFIED EVIDENCE — 2026-12-16]
+Correction to the immediately preceding recovery entry: it describes the
+pre-push state and its statements “No fix commit or push” / “expected source
+HEAD” became stale after commit f46a234dd7329215d9ad7e52d66df7ad8a38ac0e was
+pushed to the PR branch. The current review target is that pushed HEAD; no
+additional implementation commit is made here.
+
+Read-only review of PR #25 expected head f46a234dd7329215d9ad7e52d66df7ad8a38ac0e.
+Main/upgrader baseline b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 was confirmed
+by `git ls-remote`; DSGVO parent is 8b69ad34cf28e59e79ee2f89631e5371014652ad.
+Provider lock reviewed: hashicorp/aws 6.67.0, constraint ~> 6.0.
+
+Functional evidence: preserved RIS_NATIVE source 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba
+reports 3,608 PASS / 37 FAIL / 145 SKIP. Separate direct focused run at f46a234
+plus then-uncommitted changes reports 33 failures; 18 same test IDs, 19
+Native-only, 15 direct-only. Matrix records each run-specific exact node ID,
+test file, expectation/assertion line, observed failure, flags, parent static
+presence, shared cause and classification:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json.
+Parent test execution was NOT performed. Static comparison confirmed the
+privacy consent helper and Mays builder contract helpers existed in DSGVO
+parent but were absent after merge. Direct pytest did not explicitly set
+synthetic privacy flags; no permission verdict is inferred, and negative tests
+did not reach authorization. Root Data guard failure is classified
+EXPECTED_FAIL_CLOSED; no guard edit was performed during this review.
+
+Security run 49744925189 is on exact workflow head f46a234. Installer,
+Terraform Static, Gitleaks and CodeQL workflow job passed; pip-audit found no
+known vulnerabilities. Bandit and Trivy failed; separate CodeQL check
+153243229201 failed. Downloaded evidence reports 3,324 normalized rows
+(Bandit 2,961, CodeQL 355, Trivy 8), but consolidated report completeness is
+false: Gitleaks emitted no SARIF and baseline gate failed. Consolidated artifact
+candidate SHA 612c623ee99b0ac647b5e43c541c9449b1129fdb is not resolvable in the
+local repository and differs from workflow head, so its baseline comparison
+is not accepted as exact-source provenance. Redacted rows:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-SECURITY-FINDINGS.json.
+Raw scan artifacts were inspected locally and are excluded from the docs-only
+handoff commit. Historical 2026-12-03 aggregate findings remain open; no
+suppression, blanket risk acceptance, secret value, or PII is added.
+
+The existing local shared_infra_guard.py change remains dirty and unapproved;
+it broadens the non-DEV2 deletion exception relative to PR source and is not
+accepted. It was not altered or staged. The local consent helper restoration
+was not altered in this read-only review. All implementation changes remain
+unstaged/uncommitted.
+
+AWS/live status: NOT CHECKED. No AWS CLI/API or Terraform backend command,
+resource mutation, or resource creation was performed. Temporary environment
+status, outstanding resources/costs, live-test window, cleanup owner/deadline,
+and last read-only inventory remain UNKNOWN.
+
+Release impact: UNRELEASED / BLOCKED. No Main merge, tag, release, deployment,
+or live acceptance. Reviewer not established; requested commander/reviewer
+models were unavailable to this session. This review is NOT DONE for acceptance:
+parent runtime comparisons, exact row-level historical first-seen mapping,
+and complete direct-run JUnit evidence remain unavailable. Commit/push, if
+performed, must include only redacted audit/report evidence, never runtime/guard
+changes.
+Report: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01]

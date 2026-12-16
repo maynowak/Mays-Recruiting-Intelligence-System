@@ -1,0 +1,1800 @@
+{
+  "schema_version": 1,
+  "review": "RIS-PR25-FAILURE-EVIDENCE-REVIEW-01",
+  "date": "2026-12-16",
+  "expected_head": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
+  "native_run_source": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+  "direct_test_run_source": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+  "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+  "parents": {
+    "main_upgrader": "b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9",
+    "dsgvo": "8b69ad34cf28e59e79ee2f89631e5371014652ad",
+    "expected_head": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba"
+  },
+  "native_failures": 37,
+  "direct_failures": 33,
+  "same_test_in_both_runs": 18,
+  "native_only": 19,
+  "direct_only": 15,
+  "failure_observations": [
+    {
+      "test_id": "tests.test_addition_agent.TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
+      "test_file": "tests/test_addition_agent.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_body_routes_by_capability_without_agent_id`; test assertion/exception expectations are at line(s) 173 in tests/test_addition_agent.py.",
+      "actual_behavior": "KeyError: 'data'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 163,
+      "assertion_lines": [
+        173
+      ]
+    },
+    {
+      "test_id": "tests/test_addition_agent.py::TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
+      "test_file": "tests/test_addition_agent.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_body_routes_by_capability_without_agent_id`; test assertion/exception expectations are at line(s) 173 in tests/test_addition_agent.py.",
+      "actual_behavior": "KeyError: 'data' (prior agent selection failure produces no data field).",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 163,
+      "assertion_lines": [
+        173
+      ]
+    },
+    {
+      "test_id": "tests.test_addition_agent.TestAdditionRegistration::test_executes_through_existing_agent_body",
+      "test_file": "tests/test_addition_agent.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_executes_through_existing_agent_body`; test assertion/exception expectations are at line(s) 160, 161 in tests/test_addition_agent.py.",
+      "actual_behavior": "assert False is True",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 152,
+      "assertion_lines": [
+        160,
+        161
+      ]
+    },
+    {
+      "test_id": "tests/test_addition_agent.py::TestAdditionRegistration::test_executes_through_existing_agent_body",
+      "test_file": "tests/test_addition_agent.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_executes_through_existing_agent_body`; test assertion/exception expectations are at line(s) 160, 161 in tests/test_addition_agent.py.",
+      "actual_behavior": "AssertionError: expected result[\"success\"] is True; observed False.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 152,
+      "assertion_lines": [
+        160,
+        161
+      ]
+    },
+    {
+      "test_id": "tests.test_agent_order_body.TestEndToEnd::test_agent_order_executes_and_returns_42",
+      "test_file": "tests/test_agent_order_body.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_agent_order_executes_and_returns_42`; test assertion/exception expectations are at line(s) 315, 316, 317 in tests/test_agent_order_body.py.",
+      "actual_behavior": "assert False is True",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 304,
+      "assertion_lines": [
+        315,
+        316,
+        317
+      ]
+    },
+    {
+      "test_id": "tests/test_agent_order_body.py::TestEndToEnd::test_agent_order_executes_and_returns_42",
+      "test_file": "tests/test_agent_order_body.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_agent_order_executes_and_returns_42`; test assertion/exception expectations are at line(s) 315, 316, 317 in tests/test_agent_order_body.py.",
+      "actual_behavior": "AssertionError: expected result[\"success\"] is True; observed False.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 304,
+      "assertion_lines": [
+        315,
+        316,
+        317
+      ]
+    },
+    {
+      "test_id": "tests.test_agent_order_body.TestEndToEnd::test_decimal_addition_is_exact",
+      "test_file": "tests/test_agent_order_body.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_decimal_addition_is_exact`; test assertion/exception expectations are at line(s) 329 in tests/test_agent_order_body.py.",
+      "actual_behavior": "KeyError: 'data'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 319,
+      "assertion_lines": [
+        329
+      ]
+    },
+    {
+      "test_id": "tests/test_agent_order_body.py::TestEndToEnd::test_decimal_addition_is_exact",
+      "test_file": "tests/test_agent_order_body.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_decimal_addition_is_exact`; test assertion/exception expectations are at line(s) 329 in tests/test_agent_order_body.py.",
+      "actual_behavior": "KeyError: 'data' (prior agent selection failure produces no data field).",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 319,
+      "assertion_lines": [
+        329
+      ]
+    },
+    {
+      "test_id": "tests.test_analysis_ecosystem_wiring.ManifestPinTest::test_plan_and_bundle_manifest",
+      "test_file": "tests/test_analysis_ecosystem_wiring.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_plan_and_bundle_manifest`; test assertion/exception expectations are at line(s) not statically located in tests/test_analysis_ecosystem_wiring.py.",
+      "actual_behavior": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\DCI-Student\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\pr25-ci-recovery\\\\terraform\\\\lambda.zip'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Built Lambda zip or generated Mays module is absent in captured run.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 182,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestPipelinePassesProfileToEntitlement::test_check_worker_entitlement_receives_the_work_item_profile",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 370,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestPipelinePassesProfileToEntitlement::test_check_worker_entitlement_receives_the_work_item_profile",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_check_worker_entitlement_receives_the_work_item_profile`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 370,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_entitlement_revoked_between_enqueue_and_execution_is_denied",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "negative",
+      "test_definition_line": 355,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_entitlement_revoked_between_enqueue_and_execution_is_denied",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_entitlement_revoked_between_enqueue_and_execution_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "negative",
+      "test_definition_line": 355,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_foreign_profile_is_denied_by_the_worker",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "negative",
+      "test_definition_line": 336,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_foreign_profile_is_denied_by_the_worker",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_foreign_profile_is_denied_by_the_worker`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "negative",
+      "test_definition_line": 336,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_partner_scoped_work_without_profile_is_denied",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "negative",
+      "test_definition_line": 343,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_partner_scoped_work_without_profile_is_denied",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_partner_scoped_work_without_profile_is_denied`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "negative",
+      "test_definition_line": 343,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_profile_bound_entitlement_authorises_and_executes",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "positive",
+      "test_definition_line": 329,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_profile_bound_entitlement_authorises_and_executes",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_profile_bound_entitlement_authorises_and_executes`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "positive",
+      "test_definition_line": 329,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_unrelated_profile_row_does_not_authorise",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "negative",
+      "test_definition_line": 362,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_unrelated_profile_row_does_not_authorise",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_unrelated_profile_row_does_not_authorise`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "negative",
+      "test_definition_line": 362,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_api_profile_propagation.TestWorkerUsesVerifiedProfile::test_user_wide_semantics_are_preserved",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 350,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_api_profile_propagation.py::TestWorkerUsesVerifiedProfile::test_user_wide_semantics_are_preserved",
+      "test_file": "tests/test_api_profile_propagation.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_user_wide_semantics_are_preserved`; test assertion/exception expectations are at line(s) not statically located in tests/test_api_profile_propagation.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 350,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.TransportOutputInjectionTest::test_active_provider_contract_excludes_candidate_ledger_requirements",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_active_provider_contract_excludes_candidate_ledger_requirements`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "ValueError: substring not found",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 104,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_candidate_requires_exact_clean_expected_origin",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_candidate_requires_exact_clean_expected_origin`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 209,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_candidate_requires_matching_versioned_manifest",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_candidate_requires_matching_versioned_manifest`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 204,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.CandidateSourceValidationTest::test_dirty_candidate_fails_closed",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_dirty_candidate_fails_closed`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'validate_candidate_source'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 224,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.BuilderToolResolutionTest::test_git_commands_use_path_without_windows_executable_rewrite",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_git_commands_use_path_without_windows_executable_rewrite`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AssertionError: 'git' != 'C:\\\\Program Files\\\\Git\\\\bin\\\\git.exe'\n- git\n+ C:\\Program Files\\Git\\bin\\git.exe",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 244,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.PatchFreeContractDetectionTest::test_optional_lambda_log_output_is_safe_when_monitoring_disabled",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_is_safe_when_monitoring_disabled`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'make_optional_lambda_log_output_safe'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 166,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_build_mays_orders_transport_outputs.PatchFreeContractDetectionTest::test_optional_lambda_log_output_patch_fails_closed_on_contract_drift",
+      "test_file": "tests/test_build_mays_orders_transport_outputs.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_optional_lambda_log_output_patch_fails_closed_on_contract_drift`; test assertion/exception expectations are at line(s) not statically located in tests/test_build_mays_orders_transport_outputs.py.",
+      "actual_behavior": "AttributeError: module 'installer.build_mays_orders_module' has no attribute 'make_optional_lambda_log_output_safe'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 183,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_g2c7d_plan_input_contract::test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default",
+      "test_file": "tests/test_g2c7d_plan_input_contract.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default`; test assertion/exception expectations are at line(s) 78, 79, 90, 91 in tests/test_g2c7d_plan_input_contract.py.",
+      "actual_behavior": "assert 'tostring(var.' in 'ERASURE_OPERATION_REPOSITORY_ENABLED = \"false\"\\n      ERASURE_S3_PHASE_TABLE               = var.s3_erasure_phases_table_name\\n      ERASURE_S3_PHASE_RE'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Assertion is incompatible with merged source/declaration; no parent runtime execution was captured.",
+      "classification": "STALE_TEST_CONTRACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 66,
+      "assertion_lines": [
+        78,
+        79,
+        90,
+        91
+      ]
+    },
+    {
+      "test_id": "tests.test_health_security::test_public_presentation_via_cloudfront_oac",
+      "test_file": "tests/test_health_security.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_public_presentation_via_cloudfront_oac`; test assertion/exception expectations are at line(s) 66, 67, 68, 69, 70, 71, 72 in tests/test_health_security.py.",
+      "actual_behavior": "assert 'origin_access_control_id = aws_cloudfront_origin_access_control.health_public.id' in 'resource \"aws_s3_bucket\" \"public_presentation\" {\\n  bucket = \"${var.project_name}-${var.environment}-health-public\"\\n...\"none\"\\n    }\\n  }\\n\\n  viewer_certificate {\\n    cloudfront_default_certificate = true\\n  }\\n\\n  tags = var.tags\\n}\\n'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Assertion is incompatible with merged source/declaration; no parent runtime execution was captured.",
+      "classification": "STALE_TEST_CONTRACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 58,
+      "assertion_lines": [
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72
+      ]
+    },
+    {
+      "test_id": "tests.test_lambda_packaging.TestPackage::test_c_exclusions",
+      "test_file": "tests/test_lambda_packaging.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_c_exclusions`; test assertion/exception expectations are at line(s) not statically located in tests/test_lambda_packaging.py.",
+      "actual_behavior": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\DCI-Student\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\pr25-ci-recovery\\\\terraform\\\\lambda.zip'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Built Lambda zip or generated Mays module is absent in captured run.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 72,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_old_managed_orders_result_wiring::test_db4_outputs_are_native_builder_contract_not_reinjected",
+      "test_file": "tests/test_old_managed_orders_result_wiring.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_db4_outputs_are_native_builder_contract_not_reinjected`; test assertion/exception expectations are at line(s) 55, 57 in tests/test_old_managed_orders_result_wiring.py.",
+      "actual_behavior": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\DCI-Student\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\pr25-ci-recovery\\\\terraform\\\\modules\\\\mays_orders\\\\outputs.tf'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_FILE_ABSENT",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Built Lambda zip or generated Mays module is absent in captured run.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 52,
+      "assertion_lines": [
+        55,
+        57
+      ]
+    },
+    {
+      "test_id": "tests.test_order_transport_contract.TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
+      "test_file": "tests/test_order_transport_contract.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_dispatch_reaches_the_addition_agent_and_returns_42`; test assertion/exception expectations are at line(s) 343, 344, 349, 351, 352, 353 in tests/test_order_transport_contract.py.",
+      "actual_behavior": "KeyError: 'data'",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 341,
+      "assertion_lines": [
+        343,
+        344,
+        349,
+        351,
+        352,
+        353
+      ]
+    },
+    {
+      "test_id": "tests/test_order_transport_contract.py::TestEndToEndThroughAgentBody::test_dispatch_reaches_the_addition_agent_and_returns_42",
+      "test_file": "tests/test_order_transport_contract.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_dispatch_reaches_the_addition_agent_and_returns_42`; test assertion/exception expectations are at line(s) 343, 344, 349, 351, 352, 353 in tests/test_order_transport_contract.py.",
+      "actual_behavior": "KeyError: 'data' after agent selection rejection.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 341,
+      "assertion_lines": [
+        343,
+        344,
+        349,
+        351,
+        352,
+        353
+      ]
+    },
+    {
+      "test_id": "tests.test_partner_privacy_inspection::test_consent_snapshot_exports_all_purposes_and_complete_history",
+      "test_file": "tests/test_partner_privacy_inspection.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_consent_snapshot_exports_all_purposes_and_complete_history`; test assertion/exception expectations are at line(s) 259, 266, 276, 277, 278, 279 in tests/test_partner_privacy_inspection.py.",
+      "actual_behavior": "AttributeError: handler has no attribute _privacy_consent_data.",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "positive",
+      "test_definition_line": 254,
+      "assertion_lines": [
+        259,
+        266,
+        276,
+        277,
+        278,
+        279
+      ]
+    },
+    {
+      "test_id": "tests.test_partner_privacy_inspection::test_export_marks_consent_store_unavailable_instead_of_empty",
+      "test_file": "tests/test_partner_privacy_inspection.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_export_marks_consent_store_unavailable_instead_of_empty`; test assertion/exception expectations are at line(s) 248, 249, 250, 251 in tests/test_partner_privacy_inspection.py.",
+      "actual_behavior": "AttributeError: handler has no attribute _privacy_consent_data.",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 232,
+      "assertion_lines": [
+        248,
+        249,
+        250,
+        251
+      ]
+    },
+    {
+      "test_id": "tests.test_partner_privacy_inspection::test_export_with_ready_cv_file_is_not_reported_complete",
+      "test_file": "tests/test_partner_privacy_inspection.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_export_with_ready_cv_file_is_not_reported_complete`; test assertion/exception expectations are at line(s) 317, 318, 319, 320 in tests/test_partner_privacy_inspection.py.",
+      "actual_behavior": "AttributeError: handler has no attribute _privacy_consent_data.",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_CASE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Relevant helper/API is present in DSGVO parent and absent at expected PR HEAD; source regression confirmed by static comparison.",
+      "classification": "MERGE_REGRESSION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 282,
+      "assertion_lines": [
+        317,
+        318,
+        319,
+        320
+      ]
+    },
+    {
+      "test_id": "tests.test_privacy_package_material::test_addition_package_material_is_current_and_synthetic_only",
+      "test_file": "tests/test_privacy_package_material.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_addition_package_material_is_current_and_synthetic_only`; test assertion/exception expectations are at line(s) not statically located in tests/test_privacy_package_material.py.",
+      "actual_behavior": "AssertionError: expected privacy declaration/evidence is None.",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_FILE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Evidence package material cannot be loaded/current in captured Windows checkout.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 16,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_privacy_package_material::test_refreshed_active_synthetic_packages_have_current_evidence",
+      "test_file": "tests/test_privacy_package_material.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_refreshed_active_synthetic_packages_have_current_evidence`; test assertion/exception expectations are at line(s) not statically located in tests/test_privacy_package_material.py.",
+      "actual_behavior": "AssertionError: expected privacy declaration/evidence is None.",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_FILE_ABSENT",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Evidence package material cannot be loaded/current in captured Windows checkout.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 28,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_storage_consolidation::test_data_bucket_retirement_is_not_misclassified_as_shared_teardown",
+      "test_file": "tests/test_storage_consolidation.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_data_bucket_retirement_is_not_misclassified_as_shared_teardown`; test assertion/exception expectations are at line(s) 106, 107, 118, 119 in tests/test_storage_consolidation.py.",
+      "actual_behavior": "AssertionError: assert False\n +  where False = GuardDecision(safe=False, code='ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED', message='refusing Root Data deletion outside th...ardown contract. Blocked: aws_s3_bucket.data', findings=(), transport_flags={}, teardown_intent=None, plan_sha256=None).safe",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_FILE_ABSENT",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Root Data destruction guard refuses unscoped delete; lifecycle contract requires exact DEV2 plan-only authorization and data disposition.",
+      "classification": "EXPECTED_FAIL_CLOSED",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 82,
+      "assertion_lines": [
+        106,
+        107,
+        118,
+        119
+      ]
+    },
+    {
+      "test_id": "tests.test_upgrade_pipeline_dependency_profile::test_pipeline_requirements_preserve_base_constraints_without_optional_typing",
+      "test_file": "tests/test_upgrade_pipeline_dependency_profile.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_pipeline_requirements_preserve_base_constraints_without_optional_typing`; test assertion/exception expectations are at line(s) 36, 37, 38, 39, 40 in tests/test_upgrade_pipeline_dependency_profile.py.",
+      "actual_behavior": "AssertionError: assert 'types-all>=2024.1.0' in {'black>=24.0.0', 'boto3>=1.34.0', 'botocore>=1.34.0', 'defusedxml>=0.7.1', 'flake8>=7.0.0', 'isort>=5.13.0', ...}",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_FILE_ABSENT",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Assertion is incompatible with merged source/declaration; no parent runtime execution was captured.",
+      "classification": "STALE_TEST_CONTRACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 25,
+      "assertion_lines": [
+        36,
+        37,
+        38,
+        39,
+        40
+      ]
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_completed_order_work_forwards_one_order_result",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 791,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_completed_order_work_forwards_one_order_result",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_completed_order_work_forwards_one_order_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 791,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_correlation_is_persisted_on_the_row",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 781,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_correlation_is_persisted_on_the_row",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_correlation_is_persisted_on_the_row`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 781,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_duplicate_delivery_no_second_run",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_no_second_run`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 654,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_duplicate_delivery_reemits_the_same_result",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 863,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_duplicate_delivery_reemits_the_same_result",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_duplicate_delivery_reemits_the_same_result`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 863,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_execution_fence_can_suppress_after_admission",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_execution_fence_can_suppress_after_admission`; test assertion/exception expectations are at line(s) 608 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 597,
+      "assertion_lines": [
+        608
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_existing_queued_item_claim_executes_without_retry_claim",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_existing_queued_item_claim_executes_without_retry_claim`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 269,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_happy_path_selects_reference_agent_via_ecosystem",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_happy_path_selects_reference_agent_via_ecosystem`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 614,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_lost_initial_claim_suppresses_execution",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_lost_initial_claim_suppresses_execution`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 302,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_missing_correlation_is_skipped",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 822,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_missing_correlation_is_skipped",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_missing_correlation_is_skipped`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 822,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_no_result_transport_configuration_skips",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 835,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_no_result_transport_configuration_skips",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_no_result_transport_configuration_skips`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 835,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_non_order_work_is_not_forwarded",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_non_order_work_is_not_forwarded`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 814,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_permanent_agent_error_is_terminal_and_not_retried",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_permanent_agent_error_is_terminal_and_not_retried`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 576,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_preexisting_running_item_remains_suppressed",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_preexisting_running_item_remains_suppressed`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 338,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_blocks_existing_inflight_row_after_fence",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_production_admission_blocks_existing_inflight_row_after_fence`; test assertion/exception expectations are at line(s) 465 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 453,
+      "assertion_lines": [
+        465
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_blocks_replay_after_fence_and_missing_row",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_production_admission_blocks_replay_after_fence_and_missing_row`; test assertion/exception expectations are at line(s) 444 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 432,
+      "assertion_lines": [
+        444
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_production_admission_uses_atomic_fence_transaction_for_create",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_production_admission_uses_atomic_fence_transaction_for_create`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 470,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_retry_after_failure_is_new_attempt",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_retry_after_failure_is_new_attempt`; test assertion/exception expectations are at line(s) 687 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 669,
+      "assertion_lines": [
+        687
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_retry_claim_lost_does_not_execute_agent",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_retry_claim_lost_does_not_execute_agent`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 361,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_selection_by_capability_not_hardcoded",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_selection_by_capability_not_hardcoded`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 634,
+      "assertion_lines": []
+    },
+    {
+      "test_id": "tests.test_worker_pipeline.TestOrderResultForwarding::test_sender_failure_keeps_row_completed_and_raises",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "native",
+      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1)",
+      "source_commit": "9c282e8ee85d6652d22c76f20cd9f4f41fb568ba",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "RIS_NATIVE",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "1 in RIS child environment",
+        "RIS_PRIVACY_NETWORK_DISABLED": "1 in RIS child environment"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "RIS_NATIVE synthetic execution reached selection but active package/evidence was not valid/current. Authorization tests fail before their intended checks; negative tests are inconclusive, not PASS.",
+      "classification": "MISSING_ARTIFACT",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 849,
+      "assertion_lines": [
+        856
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestOrderResultForwarding::test_sender_failure_keeps_row_completed_and_raises",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_sender_failure_keeps_row_completed_and_raises`; test assertion/exception expectations are at line(s) 856 in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 849,
+      "assertion_lines": [
+        856
+      ]
+    },
+    {
+      "test_id": "tests/test_worker_pipeline.py::TestWorkerPipeline::test_terminal_dead_letter_is_suppressed",
+      "test_file": "tests/test_worker_pipeline.py",
+      "run": "direct",
+      "expected_behavior": "Pass the named contract `test_terminal_dead_letter_is_suppressed`; test assertion/exception expectations are at line(s) not statically located in tests/test_worker_pipeline.py.",
+      "actual_behavior": "ValueError: Kein geeigneter Agent (eligible=0, rejected=1), raised before intended entitlement/worker assertion.",
+      "source_commit": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e plus then-uncommitted local changes",
+      "provider_pin": "hashicorp/aws 6.67.0 (~> 6.0)",
+      "test_profile": "direct focused pytest (not unified profile)",
+      "synthetic_privacy_flags": {
+        "RIS_PRIVACY_LOCAL_SYNTHETIC": "not explicit; inherited value unrecorded",
+        "RIS_PRIVACY_NETWORK_DISABLED": "not explicit; inherited value unrecorded"
+      },
+      "parent_comparison": {
+        "main_upgrader": "TEST_PRESENT_STATIC_ONLY",
+        "dsgvo": "TEST_PRESENT_STATIC_ONLY",
+        "expected_head": "TEST_PRESENT_STATIC_ONLY"
+      },
+      "shared_root_cause": "Direct pytest did not explicitly set RIS_PRIVACY_LOCAL_SYNTHETIC=1 and RIS_PRIVACY_NETWORK_DISABLED=1; common ValueError shows candidate rejection before entitlement assertions. Inherited environment unrecorded.",
+      "classification": "TEST_CONFIGURATION",
+      "authorization_polarity": "not an authorization test",
+      "test_definition_line": 561,
+      "assertion_lines": []
+    }
+  ],
+  "limitations": [
+    "Parent results are static test presence checks only; no parent checkout test execution.",
+    "Direct 33 failure run is shell-captured, not persisted JUnit/pytest JSON; full transcript is only in local shell output path and has not been committed.",
+    "Direct pytest command omitted explicit synthetic flags; effective inherited environment was not captured.",
+    "Expected behavior is summarized from test name because the shell run did not preserve JUnit assertions for all nodes.",
+    "No synthetic-flag changes have been applied globally; direct run is not authorization acceptance evidence."
+  ]
+}
