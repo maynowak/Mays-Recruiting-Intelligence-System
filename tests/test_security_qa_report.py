@@ -118,7 +118,7 @@ def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkey
     assert result["reports_complete"] is False
     assert result["gate"]["status"] == "FAIL"
     assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
-    assert "scanner_execution_failed" in result["gate"]["blockers"]
+    TestCase().assertIn("scanner_execution_failed", result["gate"]["blockers"])
 
 
 def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatch):
