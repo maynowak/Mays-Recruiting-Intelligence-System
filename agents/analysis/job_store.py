@@ -237,17 +237,16 @@ class S3JobStore:
             return False
 
     def cleanup_expired(self) -> int:
-        """Best-effort sweep; S3 lifecycle remains the backup."""
+        """Remove expired objects; surface metadata-read failures to callers."""
         removed = 0
         paginator = self._s3().get_paginator("list_objects_v2")
         now = self._clock()
         for page in paginator.paginate(Bucket=self.bucket, Prefix=f"{self.prefix}/"):
             for item in page.get("Contents", []):
                 key = item.get("Key", "")
-                try:
-                    head = self._s3().head_object(Bucket=self.bucket, Key=key)
-                except Exception:  # noqa: BLE001
-                    continue
+                # Do not silently skip an object whose retention metadata
+                # could not be read: callers must know the sweep was incomplete.
+                head = self._s3().head_object(Bucket=self.bucket, Key=key)
                 if now >= float((head.get("Metadata") or {}).get(
                         "max-expires-at", 0) or 0):
                     self._s3().delete_object(Bucket=self.bucket, Key=key)

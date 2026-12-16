@@ -339,6 +339,20 @@ class TemporaryJobStoreTest(unittest.TestCase):
             store.get(record.ref, "tenant-canary", "user-canary")
         self.assertEqual(1, store.cleanup_expired())
 
+    def test_s3_cleanup_surfaces_head_failure_instead_of_skipping_object(self):
+        record = self.store.put("Synthetic job text", "tenant-canary",
+                                "user-canary")
+        self.now = record.created_at + MAX_TTL_SECONDS + 1
+
+        def fail_head(**kwargs):
+            raise RuntimeError("metadata unavailable")
+
+        self.client.head_object = fail_head
+        with self.assertRaisesRegex(RuntimeError, "metadata unavailable"):
+            self.store.cleanup_expired()
+        self.assertIn((self.store.bucket, self.store._key(
+            record.ref, "tenant-canary", "user-canary")), self.client.objects)
+
 
 if __name__ == "__main__":
     unittest.main()
