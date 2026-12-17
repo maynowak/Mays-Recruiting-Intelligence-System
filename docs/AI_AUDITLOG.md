@@ -19932,3 +19932,47 @@ tag, deployment, or release. Security gate, Main merge, and release remain
 BLOCKED. Full execution evidence and release impact are in
 docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md, Batch 03 addendum.
 [END RIS-PR25-SECURITY-REMEDIATION-BATCH-03]
+
+[RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION — 2026-12-17]
+
+Expected PR #25 HEAD verified as
+3912fc504f6cdebd42521ea9a45cdb876bd1de4e; PR remains OPEN/DRAFT. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Exact-head Security run 50013617125
+has candidate beb1c3acbf4f7149e5cba1cf5f003648523de404, 3,336 findings, 659
+new, 31 no longer present, structurally complete reports, and gate FAIL.
+Bandit exit 1 / Python-security job failure and Trivy failure are recorded;
+CodeQL and Gitleaks succeeded and pip-audit exit 0.
+
+Comparison of all reported HIGHs with the reviewed baseline found exactly two
+unresolved HIGHs and no CRITICALs: separate SQS AWS-0135 IDs
+937ac5a0b65fdabe31f2-1 at modules/sqs/main.tf:130 and
+937ac5a0b65fdabe31f2-2 at :144. Two B103 test HIGHs remain
+EXPECTED_TEST_BEHAVIOR; six other Trivy HIGHs retain ACCEPTED_RISK. The 659
+new rows are grouped in the current findings register; 582 are B101 test
+assertions and are preserved. No heuristic-only source fix or disposition
+change was made.
+
+Locally hardened scanner semantics and regressions: valid finding-signaling
+exits are not execution failures; scanner operational errors, failed jobs,
+missing/malformed reports and conflicting duplicate artifacts fail closed;
+findings independently block as applicable; CLI exits nonzero on enforced
+gate FAIL. Trivy findings use consolidated gate policy rather than making a
+finding result synonymous with scanner execution failure. Focused security
+report suite: 33 passed. Combined parser canary/report suite: 38 passed, 11
+skipped; skips require the RIS_PARSER_CLI and a usable Node executable. Node is
+on PATH, but no RIS parser CLI was configured or found in the repository
+locations checked.
+No install or hosted scan was performed; these code changes await exact-head
+CI verification.
+
+Candidate-922 run 49794418904 is MAYS_MODULE only. No exact UPGRADE_GATE PASS
+was found; candidate acceptance remains BLOCKED. B108 and B112 remain CLOSED;
+the 37 original Native regression dispositions remain CLOSED; 142 Native
+skips remain a separate unresolved acceptance condition.
+
+No AWS/API operation, cost-bearing resource, live test, deployment, merge,
+tag or release. Temporary AWS status, outstanding resources/costs, test
+window, cleanup owner/deadline, last read-only check and blocked cleanup
+decision remain UNKNOWN / NOT CHECKED. PR, Main merge and release remain
+BLOCKED. Current report and register contain this dated evidence.
+[END RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION]

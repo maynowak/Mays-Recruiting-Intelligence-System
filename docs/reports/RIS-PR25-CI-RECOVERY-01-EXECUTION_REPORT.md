@@ -400,3 +400,54 @@ not included in this report commit.
   acceptance remains outstanding. Keep PR #25 OPEN/DRAFT. Main merge and
   release stay blocked until all required exact-head gates pass and existing
   authorization is verified.
+
+## Exact expected-head reconciliation — 2026-12-17
+
+- Corrected the working evidence association to expected PR HEAD
+  `3912fc504f6cdebd42521ea9a45cdb876bd1de4e`. PR #25 was verified
+  OPEN/DRAFT at that SHA; Main remains
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. The prior Batch 03 section above
+  records an older cut and is not substituted for this exact-head evidence.
+- Exact-head Security run
+  [50013617125](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50013617125)
+  is failed and has candidate `beb1c3acbf4f7149e5cba1cf5f003648523de404`,
+  3,336 findings, 2,677 baseline-present, 659 new, and 31 no longer present.
+  Reports are structurally complete, but scanner/gate success is not implied.
+  Recorded scanner failures: Bandit exit 1 / Python-security job failure and
+  Trivy; CodeQL and Gitleaks succeeded; pip-audit exit 0.
+- The 659 new rows group to: Bandit B101 tests/LOW 582; B603 tests 17,
+  scripts+installer 9; B607 tests 11, scripts+installer 12; B404
+  scripts+tests 12; CodeQL warnings 14 (unused-import 8; other rules 6); and
+  Trivy AWS-0135 SQS/HIGH 2. B101 assertions remain intact. Eight other HIGHs
+  are not new and retain their prior valid dispositions: two B103 negative
+  tests (`EXPECTED_TEST_BEHAVIOR`) and six Trivy rows (`ACCEPTED_RISK`).
+- Exactly two HIGHs, and no CRITICALs, remain unresolved:
+  `937ac5a0b65fdabe31f2-1` (`modules/sqs/main.tf:130`) and
+  `937ac5a0b65fdabe31f2-2` (`modules/sqs/main.tf:144`), both AWS-0135.
+  Keep them separate and OPEN/BLOCKED. No customer-managed KMS change,
+  suppression, or broad risk acceptance is authorized.
+- Implemented local QA hardening in `scripts/security_qa_report.py`,
+  `.github/workflows/security.yml`, and `tests/test_security_qa_report.py`:
+  valid finding-signaling exits are represented as findings, not execution
+  failures; operational errors, failed jobs, missing/malformed reports and
+  conflicting duplicate artifacts remain blocking; scanner findings remain an
+  independent gate input; and the report CLI now exits nonzero when its
+  enforced gate is FAIL. Trivy findings are left for consolidated policy
+  evaluation while scanner failure and invalid evidence remain blocking.
+  These edits have not been run in a hosted workflow or exact-head rescan.
+- Focused security-report tests: **33 passed**. Combined parser canary/report
+  command: **38 passed, 11 skipped**. The skips require the RIS-specific
+  `RIS_PARSER_CLI` and a usable Node executable. Node is present on PATH, but
+  the CLI variable is unset and no matching CLI was found in the repository
+  locations checked; no dependency was installed. Skips are not
+  passes and do not establish parser acceptance.
+- Candidate-922 run
+  [49794418904](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49794418904)
+  establishes MAYS_MODULE only. No exact Candidate-922 `UPGRADE_GATE` PASS was
+  found; do not treat the module result as upgrade acceptance.
+- Release impact: **UNRELEASED / BLOCKED**. PR #25 remains OPEN/DRAFT. Main
+  merge and release remain blocked on security findings/gate and exact
+  Candidate-922 UPGRADE_GATE evidence. No new hosted scan, AWS/API operation,
+  live test, deployment, merge, or release was performed. Temporary AWS
+  resources/costs, live-test window, cleanup owner/deadline, last read-only
+  check, and cleanup decision remain **UNKNOWN / NOT CHECKED**.

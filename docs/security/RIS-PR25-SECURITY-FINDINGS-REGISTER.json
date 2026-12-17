@@ -4,7 +4,7 @@
   "updated": "2026-12-17",
   "repository": "maynowak/Mays-Recruiting-Intelligence-System",
   "pr": 25,
-  "expected_head_at_review": "a80e4c240c8378c27e71851e63f54631ea15d503",
+  "expected_head_at_review": "3912fc504f6cdebd42521ea9a45cdb876bd1de4e",
   "exact_tree_evidence": {
     "run_id": 49890033656,
     "candidate_sha": "ce62f2846144a4397923741e94382f79db71c86b",
@@ -208,5 +208,46 @@
       "details": "S3JobStore.cleanup_expired now propagates head_object failures rather than silently skipping potentially expired records; a focused regression test verifies the failure is surfaced."
     }
   ],
+  "latest_exact_head_reconciliation": {
+    "date": "2026-12-17",
+    "expected_pr_head": "3912fc504f6cdebd42521ea9a45cdb876bd1de4e",
+    "pr_state": "OPEN_DRAFT",
+    "run_id": 50013617125,
+    "run_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50013617125",
+    "candidate_sha": "beb1c3acbf4f7149e5cba1cf5f003648523de404",
+    "finding_count": 3336,
+    "baseline_present": 2677,
+    "new": 659,
+    "no_longer_present": 31,
+    "reports_complete": true,
+    "gate": "FAIL",
+    "blockers": [
+      "new",
+      "scanner_execution_failed",
+      "unresolved_high_or_critical_findings"
+    ],
+    "scanner_failures": [
+      "bandit-exit-1",
+      "python-security",
+      "trivy"
+    ],
+    "finding_groups": [
+      {"rule": "B101", "component": "tests", "severity": "LOW", "count": 582},
+      {"rule": "B603", "component": "tests", "severity": "LOW", "count": 17},
+      {"rule": "B607", "component": "tests", "severity": "LOW", "count": 11},
+      {"rule": "B404", "component": "scripts+tests", "severity": "LOW", "count": 12},
+      {"rule": "B603", "component": "scripts+installer", "severity": "LOW", "count": 9},
+      {"rule": "B607", "component": "scripts+installer", "severity": "LOW", "count": 12},
+      {"rule": "CodeQL py/unused-import", "component": "lambda+scripts+tests", "severity": "WARNING", "count": 8},
+      {"rule": "CodeQL other rules", "component": "lambda+scripts+tests", "severity": "WARNING", "count": 6},
+      {"rule": "AWS-0135", "component": "modules/sqs", "severity": "HIGH", "count": 2}
+    ],
+    "unresolved_high_critical": [
+      "937ac5a0b65fdabe31f2-1",
+      "937ac5a0b65fdabe31f2-2"
+    ],
+    "other_high_dispositions": "Two B103 negative-test findings retain EXPECTED_TEST_BEHAVIOR; six Trivy HIGH findings retain their existing ACCEPTED_RISK dispositions. No disposition was reopened or changed.",
+    "gate_code_review": "Focused regressions now distinguish valid Bandit/pip-audit findings exits from execution errors, missing and malformed evidence, fail-closed duplicate artifacts, and the CLI's nonzero exit on gate FAIL. This local source change has not run in hosted exact-head CI."
+  },
   "required_transitions": "Append dated evidence for every FIRST_SEEN, LAST_SEEN, RESOLVED, or REOPENED transition. Do not close findings based solely on source edits; require exact-head scanner evidence and reviewer disposition."
 }

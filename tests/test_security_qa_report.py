@@ -1,9 +1,37 @@
 import json
+import sys
 from unittest import TestCase
 
 from scripts.security_qa_report import (
     _finding, _stable_ids, collect, compare_baseline, evaluate_gate, write_report,
 )
+
+
+def _write_complete_artifacts(artifacts, monkeypatch, *, bandit=None,
+                              bandit_exit=0, pip_audit=None, pip_audit_exit=0,
+                              python_result="success"):
+    artifacts.mkdir(exist_ok=True)
+    (artifacts / "bandit.json").write_text(json.dumps(bandit or {
+        "errors": [], "metrics": {}, "results": [],
+    }))
+    (artifacts / "pip-audit.json").write_text(json.dumps(pip_audit or {
+        "dependencies": [],
+    }))
+    (artifacts / "trivy.json").write_text(
+        '{"SchemaVersion": 2, "Results": []}')
+    (artifacts / "codeql.sarif").write_text(json.dumps({
+        "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []},
+                           "results": []}}],
+    }))
+    (artifacts / "scanner-status.json").write_text(json.dumps({
+        "bandit_exit": bandit_exit, "pip_audit_exit": pip_audit_exit,
+    }))
+    (artifacts / "npm-applicability.json").write_text(
+        '{"status": "NOT_APPLICABLE", "manifests": []}')
+    (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
+    for key in ("CODEQL_RESULT", "GITLEAKS_RESULT", "TERRAFORM_RESULT"):
+        monkeypatch.setenv(key, "success")
+    monkeypatch.setenv("PYTHON_RESULT", python_result)
 
 
 def test_report_normalizes_findings_without_secret_values(tmp_path):
@@ -42,6 +70,23 @@ def test_missing_reports_are_not_called_clean(tmp_path):
     assert result["git_index_mode_audit"]["status"] == "BLOCKED_MISSING_REPORT"
 
 
+def test_missing_scanner_report_blocks_complete_evidence_and_gate(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+    (artifacts / "bandit.json").unlink()
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is False
+    assert result["scan_coverage"]["bandit"].endswith(":REPORT_MISSING")
+    assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
+
+
 def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
@@ -56,6 +101,8 @@ def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
     (artifacts / "npm-applicability.json").write_text(
         '{"status": "NOT_APPLICABLE", "manifests": []}')
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
+    (artifacts / "scanner-status.json").write_text(
+        '{"bandit_exit":0,"pip_audit_exit":0}')
     for key in ("CODEQL_RESULT", "PYTHON_RESULT", "GITLEAKS_RESULT", "TERRAFORM_RESULT"):
         monkeypatch.setenv(key, "success")
 
@@ -78,11 +125,11 @@ def test_combined_python_job_reports_independent_scanner_results(tmp_path, monke
     (artifacts / "pip-audit.json").write_text('{"dependencies": []}')
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":1,"pip_audit_exit":0}')
-    monkeypatch.setenv("PYTHON_RESULT", "failure")
+    monkeypatch.setenv("PYTHON_RESULT", "success")
 
     result = write_report(artifacts, tmp_path / "out", "candidate")
 
-    assert result["scan_coverage"]["bandit"] == "failure:REPORT_FOUND"
+    assert result["scan_coverage"]["bandit"] == "findings:REPORT_FOUND"
     assert result["scan_coverage"]["pip-audit"] == "success:REPORT_FOUND"
     assert result["scanner_exit_codes"] == {"bandit": 1, "pip-audit": 0}
     assert result["reports_complete"] is False
@@ -143,7 +190,7 @@ def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatc
         '{"status": "NOT_APPLICABLE", "manifests": []}')
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
     monkeypatch.setenv("CODEQL_RESULT", "success")
-    monkeypatch.setenv("PYTHON_RESULT", "failure")
+    monkeypatch.setenv("PYTHON_RESULT", "success")
     monkeypatch.setenv("GITLEAKS_RESULT", "success")
     monkeypatch.setenv("TERRAFORM_RESULT", "success")
     baseline = tmp_path / "baseline.json"
@@ -154,15 +201,179 @@ def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatc
     result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
 
     case.assertTrue(result["reports_complete"])
-    case.assertEqual(result["scan_coverage"]["bandit"], "failure:REPORT_FOUND")
+    case.assertEqual(result["scan_coverage"]["bandit"], "findings:REPORT_FOUND")
     case.assertEqual(
         result["scan_coverage"]["gitleaks"],
         "success:CLEAN_NO_SARIF_EMITTED",
     )
-    case.assertIn("bandit-exit-1", result["scanner_failures"])
+    case.assertEqual(result["scanner_outcomes"]["bandit"], "FINDINGS")
+    case.assertNotIn("python-security", result["scanner_failures"])
     case.assertEqual(result["gate"]["status"], "FAIL")
-    case.assertIn("scanner_execution_failed", result["gate"]["blockers"])
+    case.assertNotIn("scanner_execution_failed", result["gate"]["blockers"])
     case.assertIn("new", result["gate"]["blockers"])
+
+
+def test_clean_scanners_have_complete_evidence_and_pass_gate(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is True
+    assert result["scanner_outcomes"]["bandit"] == "CLEAN"
+    assert result["scanner_outcomes"]["pip-audit"] == "CLEAN"
+    assert result["scanner_outcomes"]["gitleaks"] == "CLEAN_NO_REPORT"
+    assert result["gate"] == {"status": "PASS", "blockers": []}
+
+
+def test_valid_findings_exit_is_not_an_execution_failure(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(
+        artifacts, monkeypatch, bandit={
+            "errors": [], "metrics": {},
+            "results": [{
+                "test_id": "B101", "issue_severity": "LOW",
+                "filename": "tests/test_example.py", "line_number": 1,
+                "issue_text": "assert used",
+            }],
+        }, bandit_exit=1,
+    )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is True
+    assert result["scanner_outcomes"]["bandit"] == "FINDINGS"
+    assert result["scanner_failures"] == []
+    assert "scanner_execution_failed" not in result["gate"]["blockers"]
+    assert result["gate"]["status"] == "FAIL"
+    assert "new" in result["gate"]["blockers"]
+
+
+def test_pip_audit_findings_exit_is_not_an_execution_failure(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(
+        artifacts, monkeypatch,
+        pip_audit={
+            "dependencies": [{
+                "name": "sample-package", "vulns": [{
+                    "id": "PYSEC-TEST-1", "description": "test advisory",
+                }],
+            }],
+        },
+        pip_audit_exit=1,
+    )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["scanner_outcomes"]["pip-audit"] == "FINDINGS"
+    assert result["scanner_failures"] == []
+    assert "scanner_execution_failed" not in result["gate"]["blockers"]
+    assert "new" in result["gate"]["blockers"]
+
+
+def test_scanner_abort_with_report_blocks_gate_as_execution_error(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(
+        artifacts, monkeypatch, bandit_exit=2, python_result="failure",
+    )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is True
+    assert result["scanner_outcomes"]["bandit"] == "EXECUTION_ERROR_EXIT_2"
+    assert "scanner_execution_failed" in result["gate"]["blockers"]
+    assert "python-security" in result["scanner_failures"]
+
+
+def test_invalid_report_is_distinguished_from_missing_report(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+    (artifacts / "bandit.json").write_text('{"results": [}')
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["reports_complete"] is False
+    assert result["scan_coverage"]["bandit"] == "evidence_error:REPORT_INVALID"
+    assert result["scanner_outcomes"]["bandit"] == "EVIDENCE_ERROR"
+    assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
+
+
+def test_schema_invalid_report_fails_closed_without_parser_crash(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+    (artifacts / "bandit.json").write_text(json.dumps({
+        "errors": [], "metrics": {}, "results": [None],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate")
+
+    assert result["reports_complete"] is False
+    assert result["scan_coverage"]["bandit"] == "evidence_error:REPORT_INCOMPLETE"
+    assert result["scanner_outcomes"]["bandit"] == "EVIDENCE_ERROR"
+
+
+def test_valid_duplicate_cannot_mask_malformed_scanner_report(
+        tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+    (artifacts / "bandit-extra.json").write_text('{"results": [}')
+
+    result = write_report(artifacts, tmp_path / "out", "candidate")
+
+    assert result["reports_complete"] is False
+    assert result["scan_coverage"]["bandit"] == "evidence_error:REPORT_INVALID"
+
+
+def test_cli_returns_nonzero_when_enforced_gate_fails(
+        tmp_path, monkeypatch, capsys):
+    from scripts.security_qa_report import main
+
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(
+        artifacts, monkeypatch, bandit={
+            "errors": [], "metrics": {},
+            "results": [{
+                "test_id": "B101", "issue_severity": "LOW",
+                "filename": "tests/test_example.py", "line_number": 1,
+                "issue_text": "assert used",
+            }],
+        }, bandit_exit=1,
+    )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+    monkeypatch.setattr(sys, "argv", [
+        "security_qa_report", "--artifacts", str(artifacts), "--output",
+        str(tmp_path / "out"), "--baseline", str(baseline),
+    ])
+
+    assert main() == 1
+    assert '"status": "FAIL"' in capsys.readouterr().out
 
 
 def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
