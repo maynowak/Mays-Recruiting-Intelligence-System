@@ -2,10 +2,20 @@
 
 > Inventory of files present in this repository snapshot. Listing a file is not a validation of its claims, provenance, or test status. Historical items without independently verified metadata are `LEGACY_UNCLASSIFIED`; no missing evidence is inferred.
 
-Files inventoried: 1201
+Files inventoried: 1205
 
 | Repository path | Evidence status |
 |---|---|
+| `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — all 692 baseline-new findings aggregate-reconciled against 50013617125; independently reviewed; tested source HEAD `2f5a695a9796dc35b33054c577e56dde1c9b214a`; gate FAIL; checkpoint unsigned/blocked |
+| `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json` | `CURRENT_TASK_REGISTER` — run 50063119328 reconciliation and independent documentation acceptance recorded; two AWS-0135 HIGHs remain OPEN/BLOCKED; no rebaseline/suppression |
+| `docs/reports/RIS-RELEASE-R01-EXECUTION_REPORT.md` | `R02_CHECKPOINT_BLOCKED` — exact 612-ID B101 approval processed under `SEPARATE_DECISION`; historical 2,120-ID approval unchanged; local gate contract verified; signed checkpoint/push blocked because authorized private signing key is unavailable; exact-head CI/security/CodeQL scan not run; release blocked |
+| `docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.md` | `OWNER_APPROVAL_DRAFT_NOT_APPROVED` — exact 690 LOW/WARNING findings; sorted-ID SHA-256 `0d1e8d32…eba19c`; classifications proposed only in separate evidence packets; owner decision pending |
+| `docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.json` | `MACHINE_READABLE_OWNER_APPROVAL_DRAFT` — exact per-finding current/prior/baseline evidence; all source packet statuses OPEN; approval fields pending |
+| `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json` | `PROPOSED_CLASSIFICATION_EVIDENCE_NOT_APPROVED` — 612 of 615 exact B101 IDs supported; 3 remain OPEN; approval-subset hash `662b49e6…0bc8102` |
+| `docs/security/proposals/WG-B-BANDIT-SUBPROCESS-50063119328.json` | `CALLSITE_REVIEW_PROPOSAL_NOT_APPROVED` — all 61 exact B404/B603/B607 IDs reviewed; remain OPEN |
+| `docs/security/proposals/RIS-PR25-CODEQL-QUALITY-CORRECTIONS-50063119328.json` | `SOURCE_CORRECTIONS_PENDING_EXACT_HEAD_RESCAN` — 14 exact CodeQL quality IDs corrected locally; separate check run 154340242346 failed on alert report |
+| `docs/security/proposals/RIS-PR25-CODEQL-12-HIGH-OVERLAP-154340242346.json` | `EXACT_ALERT_EXTRACTION_AND_BASELINE_OVERLAP` — all 12 SARIF HIGH alerts mapped to existing baseline IDs; 7 workflow guards corrected locally pending rescan; 5 test alerts retain existing `EXPECTED_TEST_BEHAVIOR` |
+| `docs/security/proposals/AWS-0135-OWNER-DECISION-TEMPLATE-01.md` | `OWNER_DECISION_TEMPLATE_NOT_APPROVED` — CMK mandate, queue-use/payload, and encryption acceptability evidence requested; both HIGHs remain OPEN |
 | `docs/reports/RIS-MAYS-ORDERS-PROVIDER-VERSION-RECONCILIATION-01.md` | `CURRENT_TASK_REPORT` — exact provider version matrix reconciled; shared candidate acceptance remains blocked |
 | `docs/reports/evidence/RIS-MAYS-ORDERS-PROVIDER-RECONCILIATION-01/candidate-wrapper-922.json` | `CURRENT_TASK_EVIDENCE` — exact candidate 922 wrapper/build/Terraform validation in an isolated temporary output |
 | `docs/reports/evidence/RIS-MAYS-ORDERS-PROVIDER-RECONCILIATION-01/MAYS_MODULE-dsgvo_candidate-current.json` | `CURRENT_TASK_EVIDENCE` — exact Mays source 922; local Windows MAYS_MODULE blocked, failures retained |

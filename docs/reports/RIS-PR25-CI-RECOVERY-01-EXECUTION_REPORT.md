@@ -6,7 +6,9 @@
   detached recovery worktree at PR #25 source
 - Baseline commit: `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` (`origin/main`,
   verified 2026-12-16)
-- Source commit: `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`
+- Original recovery source commit (historical pre-addendum):
+  `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`. Later dated addenda record
+  subsequent source/test heads; see the exact pushed-head reconciliation below.
 - Commander / model provenance: OpenCode, `openai/gpt-6-luna`
 - Reviewer / model provenance: Not established
 - Scope and exclusions: Recover PR #25 CI and locally verify focused fixes.
@@ -318,8 +320,9 @@ not included in this report commit.
   **UNKNOWN / NOT CHECKED**.
 - Main was read-only verified at
   `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. PR #25 remains OPEN/DRAFT;
-  exact Candidate-922 `UPGRADE_GATE` acceptance and other required gates remain
-  outstanding. Main merge and release remain **BLOCKED**.
+  exact provider-candidate `UPGRADE_GATE` acceptance and other required gates
+  remain outstanding. Candidate-922 MAYS_MODULE evidence does not satisfy it.
+  Main merge and release remain **BLOCKED**.
 
 ## RIS Security Remediation Batch 03 — 2026-12-17
 
@@ -396,10 +399,10 @@ not included in this report commit.
 
 - Classification: **UNRELEASED / BLOCKED**.
 - No version/tag, deployment, merge, or release changed or occurred.
-- Security gate remains FAIL and separate Candidate-922 `UPGRADE_GATE`
-  acceptance remains outstanding. Keep PR #25 OPEN/DRAFT. Main merge and
-  release stay blocked until all required exact-head gates pass and existing
-  authorization is verified.
+- Security gate remains FAIL and separate provider-candidate `UPGRADE_GATE`
+  acceptance remains outstanding. Candidate-922 is MAYS_MODULE only. Keep PR
+  #25 OPEN/DRAFT. Main merge and release stay blocked until all required
+  exact-head gates pass and existing authorization is verified.
 
 ## Exact expected-head reconciliation — 2026-12-17
 
@@ -443,11 +446,271 @@ not included in this report commit.
   passes and do not establish parser acceptance.
 - Candidate-922 run
   [49794418904](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49794418904)
-  establishes MAYS_MODULE only. No exact Candidate-922 `UPGRADE_GATE` PASS was
-  found; do not treat the module result as upgrade acceptance.
+  establishes MAYS_MODULE only, and its report marks the generated module
+  artifact BLOCKED. It is not `UPGRADE_GATE` evidence. The separately registered
+  `upgrade_candidate` provider (`452993aed2f9a1ad313194182de6c79f501dd79c`)
+  still lacks an accepted exact-source `UPGRADE_GATE` PASS.
 - Release impact: **UNRELEASED / BLOCKED**. PR #25 remains OPEN/DRAFT. Main
   merge and release remain blocked on security findings/gate and exact
-  Candidate-922 UPGRADE_GATE evidence. No new hosted scan, AWS/API operation,
+  provider-candidate UPGRADE_GATE evidence. No new hosted scan, AWS/API operation,
   live test, deployment, merge, or release was performed. Temporary AWS
   resources/costs, live-test window, cleanup owner/deadline, last read-only
   check, and cleanup decision remain **UNKNOWN / NOT CHECKED**.
+
+## Exact pushed-head checkpoint — 2026-12-17
+
+- PR #25 remains **OPEN/DRAFT** against Main
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. The reviewed six-file security
+  semantics change is pushed at exact PR HEAD
+  `2f5a695a9796dc35b33054c577e56dde1c9b214a`, superseding expected head
+  `3912fc504f6cdebd42521ea9a45cdb876bd1de4e`. No merge or release.
+- Hosted Ground Zero CI run
+  [50063119309](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50063119309)
+  succeeded (installer plan tests and Terraform static checks).
+- Exact-head Security run
+  [50063119328](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50063119328)
+  completed **FAIL**. Gitleaks, CodeQL scanner, Bandit/pip-audit, and Trivy
+  scanner jobs succeeded. Consolidated artifact
+  `ris-security-qa-caf7d6c6d0318ae3d2ec812607ed67664c35f4b7` was retained and
+  inspected. It binds candidate SHA `caf7d6c6d0318ae3d2ec812607ed67664c35f4b7`
+  to the PR source head; contains 3,369 findings, 2,677 baseline-present, 692
+  new, and 31 no longer present. `reports_complete=true`; `scanner_failures=[]`.
+  Bandit exit 1 is classified `FINDINGS`, not an operational failure; pip-audit
+  exit 0 is clean. Gate blockers are `new` and
+  `unresolved_high_or_critical_findings`.
+- The consolidate job’s report-creation step exits nonzero because the
+  configured CLI returns failure for a FAIL gate. It writes its outputs before
+  exiting, and the summary artifact exists. The baseline gate also fails, as
+  intended. Independent review found no false-PASS path for missing/invalid
+  evidence, scanner failures, or new/unresolved HIGH/CRITICAL findings. That
+  review (`opencode-go/claude-haiku-5-5`, session
+  `ses_d7b8ac5e8ffeFY4P3OrDTUYLG0`) covered gate semantics, not the later
+  692-row reconciliation. Final independent documentation/reconciliation
+  review (`opencode-go/claude-haiku-5-5`, session
+  `ses_d7b810cd7ffeCcwx8tGBjmUiqJ`) accepted the corrected aggregate accounting,
+  test-contract disposition, parser qualification, checkpoint provenance, and
+  report/register/index/audit consistency. It did not certify a security PASS;
+  overall security status remains **FAIL**, not a report infrastructure
+  failure.
+- The 692 new findings comprise 615 Bandit B101 test LOWs; 25 Bandit B404/B603/
+  B607 LOWs in installer/scripts; 36 Bandit B404/B603/B607 LOWs in tests;
+  14 CodeQL WARNINGs; and the two Trivy AWS-0135 HIGHs. Exactly two
+  HIGHs and zero CRITICALs remain unresolved:
+  `937ac5a0b65fdabe31f2-1` at `terraform/modules/sqs/main.tf:130` and
+  `937ac5a0b65fdabe31f2-2` at `:144`. Both select AWS-managed `alias/aws/sqs`,
+  not absent at-rest encryption. CMK policy requirement and deployed settings
+  are unverified; preserve both findings OPEN/BLOCKED. No AWS operation,
+  encryption change, cost-bearing resource, or suppression.
+- SQS review confirms queue/DLQ configuration defaults and Terraform resource
+  address implications, but does not establish deployed attributes, queue
+  contents, IAM permissions, organizational policy, or safe live migration.
+  Any remediation decision requires explicit policy/owner and state-safe,
+  separately authorized analysis. No cross-owner Mays-Orders encryption
+  change is implied.
+- Parser canaries remain **11 SKIPPED**, not passed: Node exists, but
+  `RIS_PARSER_CLI` is unset and no matching CLI is present in this RIS checkout.
+  The separate Jobsearch CLI contract/source is locally available, but its
+  exact canonical source pin and compatibility with the canary job input are
+  not established. Do not configure it from the unpinned local checkout as
+  acceptance evidence.
+- Candidate-922 workflow run `49794418904` is **MAYS_MODULE only** and its
+  report marks the module artifact BLOCKED; it is not Candidate-922
+  `UPGRADE_GATE` acceptance. Exact candidate original tests, generated-module
+  artifact/contract checks, and RIS XRepo contract/E2E profiles remain required.
+- Local focused tests: **38 passed, 11 skipped**; Python compile, JSON/YAML
+  validation, and `git diff --check` passed. No parser dependency was installed.
+- Checkpoint signing is **BLOCKED**: the prior pushed commit is unsigned and
+  GitHub reports it unverified with reason `unsigned`. No GPG tool, private
+  signing key, or GPG signing configuration is available. The local ED25519
+  key (`SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0`) is registered as
+  the “GitHub CLI” authentication key, not as a signing key. GitHub’s public
+  signing-key listing shows only registered key “signkey”
+  (`SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs`), whose private key is
+  not available in this environment. No `allowed_signers` trust file or active
+  SSH agent is configured. Do not amend or force-push; no signed follow-up was
+  created or pushed. The source commit identity is
+  `DCI-Student <dci-student@localhost>`, not the account's linked GitHub email;
+  that identity would also need resolution before any GitHub-verified future
+  checkpoint.
+- Provenance distinction: source HEAD and current focused-test source HEAD are
+  `2f5a695a9796dc35b33054c577e56dde1c9b214a`; Main is
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. The documentation/register/index
+  delta is local and uncommitted, so it has no documentation checkpoint commit
+  SHA or signed provenance.
+- No AWS identity/resource query or mutation was performed. Temporary
+  environment status, outstanding resources/cost drivers, named live-test
+  window, cleanup owner/deadline, last read-only check, and cleanup decision
+  remain **UNKNOWN / NOT CHECKED**. PR remains OPEN/DRAFT; merge/release remain
+  blocked.
+
+## Security baseline reconciliation 03 — all 692 findings
+
+- Comparison scope: exact source heads `3912fc504f6cdebd42521ea9a45cdb876bd1de4e`
+  (prior run) and `2f5a695a9796dc35b33054c577e56dde1c9b214a` (current run);
+  both use approved baseline `docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json`.
+  The baseline file is unchanged between source commits. Its SHA-256 is
+  `4B9589E7B19DAE1A65B1D43A8539FCAD55A67EFACF7225F292C556819102B1FE`;
+  it contains 2,708 unique IDs and its batch-reviewer approval validates.
+- Consolidated-summary evidence:
+  - Current run `50063119328`, candidate `caf7d6c6d0318ae3d2ec812607ed67664c35f4b7`,
+    artifact SHA-256 `B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221`.
+  - Prior run `50013617125`, candidate `beb1c3acbf4f7149e5cba1cf5f003648523de404`,
+    artifact SHA-256 `2F079808D97BFD4E4816E4AE3C7BA601336AC725F959670384BC9675D988939C`.
+  - The workflow’s `CANDIDATE_SHA` is `${{ github.sha }}`. The run metadata binds
+    the current source head to the current candidate; candidate merge objects
+    are not present in the local repository, so the merge-to-source binding is
+    retained as hosted-run evidence, not independently reconstructed offline.
+- **Meaning of “new”:** 692 findings are absent from the approved baseline.
+  Of these, 659 IDs (95.2%) are identical to the “new” set in prior exact-head
+  run 50013617125; they are carry-forward baseline-new findings, not new
+  run-to-run. The additional 33 IDs are all Bandit B101 LOWs in
+  `tests/test_security_qa_report.py`; that path's B101 findings increase from
+  9 to 42. The source diff for the file is +217/-6 lines. Scanner pins and scan
+  scope did not change. The 33 occurrence-ordinal IDs are
+  `324a05866cd70866996e-57` through `-89`; their individual assertion-line
+  mapping is ambiguous, so all remain OPEN pending review.
+- Aggregate arithmetic: current scan 3,369 findings = 2,677 baseline-present +
+  692 baseline-new; 31 baseline findings are no longer present. Prior scan
+  3,336 = 2,677 baseline-present + 659 baseline-new; the same 31 are absent.
+  Both runs have identical baseline-present sets, absent sets, and disposition
+  maps; 3,336 IDs are shared, none removed. There are no duplicate IDs in
+  either summary. Among common IDs, 58 line-only changes are in the test file;
+  no shared finding changed tool, rule, severity, path, or root cause.
+- Baseline and scanner provenance:
+  | Evidence | Current run | Prior run | Assessment |
+  |---|---|---|---|
+  | Baseline SHA-256 | `4B9589E7…9102B1FE` | same | Identical file at both source heads; no rebaseline |
+  | Baseline approval | 2,120 reviewed-ID hash matches `86add4f0…e02ad4` | same decision map | Approved batch record and ancestor approval commit validate |
+  | Bandit | `1.9.4` | `1.9.4` | Pin unchanged |
+  | pip-audit | `2.9.0` | `2.9.0` | Pin unchanged |
+  | CodeQL action | `915412ff…` v4 | same | Pin unchanged; CLI version not retained in summaries |
+  | Trivy action / engine | `ed142fd…` v0.36.0 / v0.76.2 | same | Pin unchanged; prior raw artifact records engine version |
+  | Gitleaks | `ff98106…` v2.3.9 | same | Pin unchanged; clean job signal, no SARIF |
+  | Python | `3.14.10` | `3.14.10` | Pin unchanged |
+- The complete aggregate accounting table follows; it accounts for every
+  current finding by rule and component. “Prior” means present in the
+  prior run’s baseline-new set; “delta” is run-to-run. R1 leaves the added test
+  assertions OPEN pending reviewer disposition while preserving test contracts.
+  R2 preserves prior review state and keeps findings OPEN unless an approved
+  disposition exists; do not suppress/rebaseline to achieve PASS. R3 keeps the
+  two HIGHs OPEN/BLOCKED pending an owner-approved policy decision and
+  separately authorized read-only deployment/state evidence.
+
+| Tool / rule / severity / component | Current | Prior | Delta | Evidence / paths | Recommended action |
+|---|---:|---:|---:|---|---|
+| Bandit B101 / LOW / `tests/test_security_qa_report.py` | 42 | 9 | +33 | Added net 33 assertion statements; occurrence IDs `…-57`–`…-89`; exact assertion mapping ambiguous | R1 |
+| Bandit B101 / LOW / other tests | 573 | 573 | 0 | Same finding IDs and fields across runs | R2 |
+| Bandit B603 / LOW / tests | 17 | 17 | 0 | `test_unified_test_orchestrator.py` 11; `test_upgrade_pipeline_dependency_profile.py` 3; `test_upgrade_buildspec_shell.py` 2; `test_plan_metadata_consolidation.py` 1 | R2 |
+| Bandit B607 / LOW / tests | 11 | 11 | 0 | `test_unified_test_orchestrator.py` | R2 |
+| Bandit B404 / LOW / tests | 8 | 8 | 0 | `test_build_mays_orders_transport_outputs.py` 3; five other test paths | R2 |
+| Bandit B603 / LOW / scripts | 7 | 7 | 0 | Upgrade `package_pipeline_source.py` 3; `preflight.py` 2; `unified_tests.py` 1; `local_buildspec_acceptance.py` 1 | R2 |
+| Bandit B607 / LOW / scripts | 7 | 7 | 0 | Same four upgrade-script paths | R2 |
+| Bandit B607 / LOW / installer | 5 | 5 | 0 | `installer/build_mays_orders_module.py` | R2 |
+| Bandit B404 / LOW / scripts | 4 | 4 | 0 | Upgrade `acceptance_suite.py`, `local_buildspec_acceptance.py`, `package_pipeline_source.py`, `preflight.py` | R2 |
+| Bandit B603 / LOW / installer | 2 | 2 | 0 | `installer/build_mays_orders_module.py` | R2 |
+| CodeQL `py/unused-import` / WARNING / tests | 5 | 5 | 0 | Five tests: durable deletion ledger, Lambda packaging, upgrade buildspec, cleanup, runtime preflight | R2 |
+| CodeQL `py/ineffectual-statement` / WARNING / scripts | 2 | 2 | 0 | `scripts/upgrade/restore.py:52,53` | R2 |
+| CodeQL `py/unused-import` / WARNING / scripts | 2 | 2 | 0 | `scripts/upgrade/reconcile.py:17,18` | R2 |
+| CodeQL `py/unused-local-variable` / WARNING / tests | 2 | 2 | 0 | `test_storage_consolidation.py:48`; `test_upgrade_delta.py:212` | R2 |
+| Trivy AWS-0135 / HIGH / SQS | 2 | 2 | 0 | `terraform/modules/sqs/main.tf:130,144`; fingerprints `937ac5a0b65fdabe31f2-1/-2` | R3 |
+| CodeQL `py/import-and-import-from` / WARNING / Lambda | 1 | 1 | 0 | `lambda/handler.py:2004` | R2 |
+| CodeQL `py/mixed-returns` / WARNING / scripts | 1 | 1 | 0 | `scripts/upgrade/runtime_preflight.py:198` | R2 |
+| CodeQL `py/unused-import` / WARNING / Lambda | 1 | 1 | 0 | `lambda/dispatch_ingress.py:22` | R2 |
+| **Total** | **692** | **659** | **+33** | **676 LOW, 14 WARNING, 2 HIGH; zero MEDIUM/CRITICAL** | **R1: 33; R2: 657; R3: 2** |
+
+- **Commander test-contract disposition (not a baseline disposition):**
+  reviewed `tests/test_security_qa_report.py` from `3912fc50..2f5a695a`.
+  The changed expectations are accepted as accurate regression contracts:
+  the workflow validates a structurally valid Bandit JSON report and treats
+  exit 1 plus findings as `FINDINGS`; its wrapper exits successfully for that
+  finding outcome and fails only for `EXECUTION_ERROR`. Accordingly,
+  `test_combined_python_job_reports_independent_scanner_results` and
+  `test_finding_exit_does_not_make_valid_report_incomplete` expect a successful
+  Python job and `findings:REPORT_FOUND`, and do not expect
+  `bandit-exit-1`/`scanner_execution_failed`. They still require the gate to
+  FAIL on `new` findings. Added coverage separately verifies exit 2, actual job
+  failure, missing/invalid/incomplete evidence, and conflicting duplicate
+  reports fail closed. The file's scanner B101 count changes from 9 to 42 (+33);
+  raw line additions/removals are not treated as a one-to-one assertion-count
+  mapping. No B101 finding is suppressed or dispositioned by this review. The
+  33 new IDs remain OPEN; test contracts are preserved. This review changes no
+  source or baseline.
+- **Documentation/evidence provenance:** commit `2f5a695a…` already contains
+  prior edits to `docs/AI_AUDITLOG.md`,
+  `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md`, and
+  `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`, alongside the
+  workflow, reporter, and tests. The present reconciliation addenda in those
+  three docs and the new entry in `docs/reports/REPORT_INDEX.md` are local and
+  uncommitted; none is part of `2f5a695a…`. All 27 pre-existing untracked files
+  under `docs/reports/evidence-review-01/` remain untracked and preserved,
+  including prior candidate/Native/Privacy evidence, parent JUnit/XML files,
+  and `security-codeql/`, `security-python/`, `security-consolidated/`, and
+  `security-terraform/` captures. They were not staged, deleted, or represented
+  as the current run 50063119328 artifact. Current and prior consolidated
+  summaries used for this reconciliation remain in the recorded local Temp
+  paths; the summary paths/digests are listed above.
+- No finding in this table is approved for suppression or rebaseline. The
+  baseline-new 659 have prior-run evidence but remain gate blockers until
+  appropriately dispositioned. The 33 added B101 rows remain ambiguous by
+  occurrence-to-line identity; the two AWS-0135 HIGHs remain the only unresolved
+  HIGH/CRITICAL findings in this run.
+- This reconciliation is not a claim that the 657 carried-forward LOW/WARNING
+  findings are vulnerabilities or false positives; they were compared for
+  identity, severity, and component, not individually adjudicated here. The
+  actual unresolved HIGH control findings are the two AWS-0135 items. All 692
+  remain policy gate blockers because they are absent from the approved
+  baseline and no new disposition was authorized.
+
+## Parser and upgrade evidence reconciliation
+
+- The canonical adapter contract is `agents/parsers/node_adapter.py`. The
+  parser implementation/CLI owner is `maynowak/mays-jobsearch`, CLI
+  `scripts/ris-parser-cli.mjs`, wrapping `api/_lib/analysis/service.mjs`.
+  RIS requires Node, `RIS_PARSER_CLI` pointing at a file, and the versioned
+  JSON envelope for `parse.cv`, `parse.job`, and `parse.ats`.
+- Parser provenance is inconsistent and unresolved: RIS installation
+  reference pin `29d8b730…` lacks the CLI; parser-agent manifest pin
+  `aaa260c…` has the CLI but not the deployment handler/artifact; analysis
+  manifest uses `e77ee94…` with artifact source `c40bf78…`. The documented
+  Linux ARM64 artifact (`docs/operations/RIS-ANALYSIS-PARSER-ARTIFACT.md`)
+  expects 412 files, 17,937,176 bytes, SHA-256
+  `fb741fb25e7cd29232a43a63137a6e2a8ca0e948cc2efdf6764b8779119f301a`,
+  but artifact and sidecar are absent in this checkout. Local Jobsearch
+  `e77ee94…` CLI is unpinned relative to these contracts and was not configured
+  through `RIS_PARSER_CLI` for the 11 canaries. Historical Native report
+  `docs/reports/evidence-review-01/RIS_NATIVE-final-4a9b5474.json` shows two
+  distinct integration tests (`test_real_cli_parses_cv_pdf`,
+  `test_real_cli_parses_job`) passed at source `4a9b5474…`. The test code at
+  both `4a9b5474…` and current `2f5a695a…`
+  (`tests/test_parser_agents.py:31-33,197-219`) has a hard-coded local CLI
+  fallback when `RIS_PARSER_CLI` is unset. The historical run's environment
+  does not record whether that fallback or an explicit env value was used, so
+  the CLI revision for those two passes is unverified; neither pass establishes
+  pinned parser acceptance.
+  Owner approval of exact source/release/license, reproducible Linux ARM64
+  artifact, and locked dependencies is required before rerunning the 11 canaries.
+- Historical RIS_NATIVE evidence on source `4a9b5474…` reports 3,654 passed,
+  zero failed, 142 skipped, 459 subtests and `BLOCKED`. The 11 parser cases are
+  included in the 142 (not additional): 62 Mays/module/source prerequisites,
+  39 DynamoDB Local, 11 parser CLI, 16 Windows/POSIX capabilities, 8 live AWS
+  credentials, 4 captured plans, and 2 isolated XRepo scope. This is not a
+  current `2f5a695a…` Native run. All 37 previously closed Native regression
+  nodes remain CLOSED and were matched to PASS in that historical report;
+  33 direct-run observations remain `TEST_CONFIGURATION`.
+- Exact UPGRADE_GATE matrix requires RIS_NATIVE; candidate original MAYS_MODULE
+  groups; XREPO_CONTRACT; XREPO_E2E; MODULE_BUILD including builder, installer,
+  RIS builder contract, and generated-module artifact; verified candidate
+  provenance and artifact source/SHA match. The registered
+  `upgrade_candidate` is Mays commit
+  `452993aed2f9a1ad313194182de6c79f501dd79c`. Current checkpoint evidence is
+  BLOCKED, with failing/missing component groups and no accepted exact-source
+  PASS.
+- A separate pipeline candidate key `upgrade_candidate_remediated_v5`
+  (`6a52bb3c…`) has a compatibility gap: current `scripts/unified_tests.py`
+  permits upgrade-candidate status only for exact key `upgrade_candidate`,
+  while pipeline provenance expects the v5 key. Historical pass evidence at
+  RIS `82cfee9…` does not cure that current-source mismatch; it requires
+  reviewed code/contract reconciliation and fresh evidence.
+- Candidate-922 (`922e7e987…`) hosted run `49794418904` is MAYS_MODULE only;
+  its report marks the module artifact BLOCKED. It cannot satisfy either the
+  `452993a` UPGRADE_GATE or the separate v5 pipeline-candidate acceptance.

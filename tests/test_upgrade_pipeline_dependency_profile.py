@@ -18,7 +18,8 @@ PIPELINE = ROOT / "upgrade" / "pipeline"
 
 def _buildspecs() -> list[tuple[Path, dict]]:
     paths = sorted(PIPELINE.glob("buildspec*.yml"))
-    assert len(paths) == 19
+    if len(paths) != 19:
+        raise AssertionError(f"expected 19 buildspecs, found {len(paths)}")
     return [(path, yaml.safe_load(path.read_text(encoding="utf-8"))) for path in paths]
 
 

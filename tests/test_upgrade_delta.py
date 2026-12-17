@@ -209,7 +209,6 @@ def test_maintenance_evidence_must_be_verified_and_precede_final_snapshot():
 
 def test_maintenance_evidence_requires_separately_paused_mays_orders_writer_and_worker():
     with tempfile.TemporaryDirectory() as temporary:
-        base = Path(temporary)
         function = {
             "function_name": "ris-function",
             "environment": {"Variables": {

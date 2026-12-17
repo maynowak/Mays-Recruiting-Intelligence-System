@@ -619,11 +619,20 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
     import hashlib
     from pathlib import Path
 
-    baseline_path = (
-        Path(__file__).parents[1]
-        / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json"
-    )
+    root = Path(__file__).parents[1]
+    baseline_path = root / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json"
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    approval_path = (
+        root / "docs/security/proposals/"
+        "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json"
+    )
+    approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    subset = approval["owner_approval_request"]
+    separate_b101_ids = set(subset["finding_ids"])
+    subset_hash = hashlib.sha256(
+        ("\n".join(sorted(separate_b101_ids)) + "\n").encode()
+    ).hexdigest()
+
     reviewed_ids = sorted(
         row["finding_id"] for row in baseline["findings"]
         if row.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
@@ -634,15 +643,49 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
         row["finding_id"] for row in baseline["findings"]
         if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
     }
-    assert separate_ids == {"8e1acb290d32ba48d408-1", "526f86e9538cc9986b7a-1"}
+    assert separate_ids == {
+        "8e1acb290d32ba48d408-1", "526f86e9538cc9986b7a-1",
+    } | separate_b101_ids
+    assert subset["status"] == "APPROVED_EXACT_SCOPE"
+    assert subset["approval_reference"] == "RIS-PR25-B101-612-APPROVAL-2026-12-17"
+    assert subset["canonical_sorted_id_sha256"] == subset_hash
+    assert len(separate_b101_ids) == 612
     assert len(reviewed_ids) == 2120
     assert baseline["reviewer_approval"]["finding_count"] == len(reviewed_ids)
     assert baseline["reviewer_approval"]["finding_ids_sha256"] == hashlib.sha256(
         "\n".join(reviewed_ids).encode()
     ).hexdigest()
+    separate_entries = {
+        row["finding_id"]: row for row in baseline["findings"]
+        if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
+    }
+    assert all(
+        separate_entries[finding_id]["disposition"] == "EXPECTED_TEST_BEHAVIOR"
+        and separate_entries[finding_id]["decision_approval_reference"]
+        == subset["approval_reference"]
+        for finding_id in separate_b101_ids
+    )
     assert evaluate_gate([], baseline, compare_baseline([], baseline), True) == {
         "status": "PASS", "blockers": [],
     }
+    approved_scan = [
+        {"finding_id": finding_id, "severity": "LOW"}
+        for finding_id in sorted(separate_b101_ids)
+    ]
+    approved_comparison = compare_baseline(approved_scan, baseline)
+    assert not approved_comparison["open_or_unreviewed"]
+    assert evaluate_gate(
+        approved_scan, baseline, approved_comparison, True,
+    ) == {"status": "PASS", "blockers": []}
+    excluded_ids = set(subset["excluded_open_ids"])
+    all_b101_scan = [
+        {"finding_id": row["finding_id"], "severity": "LOW"}
+        for row in approval["findings"]
+    ]
+    all_b101_comparison = compare_baseline(all_b101_scan, baseline)
+    assert len(excluded_ids) == 3
+    assert set(all_b101_comparison["new"]) == excluded_ids
+    assert set(all_b101_comparison["open_or_unreviewed"]) == excluded_ids
 
 
 def test_gate_blocks_unknown_severity_and_incomplete_evidence():

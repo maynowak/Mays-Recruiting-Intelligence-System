@@ -2001,8 +2001,8 @@ def _handle_me_erasure(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     def _delete_documents(user_id: str) -> int:
         """Delete every document object the platform holds for this user."""
         try:
-            import documents
-            return documents.delete_all_for_user(user_id)
+            from documents import delete_all_for_user
+            return delete_all_for_user(user_id)
         except Exception as exc:
             logger.warning("document purge unavailable for %s: %s",
                            user_id, exc)

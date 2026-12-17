@@ -45,7 +45,6 @@ def test_analysis_jobs_storage_is_gated_migrated_and_destroy_protected():
     root_variables = text("terraform/variables.tf")
     root = text("terraform/main.tf")
     module = text("terraform/modules/analysis_runtime/main.tf")
-    module_variables = text("terraform/modules/analysis_runtime/variables.tf")
     module_outputs = text("terraform/modules/analysis_runtime/outputs.tf")
     preflight = text("scripts/upgrade/runtime_preflight.py")
 

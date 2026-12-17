@@ -13,7 +13,8 @@ PIPELINE = ROOT / "upgrade" / "pipeline"
 def variable_block(name: str) -> str:
     text = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
     match = re.search(rf'^variable "{re.escape(name)}"\s*\{{', text, re.MULTILINE)
-    assert match, f"missing Terraform variable {name}"
+    if not match:
+        raise AssertionError(f"missing Terraform variable {name}")
     next_variable = re.search(r"^variable \"", text[match.end():], re.MULTILINE)
     end = match.end() + next_variable.start() if next_variable else len(text)
     return text[match.start():end]

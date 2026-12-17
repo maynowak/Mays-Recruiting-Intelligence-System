@@ -4,7 +4,6 @@ A–D/F/G lokal (deterministisch, ohne AWS). E/H lesen Live-State
 (Ueberspringen ohne mayaws-Credentials, CI-sicher).
 """
 
-import hashlib
 import os
 import shutil
 import sys
@@ -18,8 +17,6 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO_ROOT, "lambda"))
 
 from build_zip import (  # noqa: E402
-    ALLOWED_SUFFIXES,
-    build_agent_bundle,
     build_health_publisher_bundle,
     build_health_writer_bundle,
     build_reader_bundle,
