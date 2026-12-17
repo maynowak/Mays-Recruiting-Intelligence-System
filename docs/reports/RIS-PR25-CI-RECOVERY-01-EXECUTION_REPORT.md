@@ -320,3 +320,83 @@ not included in this report commit.
   `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`. PR #25 remains OPEN/DRAFT;
   exact Candidate-922 `UPGRADE_GATE` acceptance and other required gates remain
   outstanding. Main merge and release remain **BLOCKED**.
+
+## RIS Security Remediation Batch 03 — 2026-12-17
+
+- Status: **PARTIAL / BLOCKED**. Execution date: 2026-12-17. Execution
+  environment: Windows local recovery worktree; PR branch checked out detached
+  at expected source HEAD `a80e4c240c8378c27e71851e63f54631ea15d503`.
+  Commander provenance: OpenCode, `openai/gpt-6-luna` (requested commander
+  label was `opencode-go/deepseek-v4.1-flash`; runtime model switching was not
+  available). Independent reviewer provenance: not established; no reviewer
+  model was invoked.
+- DID: Continued the existing PR #25 register without a new full discovery;
+  line-reviewed the already-recorded Bandit B110 and B105/B106/B107 results;
+  classified every skip from the required focused tests; inspected exact-head
+  Security run `49890033656` and its consolidated artifacts. No source-level
+  fix was warranted by this evidence, so no behavior was changed to silence a
+  heuristic.
+- Group A — B110, exact-head count 15 (10 source locations, 5 test locations):
+  reviewed each source context. Cleanup operations preserve the primary result
+  while remaining best-effort; privacy-profile and S3 error paths re-raise or
+  fail closed; connectivity diagnostics and optional installer git/package
+  metadata are non-authoritative; cursor expiry still raises `CursorError`;
+  document multipart completion re-raises the original error if the existence
+  check fails. No path was found to turn a security failure into success.
+  Result: **reviewed; no safe corrective behavior change established**.
+- Group B — B105/B106/B107 exact-head counts 66/7/3: reviewed the existing
+  credential module matches. `SECRET_PREFIX` is a format marker, idempotent
+  replay explicitly returns `secret: None`, and
+  `module.agent_transport[0].result_hmac_secret_arn` is a generated Terraform
+  output identifier, not secret material. Other reviewed matches are test or
+  example fixtures. Result: **no production credential exposure established;
+  no corrective edit or suppression**. B101 assertions and B103 negative
+  test-contract cases were preserved.
+- Group C — Focused command:
+  `python -m pytest tests/test_security_qa_report.py
+  tests/test_analysis_canary_matrix.py -q -rs` — **29 passed, 11 skipped**.
+  All 11 skips are parser-dependent cases in
+  `tests/test_analysis_canary_matrix.py`; each skip reason is
+  `RIS_PARSER_CLI/RIS_PARSER_NODE not configured`. Classified as unavailable
+  optional parser prerequisites; not scanner gaps and not counted as passes.
+  No parser environment or extra dependency was installed.
+- Exact-head Security workflow
+  [49890033656](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/49890033656)
+  has `headSha=a80e4c240c8378c27e71851e63f54631ea15d503`; consolidated
+  candidate is `ce62f2846144a4397923741e94382f79db71c86b`. It reports 3,336
+  findings, 2,677 baseline-present, 659 new, and 31 no longer present.
+  `reports_complete=true`: required artifacts are available. This is not a
+  scanner PASS. Bandit exit 1, Python security job failure, and Trivy failure
+  remain explicit; CodeQL and Gitleaks jobs succeeded; pip-audit exit 0.
+  Trivy again reports failure loading the Terraform module at
+  `main.tf:265-283` because a referenced directory is missing. Gate remains
+  **FAIL**: `new`, `scanner_execution_failed`,
+  `unresolved_high_or_critical_findings`.
+- Exact-head Bandit: 2,977 findings; B101=2,717, B103=4, B105=66, B106=7,
+  B107=3, B108=0, B110=15, B112=0. B108 and B112 remain CLOSED. The original
+  37 Native regression dispositions remain CLOSED; this batch did not modify
+  their evidence or status.
+- Verification evidence: focus tests **29 passed / 11 skipped** as classified
+  above; JSON register validation and `git diff --check` are recorded for the
+  documentation commit below. No broader test suite was run.
+- Git references as read-only verified on 2026-12-17: source PR HEAD
+  `a80e4c240c8378c27e71851e63f54631ea15d503` (commit timestamp
+  2026-12-16T20:53:29+01:00); `origin/main` /
+  `refs/heads/main` `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` (commit
+  timestamp 2026-12-15T15:58:40+01:00). PR #25 remains OPEN/DRAFT.
+- AWS and cost boundary: no AWS CLI/SDK/API, account identity, resource or
+  state query, mutation, or live test was performed. Temporary AWS environment
+  status, outstanding resources/cost drivers, live-test window, cleanup owner
+  and deadline, last AWS read-only check, and blocked cleanup decision remain
+  **UNKNOWN / NOT CHECKED**. No additional paid resources or dependencies were
+  introduced. SQS AWS-0135 queue and DLQ HIGHs remain separately
+  **OPEN/BLOCKED**; no suppression or CMK change.
+
+## Release impact — Batch 03
+
+- Classification: **UNRELEASED / BLOCKED**.
+- No version/tag, deployment, merge, or release changed or occurred.
+- Security gate remains FAIL and separate Candidate-922 `UPGRADE_GATE`
+  acceptance remains outstanding. Keep PR #25 OPEN/DRAFT. Main merge and
+  release stay blocked until all required exact-head gates pass and existing
+  authorization is verified.

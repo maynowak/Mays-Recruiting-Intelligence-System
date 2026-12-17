@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "review": "RIS-PR25-SECURITY-FINDINGS-REGISTER",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "repository": "maynowak/Mays-Recruiting-Intelligence-System",
   "pr": 25,
-  "expected_head_at_review": "ac30a8ecfb03abf94d2faa6878b99f47708db408",
+  "expected_head_at_review": "a80e4c240c8378c27e71851e63f54631ea15d503",
   "exact_tree_evidence": {
-    "run_id": 49888823083,
-    "candidate_sha": "bf67beae8c633992dada047a2ba678a11803dc66",
-    "pr_head_sha": "ac30a8ecfb03abf94d2faa6878b99f47708db408",
+    "run_id": 49890033656,
+    "candidate_sha": "ce62f2846144a4397923741e94382f79db71c86b",
+    "pr_head_sha": "a80e4c240c8378c27e71851e63f54631ea15d503",
     "finding_count": 3336,
     "baseline_total": 2708,
     "baseline_present": 2677,
@@ -16,7 +16,7 @@
     "no_longer_present": 31,
     "reports_complete": true,
     "gate": "FAIL",
-    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\pr25-security-rescan-49888823083",
+    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\pr25-security-batch03-49890033656",
     "scanner_coverage": {
       "bandit": "failure:REPORT_FOUND",
       "codeql": "success:REPORT_FOUND",
@@ -48,6 +48,37 @@
       "status": "RESOLVED_BY_EXACT_HEAD_RESCAN"
     },
     "report_semantics": "All required artifacts were structurally present; scanner execution failures are represented separately and still block the gate."
+  },
+  "batch_03_review": {
+    "date": "2026-12-17",
+    "expected_source_head": "a80e4c240c8378c27e71851e63f54631ea15d503",
+    "exact_head_rescan": 49890033656,
+    "status": "REVIEWED_NO_SAFE_SOURCE_CORRECTION_ESTABLISHED",
+    "group_a_b110": {
+      "count": 15,
+      "source_findings": 10,
+      "test_findings": 5,
+      "disposition": "Context-reviewed. Security-relevant exception paths rethrow or fail closed; other cases are best-effort cleanup, optional metadata, diagnostics, or a staged validator's responsibility. No silent security success was established; no behavior-changing edit or blanket suppression."
+    },
+    "group_b_b105_b106_b107": {
+      "counts": {"B105": 66, "B106": 7, "B107": 3},
+      "disposition": "Context-reviewed against exact-head Bandit JSON. Production hits are credential-format constants, explicit omission of secret on idempotent replay, or generated Terraform output identifiers; remaining matches are test/example fixtures. No credential value is exposed at runtime; no production edit or suppression."
+    },
+    "group_c_evidence_and_skips": {
+      "reports_complete": true,
+      "scanner_failures": ["bandit-exit-1", "python-security", "trivy"],
+      "focused_test_command": "python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs",
+      "focused_test_result": "29 passed, 11 skipped",
+      "skip_classification": "All 11 skips are in tests/test_analysis_canary_matrix.py and require RIS_PARSER_CLI/RIS_PARSER_NODE, which were not configured. They are parser-tool prerequisite skips, not scanner evidence gaps or test failures.",
+      "gate": "FAIL"
+    },
+    "preserved_contracts": {
+      "B101_assertions": "PRESERVED",
+      "B103_negative_test_contracts": "PRESERVED; 4 findings remain visible",
+      "B108": "CLOSED; exact-head count 0",
+      "B112": "CLOSED; exact-head count 0",
+      "original_native_regressions_37": "CLOSED; no changes to their recorded dispositions"
+    }
   },
   "historical_cut": {
     "run_id": 49744925189,

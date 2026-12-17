@@ -19887,3 +19887,48 @@ b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (read-only verified); PR remains
 OPEN/DRAFT, Main merge/release BLOCKED, and Candidate-922 exact UPGRADE_GATE
 acceptance outstanding.
 [END RIS-PR25-SECURITY-REMEDIATION-ABC]
+
+[RIS-PR25-SECURITY-REMEDIATION-BATCH-03 — 2026-12-17]
+Expected source HEAD `a80e4c240c8378c27e71851e63f54631ea15d503` verified against
+PR #25. Exact-head Security run 49890033656 binds to that `headSha`; consolidated
+candidate `ce62f2846144a4397923741e94382f79db71c86b`. Run reports 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent, and reports_complete=true. Scanner
+execution failures remain distinct: Bandit exit 1, Python security job failure,
+Trivy failure. CodeQL/Gitleaks succeeded; pip-audit exit 0. Gate FAIL with new,
+scanner_execution_failed, unresolved_high_or_critical_findings. Trivy log again
+shows Terraform module load failure at main.tf:265-283 (referenced directory
+missing).
+
+Group A reviewed all exact-head B110=15 (10 source, 5 test). Cleanup and
+diagnostic paths remain best effort without converting errors to security
+success; security-relevant privacy/S3/multipart flows rethrow or fail closed.
+Optional git/package metadata and expired-cursor cleanup do not suppress a
+security boundary. No additional risky control-flow flaw was established;
+no behavior-only or logging-only change was made to chase the heuristic.
+
+Group B reviewed exact-head B105/B106/B107=66/7/3. Production hits are
+credential-format prefix, deliberate secret omission for idempotent duplicate
+results, and a generated Terraform output identifier. Other matches are
+synthetic test/example values. No runtime credential exposure established and
+no source fix or suppression justified. B101 assertions, B103 negative
+contracts, the four B103 rows, B108=0, and B112=0 were preserved. The 37 original
+Native regression dispositions remain CLOSED.
+
+Group C exact focused tests:
+`python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q -rs` = 29 passed, 11 skipped. All 11
+skips are parser-dependent tests in test_analysis_canary_matrix.py because
+RIS_PARSER_CLI/RIS_PARSER_NODE were not configured. Classified as unavailable
+optional parser prerequisites; no skip is reported as a pass and no dependency
+was installed.
+
+No AWS operation, billing-bearing resource/dependency change, or live test.
+Temporary AWS environment/resource/cost status, live-test window, cleanup
+owner/deadline, last read-only AWS check, and cleanup decision remain UNKNOWN /
+NOT CHECKED. The two SQS AWS-0135 HIGHs remain independently OPEN/BLOCKED.
+Main read-only verified 2026-12-17 at
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains OPEN/DRAFT. No merge,
+tag, deployment, or release. Security gate, Main merge, and release remain
+BLOCKED. Full execution evidence and release impact are in
+docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md, Batch 03 addendum.
+[END RIS-PR25-SECURITY-REMEDIATION-BATCH-03]
