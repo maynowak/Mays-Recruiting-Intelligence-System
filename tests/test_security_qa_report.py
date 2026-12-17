@@ -87,6 +87,30 @@ def test_missing_scanner_report_blocks_complete_evidence_and_gate(
     assert "mandatory_scanner_evidence_incomplete" in result["gate"]["blockers"]
 
 
+def test_findings_remain_visible_when_approval_is_rejected(tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch, bandit={
+        "errors": [], "metrics": {},
+        "results": [{
+            "test_id": "B101", "issue_severity": "LOW",
+            "filename": "tests/test_example.py", "line_number": 1,
+            "issue_text": "assert used",
+        }],
+    }, bandit_exit=1)
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "schema_version": 1, "baseline_version": "test", "findings": [],
+    }))
+
+    result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
+
+    assert result["gate"]["status"] == "FAIL"
+    assert result["finding_count"] == 1
+    assert len(result["findings"]) == 1
+    saved = json.loads((tmp_path / "out" / "summary.json").read_text())
+    assert len(saved["findings"]) == 1
+
+
 def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
@@ -424,6 +448,29 @@ def test_codeql_fingerprint_keeps_identity_across_line_shift():
     assert first[0]["finding_id"] == shifted[0]["finding_id"]
 
 
+def test_codeql_security_severity_is_not_downgraded_to_sarif_warning(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
+    (artifacts / "codeql.sarif").write_text(json.dumps({
+        "runs": [{
+            "tool": {"driver": {"name": "CodeQL", "rules": [{
+                "id": "py/test-security",
+                "properties": {"security-severity": "8.1"},
+            }]}},
+            "results": [{
+                "ruleId": "py/test-security", "level": "warning",
+                "message": {"text": "test alert"},
+            }],
+        }],
+    }))
+
+    findings, _ = collect(artifacts)
+
+    assert findings[0]["severity"] == "HIGH"
+    assert findings[0]["original_severity"] == "security-severity=8.1;level=warning"
+    assert findings[0]["security_severity"] == "8.1"
+
+
 def test_baseline_comparison_defaults_unknown_to_open_and_flags_new():
     current = [{"finding_id": "known", "severity": "LOW"},
                {"finding_id": "new", "severity": "LOW"}]
@@ -432,7 +479,7 @@ def test_baseline_comparison_defaults_unknown_to_open_and_flags_new():
     ]}
     result = compare_baseline(current, baseline)
     assert result["new"] == ["new"]
-    assert result["open_or_unreviewed"] == ["new"]
+    assert result["open_or_unreviewed"] == ["known", "new"]
     assert result["decisions"] == {"known": "BACKLOG"}
     assert result["status"] == "COMPARISON_ONLY_NOT_GATE_ENFORCED"
 
@@ -465,7 +512,21 @@ def test_high_or_unknown_backlog_remains_a_blocker():
         baseline,
     )
 
-    assert result["open_or_unreviewed"] == ["high", "unknown"]
+    assert result["open_or_unreviewed"] == ["high", "low", "unknown"]
+
+
+def test_known_open_low_finding_blocks_gate():
+    findings = [{"finding_id": "known-open", "severity": "LOW"}]
+    baseline = {"schema_version": 1, "findings": [{
+        "finding_id": "known-open", "severity": "LOW", "disposition": "OPEN",
+    }]}
+
+    gate = evaluate_gate(
+        findings, baseline, compare_baseline(findings, baseline), True,
+    )
+
+    assert gate["status"] == "FAIL"
+    assert "unapproved_findings" in gate["blockers"]
 
 
 def test_baseline_comparison_rejects_invalid_decisions_and_duplicates():
@@ -533,11 +594,14 @@ def test_finding_reappearing_after_fixed_decision_is_reopened():
 
 
 def test_missing_baseline_file_fails_comparison_closed(tmp_path):
-    import pytest
+    result = write_report(
+        tmp_path, tmp_path / "out", "candidate",
+        tmp_path / "missing-baseline.json",
+    )
 
-    with pytest.raises(ValueError):
-        write_report(tmp_path, tmp_path / "out", "candidate",
-                     tmp_path / "missing-baseline.json")
+    assert result["gate"]["status"] == "FAIL"
+    assert "invalid_security_baseline" in result["gate"]["blockers"]
+    assert (tmp_path / "out" / "summary.json").is_file()
 
 
 def test_gate_fails_closed_for_missing_batch_approval_and_open_high():
@@ -556,11 +620,12 @@ def test_gate_fails_closed_for_missing_batch_approval_and_open_high():
 
     assert result == {"status": "FAIL", "blockers": [
         "classified_findings_missing_valid_batch_reviewer_approval",
+        "unapproved_findings",
         "unresolved_high_or_critical_findings",
     ]}
 
 
-def test_gate_allows_evidence_backed_low_backlog_only_after_batch_approval():
+def test_gate_does_not_automatically_allow_low_backlog_after_batch_approval():
     import hashlib
 
     findings = [{"finding_id": "fixture", "severity": "LOW"},
@@ -582,9 +647,9 @@ def test_gate_allows_evidence_backed_low_backlog_only_after_batch_approval():
     baseline["baseline_version"] = "1.0.0"
     comparison = compare_baseline(findings, baseline)
 
-    assert evaluate_gate(findings, baseline, comparison, reports_complete=True) == {
-        "status": "PASS", "blockers": [],
-    }
+    result = evaluate_gate(findings, baseline, comparison, reports_complete=True)
+    assert result["status"] == "FAIL"
+    assert "unapproved_findings" in result["blockers"]
 
 
 def test_batch_approval_is_bound_to_version_ids_reviewer_and_commit():
@@ -627,6 +692,7 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
         "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json"
     )
     approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    approval_manifest = approval
     subset = approval["owner_approval_request"]
     separate_b101_ids = set(subset["finding_ids"])
     subset_hash = hashlib.sha256(
@@ -665,7 +731,10 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
         == subset["approval_reference"]
         for finding_id in separate_b101_ids
     )
-    assert evaluate_gate([], baseline, compare_baseline([], baseline), True) == {
+    assert evaluate_gate(
+        [], baseline, compare_baseline([], baseline), True,
+        approval_manifest=approval_manifest,
+    ) == {
         "status": "PASS", "blockers": [],
     }
     approved_scan = [
@@ -676,6 +745,7 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
     assert not approved_comparison["open_or_unreviewed"]
     assert evaluate_gate(
         approved_scan, baseline, approved_comparison, True,
+        approval_manifest=approval_manifest,
     ) == {"status": "PASS", "blockers": []}
     excluded_ids = set(subset["excluded_open_ids"])
     all_b101_scan = [
@@ -686,6 +756,70 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
     assert len(excluded_ids) == 3
     assert set(all_b101_comparison["new"]) == excluded_ids
     assert set(all_b101_comparison["open_or_unreviewed"]) == excluded_ids
+
+
+def test_separate_612_approval_hash_mismatch_blocks_gate():
+    import copy
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    baseline = json.loads(
+        (root / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json")
+        .read_text(encoding="utf-8")
+    )
+    packet = json.loads(
+        (root / "docs/security/proposals/"
+         "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json")
+        .read_text(encoding="utf-8")
+    )
+    ids = set(packet["owner_approval_request"]["finding_ids"])
+    findings = [{"finding_id": finding_id, "severity": "LOW"}
+                for finding_id in sorted(ids)]
+    comparison = compare_baseline(findings, baseline)
+    invalid_packet = copy.deepcopy(packet)
+    invalid_packet["owner_approval_request"]["canonical_sorted_id_sha256"] = "0" * 64
+
+    gate = evaluate_gate(
+        findings, baseline, comparison, True, approval_manifest=invalid_packet,
+    )
+
+    assert gate["status"] == "FAIL"
+    assert "separate_decision_approval_invalid" in gate["blockers"]
+
+
+def test_separate_612_incomplete_baseline_evidence_blocks_gate(
+        tmp_path, monkeypatch):
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    baseline = json.loads(
+        (root / "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json")
+        .read_text(encoding="utf-8")
+    )
+    packet = json.loads(
+        (root / "docs/security/proposals/"
+         "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json")
+        .read_text(encoding="utf-8")
+    )
+    target_id = packet["owner_approval_request"]["finding_ids"][0]
+    baseline_row = next(row for row in baseline["findings"]
+                        if row["finding_id"] == target_id)
+    baseline_row["decision_evidence"] = []
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(json.dumps(baseline))
+    approval_path = tmp_path / "approval.json"
+    approval_path.write_text(json.dumps(packet))
+    artifacts = tmp_path / "artifacts"
+    _write_complete_artifacts(artifacts, monkeypatch)
+
+    result = write_report(
+        artifacts, tmp_path / "out", "candidate", baseline_path, approval_path,
+    )
+
+    assert result["gate"]["status"] == "FAIL"
+    assert "invalid_security_baseline" in result["gate"]["blockers"]
+    assert result["finding_count"] == 0
+    assert (tmp_path / "out" / "summary.json").is_file()
 
 
 def test_gate_blocks_unknown_severity_and_incomplete_evidence():

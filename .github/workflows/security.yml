@@ -252,7 +252,8 @@ jobs:
           python scripts/security_qa_report.py \
             --artifacts "${{ runner.temp }}/security-artifacts" \
             --output "${{ runner.temp }}/security-report" \
-            --baseline docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json
+            --baseline docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json \
+            --approval-manifest docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json
           report_exit=$?
           set -e
           test -f "${{ runner.temp }}/security-report/summary.json"

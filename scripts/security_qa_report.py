@@ -28,10 +28,14 @@ def _load(path: Path) -> Any:
 
 
 def _finding(tool: str, severity: str, rule: str, path: str,
-             line: Any, cause: str, fingerprint: str = "") -> dict[str, Any]:
+             line: Any, cause: str, fingerprint: str = "",
+             original_severity: str | None = None,
+             security_severity: str | None = None) -> dict[str, Any]:
     return {
         "tool": tool,
         "severity": (severity or "UNKNOWN").upper(),
+        "original_severity": original_severity or severity or "UNKNOWN",
+        "security_severity": security_severity,
         "rule": rule or "unspecified",
         "path": path or "",
         "line": line,
@@ -136,12 +140,7 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
             finding_id for finding_id in current_ids
             if finding_id not in known
             or known[finding_id].get("disposition", "OPEN") == "OPEN"
-            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
-                and severity_rank.get(
-                    current[finding_id].get("severity", "UNKNOWN"), -1
-                ) >= severity_rank["HIGH"])
-            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
-                and current[finding_id].get("severity", "UNKNOWN") == "UNKNOWN")
+            or known[finding_id].get("disposition", "OPEN") == "BACKLOG"
             or finding_id in expired or finding_id in worsened
             or finding_id in accepted_risk_missing_expiry
             or finding_id in changed or finding_id in reopened),
@@ -152,7 +151,8 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
 
 def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
                   comparison: dict[str, Any], reports_complete: bool,
-                  scanner_failures: list[str] | None = None) -> dict[str, Any]:
+                  scanner_failures: list[str] | None = None,
+                  approval_manifest: Any = None) -> dict[str, Any]:
     """Fail closed on evidence gaps and policy blockers; never suppress findings."""
     blockers: list[str] = []
     if not reports_complete:
@@ -186,6 +186,114 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
         except (TypeError, ValueError):
             blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
 
+    expected_reference = "RIS-PR25-B101-612-APPROVAL-2026-12-17"
+    expected_hash = (
+        "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102"
+    )
+    packet = approval_manifest
+    request = packet.get("owner_approval_request") if isinstance(packet, dict) else None
+    if not isinstance(request, dict):
+        request = {}
+    packet_ids = request.get("finding_ids") if isinstance(request, dict) else None
+    separate_ids = (
+        set(packet_ids) if isinstance(packet_ids, list)
+        and all(isinstance(item, str) and item for item in packet_ids) else set()
+    )
+    declared_separate_ids = {
+        entry["finding_id"] for entry in baseline["findings"]
+        if entry.get("decision_approval_reference") == expected_reference
+        or entry["finding_id"] in separate_ids
+    }
+    if declared_separate_ids:
+        packet_findings = packet.get("findings", []) if isinstance(packet, dict) else []
+        approved_packet_rows = {
+            row.get("finding_id"): row for row in packet_findings
+            if isinstance(row, dict)
+            and isinstance(row.get("owner_decision"), dict)
+            and row["owner_decision"].get("status") == "APPROVED"
+        } if isinstance(packet_findings, list) else {}
+        assessment = packet.get("assessment", {}) if isinstance(packet, dict) else {}
+        subset = (assessment.get("proposed_approval_set", {})
+                  if isinstance(assessment, dict) else {})
+        if not isinstance(subset, dict):
+            subset = {}
+        packet_scope = packet.get("scope", {}) if isinstance(packet, dict) else {}
+        if not isinstance(packet_scope, dict):
+            packet_scope = {}
+        valid_packet = (
+            isinstance(packet_ids, list)
+            and all(isinstance(item, str) and item for item in packet_ids)
+            and len(packet_ids) == len(set(packet_ids)) == 612
+            and set(packet_ids) == set(approved_packet_rows)
+            and declared_separate_ids == set(packet_ids)
+            and request.get("status") == "APPROVED_EXACT_SCOPE"
+            and request.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+            and request.get("decision_scope_count") == 612
+            and request.get("approval_reference") == expected_reference
+            and request.get("canonical_sorted_id_sha256") == expected_hash
+            and hashlib.sha256(
+                ("\n".join(sorted(packet_ids)) + "\n").encode("utf-8")
+            ).hexdigest() == expected_hash
+            and subset.get("count") == 612
+            and subset.get("status") == "APPROVED_EXACT_SCOPE"
+            and subset.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+            and subset.get("approval_reference") == expected_reference
+            and subset.get("canonical_sorted_id_sha256") == expected_hash
+            and packet_scope.get("count") == 615
+            and packet_scope.get("canonical_sorted_id_sha256")
+            == "7bd2dbf4879e3292dd8e4479d1adc955c96e06fc0592754a0a12c433a5a9f556"
+        )
+        baseline_rows = {
+            entry["finding_id"]: entry for entry in baseline["findings"]
+            if entry.get("finding_id") in separate_ids
+        }
+        source_rows = {
+            row.get("finding_id"): row for row in packet_findings
+            if isinstance(row, dict) and row.get("finding_id") in separate_ids
+        } if isinstance(packet_findings, list) else {}
+        valid_entries = (
+            len(baseline_rows) == len(source_rows) == 612
+            and all(
+                (source := source_rows[finding_id]).get("disposition")
+                == "EXPECTED_TEST_BEHAVIOR"
+                and source.get("source_under_tests") is True
+                and source.get("assert_at_reported_line") is True
+                and isinstance(source.get("enclosing_pytest_test"), str)
+                and bool(source["enclosing_pytest_test"])
+                and (decision := source.get("owner_decision", {})).get("status")
+                == "APPROVED"
+                and decision.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+                and decision.get("approval_reference") == expected_reference
+                and decision.get("approved_subset_sha256") == expected_hash
+                and baseline_rows[finding_id].get("disposition")
+                == "EXPECTED_TEST_BEHAVIOR"
+                and baseline_rows[finding_id].get("reviewer_approval_scope")
+                == "SEPARATE_DECISION"
+                and baseline_rows[finding_id].get("decision_approval_reference")
+                == expected_reference
+                and baseline_rows[finding_id].get("approved_subset_sha256")
+                == expected_hash
+                and baseline_rows[finding_id].get("tool") == source.get("tool")
+                and baseline_rows[finding_id].get("rule") == source.get("rule")
+                and baseline_rows[finding_id].get("path") == source.get("path")
+                and baseline_rows[finding_id].get("severity") == source.get("severity")
+                and isinstance(baseline_rows[finding_id].get("decision_evidence"), list)
+                and any(
+                    "reported-line assert and enclosing pytest-test evidence" in item
+                    for item in baseline_rows[finding_id]["decision_evidence"]
+                    if isinstance(item, str)
+                )
+                and any(
+                    expected_reference in item and expected_hash in item
+                    for item in baseline_rows[finding_id]["decision_evidence"]
+                    if isinstance(item, str)
+                )
+                for finding_id in separate_ids
+            )
+        )
+        if not (valid_packet and valid_entries):
+            blockers.append("separate_decision_approval_invalid")
+
     for key in ("new", "changed", "severity_worsened", "expired_decisions",
                 "accepted_risk_missing_expiry",
                 "reopened_fixed"):
@@ -194,6 +302,8 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
     by_id = {row["finding_id"]: row for row in findings}
     if any(row.get("severity", "UNKNOWN").upper() == "UNKNOWN" for row in findings):
         blockers.append("unknown_severity")
+    if comparison.get("open_or_unreviewed"):
+        blockers.append("unapproved_findings")
     if any(by_id[finding_id].get("severity", "UNKNOWN").upper()
            in {"HIGH", "CRITICAL"}
            for finding_id in comparison.get("open_or_unreviewed", [])
@@ -375,18 +485,34 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                                     "HIGH" if score >= 7 else
                                     "MEDIUM" if score >= 4 else "LOW")
                     except (TypeError, ValueError):
-                        severity = row.get("level", "warning")
+                        severity = "UNKNOWN"
                 else:
-                    severity = row.get("level", "warning")
+                    level = str(row.get("level", "warning")).lower()
+                    severity = {
+                        "error": "HIGH",
+                        "warning": "WARNING",
+                        "note": "LOW",
+                        "none": "LOW",
+                    }.get(level, "UNKNOWN")
                 findings.append(_finding(
                     tool, severity, row.get("ruleId", ""),
                     artifact, region.get("startLine"),
                     ("Potential secret detected; value redacted."
-                     if tool == "Gitleaks" else
-                     message or rule.get("shortDescription", {}).get("text", "")),
-                     fingerprint=(
-                         "" if tool == "Gitleaks" else
-                         json.dumps(row.get("partialFingerprints", {}), sort_keys=True))))
+                      if tool == "Gitleaks" else
+                      message or rule.get("shortDescription", {}).get("text", "")),
+                      fingerprint=(
+                          "" if tool == "Gitleaks" else
+                          json.dumps(row.get("partialFingerprints", {}), sort_keys=True)),
+                    original_severity=(
+                        f"security-severity={severity_value};level={row.get('level', 'unknown')}"
+                        if tool == "CodeQL" and severity_value is not None
+                        else row.get("level", severity) if tool == "CodeQL"
+                        else severity
+                    ),
+                    security_severity=(
+                        str(severity_value)
+                        if tool == "CodeQL" and severity_value is not None else None
+                    )))
 
     for scanner, issue in evidence_issues.items():
         statuses[scanner] = issue
@@ -419,7 +545,8 @@ def _python_scanner_outcome(scanner: str, exit_code: Any,
 
 
 def write_report(artifacts: Path, output: Path, candidate: str,
-                 baseline_path: Path | None = None) -> dict[str, Any]:
+                 baseline_path: Path | None = None,
+                 approval_path: Path | None = None) -> dict[str, Any]:
     findings, report_status = collect(artifacts)
     job_results = {
         env_key: os.environ.get(env_key, "UNKNOWN")
@@ -554,10 +681,36 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     }
     if baseline_path is not None:
         baseline = _load(baseline_path)
-        summary["baseline_comparison"] = compare_baseline(findings, baseline)
-        summary["gate"] = evaluate_gate(
-            findings, baseline, summary["baseline_comparison"], reports_complete,
-            scanner_failures=scanner_failures)
+        manifest_path = approval_path or (
+            Path(__file__).resolve().parents[1] / "docs/security/proposals/"
+            "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json"
+        )
+        approval_manifest = _load(manifest_path)
+        try:
+            summary["baseline_comparison"] = compare_baseline(findings, baseline)
+            summary["gate"] = evaluate_gate(
+                findings, baseline, summary["baseline_comparison"], reports_complete,
+                scanner_failures=scanner_failures,
+                approval_manifest=approval_manifest)
+        except (TypeError, ValueError, KeyError):
+            summary["baseline_comparison"] = {
+                "status": "INVALID_BASELINE_FAIL_CLOSED",
+                "new": [], "changed": [], "severity_worsened": [],
+                "expired_decisions": [], "accepted_risk_missing_expiry": [],
+                "reopened_fixed": [], "present": [], "no_longer_present": [],
+                "open_or_unreviewed": sorted(
+                    row.get("finding_id", "") for row in findings
+                ),
+                "decisions": {},
+            }
+            blockers = ["invalid_security_baseline"]
+            if not reports_complete:
+                blockers.append("mandatory_scanner_evidence_incomplete")
+            if scanner_failures:
+                blockers.append("scanner_execution_failed")
+            summary["gate"] = {
+                "status": "FAIL", "blockers": sorted(set(blockers)),
+            }
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -595,9 +748,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--baseline", type=Path,
                         help="Versioned reviewed baseline used by the enforced security gate")
+    parser.add_argument("--approval-manifest", type=Path,
+                        help="Exact-set approval packet for separately approved findings")
     args = parser.parse_args()
     summary = write_report(args.artifacts, args.output,
-                           os.environ.get("CANDIDATE_SHA", ""), args.baseline)
+                           os.environ.get("CANDIDATE_SHA", ""), args.baseline,
+                           args.approval_manifest)
     print(json.dumps({"candidate_sha": summary["candidate_sha"],
                       "finding_count": summary["finding_count"],
                       "scan_coverage": summary["scan_coverage"],
