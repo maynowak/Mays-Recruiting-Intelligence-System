@@ -833,5 +833,76 @@
     },
     "report": "docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md"
   },
+  "local_final_checkpoint_2026_12_17": {
+    "source_head": "d882aca56bfcb679217ac64fa75eb9432e559fdb",
+    "mode": "DOCUMENTATION_ONLY_NO_DISCOVERY_NO_AWS",
+    "codeql_alert_mapping": {
+      "total": 14,
+      "evidence": "docs/reports/evidence-review-01/security-codeql/",
+      "high_cache_poisoning": {
+        "count": 7,
+        "locations": [
+          ".github/workflows/candidate-922-mays-module-ubuntu.yml:64,77,90",
+          ".github/workflows/mays-compatibility-qa.yml:472,492,497,512"
+        ],
+        "implemented_correction": "Existing local job conditions restrict exact-source jobs to non-default branches.",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "medium_untrusted_checkout": {
+        "count": 2,
+        "locations": [
+          ".github/workflows/candidate-922-mays-module-ubuntu.yml:43",
+          ".github/workflows/mays-compatibility-qa.yml:453"
+        ],
+        "implemented_correction": "Same existing non-default-branch job conditions; whether this removes the checkout alerts is unverified.",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "high_overly_permissive_test_files": {
+        "count": 5,
+        "locations": [
+          "tests/test_ris_admin_credentials.py:159",
+          "tests/test_ris_admin_credentials.py:176",
+          "tests/test_ris_admin_credentials.py:273",
+          "tests/test_ris_admin_credentials.py:317",
+          "tests/test_ris_admin_credentials.py:330"
+        ],
+        "implemented_correction": "Synthetic os.lstat mode fixtures replace real permissive mode changes; os.open fixture default changed to 0o600; negative rejection tests retained.",
+        "existing_disposition": "EXPECTED_TEST_BEHAVIOR",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "resolved": 0,
+      "limitation": "Local SARIF is not bound to a post-edit GitHub check run; alert IDs/fingerprints and exact-head scanner confirmation are unavailable. Do not claim any alert resolved."
+    },
+    "regressions": {
+      "reported_result": "111 PASS / 16 SKIP",
+      "commands": [
+        "tests/test_ris_admin_credentials.py tests/test_provider_version_matrix.py tests/test_unified_test_result.py: 54 passed, 16 skipped",
+        "tests/test_security_qa_report.py tests/test_upgrade_pipeline_optional_inputs.py tests/test_upgrade_pipeline_dependency_profile.py tests/test_upgrade_buildspec_shell.py: 57 passed"
+      ],
+      "rerun_for_this_documentation_update": false
+    },
+    "remaining_gate_evidence": {
+      "scan_recorded": "Exact-head scan 50139960893",
+      "findings_total": 3379,
+      "new": 95,
+      "open_or_unreviewed": 644,
+      "trivy_aws_0135_high": [
+        "937ac5a0b65fdabe31f2-1",
+        "937ac5a0b65fdabe31f2-2"
+      ],
+      "gate": "FAIL"
+    },
+    "checkpoint": {
+      "prepared": true,
+      "commit_created": false,
+      "signed": false,
+      "push_attempted": false,
+      "signature_authorization_or_key": "NOT_VERIFIED; prior register records unavailable authorized private signing key",
+      "untracked_evidence": "PRESERVED_UNSTAGED",
+      "allow_extra_billing": false,
+      "aws_operation": "NONE",
+      "kms_resource": "NONE"
+    }
+  },
   "required_transitions": "Append dated evidence for every FIRST_SEEN, LAST_SEEN, RESOLVED, or REOPENED transition. Do not close findings based solely on source edits; require exact-head scanner evidence and reviewer disposition."
 }

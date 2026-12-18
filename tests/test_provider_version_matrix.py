@@ -35,8 +35,8 @@ def test_candidate_922_workflow_uses_its_own_matrix_key():
     workflow = (
         ROOT / ".github/workflows/candidate-922-mays-module-ubuntu.yml"
     ).read_text(encoding="utf-8")
-    if "if: ${{ github.ref != 'refs/heads/main' || inputs.ris_source_sha == github.sha }}" not in workflow:
-        raise AssertionError("default-branch dispatch must not execute a different RIS SHA")
+    if "if: ${{ github.ref != 'refs/heads/main' }}" not in workflow:
+        raise AssertionError("user-selected exact source must not execute on the default branch")
     assert '["dsgvo_candidate"]["commit"]' in workflow
     assert "--mays-version dsgvo_candidate" in workflow
     assert "922e7e9873550b4e2a08e847230a57d94c03f4e7" in workflow

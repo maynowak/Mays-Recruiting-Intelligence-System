@@ -19,9 +19,9 @@ permissions:
 jobs:
   candidate-922-mays-module:
     name: Exact-source MAYS_MODULE only
-    # On default branch, only execute code from that same immutable commit.
-    # Feature-branch QA retains its exact-source override.
-    if: ${{ github.ref != 'refs/heads/main' || inputs.ris_source_sha == github.sha }}
+    # User-selected source must never execute in the default-branch cache scope.
+    # Dispatch this exact-source QA from a feature branch only.
+    if: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 import pytest
+from unittest import TestCase
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +35,7 @@ def test_pipeline_requirements_preserve_base_constraints_without_optional_typing
         for line in (ROOT / "requirements-pipeline.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     }
-    assert pipeline
+    TestCase().assertTrue(pipeline)
     assert pipeline <= base
     assert "mypy>=1.10.0" in base
     assert not any(line.lower().startswith("types-all") for line in base)

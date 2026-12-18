@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import yaml
+from unittest import TestCase
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ def _buildspecs() -> list[tuple[Path, dict]]:
 
 def test_all_buildspec_commands_are_bash_syntax_and_select_bash():
     bash = shutil.which("bash")
-    assert bash, "Bash is required for buildspec shell verification"
+    TestCase().assertIsNotNone(bash, "Bash is required for buildspec shell verification")
     for path, spec in _buildspecs():
         assert spec["version"] == 0.2
         assert spec.get("env", {}).get("shell") == "bash", path.name

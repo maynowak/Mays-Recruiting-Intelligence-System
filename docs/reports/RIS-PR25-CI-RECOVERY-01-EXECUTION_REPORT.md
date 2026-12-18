@@ -714,3 +714,40 @@ not included in this report commit.
 - Candidate-922 (`922e7e987…`) hosted run `49794418904` is MAYS_MODULE only;
   its report marks the module artifact BLOCKED. It cannot satisfy either the
   `452993a` UPGRADE_GATE or the separate v5 pipeline-candidate acceptance.
+
+## Local final checkpoint — CodeQL alert mapping
+
+- Date: 2026-12-17. This documentation-only addendum records the existing local
+  worktree at source HEAD `d882aca56bfcb679217ac64fa75eb9432e559fdb`; the
+  workflow/test edits described below are uncommitted. No new findings
+  discovery, pipeline work, AWS operation, or KMS resource was performed.
+- The locally retained SARIF maps the 14 specified alerts by category:
+  **7 HIGH** `actions/cache-poisoning/poisonable-step` results in the two
+  workflow files, **2 MEDIUM** `actions/untrusted-checkout/medium` results in
+  those same workflows, and **5 HIGH** `py/overly-permissive-file` results in
+  `tests/test_ris_admin_credentials.py`.
+- Existing local workflow edits restrict the exact-source jobs in
+  `.github/workflows/candidate-922-mays-module-ubuntu.yml` and
+  `.github/workflows/mays-compatibility-qa.yml` to non-default branches. This
+  is the recorded mitigation correspondence for the 9 workflow alerts; it is
+  not scanner confirmation. In particular, the local evidence does not prove
+  that the two untrusted-checkout alerts are cleared.
+- The five test alerts map to the existing test edits in
+  `tests/test_ris_admin_credentials.py`: synthetic `os.lstat` mode fixtures
+  replace real permissive `chmod` calls, and the permissive `os.open` mode
+  fixture was changed to `0o600`. Negative rejection behavior remains tested.
+  Their existing dispositions were not changed.
+- Prior focused regressions on these local edits were **111 PASS / 16 SKIP**
+  (54 passed / 16 skipped and 57 passed across the two recorded commands).
+  They are local regression evidence only; this documentation-only step did not
+  rerun tests.
+- **Evidence gaps:** the saved SARIF files do not bind these results to a new
+  GitHub CodeQL check run or exact-head rescan; no alert IDs/fingerprints for a
+  post-edit scan are available. Therefore none of the 14 alerts is claimed
+  resolved. The 95 new gate findings, 644 open/unreviewed findings, and two
+  Trivy AWS-0135 HIGHs remain unresolved per the recorded scan evidence.
+- Checkpoint prepared locally in this report, audit log, and findings register.
+  No commit, signature, push, merge, or release was performed; signing
+  authorization/key availability remains unverified/blocked. All pre-existing
+  untracked evidence under `docs/reports/evidence-review-01/` is preserved and
+  unstaged. `ALLOW_EXTRA_BILLING=false`; no AWS or billing operation occurred.

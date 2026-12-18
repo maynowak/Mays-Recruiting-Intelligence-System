@@ -618,11 +618,11 @@ def test_gate_fails_closed_for_missing_batch_approval_and_open_high():
 
     result = evaluate_gate(findings, baseline, comparison, reports_complete=True)
 
-    assert result == {"status": "FAIL", "blockers": [
+    TestCase().assertEqual(result, {"status": "FAIL", "blockers": [
         "classified_findings_missing_valid_batch_reviewer_approval",
         "unapproved_findings",
         "unresolved_high_or_critical_findings",
-    ]}
+    ]})
 
 
 def test_gate_does_not_automatically_allow_low_backlog_after_batch_approval():
@@ -648,8 +648,8 @@ def test_gate_does_not_automatically_allow_low_backlog_after_batch_approval():
     comparison = compare_baseline(findings, baseline)
 
     result = evaluate_gate(findings, baseline, comparison, reports_complete=True)
-    assert result["status"] == "FAIL"
-    assert "unapproved_findings" in result["blockers"]
+    TestCase().assertEqual(result["status"], "FAIL")
+    TestCase().assertIn("unapproved_findings", result["blockers"])
 
 
 def test_batch_approval_is_bound_to_version_ids_reviewer_and_commit():
@@ -676,8 +676,11 @@ def test_batch_approval_is_bound_to_version_ids_reviewer_and_commit():
         candidate = copy.deepcopy(baseline)
         candidate["reviewer_approval"][field] = value
         result = evaluate_gate(findings, candidate, comparison, reports_complete=True)
-        assert result["status"] == "FAIL"
-        assert "classified_findings_missing_valid_batch_reviewer_approval" in result["blockers"]
+        TestCase().assertEqual(result["status"], "FAIL")
+        TestCase().assertIn(
+            "classified_findings_missing_valid_batch_reviewer_approval",
+            result["blockers"],
+        )
 
 
 def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
@@ -709,53 +712,61 @@ def test_checked_in_owner_batch_approval_matches_exact_baseline_set():
         row["finding_id"] for row in baseline["findings"]
         if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
     }
-    assert separate_ids == {
+    TestCase().assertEqual(separate_ids, {
         "8e1acb290d32ba48d408-1", "526f86e9538cc9986b7a-1",
-    } | separate_b101_ids
-    assert subset["status"] == "APPROVED_EXACT_SCOPE"
-    assert subset["approval_reference"] == "RIS-PR25-B101-612-APPROVAL-2026-12-17"
-    assert subset["canonical_sorted_id_sha256"] == subset_hash
-    assert len(separate_b101_ids) == 612
-    assert len(reviewed_ids) == 2120
-    assert baseline["reviewer_approval"]["finding_count"] == len(reviewed_ids)
-    assert baseline["reviewer_approval"]["finding_ids_sha256"] == hashlib.sha256(
+    } | separate_b101_ids)
+    TestCase().assertEqual(subset["status"], "APPROVED_EXACT_SCOPE")
+    TestCase().assertEqual(
+        subset["approval_reference"], "RIS-PR25-B101-612-APPROVAL-2026-12-17",
+    )
+    TestCase().assertEqual(subset["canonical_sorted_id_sha256"], subset_hash)
+    TestCase().assertEqual(len(separate_b101_ids), 612)
+    TestCase().assertEqual(len(reviewed_ids), 2120)
+    TestCase().assertEqual(
+        baseline["reviewer_approval"]["finding_count"], len(reviewed_ids),
+    )
+    TestCase().assertEqual(
+        baseline["reviewer_approval"]["finding_ids_sha256"], hashlib.sha256(
         "\n".join(reviewed_ids).encode()
-    ).hexdigest()
+        ).hexdigest(),
+    )
     separate_entries = {
         row["finding_id"]: row for row in baseline["findings"]
         if row.get("reviewer_approval_scope") == "SEPARATE_DECISION"
     }
-    assert all(
+    TestCase().assertTrue(all(
         separate_entries[finding_id]["disposition"] == "EXPECTED_TEST_BEHAVIOR"
         and separate_entries[finding_id]["decision_approval_reference"]
         == subset["approval_reference"]
         for finding_id in separate_b101_ids
-    )
-    assert evaluate_gate(
+    ))
+    TestCase().assertEqual(evaluate_gate(
         [], baseline, compare_baseline([], baseline), True,
         approval_manifest=approval_manifest,
-    ) == {
+    ), {
         "status": "PASS", "blockers": [],
-    }
+    })
     approved_scan = [
         {"finding_id": finding_id, "severity": "LOW"}
         for finding_id in sorted(separate_b101_ids)
     ]
     approved_comparison = compare_baseline(approved_scan, baseline)
-    assert not approved_comparison["open_or_unreviewed"]
-    assert evaluate_gate(
+    TestCase().assertFalse(approved_comparison["open_or_unreviewed"])
+    TestCase().assertEqual(evaluate_gate(
         approved_scan, baseline, approved_comparison, True,
         approval_manifest=approval_manifest,
-    ) == {"status": "PASS", "blockers": []}
+    ), {"status": "PASS", "blockers": []})
     excluded_ids = set(subset["excluded_open_ids"])
     all_b101_scan = [
         {"finding_id": row["finding_id"], "severity": "LOW"}
         for row in approval["findings"]
     ]
     all_b101_comparison = compare_baseline(all_b101_scan, baseline)
-    assert len(excluded_ids) == 3
-    assert set(all_b101_comparison["new"]) == excluded_ids
-    assert set(all_b101_comparison["open_or_unreviewed"]) == excluded_ids
+    TestCase().assertEqual(len(excluded_ids), 3)
+    TestCase().assertEqual(set(all_b101_comparison["new"]), excluded_ids)
+    TestCase().assertEqual(
+        set(all_b101_comparison["open_or_unreviewed"]), excluded_ids,
+    )
 
 
 def test_separate_612_approval_hash_mismatch_blocks_gate():
@@ -783,8 +794,8 @@ def test_separate_612_approval_hash_mismatch_blocks_gate():
         findings, baseline, comparison, True, approval_manifest=invalid_packet,
     )
 
-    assert gate["status"] == "FAIL"
-    assert "separate_decision_approval_invalid" in gate["blockers"]
+    TestCase().assertEqual(gate["status"], "FAIL")
+    TestCase().assertIn("separate_decision_approval_invalid", gate["blockers"])
 
 
 def test_separate_612_incomplete_baseline_evidence_blocks_gate(
@@ -816,10 +827,10 @@ def test_separate_612_incomplete_baseline_evidence_blocks_gate(
         artifacts, tmp_path / "out", "candidate", baseline_path, approval_path,
     )
 
-    assert result["gate"]["status"] == "FAIL"
-    assert "invalid_security_baseline" in result["gate"]["blockers"]
-    assert result["finding_count"] == 0
-    assert (tmp_path / "out" / "summary.json").is_file()
+    TestCase().assertEqual(result["gate"]["status"], "FAIL")
+    TestCase().assertIn("invalid_security_baseline", result["gate"]["blockers"])
+    TestCase().assertEqual(result["finding_count"], 0)
+    TestCase().assertTrue((tmp_path / "out" / "summary.json").is_file())
 
 
 def test_gate_blocks_unknown_severity_and_incomplete_evidence():
@@ -830,6 +841,6 @@ def test_gate_blocks_unknown_severity_and_incomplete_evidence():
     result = evaluate_gate(findings, baseline,
                            compare_baseline(findings, baseline), reports_complete=False)
 
-    assert result["status"] == "FAIL"
-    assert "unknown_severity" in result["blockers"]
-    assert "mandatory_scanner_evidence_incomplete" in result["blockers"]
+    TestCase().assertEqual(result["status"], "FAIL")
+    TestCase().assertIn("unknown_severity", result["blockers"])
+    TestCase().assertIn("mandatory_scanner_evidence_incomplete", result["blockers"])
