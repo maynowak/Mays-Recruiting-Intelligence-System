@@ -20105,3 +20105,33 @@ This is a source-change correspondence only, not a resolution claim. No post-edi
 Previously run focused regressions on the local changes total **111 PASS / 16 SKIP**: 54 passed/16 skipped and 57 passed in the two recorded command groups. This documentation update did not rerun tests. Recorded exact scan 50139960893 remains gate FAIL: 3,379 findings, 95 new, 644 open/unreviewed; the two Trivy AWS-0135 HIGHs remain open. No baseline/classification change, suppression, risk acceptance, AWS/billing operation, or KMS resource.
 
 Prepared a local checkpoint in this audit log, `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md`, and `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`. No commit, signature, push, merge, or release was performed. Authorized signing-key availability is not verified and prior evidence records it blocked. All pre-existing untracked files under `docs/reports/evidence-review-01/` remain preserved and unstaged. `ALLOW_EXTRA_BILLING=false`. Stop.
+
+
+[RIS-MAIN-DSGVO-CONSOLIDATION-03 ? LOCAL BRANCH RECONCILIATION]
+Date: 2026-12-18 (time/timezone not verified). Branch `integration/ris-dsgvo-main-consolidation-01`.
+
+Existing local work was committed as `dfc7ca79ca673abaff2db035d6925f1956234b8c`; recorded upstream `ba67effba38d4b891a03694e21c2b934ca200447` was integrated in regular merge commit `ae0cfda6250f4a1d5147dd72c96faa7047c3fbf6` (parents `dfc7ca79...` and `ba67eff...`). Five conflict paths were reconciled, retaining both histories: audit log, report index, builder, and two Terraform files. Builder retains candidate checks plus the optional log-output guard; Terraform retains erasure and consent-pilot wiring.
+
+Focused tests: 130 passed. Audit/report and read-only release validators passed; Terraform fmt check and selected Python compilation passed. The worktree was clean and 2 commits ahead / 0 behind the recorded upstream ref. No fetch, push, main merge, tag, or release. The separate `pr25-ci-recovery` provisional checkout was not imported. Exact-head CI/security, full suite, Terraform validate, independent review, and live acceptance remain outstanding. Historical whitespace issues detected in inherited evidence were not normalized. No AWS operation; resource/cost status not rechecked. Release remains `UNRELEASED / BLOCKED`.
+
+Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+
+[RIS ? CONSOLIDATION ACCEPTANCE / CHECKPOINT STOP]
+Date: 2026-12-18 (time/timezone not verified). User authorized a final checkpoint and push exclusively to `integration/ris-dsgvo-main-consolidation-01`; feature freeze, `ALLOW_EXTRA_BILLING=false`.
+
+Read-only inspection confirmed local HEAD `ae0cfda6250f4a1d5147dd72c96faa7047c3fbf6`, two commits ahead / zero behind the locally recorded origin tracking ref; worktree documentation changes remained pending. The recorded expected remote head is `ba67eff`. No fetch, workflow dispatch, push, AWS operation, provider promotion, or main merge was performed.
+
+Authorized signed checkpoint STOP: configured SSH signing key `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0` differs from the authorized signer `SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs` documented in prior audit evidence. GPG unavailable; no matching authorized private key. No unsigned commit or push attempted.
+
+DSGVO evidence status, all historical and not exact-head: integrated and Candidate 922 RIS_PRIVACY reports are for RIS `4a9b5474b8106acd3f961bd08c7788c5d8b87e62`, both profile PASS; integrated provider-original/verifier 240/53 PASS, candidate 600/64 PASS. Both record worker bundle hash mismatch against baseline; live profile locked/not executed. XREPO_CONTRACT is 140 passed/0 failed/0 skipped + 4 subtests and XREPO_E2E 39/0/0 at RIS `41a2ae484c3c8b76f4fc6059f5d96087c12efc09`; neither binds to merge `ae0cfda6...`. No exact-head CI, RIS_PRIVACY, XREPO, security gate, or separate CodeQL run exists for the merge. Prior source-bound security gate remains FAIL; finding approvals were not altered or reprocessed.
+
+Release decision: **BLOCKED / NO RELEASE / NO MAIN MERGE**. Required authorized signer access, named-branch push, exact-head CI, separate Security Gate and CodeQL outcomes, exact-head DSGVO profile evidence, and live acceptance remain outstanding. Historical evidence is not promoted to current acceptance. No AWS operation or extra billing action. Temporary AWS resources/costs, live-test window, cleanup owner/deadline, and last read-only AWS review remain UNKNOWN / NOT CHECKED.
+
+Updated report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`. Report index inventory remains 1,217 files. Stop before commit or push until authorized signing path is supplied.
+
+
+[RIS ? OWNER AUTHORIZATION OF EXISTING SIGNING PATH]
+Date: 2026-12-18 (time/timezone not verified). The user explicitly authorized proceeding with the already-configured SSH signing path for a signed checkpoint and push exclusively to `integration/ris-dsgvo-main-consolidation-01`. This authorization supersedes the earlier stop based on the configured key fingerprint not matching the previously registered signer fingerprint. Authorized local key fingerprint: `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0`. Scope remains frozen: no AWS, provider promotion, suppression/rebaseline, new pipeline work, or Main merge. The signed checkpoint and push are now authorized and pending; exact-head profiles and CI/security remain to be executed/evaluated.
+
+This authorization does not change any finding disposition or approval. The previous historical-profile source SHAs and worker bundle mismatch remain as recorded. Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
