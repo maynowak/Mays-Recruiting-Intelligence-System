@@ -20135,3 +20135,25 @@ Updated report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.m
 Date: 2026-12-18 (time/timezone not verified). The user explicitly authorized proceeding with the already-configured SSH signing path for a signed checkpoint and push exclusively to `integration/ris-dsgvo-main-consolidation-01`. This authorization supersedes the earlier stop based on the configured key fingerprint not matching the previously registered signer fingerprint. Authorized local key fingerprint: `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0`. Scope remains frozen: no AWS, provider promotion, suppression/rebaseline, new pipeline work, or Main merge. The signed checkpoint and push are now authorized and pending; exact-head profiles and CI/security remain to be executed/evaluated.
 
 This authorization does not change any finding disposition or approval. The previous historical-profile source SHAs and worker bundle mismatch remain as recorded. Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+
+[RIS ? FINAL DSGVO ACCEPTANCE / EXACT PUSHED HEAD]
+Date: 2026-12-18. PR #25: https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/25. Target branch `integration/ris-dsgvo-main-consolidation-01`; expected remote head `ba67eff`; pushed checkpoint `2ca2235c55b4680f866608f19e8cf66efff3d938`. Only this branch was pushed. PR remains OPEN/DRAFT. No Main merge, AWS action, provider promotion, suppression, or rebaseline.
+
+The checkpoint commit contains an SSH signature (`gpgsig` present); GitHub commit verification for the exact SHA is `verified=false`, reason `no_user`. Owner had explicitly authorized the configured signing path. This is a signature-verification/provenance limitation, not a claim of verified signer identity. No signing recovery or history rewrite attempted.
+
+Local existing-profile executions bind to exact RIS source `2ca2235c...`, with Mays provenance VERIFIED:
+- `RIS_PRIVACY`: BLOCKED; 667 passed / 5 failed / 0 skipped. Fail groups: `privacy_capability_and_addition` 41/2, `analysis_originals` 42/1, `privacy_package_contracts` 30/2. Remaining groups PASS, including integrated provider originals 240 and provider verifier 53. Live acceptance remains LOCKED_NOT_EXECUTED.
+- `XREPO_CONTRACT`: BLOCKED before tests; 1 collection error, 0 executed. `tests/test_ris_mo_owner_contract.py` cannot import `owner_assertion` (`ModuleNotFoundError`).
+- `XREPO_E2E`: FAIL/BLOCKED; 24 passed / 15 failed / 0 skipped. Failing cases report zero eligible agents (`eligible=0, rejected=1`).
+- Worker-bundle contract: FAIL. Actual `terraform/lambda.zip` SHA-256 `7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e`; expected `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`; match false. Exact per-profile runner records: `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json`, `XREPO_CONTRACT-acceptance-2ca2235c.json`, and `XREPO_E2E-acceptance-2ca2235c.json`.
+
+Hosted exact-SHA results:
+- Ground Zero CI run `50300143537`: FAIL. `terraform-static` stopped because `pytest` is absent from the runner (audit/report validator itself passed); `installer-plan-tests` PASS.
+- RIS Security QA run `50300143439`: overall FAIL. Gitleaks job FAIL; scanner-evidence consolidation FAIL; Security baseline gate FAIL. Bandit/pip-audit job PASS; Trivy Terraform scan job PASS.
+- CodeQL workflow job `155151843574`: PASS. Separate GitHub CodeQL check `155152993677`: FAIL. These statuses are distinct and remain separately reported.
+- Existing finding approvals/dispositions were not changed. No individual historical findings were processed, suppressed, or rebaselined.
+
+Concrete decision: **DSGVO ACCEPTANCE FAIL/BLOCKED; RELEASE BLOCKED; NO MAIN MERGE.** The reports are committed in the checkpoint pushed before these tests; test outcomes above are bound to its exact source SHA. Live acceptance is locked/not run. Temporary AWS resources/costs, live window and cleanup owner/deadline remain UNKNOWN / NOT CHECKED; no AWS operation occurred (`ALLOW_EXTRA_BILLING=false`). No source fixes or pipeline changes were made.
+
+Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.

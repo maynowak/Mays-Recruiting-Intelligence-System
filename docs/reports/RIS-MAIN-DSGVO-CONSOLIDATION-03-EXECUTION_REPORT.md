@@ -42,20 +42,17 @@
     in inherited historical reports. These evidence files were not normalized.
   - No independent review of conflict resolutions.
 - BLOCKED:
-  - At the time of this report update, the signed checkpoint and push are
-    authorized and pending execution using the existing SSH key
-    `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0`, per the explicit
-    Owner authorization. The prior stop based on the registered signer
-    mismatch is superseded by that authorization.
-  - Not certified for `main` or release. Historical PR #25 security evidence
-    records a failed gate, but is not an exact-head result for this merge.
-  - Exact-head CI/security, DSGVO acceptance, and review of the separate
-    provisional checkout remain outstanding.
+  - Local signing produced an SSH signature and the named-branch push
+    succeeded. GitHub API reports commit verification `verified=false`,
+    `reason=no_user`; signature is not recognized as a verified GitHub user.
+  - Not certified for `main` or release. Exact-head local privacy and XRepo
+    profiles are BLOCKED/FAIL; Ground Zero CI and Security Gate failed.
+    Separate CodeQL check failed although the CodeQL workflow job passed.
 
 ## Release and operational impact
 
 - Release classification: `UNRELEASED / BLOCKED`; no tag or release created.
-- No push or merge to `main`.
+- No merge to `main`.
 - No AWS action. Resource/cost status and cleanup ownership were not rechecked.
 - The separate `pr25-ci-recovery` provisional checkout was not imported and
   remains unreviewed.
@@ -72,18 +69,40 @@
     source.
   - None establishes acceptance for merge `ae0cfda6...`.
 
+## Exact checkpoint acceptance — pushed HEAD `2ca2235c55b4680f866608f19e8cf66efff3d938`
+
+The local SSH signing operation emitted an SSH signature. Push to PR #25
+(`integration/ris-dsgvo-main-consolidation-01`, draft/open) succeeded from
+expected remote head `ba67eff`. GitHub commit verification for the pushed SHA
+returns `verified=false`, `reason=no_user`; treat it as signed but not GitHub
+verified.
+
+| Required check | Result | Exact evidence |
+|---|---|---|
+| `RIS_PRIVACY` | **BLOCKED** | Exact RIS source `2ca2235c...`; 667 passed / 5 failed / 0 skipped across groups. Failing groups: privacy capability/addition 41/2, analysis originals 42/1, privacy package contracts 30/2. All other listed groups passed, including integrated provider originals 240 and verifier 53. Provenance VERIFIED. |
+| `XREPO_CONTRACT` | **BLOCKED** | Exact RIS source `2ca2235c...`; collection error in `tests/test_ris_mo_owner_contract.py`: `ModuleNotFoundError: owner_assertion`; 0 executed. Mays provenance VERIFIED. |
+| `XREPO_E2E` | **FAIL / BLOCKED** | Exact RIS source `2ca2235c...`; 24 passed / 15 failed / 0 skipped. Failures report no eligible agent (`eligible=0, rejected=1`). |
+| Worker bundle contract | **FAIL** | Actual `terraform/lambda.zip` SHA-256 `7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e`; expected `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`; match false. |
+| Ground Zero CI | **FAIL** | Run `50300143537`, exact SHA `2ca2235c...`; `terraform-static` failed after audit validator passed because runner had no `pytest` module; `installer-plan-tests` passed. |
+| Security Gate | **FAIL** | RIS Security QA run `50300143439`, exact SHA `2ca2235c...`; Gitleaks job failed, Security evidence consolidation failed, Security baseline gate failed. Bandit/pip-audit and Trivy jobs passed. |
+| CodeQL workflow job | **PASS** | Job `155151843574` in run `50300143439`, exact SHA; analysis completed successfully. |
+| Separate GitHub CodeQL check | **FAIL** | Check run `155152993677`; distinct from the successful workflow job above. |
+
+Existing finding approvals and dispositions were not altered, suppressed, or
+rebaselined. Security findings remain governed by the existing register; this
+task did not individually process historical findings.
+
 ## Grouped release blockers
 
-1. **Authorized checkpoint/push:** registered signer private key is unavailable;
-   current local key fingerprint mismatches. Target branch has not been pushed.
-2. **Exact-head QA/DSGVO:** no CI or RIS_PRIVACY/XREPO results exist for
-   `ae0cfda6...`; retained passing profiles are older. Integrated privacy
-   evidence also reports a worker bundle hash mismatch.
-3. **Security:** no exact-head security gate or independent CodeQL check for
-   `ae0cfda6...`; prior source-bound security evidence has a failing gate.
-   Existing finding approvals remain untouched; no findings were individually
-   reprocessed.
-4. **Acceptance/release:** live acceptance remains locked/not run; no main
+1. **Checkpoint identity:** SSH signature exists but GitHub does not verify its
+   signer (`no_user`).
+2. **DSGVO profiles:** RIS_PRIVACY has 5 failures; XREPO_CONTRACT collection
+   blocked on missing `owner_assertion`; XREPO_E2E has 15 failures.
+3. **Artifact contract:** generated worker bundle hash differs from the
+   expected baseline hash.
+4. **CI/security:** Ground Zero CI, Security Gate, and separate CodeQL check
+   failed. CodeQL workflow analysis job passed; do not conflate the two.
+5. **Acceptance/release:** live acceptance remains locked/not run; no main
    merge or release authorization.
 
 ## Verification
@@ -96,15 +115,14 @@
 | Release validator | PASS | `python scripts/validate_release.py` (read-only) |
 | Terraform formatting | PASS | `terraform fmt -check -recursive` |
 | Python compilation | PASS | Builder, installer, audit validator, release validator |
-| Exact-head CI/security | NOT RUN | Authorized signed checkpoint and named-branch push are pending |
+| Exact-head CI/security | FAIL | See exact-checkpoint table and linked runs above |
 | Retained RIS_PRIVACY | HISTORICAL PASS | Integrated and Candidate 922 reports at `4a9b5474...`; worker bundle hash mismatch; not exact-head |
 | Retained XREPO_CONTRACT / XREPO_E2E | HISTORICAL PASS | `140/0/0 + 4` and `39/0/0` at `41a2ae4...`; not exact-head |
 | Terraform validate / full suite / AWS | NOT RUN | Outside this local task |
 
 ## Resume point
 
-Provide access to the authorized signer `Hu2gn...` or an explicitly approved
-signing path. Then create the signed checkpoint, push only the named
-integration branch, and obtain exact-head CI, separate security gate and
-CodeQL results plus required DSGVO profiles. Do not merge to `main` or publish
-a release before all gates and acceptance conditions pass.
+No further signing recovery, source changes, pipeline work, provider
+promotion, or AWS operation is authorized in this task. Keep PR #25 open and
+blocked. No `main` merge or release until the Owner separately authorizes
+follow-up and all failed acceptance gates are resolved.

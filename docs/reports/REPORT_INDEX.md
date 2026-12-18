@@ -2,12 +2,15 @@
 
 > Inventory of files present in this repository snapshot. Listing a file is not a validation of its claims, provenance, or test status. Historical items without independently verified metadata are `LEGACY_UNCLASSIFIED`; no missing evidence is inferred.
 
-Files inventoried: 1217
+Files inventoried: 1220
 
 | Repository path | Evidence status |
 |---|---|
 | `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — documentation-only handoff snapshot; no branch integration or current-head QA claimed |
-| `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — local branch reconciliation; exact-head CI/security not run |
+| `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — pushed checkpoint `2ca2235c`; required DSGVO profiles blocked/failed, Ground Zero CI and Security Gate failed |
+| `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source RIS_PRIVACY profile; BLOCKED, 5 failures |
+| `docs/reports/evidence-review-01/XREPO_CONTRACT-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source XREPO_CONTRACT; BLOCKED on collection error |
+| `docs/reports/evidence-review-01/XREPO_E2E-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source XREPO_E2E; 15 failures |
 | `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md` | `HISTORICAL_SOURCE_BOUND_REPORT` — PR #25 security findings and gate outcomes are tied to the source/run IDs recorded in the report |
 | `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json` | `HISTORICAL_TASK_EVIDENCE` — retained RIS_NATIVE results with source provenance in the adjacent execution report |
 | `docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md` | `HISTORICAL_TASK_REPORT` — PR #25 failure-evidence review; findings and limitations remain source-bound |
