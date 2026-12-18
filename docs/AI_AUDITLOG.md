@@ -19555,3 +19555,36 @@ external QA JSON under C:/Users/DCI-Student/AppData/Local/Temp/opencode/.
   Runtime/AWS impact: Active provider pin unchanged; no AWS command or mutation. Temporary environment status, costs, test window, and cleanup ownership not rechecked.
   Next action: Index report, validate audit/release gates, push branch and create draft PR. Do not merge Main or publish release while required gates are blocked.
   Execution report: docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md
+
+## RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01 — CURRENT HANDOFF SNAPSHOT
+
+- Date: 2026-12-18 (time/timezone not verified). Repository branch:
+  `integration/ris-dsgvo-main-consolidation-01`.
+- Scope: Consolidate existing DSGVO release/QA reports and current worktree
+  status only. No source/security development, AWS, branch integration,
+  commit, push, merge, tag, or release.
+- Local HEAD: `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`. The locally recorded
+  `origin/integration/ris-dsgvo-main-consolidation-01` ref is
+  `ba67effba38d4b891a03694e21c2b934ca200447`; local branch status reports
+  0 ahead / 24 behind. No fresh fetch was performed.
+- Existing work preserved: 13 modified tracked paths, 12 untracked paths,
+  none staged. Seven dirty paths also change in the upstream commit range:
+  `.github/workflows/ci-cd.yml`, `installer/build_mays_orders_module.py`,
+  `installer/ris.py`, `terraform/main.tf`,
+  `terraform/modules/lambda/main.tf`,
+  `terraform/modules/lambda/variables.tf`, and
+  `terraform/modules/mays_orders/variables.tf`.
+- The separate `pr25-ci-recovery` checkout still has five modified tracked
+  paths and 25 untracked evidence paths. Those five edited paths occur in the
+  upstream commit-range diff, but none matches the integration worktree's
+  current dirty path list. No provisional changes were copied or integrated.
+- Prior DSGVO QA and closure evidence remains source-bound to the commits
+  stated in the existing reports; it is not asserted as exact-head verification
+  for `9c282e8` or `ba67eff`. Current release remains `UNRELEASED / BLOCKED`
+  per existing records. No tests, validators, Terraform, or AWS operations
+  were run in this documentation-only task.
+- Report index updated; `git diff --check` after edits completed with no
+  whitespace errors. Existing changes remain untouched.
+- Resume: review seven overlapping paths, independently review five provisional
+  edits, then run checks on one reconciled tree. Stop before push.
+- Execution report: `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md`.

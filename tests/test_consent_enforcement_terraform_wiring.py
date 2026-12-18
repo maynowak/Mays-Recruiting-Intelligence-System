@@ -33,6 +33,37 @@ def test_rollout_flags_are_wired_end_to_end_and_default_off():
             lambda_environment,
         )
 
+def test_pilot_allowlist_is_sensitive_and_wired_but_not_overlay_configurable():
+    root_variables = _text("terraform/variables.tf")
+    root_module = _text("terraform/main.tf")
+    module_variables = _text("terraform/modules/lambda/variables.tf")
+    lambda_environment = _text("terraform/modules/lambda/main.tf")
+    installer = _text("installer/ris.py")
+
+    for declarations in (root_variables, module_variables):
+        match = re.search(
+            r'variable\s+"consent_pilot_allowlist"\s*\{([^}]*)\}', declarations, re.S
+        )
+        assert match
+        assert re.search(r'\bdefault\s*=\s*""', match.group(1))
+        assert re.search(r"\bsensitive\s*=\s*true\b", match.group(1))
+        assert "validation" in match.group(1)
+
+    assert re.search(
+        r"consent_pilot_allowlist\s*=\s*var\.consent_pilot_allowlist", root_module
+    )
+    assert re.search(
+        r"CONSENT_PILOT_ALLOWLIST\s*=\s*var\.consent_pilot_allowlist",
+        lambda_environment,
+    )
+    assert '"consent_pilot_allowlist"' not in installer
+    for overlay_gate in (
+        "cv_storage_consent_enforced",
+        "search_profile_storage_consent_enforced",
+        "consent_notice_state_enforced",
+    ):
+        assert f'"{overlay_gate}"' in installer
+
 
 def test_application_consent_remains_default_off():
     source = _text("terraform/variables.tf")

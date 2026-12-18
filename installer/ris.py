@@ -503,6 +503,11 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "api_cors_origins",
     "applications_cursor_secret_arn",
     "partner_surface_enabled",
+    # Explicit, default-off site gates. Pilot identities are protected input
+    # and are deliberately excluded from project overlays.
+    "cv_storage_consent_enforced",
+    "search_profile_storage_consent_enforced",
+    "consent_notice_state_enforced",
     "jobsearch_cognito_issuer",
     "jobsearch_cognito_client_id",
     "jobsearch_edge_cors_origins",

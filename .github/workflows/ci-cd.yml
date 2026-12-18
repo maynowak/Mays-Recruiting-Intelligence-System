@@ -30,6 +30,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate audit and report references
+        working-directory: .
+        run: |
+          python scripts/validate_audit_reports.py
+          python -m pytest -q tests/test_audit_report_validator.py
+
+      - name: Validate source release contract
+        working-directory: .
+        run: |
+          python scripts/validate_release.py
+          python -m pytest -q tests/test_release_validator.py
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:

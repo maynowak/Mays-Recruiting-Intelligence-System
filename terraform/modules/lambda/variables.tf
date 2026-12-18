@@ -146,6 +146,28 @@ variable "consent_notice_state_enforced" {
   default     = false
 }
 
+variable "consent_pilot_allowlist" {
+  description = "Protected comma/newline separated <issuer>|<sub> pilot identity list; never supplied via project overlay."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition = trimspace(var.consent_pilot_allowlist) == "" || alltrue([
+      for entry in flatten([
+        for line in split("\n", var.consent_pilot_allowlist) : split(",", line)
+        ]) : trimspace(entry) == "" || (
+        length(split("|", trimspace(entry))) == 2 &&
+        can(regex("^https?://", trimspace(split("|", trimspace(entry))[0]))) &&
+        !can(regex("\\s", trimspace(split("|", trimspace(entry))[0]))) &&
+        trimspace(split("|", trimspace(entry))[1]) != "" &&
+        !can(regex("\\s", trimspace(split("|", trimspace(entry))[1])))
+      )
+    ])
+    error_message = "consent_pilot_allowlist entries must be <http(s)-issuer>|<sub>."
+  }
+}
+
 variable "partner_surface_enabled" {
   description = "Aktiviert die Partner-/Personen-Oberflaeche (/v1/partner/me/*). Default AUS; Aktivierung ist eine Betreiberentscheidung, keine Deployment-Nebenwirkung."
   type        = bool

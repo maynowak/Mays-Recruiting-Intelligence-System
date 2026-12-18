@@ -16,6 +16,14 @@ installation context before any AWS-backed Terraform command.
 - `docs/api/API-STANDARD.md`: routes, authentication, and error contract.
 - `terraform/`, `installer/`, `lambda/`, and tests are authoritative for behavior.
 - `docs/reports/` contains historical evidence; it does not override code/config.
+- Every RIS task must set `AUDIT_REQUIRED=true`, `REPORT_REQUIRED=true`,
+  `REPORT_DIRECTORY=docs/reports/`,
+  `REPORT_TEMPLATE=docs/templates/EXECUTION_REPORT_TEMPLATE.md`, and
+  `AUDIT_TEMPLATE=docs/templates/AI_AUDITLOG_TEMPLATE.md`. This applies to
+  `READ_ONLY`, `FAILED`, `BLOCKED`, `PARTIAL`, and `CANCELLED` work. Before
+  completion, create the actual report and append an audit entry referencing it.
+  Record only verified facts and checks actually run. Mark unavailable
+  historical evidence `LEGACY_MISSING_EVIDENCE`; never infer evidence.
 
 ## Repository boundaries
 
