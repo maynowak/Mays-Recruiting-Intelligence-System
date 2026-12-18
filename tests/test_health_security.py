@@ -66,8 +66,8 @@ def test_public_presentation_via_cloudfront_oac():
     assert 'module "health_public"' in root_tf
     assert 'resource "aws_cloudfront_distribution" "health_public"' in health_tf
     assert 'resource "aws_cloudfront_origin_access_control" "health_public"' in health_tf
-    assert "origin_access_control_id = aws_cloudfront_origin_access_control.health_public.id" in health_tf
-    assert '"AWS:SourceArn" = aws_cloudfront_distribution.health_public.arn' in health_tf
+    assert "origin_access_control_id = aws_cloudfront_origin_access_control.health_public[0].id" in health_tf
+    assert '"AWS:SourceArn" = aws_cloudfront_distribution.health_public[0].arn' in health_tf
     assert 'Service = "cloudfront.amazonaws.com"' in health_tf
     assert 'resource "aws_s3_bucket_public_access_block" "public_presentation"' in health_tf
 

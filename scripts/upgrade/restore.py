@@ -49,8 +49,8 @@ class RestoreError(ValueError):
 
 
 class RestoreTarget(Protocol):
-    def put_if_identical_or_absent(self, table_name: str, keys: dict[str, str], item: dict[str, Any]) -> str: ...
-    def put_document_if_identical_or_absent(self, bucket: str, key: str, data: bytes, sha256: str) -> str: ...
+    def put_if_identical_or_absent(self, table_name: str, keys: dict[str, str], item: dict[str, Any]) -> str: pass
+    def put_document_if_identical_or_absent(self, bucket: str, key: str, data: bytes, sha256: str) -> str: pass
 
 
 def _read_records(archive: zipfile.ZipFile, path: str) -> list[dict[str, Any]]:

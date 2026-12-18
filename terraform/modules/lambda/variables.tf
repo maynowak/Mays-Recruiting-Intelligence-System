@@ -348,6 +348,36 @@ variable "s3_erasure_phases_table_arn" {
   type        = string
 }
 
+variable "erasure_operation_repository_enabled" {
+  description = "Explicit opt-in for durable erasure operation writes; disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_phase_repository_enabled" {
+  description = "Explicit opt-in for durable S3 erasure phase writes; disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_execution_enabled" {
+  description = "Explicit opt-in for versioned S3 erasure execution; disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_quiescence_enabled" {
+  description = "Explicit opt-in for durable upload quiescence; disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_write_freeze_enabled" {
+  description = "Explicit opt-in for owner write freezes; disabled by default."
+  type        = bool
+  default     = false
+}
+
 variable "upload_ticket_ledger_table_name" {
   description = "DynamoDB table name for the CV upload-ticket ledger (R08-C0F-2C)"
   type        = string
@@ -372,6 +402,18 @@ variable "upload_cutover_id" {
   description = "Immutable operator-approved upload cutover evidence ID; required only when the disabled-by-default cutover gate is explicitly approved."
   type        = string
   default     = ""
+}
+
+variable "erasure_upload_ticket_ledger_enabled" {
+  description = "Explicit opt-in for durable controlled CV upload tickets; disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_upload_cutover_enabled" {
+  description = "Explicit opt-in for legacy upload cutover evidence; disabled by default."
+  type        = bool
+  default     = false
 }
 
 variable "deletion_ledger_table_name" {

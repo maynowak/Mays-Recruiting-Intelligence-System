@@ -100,54 +100,63 @@ class TestSharedInfraGuard(unittest.TestCase):
                    "aws_dynamodb_table")))
         self.assertFalse(decision.safe)
 
-    def test_root_data_bucket_delete_is_blocked_even_with_teardown_intent(self):
-        decision = evaluate_plan(
-            plan(change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket")),
-            "CHG-reviewed teardown",
-            plan_sha256="a" * 64,
-        )
-        self.assertFalse(decision.safe)
-        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
-        self.assertIn("exact verified DEV2 bucket-only teardown contract",
-                      decision.message)
-        self.assertFalse(decision.authorized_teardown)
-
-    def test_root_data_bucket_replacement_is_blocked_even_with_intent(self):
-        decision = evaluate_plan(
-            plan(change("aws_s3_bucket.data", ["delete", "create"],
-                        "aws_s3_bucket")),
-            "CHG-reviewed replacement",
-        )
+    def test_root_data_replacement_is_blocked_without_recreating_retired_bucket(self):
+        decision = evaluate_plan(plan(change(
+            "aws_s3_bucket.data", ["delete", "create"], "aws_s3_bucket")))
         self.assertFalse(decision.safe)
         self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
 
-    def test_exact_empty_dev2_root_data_bucket_delete_is_in_lifecycle_scope(self):
-        decision = evaluate_plan(
-            plan(change(
-                "aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
-                before={"bucket": "ris-dev2-dev-data"},
-            )),
-            "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+    def test_root_data_deletions_require_exact_dev2_contract_and_intent(self):
+        approved = (
+            ("aws_s3_bucket.data", "aws_s3_bucket"),
+            ("aws_s3_bucket_versioning.data", "aws_s3_bucket_versioning"),
+            ("aws_s3_bucket_server_side_encryption_configuration.data",
+             "aws_s3_bucket_server_side_encryption_configuration"),
+            ("aws_s3_bucket_public_access_block.data",
+             "aws_s3_bucket_public_access_block"),
+        )
+        retirement_plan = plan(*(
+            change(address, ["delete"], resource_type,
+                   before={"bucket": "ris-dev2-dev-data"})
+            for address, resource_type in approved
+        ))
+        unscoped = evaluate_plan(retirement_plan)
+        self.assertFalse(unscoped.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", unscoped.code)
+
+        missing_intent = evaluate_plan(
+            retirement_plan, allow_dev2_root_data_teardown=True)
+        self.assertFalse(missing_intent.safe)
+        self.assertEqual("MISSING_OR_FALSE_TRANSPORT_FLAG", missing_intent.code)
+
+        authorized = evaluate_plan(
+            retirement_plan, "CHG-approved DEV2 retirement",
             allow_dev2_root_data_teardown=True,
-            plan_sha256="a" * 64,
         )
-        self.assertTrue(decision.safe, decision.message)
-        self.assertEqual("SHARED_TEARDOWN_AUTHORIZED", decision.code)
+        self.assertTrue(authorized.safe, authorized.message)
+        self.assertEqual("SHARED_TEARDOWN_AUTHORIZED", authorized.code)
+        self.assertEqual(4, len(authorized.findings))
 
-    def test_root_data_lifecycle_scope_rejects_other_bucket_and_replacement(self):
         for item in (
             change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
-                   before={"bucket": "ris-dev-data"}),
+                   before={"bucket": "ris-dev-dev-data"}),
             change("aws_s3_bucket.data", ["delete", "create"],
                    "aws_s3_bucket", before={"bucket": "ris-dev2-dev-data"}),
+            change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket"),
         ):
-            decision = evaluate_plan(
-                plan(item), "RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03",
+            blocked = evaluate_plan(
+                plan(item), "CHG-approved DEV2 retirement",
                 allow_dev2_root_data_teardown=True,
             )
-            self.assertFalse(decision.safe)
+            self.assertFalse(blocked.safe)
             self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
-                             decision.code)
+                             blocked.code)
+
+    def test_non_retired_root_bucket_remains_shared(self):
+        decision = evaluate_plan(plan(change(
+            "aws_s3_bucket.other", ["delete"], "aws_s3_bucket")))
+        self.assertFalse(decision.safe)
+        self.assertEqual("MISSING_OR_FALSE_TRANSPORT_FLAG", decision.code)
 
     def test_protected_names_catch_renamed_resources(self):
         decision = evaluate_plan(

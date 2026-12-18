@@ -2,8 +2,7 @@
 """
 Wrapper: Build Mays-Orders Terraform module for RIS integration.
 
-- Default mode checks out the unchanged active provider pin.
-- Candidate mode consumes only a clean, explicitly versioned local candidate source.
+- Checks out mays-order-aws into installer/projects/mays_order_builder (pinned commit)
 - Runs module_builder from that checkout to generate orders-service preset
 - Validates the generated module contract BEFORE any post-run patches
 - Installs generated module into terraform/modules/mays_orders
@@ -23,6 +22,7 @@ Requires: git, Python 3.14+, module_builder from mays-order-aws
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # TERRAFORM_EXE optional: expliziter Pfad zur Terraform-Executable.
 # Wenn nicht gesetzt, wird im PATH gesucht.
@@ -41,7 +42,7 @@ def _terraform_exe() -> str:
     """Ermittle den Terraform-Executable-Pfad."""
     if TERRAFORM_EXE and os.path.isfile(TERRAFORM_EXE):
         return TERRAFORM_EXE
-    return shutil.which("terraform") or "terraform"
+    return shutil.which("terraform") or ("terraform.exe" if os.name == "nt" else "terraform")
 
 
 def _tf_run(args: list, cwd=None) -> subprocess.CompletedProcess:
@@ -334,10 +335,7 @@ def validate_generated_contract(
 
     # 5+ öffentliche Inputs (mindestens die bekannten Pflicht-Inputs, zusätzliche erlaubt)
     # Pflicht-Inputs für den Orders-Service-Vertrag:
-    required_inputs = {
-        "external_cognito", "log_retention_days", "monitoring_enabled",
-        "project_name", "tags",
-    }
+    required_inputs = {"external_cognito", "log_retention_days", "monitoring_enabled", "project_name", "tags"}
     if include_erasure_ledger:
         required_inputs.update({
             "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
@@ -358,8 +356,8 @@ def validate_generated_contract(
         print(f"  Zusätzliche Inputs (erlaubt): {extra_str}")
     print(f"  Inputs OK: {sorted(actual_inputs)} (mindestens {len(required_inputs)} Pflicht-Inputs, {len(actual_inputs)} insgesamt)")
 
-    # Provider contract: 20 Orders-Service + 3 RIS transport references.
-    # The separately versioned DSGVO candidate adds two ledger references.
+    # Mindestens 23 Outputs: 20 Orders-Service + 3 RIS result-transport
+    # re-exports (additive, no resources/permissions/secrets).
     required_outputs_count = 23
     actual_outputs_count = len(outputs)
     has_sqs_queue_name = "sqs_queue_name" in outputs
@@ -496,12 +494,7 @@ def is_patch_free_contract(module_dir: Path) -> bool:
 
 
 def make_optional_lambda_log_output_safe(module_dir: Path) -> None:
-    """Keep the generated output valid when cost-conscious logging is disabled.
-
-    The pinned module conditionally creates its Lambda log group but its output
-    indexed element zero unconditionally. `try` preserves the output contract
-    while allowing monitoring_enabled=false without creating that resource.
-    """
+    """Keep the generated output valid when cost-conscious logging is disabled."""
     path = module_dir / "modules" / "lambda" / "outputs.tf"
     text = path.read_text(encoding="utf-8")
     old = "value       = aws_cloudwatch_log_group.handler[0].name"
@@ -585,6 +578,7 @@ def ensure_repo(source_dir: Path | None = None):
     """Sichere dass das Builder-Repository vorhanden ist und auf den
     Builder-Pin gecheckedout ist. Dirty worktree wird abgelehnt (ohne
     automatischer Reset)."""
+    global MAYS_ORDERS_BUILDER_DIR
     if source_dir is not None:
         source_dir = source_dir.resolve()
         actual = subprocess.run(
@@ -592,17 +586,16 @@ def ensure_repo(source_dir: Path | None = None):
             check=True, capture_output=True, text=True,
         ).stdout.strip()
         if actual != BUILDER_PIN:
-            raise RuntimeError(
-                f"Provided builder source must be exact pinned commit {BUILDER_PIN}")
+            raise RuntimeError(f"Provided builder source must be exact pinned commit {BUILDER_PIN}")
         status = subprocess.run(
             ["git", "-C", str(source_dir), "status", "--porcelain"],
             check=True, capture_output=True, text=True,
         ).stdout.strip()
         if status:
             raise RuntimeError("Provided builder source must be a clean Git checkout")
-        global MAYS_ORDERS_BUILDER_DIR
         MAYS_ORDERS_BUILDER_DIR = source_dir
         return
+
     INSTALLER_PROJECTS.mkdir(parents=True, exist_ok=True)
     if not MAYS_ORDERS_BUILDER_DIR.exists():
         print(f"Cloning mays-order-aws into {MAYS_ORDERS_BUILDER_DIR}")
@@ -629,7 +622,7 @@ def ensure_repo(source_dir: Path | None = None):
 
 
 def validate_candidate_source(source_root: Path, candidate_id: str) -> Path:
-    """Require an explicit, versioned, clean local Mays candidate checkout."""
+    """Require an explicit, versioned, clean Mays candidate checkout."""
     source_root = source_root.resolve()
     manifest_path = source_root / "provider-candidate.json"
     if not source_root.is_dir() or not manifest_path.is_file():
@@ -641,36 +634,78 @@ def validate_candidate_source(source_root: Path, candidate_id: str) -> Path:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError("Provider candidate manifest is invalid") from exc
-    if manifest.get("candidate_id") != candidate_id or not manifest.get("version"):
+    if not isinstance(manifest, dict):
+        raise RuntimeError("Provider candidate manifest must be an object")
+    qa_versions_path = RIS_ROOT / "installer" / "mays-orders-test-versions.json"
+    try:
+        qa_versions = json.loads(qa_versions_path.read_text(encoding="utf-8"))
+        registered = qa_versions["versions"]["dsgvo_candidate"]
+    except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("QA candidate registry is invalid") from exc
+    if not isinstance(registered, dict):
+        raise RuntimeError("Registered QA candidate entry is invalid")
+    expected_commit = registered.get("commit")
+    if (
+        manifest.get("candidate_id") != candidate_id
+        or registered.get("candidate_id") != candidate_id
+        or manifest.get("version") != registered.get("version")
+        or not re.fullmatch(r"[0-9a-f]{40}", str(expected_commit or ""))
+    ):
         raise RuntimeError(
-            "Candidate ID/version does not match provider-candidate.json"
+            "Candidate ID/version does not match the registered QA candidate"
         )
-    git = "git"
     head = subprocess.run(
-        [git, "-C", str(source_root), "rev-parse", "HEAD"],
+        ["git", "-C", str(source_root), "rev-parse", "HEAD"],
         capture_output=True, text=True,
     )
     if head.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", head.stdout.strip()):
         raise RuntimeError("Candidate source is not an exact Git checkout")
     remote = subprocess.run(
-        [git, "-C", str(source_root), "remote", "get-url", "origin"],
+        ["git", "-C", str(source_root), "remote", "get-url", "origin"],
         capture_output=True, text=True,
     )
-    normalized_remote = remote.stdout.strip().lower().removesuffix(".git")
-    if remote.returncode != 0 or not normalized_remote.endswith(
-        "github.com/maynowak/mays-order-aws"
+    remote_url = remote.stdout.strip()
+    if remote_url.startswith("git@"):
+        host_path = remote_url[4:].split(":", 1)
+        remote_host = host_path[0].lower() if len(host_path) == 2 else ""
+        remote_path = host_path[1] if len(host_path) == 2 else ""
+    else:
+        parsed_remote = urlsplit(remote_url)
+        remote_host = (parsed_remote.hostname or "").lower()
+        remote_path = parsed_remote.path.lstrip("/")
+    if (
+        remote.returncode != 0
+        or remote_host != "github.com"
+        or remote_path.lower().removesuffix(".git")
+        != "maynowak/mays-order-aws"
     ):
         raise RuntimeError("Candidate origin is not maynowak/mays-order-aws")
+    if head.stdout.strip() != expected_commit:
+        raise RuntimeError(
+            "Candidate source commit does not match the registered exact QA SHA"
+        )
+    expected_artifact = (
+        manifest.get("artifacts_sha256", {}).get("lambda/dist/lambda.zip")
+        if isinstance(manifest.get("artifacts_sha256"), dict) else None
+    )
+    candidate_artifact = source_root / "lambda" / "dist" / "lambda.zip"
+    if not re.fullmatch(r"[0-9a-f]{64}", str(expected_artifact or "")):
+        raise RuntimeError("Candidate manifest lacks the exact Lambda artifact SHA")
+    if not candidate_artifact.is_file():
+        raise RuntimeError("Candidate Lambda artifact is missing")
+    artifact_sha = hashlib.sha256(candidate_artifact.read_bytes()).hexdigest()
+    if artifact_sha != expected_artifact:
+        raise RuntimeError("Candidate Lambda artifact SHA does not match its manifest")
     status = subprocess.run(
-        [git, "-C", str(source_root), "status", "--porcelain", "--untracked-files=all"],
+        ["git", "-C", str(source_root), "status", "--porcelain",
+         "--untracked-files=all"],
         capture_output=True, text=True,
     )
     if status.returncode != 0 or status.stdout.strip():
         raise RuntimeError("Candidate source must be clean and committed")
     print(
         "Candidate source verified: {candidate_id} v{version} @ {commit}".format(
-            candidate_id=candidate_id,
-            version=manifest["version"],
+            candidate_id=candidate_id, version=manifest["version"],
             commit=head.stdout.strip(),
         )
     )
@@ -769,7 +804,12 @@ variable "order_dispatch_queue_url" {
     lambda_main.write_text(main, encoding="utf-8")
 
 
-def build_module(project_name: str, force: bool, source_root: Path = None):
+def build_module(
+    project_name: str,
+    force: bool,
+    source_root: Path | None = None,
+    candidate_output: Path | None = None,
+):
     """Build the orders-service module and validate the contract.
 
     Es werden keine nachträglichen Patches (sqs_queue_name, IAM-count) mehr ausgeführt.
@@ -784,7 +824,14 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
     5. Modulziel übernehmen wenn alle Checks bestehen
     """
     source_root = Path(source_root or MAYS_ORDERS_BUILDER_DIR).resolve()
-
+    target_module_dir = Path(candidate_output or TARGET_MODULE_DIR).resolve()
+    candidate_mode = candidate_output is not None
+    if candidate_mode and target_module_dir == TARGET_MODULE_DIR.resolve():
+        raise RuntimeError("candidate output must not replace the active Mays module")
+    if candidate_mode and target_module_dir.exists():
+        raise RuntimeError(
+            f"candidate output already exists; refusing to overwrite: {target_module_dir}"
+        )
     # 1. Project name validieren und Komponentennamen ableiten
     expected_component = derive_component_name(project_name)
     print(f"Project name validation: '{project_name}' → expected component '{expected_component}'")
@@ -833,7 +880,7 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
             sys.exit(1)
 
     # 2. Modul in temporärem Verzeichnis generieren
-    TEMP_MODULE_DIR = TARGET_MODULE_DIR.parent / f".mays_orders_tmp_{os.getpid()}"
+    TEMP_MODULE_DIR = target_module_dir.parent / f".mays_orders_tmp_{os.getpid()}"
     TEMP_MODULE_DIR.parent.mkdir(parents=True, exist_ok=True)
 
     try:
@@ -848,9 +895,7 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
         print("Building module via module_builder from {source}".format(source=source_root))
         run(cmd, cwd=str(source_root))
 
-        # Keep the optional output valid if monitoring/logging is disabled.
-        # This is a deterministic contract compatibility edit, not a resource
-        # or IAM addition.
+        # Also validate this output contract for patch-free provider builds.
         make_optional_lambda_log_output_safe(TEMP_MODULE_DIR)
 
         # Contract switch: the MO 03B module (db4f9e7+) exports the transport
@@ -868,9 +913,8 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
             # resource, IAM permission or secret value is created here.
             inject_transport_outputs(TEMP_MODULE_DIR)
 
-        # Candidate ledger schema is a separate, explicit provider contract.
-        # The immutable active provider pin is validated against the base
-        # Orders/transport contract only; candidate mode must satisfy both.
+        # Candidate-only ledger requirements must never be imposed on the
+        # immutable active provider pin.
         candidate_ledger_contract = (source_root / "provider-candidate.json").is_file()
         # 3. Vertragsprüfung (CONTENT-BASED, keine nachträglichen Patches)
         validate_generated_contract(
@@ -885,19 +929,23 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
         post_run_checks(TEMP_MODULE_DIR)
 
         # 5. Ziel übernehmen (atomar: Backup vor Löschung, Restore bei Fehler)
-        backup_dir = TARGET_MODULE_DIR.parent / f".mays_orders_backup_{os.getpid()}"
+        backup_dir = target_module_dir.parent / f".mays_orders_backup_{os.getpid()}"
         try:
-            if TARGET_MODULE_DIR.exists():
-                shutil.copytree(str(TARGET_MODULE_DIR), str(backup_dir))
-                shutil.rmtree(TARGET_MODULE_DIR)
-            shutil.copytree(str(TEMP_MODULE_DIR), str(TARGET_MODULE_DIR))
-            print("Module installed at {TARGET_MODULE_DIR}".format(TARGET_MODULE_DIR=TARGET_MODULE_DIR))
+            if target_module_dir.exists():
+                if candidate_mode:
+                    raise RuntimeError(
+                        f"candidate output appeared during build: {target_module_dir}"
+                    )
+                shutil.copytree(str(target_module_dir), str(backup_dir))
+                shutil.rmtree(target_module_dir)
+            shutil.copytree(str(TEMP_MODULE_DIR), str(target_module_dir))
+            print(f"Module installed at {target_module_dir}")
         except Exception:
             # Bei Fehler: ursprüngliches Ziel aus Backup wiederherstellen
             if backup_dir.exists():
-                if TARGET_MODULE_DIR.exists():
-                    shutil.rmtree(TARGET_MODULE_DIR)
-                shutil.copytree(str(backup_dir), str(TARGET_MODULE_DIR))
+                if target_module_dir.exists():
+                    shutil.rmtree(target_module_dir)
+                shutil.copytree(str(backup_dir), str(target_module_dir))
             raise
         finally:
             # Backup aufräumen
@@ -911,24 +959,6 @@ def build_module(project_name: str, force: bool, source_root: Path = None):
 
 
 # ---- Post-run checks ------------------------------------------------
-
-
-    # B5: Portabilitätsprüfung der IAM Boundary
-    # Die Boundary referenziert ein anderes AWS-Konto; dies ist als Known-Limitation zu dokumentieren
-    # und darf die Integrität des Builds nicht beeinflussen.
-    boundary_arn = "arn:aws:iam::240571105849:policy/Mays-Orders-Lambda-Execution-Boundary"
-    print(f"Boundary known: {boundary_arn} (kontospezifisch, Portabilität nicht geprüft)")    # Artifact Integrity Verification
-    # Verify the generated lambda.zip matches the expected manifest hash
-    lambda_zip = TARGET_MODULE_DIR / "lambda.zip"
-    if lambda_zip.exists():
-        current_sha = None
-        with open(lambda_zip, "rb") as f:
-            current_sha = hashlib.sha256(f.read()).hexdigest()
-        if current_sha and current_sha != manifest_sha:
-            print(f"WARNUNG: lambda.zip SHA-256 mismatch (expected {manifest_sha}, got {current_sha})")
-            print("Das Modul wurde ohne validierbare Artefakte aufgebaut. Bestandiges Ziel beibehalten.")
-        elif current_sha == manifest_sha:
-            print("Artifact Integrity: SHA-256 match confirmed")
 def post_run_checks(module_dir: Path) -> None:
     """Führt lokale Validierungschecks durch (fmt, init, validate).
     Fehlende Werkzeuge oder fehlgeschlagene Prüfungen müssen einen
@@ -1015,19 +1045,20 @@ def main():
     parser.add_argument("--force", action="store_true", help="Overwrite existing target module")
     parser.add_argument("--check", action="store_true", help="Nur vereinbarte Checks ohne Build")
     parser.add_argument("--clean", action="store_true", help="Generiertes Modul entfernen und aufräumen")
+    parser.add_argument("--source", type=Path, help="Use an already verified local Git checkout; do not fetch or clone")
     parser.add_argument(
-        "--candidate-source",
-        help="Local clean provider-candidate checkout; never changes the active builder pin.",
+        "--candidate-source", type=Path,
+        help="Clean exact QA-only provider candidate checkout",
     )
     parser.add_argument(
-        "--candidate-id",
-        help="Must match provider-candidate.json in --candidate-source.",
-    )
-    parser.add_argument(
-        "--source", type=Path,
-        help="Use an already verified clean checkout at the active builder pin; do not fetch or clone.",
+        "--candidate-id", help="Must match provider-candidate.json",
     )
     args = parser.parse_args()
+
+    if args.candidate_source is not None and (args.clean or args.check):
+        parser.error("--candidate-source cannot be combined with --clean or --check")
+    if args.candidate_id and args.candidate_source is None:
+        parser.error("--candidate-id requires --candidate-source")
 
     if args.clean:
         if TARGET_MODULE_DIR.exists():
@@ -1043,43 +1074,32 @@ def main():
         else:
             print("OK: Modulverordnung vorhanden")
         try:
-            manifest_path = TARGET_MODULE_DIR / "module-builder.manifest.json"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            generated_commit = manifest.get("source", {}).get("commit", "")
-            if not re.fullmatch(r"[0-9a-f]{40}", generated_commit):
-                raise RuntimeError("Generated module manifest has no exact source commit")
-            outputs_text = (TARGET_MODULE_DIR / "outputs.tf").read_text(
-                encoding="utf-8")
-            candidate_outputs = (
-                'output "erasure_ledger_table_name"' in outputs_text
-                or 'output "erasure_ledger_table_arn"' in outputs_text
-            )
-            include_ledger = generated_commit != BUILDER_PIN or candidate_outputs
-            validate_generated_contract(
-                TARGET_MODULE_DIR,
-                include_erasure_ledger=include_ledger,
-            )
+            validate_generated_contract(TARGET_MODULE_DIR)
             print("OK: Generierter Modul-Vertrag entspricht Vertrag")
         except Exception as e:
             print(f"FAIL: Generierter Modul-Vertrag nicht valide: {e}")
             ok = False
         sys.exit(0 if ok else 1)
 
-    # 1. Resolve either the immutable active pin or an explicitly versioned,
-    # clean local candidate. Candidate mode never checks out or edits a repo.
-    source_root = MAYS_ORDERS_BUILDER_DIR
-    if args.candidate_source:
-        if args.source:
+    # 1. Keep the active pin and QA-only candidates on separate validation
+    # paths. Candidate mode never changes the active checkout or source pin.
+    if args.candidate_source is not None:
+        if args.source is not None:
             parser.error("--source and --candidate-source are mutually exclusive")
         if not args.candidate_id:
             parser.error("--candidate-source requires --candidate-id")
         source_root = validate_candidate_source(
-            Path(args.candidate_source), args.candidate_id
+            args.candidate_source, args.candidate_id
+        )
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,100}", args.candidate_id):
+            parser.error("--candidate-id contains unsafe output path characters")
+        candidate_output = (
+            INSTALLER_PROJECTS / "mays_orders_candidates" / args.candidate_id
         )
     else:
-        if args.candidate_id:
-            parser.error("--candidate-id is valid only with --candidate-source")
         ensure_repo(args.source)
+        source_root = MAYS_ORDERS_BUILDER_DIR
+        candidate_output = None
 
     # 2. Project name validieren und erwarteten Komponentennamen bestimmen
     expected_component = derive_component_name(args.project_name)
@@ -1129,11 +1149,14 @@ def main():
             sys.exit(1)
 
     # 4. Modul bauen (keine nachträglichen Patches)
-    build_module(args.project_name, args.force, source_root=source_root)
+    build_module(
+        args.project_name, args.force, source_root=source_root,
+        candidate_output=candidate_output,
+    )
 
     # 5. Wenn alle Checks bestehen, Modul übernommen
     # (Wird innerhalb von build_module erledigt.)
-    print(f"Module installed at {TARGET_MODULE_DIR}")
+    print(f"Module installed at {candidate_output or TARGET_MODULE_DIR}")
 
 
 if __name__ == "__main__":

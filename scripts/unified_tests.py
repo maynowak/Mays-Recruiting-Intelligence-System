@@ -303,6 +303,46 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
     return []
 
 
+def privacy_provider_jobs(mays_source: Path, *, provenance_verified: bool) -> list[Job]:
+    """Select provider privacy checks only for the verified exact checkout."""
+    if not provenance_verified:
+        return [
+            Job("orders_provider_original", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["original provider tests require exact clean pinned checkout"]),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["provider JWT verification requires exact clean pinned checkout"]),
+        ]
+    lambda_src = mays_source / "lambda" / "src"
+    python_path = os.pathsep.join((str(mays_source / "lambda"), str(lambda_src)))
+    lambda_tests = mays_source / "lambda" / "tests"
+    if (lambda_tests / "test_ownership.py").is_file():
+        ownership_test = "lambda/tests/test_ownership.py"
+    elif (lambda_tests / "test_order_access_authorization.py").is_file():
+        ownership_test = "lambda/tests/test_order_access_authorization.py"
+    else:
+        return [
+            _unittest("orders_provider_original", "MAYS_ORDERS",
+                      mays_source / "lambda", "tests", python_path),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["exact checkout has no registered ownership test file"]),
+        ]
+    if not (lambda_tests / "test_index.py").is_file():
+        return [
+            _unittest("orders_provider_original", "MAYS_ORDERS",
+                      mays_source / "lambda", "tests", python_path),
+            Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+                "blocked", ["exact checkout is missing lambda/tests/test_index.py"]),
+        ]
+    return [
+        _unittest("orders_provider_original", "MAYS_ORDERS",
+                  mays_source / "lambda", "tests", python_path),
+        Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(mays_source),
+            "pytest",
+            ["-q", "-ra", ownership_test, "lambda/tests/test_index.py"],
+            python_path),
+    ]
+
+
 def verify_provenance(mays: Path, version_name: str, versions: dict) -> tuple[dict, list[str]]:
     entry = versions["versions"].get(version_name)
     if not entry:
@@ -696,10 +736,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     exact_group = args.exact_node_group
     expected_nodeids: list[str] = []
     if exact_group:
+        required_profile: str | None = None
         try:
             required_profile, expected_nodeids = exact_node_group(exact_group)
         except (ValueError, OSError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
+        if required_profile is None:
+            parser.error(f"{exact_group} did not resolve to a required profile")
         if profile != required_profile:
             parser.error(f"{exact_group} requires existing profile {required_profile}")
     if profile == "LIVE":
@@ -802,32 +845,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             except ValueError as exc:
                 parser.error(str(exc))
         if profile == "RIS_PRIVACY":
-            if provenance_errors:
-                # Continue independent RIS-local QA, but never execute provider
-                # tests from a missing, dirty, or wrong-revision checkout.
-                selected = [job for job in selected if job.repository == "RIS"] + [
-                    Job("orders_provider_original", "MAYS_ORDERS", str(args.mays_source),
-                        "blocked", ["original provider tests require exact clean pinned checkout"]),
-                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS", str(args.mays_source),
-                        "blocked", ["provider JWT verification requires exact clean pinned checkout"]),
-                ]
-            else:
-                lambda_src = args.mays_source / "lambda" / "src"
-                selected = [
-                    _unittest("orders_provider_original", "MAYS_ORDERS",
-                              args.mays_source / "lambda", "tests",
-                              os.pathsep.join((str(args.mays_source / "lambda"),
-                                              str(lambda_src))))
-                    if job.key == "orders_provider_original" else
-                    Job("orders_provider_jwt_verifier", "MAYS_ORDERS",
-                        str(args.mays_source), "pytest",
-                        ["-q", "-ra", "lambda/tests/test_ownership.py",
-                         "lambda/tests/test_index.py"],
-                        os.pathsep.join((str(args.mays_source / "lambda"),
-                                        str(lambda_src))))
-                    if job.key == "orders_provider_jwt_verifier" else job
-                    for job in selected
-                ]
+            # Continue independent RIS-local QA, but never execute provider
+            # tests from a missing, dirty, or wrong-revision checkout.
+            selected = [job for job in selected if job.repository == "RIS"]
+            selected.extend(privacy_provider_jobs(
+                args.mays_source, provenance_verified=not provenance_errors))
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
             junit_output = (args.json_report.with_name(f"{exact_group}.{job.key}.junit.xml")

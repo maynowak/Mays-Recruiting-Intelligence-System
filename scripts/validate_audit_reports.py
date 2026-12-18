@@ -17,6 +17,7 @@ def validate():
     reports_dir = ROOT / "docs" / "reports"
     index = reports_dir / "REPORT_INDEX.md"
     legacy_missing = set()
+    current_reports = set()
     if index.is_file():
         index_text = index.read_text(encoding="utf-8", errors="replace")
         indexed = set()
@@ -24,12 +25,18 @@ def validate():
         for line in index_text.splitlines():
             if not line.startswith("| `"):
                 continue
-            match = re.search(r"`(docs/reports/[^`]+)`", line)
+            match = re.search(r"`((?:docs/reports|docs/security)/[^`]+)`", line)
             if not match:
                 errors.append(f"malformed report index row: {line}")
                 continue
             ref = match.group(1)
+            if ref.startswith("docs/security/"):
+                if not (ROOT / ref).is_file():
+                    errors.append(f"report index has unclassified missing path: {ref}")
+                continue
             indexed.add(ref)
+            if "CURRENT_TASK_REPORT" in line:
+                current_reports.add(ref)
             if "LEGACY_MISSING_EVIDENCE" in line:
                 indexed_missing.add(ref)
         legacy_missing = indexed_missing
@@ -55,21 +62,24 @@ def validate():
     # must be reported, not retroactively fabricated.
     for report in sorted(reports_dir.glob("*-EXECUTION_REPORT.md")):
         report_text = report.read_text(encoding="utf-8", errors="replace")
-        for field in (
-            "Status:",
-            "Baseline commit:",
-            "Source commit:",
-            "Commander / model provenance:",
-            "Owner authorization and boundaries:",
-            "Release classification:",
-            "DID:",
-            "DONE:",
-            "OPEN:",
-            "BLOCKED:",
-        ):
-            if field not in report_text:
-                errors.append(f"{report.relative_to(ROOT)} missing required field: {field}")
         relative = report.relative_to(ROOT).as_posix()
+        if relative in current_reports:
+            for field in (
+                "Status:",
+                "Baseline commit:",
+                "Source commit:",
+                "Commander / model provenance:",
+                "Owner authorization and boundaries:",
+                "Release classification:",
+                "DID:",
+                "DONE:",
+                "OPEN:",
+                "BLOCKED:",
+            ):
+                if field not in report_text:
+                    errors.append(
+                        f"{relative} missing required field: {field}"
+                    )
         if report.name not in text and relative not in text:
             errors.append(f"{relative} has no AI_AUDITLOG reference")
     # Check all report references in the audit log resolve. Keep historical

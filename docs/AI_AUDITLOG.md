@@ -2326,6 +2326,13 @@ Evidence: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-01.md; docs/privacy/DSGVO-MA
 Safety: nine active evidence packages retained; ATS/Analysis INACTIVE; pin db4f9e7 unchanged. No AWS mutation, activation, DEV2 change, credential/auth configuration change, Main merge, or live test.
 
 <!-- End parallel audit append 1. -->
+[RIS-PR25-SECURITY-CUT-RECONCILIATION-01]
+Date: 2026-12-16. Starting PR source HEAD: fcbacfd26134396e9d592e99d246e56c4a861e57; Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 3,324 / 2,677 present / 647 new cut is historical run 49744925189 (baseline total 2,708; 31 absent), not exact-head evidence. Retained exact-tree run 49795842066 checked out merge SHA 94b8eb6ee5abc969089d9a8b5c4c22204b8dec47, parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and PR head fcbacfd26134396e9d592e99d246e56c4a861e57, tree 275f70c3784ff0f88b39324bebdb5fa508ebda22; 3,344 findings, 2,678 baseline-present, 666 new, 30 absent. reports_complete=false; gate FAIL: mandatory scanner evidence incomplete, new findings, unresolved HIGH/CRITICAL.
+
+Triage: two exact-tree NEW Trivy HIGH AWS-0135 SQS findings remain OPEN. They concern the KMS fallback already on Main and differ from the DSGVO parent; no customer-managed KMS/cost-bearing change approved. Six other Trivy HIGHs retain baseline dispositions. Sensitive logging was removed by 0c4ea6b4 and absent from exact-tree Python SARIF. Pinned hashicorp/setup-terraform in .github/workflows/ci-cd.yml to existing SHA b9cd54a3c349d3f38e8881555d616ced269862dd; this remains CORRECTED_PENDING_RESCAN. Nine CodeQL workflow trust warnings remain OPEN pending owner confirmation. Preserve B101/B103 tests; Linux/POSIX evidence for B103 remains required. Gitleaks log reports 30 commits/no leaks, but recorded range coverage and exact checkout/tree provenance remain unverified; no clean gate inferred. Persistent lifecycle/status register: docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json; execution report updated.
+
+No AWS identity/resource query or mutation was performed. Temporary environment status, outstanding resources/costs, live-test window, cleanup owner/deadline, and last read-only AWS check remain UNKNOWN/NOT CHECKED. No resources created, provider pin activated, functional rediscovery, blanket suppression, Main merge, or release. PR remains draft; exact-head CI, complete security evidence, and exact Candidate-922 UPGRADE_GATE remain blocking. No security PASS claimed.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC
@@ -19588,3 +19595,513 @@ external QA JSON under C:/Users/DCI-Student/AppData/Local/Temp/opencode/.
 - Resume: review seven overlapping paths, independently review five provisional
   edits, then run checks on one reconciled tree. Stop before push.
 - Execution report: `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md`.
+[RIS-PR25-CI-RECOVERY-01 — LOCAL FIXES / GATES BLOCKED — 2026-12-16]
+Task identity and provenance:
+  Repository/source: maynowak/Mays-Recruiting-Intelligence-System,
+  detached recovery worktree at 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba.
+  Main baseline: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9, verified by
+  `git ls-remote origin refs/heads/main`.
+  Commander/model: OpenCode, openai/gpt-6-luna. Reviewer unavailable.
+  Scope: PR #25 local CI recovery. No provider/architecture/pin change, AWS
+  mutation, security waiver, merge, tag, or release publication.
+  Status: PARTIAL / BLOCKED.
+
+Execution record:
+  Added exact DEV2 plan-only destroy workflow and protections in
+  `installer/ris.py` and `installer/shared_infra_guard.py`; formatted
+  `terraform/main.tf` and `terraform/modules/lambda/main.tf`; changed the local
+  Lambda smoke output to emit only status metadata; hardened exact profile
+  resolution in `scripts/unified_tests.py`. No fail-closed guard was relaxed.
+  Focused tests passed: 113. Python py_compile/compileall, recursive Terraform
+  fmt check, and `git diff --check` passed.
+  `RIS_NATIVE` returned BLOCKED: 3,608 passed / 37 failed / 145 skipped.
+  Its Mays provenance was blocked because the exact integrated checkout is
+  absent; the complete run is preserved at
+  `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json`. The tracked
+  default unified-test report was restored to its source-HEAD contents.
+  PR checks at source HEAD remain failed for Installer, Terraform Static,
+  Bandit/pip-audit job, Trivy, Security baseline gate, and CodeQL. The prior
+  security baseline summary reports 528 OPEN findings and incomplete scanner
+  evidence; no scanner finding was suppressed. `pip-audit` reported no known
+  vulnerabilities.
+  Files changed: installer/ris.py, installer/shared_infra_guard.py,
+  lambda/handler.py, scripts/unified_tests.py, terraform/main.tf,
+  terraform/modules/lambda/main.tf, report and audit entry.
+  The report/audit template files were absent at exact source HEAD. Their field
+  structures were followed from the separate primary worktree; those files and
+  unrelated primary-worktree changes were not modified.
+  AWS/live checks: NOT RUN. Temporary environment status, cost drivers,
+  scheduled test window, cleanup owner/deadline, and latest read-only check are
+  UNKNOWN. No AWS resources or Terraform state were changed.
+
+Impact and follow-up:
+  No fix commit or push; PR #25 remains OPEN/DRAFT at expected source HEAD.
+  No Main merge, release candidate publication, deployment, or live acceptance.
+  Resume by reviewing changed paths and security evidence; execute isolated QA
+  with exact Mays sources/artifacts; rerun exact-head CI after reviewed fixes.
+  Do not merge or publish until required gates pass and existing authorization
+  is verified.
+  Execution report:
+  docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — BLOCKED / CLASSIFIED EVIDENCE — 2026-12-16]
+Correction to the immediately preceding recovery entry: it describes the
+pre-push state and its statements “No fix commit or push” / “expected source
+HEAD” became stale after commit f46a234dd7329215d9ad7e52d66df7ad8a38ac0e was
+pushed to the PR branch. The current review target is that pushed HEAD; no
+additional implementation commit is made here.
+
+Read-only review of PR #25 expected head f46a234dd7329215d9ad7e52d66df7ad8a38ac0e.
+Main/upgrader baseline b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 was confirmed
+by `git ls-remote`; DSGVO parent is 8b69ad34cf28e59e79ee2f89631e5371014652ad.
+Provider lock reviewed: hashicorp/aws 6.67.0, constraint ~> 6.0.
+
+Functional evidence: preserved RIS_NATIVE source 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba
+reports 3,608 PASS / 37 FAIL / 145 SKIP. Separate direct focused run at f46a234
+plus then-uncommitted changes reports 33 failures; 18 same test IDs, 19
+Native-only, 15 direct-only. Matrix records each run-specific exact node ID,
+test file, expectation/assertion line, observed failure, flags, parent static
+presence, shared cause and classification:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json.
+Parent test execution was NOT performed. Static comparison confirmed the
+privacy consent helper and Mays builder contract helpers existed in DSGVO
+parent but were absent after merge. Direct pytest did not explicitly set
+synthetic privacy flags; no permission verdict is inferred, and negative tests
+did not reach authorization. Root Data guard failure is classified
+EXPECTED_FAIL_CLOSED; no guard edit was performed during this review.
+
+Security run 49744925189 is on exact workflow head f46a234. Installer,
+Terraform Static, Gitleaks and CodeQL workflow job passed; pip-audit found no
+known vulnerabilities. Bandit and Trivy failed; separate CodeQL check
+153243229201 failed. Downloaded evidence reports 3,324 normalized rows
+(Bandit 2,961, CodeQL 355, Trivy 8), but consolidated report completeness is
+false: Gitleaks emitted no SARIF and baseline gate failed. Consolidated artifact
+candidate SHA 612c623ee99b0ac647b5e43c541c9449b1129fdb is not resolvable in the
+local repository and differs from workflow head, so its baseline comparison
+is not accepted as exact-source provenance. Redacted rows:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-SECURITY-FINDINGS.json.
+Raw scan artifacts were inspected locally and are excluded from the docs-only
+handoff commit. Historical 2026-12-03 aggregate findings remain open; no
+suppression, blanket risk acceptance, secret value, or PII is added.
+
+The existing local shared_infra_guard.py change remains dirty and unapproved;
+it broadens the non-DEV2 deletion exception relative to PR source and is not
+accepted. It was not altered or staged. The local consent helper restoration
+was not altered in this read-only review. All implementation changes remain
+unstaged/uncommitted.
+
+AWS/live status: NOT CHECKED. No AWS CLI/API or Terraform backend command,
+resource mutation, or resource creation was performed. Temporary environment
+status, outstanding resources/costs, live-test window, cleanup owner/deadline,
+and last read-only inventory remain UNKNOWN.
+
+Release impact: UNRELEASED / BLOCKED. No Main merge, tag, release, deployment,
+or live acceptance. Reviewer not established; requested commander/reviewer
+models were unavailable to this session. This review is NOT DONE for acceptance:
+parent runtime comparisons, exact row-level historical first-seen mapping,
+and complete direct-run JUnit evidence remain unavailable. Commit/push, if
+performed, must include only redacted audit/report evidence, never runtime/guard
+changes.
+Report: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT — 2026-12-16]
+Committed the redacted review, exact Native JSON report, 70-row run-specific
+failure matrix, and sanitized scanner finding inventory in
+8621e933c363b702deb0646e180239c7a53076d9 (`docs: record PR25 failure evidence
+review`, commit date 2026-12-16). This commit contains documentation/evidence
+only. `installer/shared_infra_guard.py`, `lambda/handler.py`,
+`scripts/unified_tests.py`, and `tests/test_shared_infra_guard.py` remain
+uncommitted and unstaged. Raw downloaded scanner artifacts and the earlier
+execution report remain untracked and were excluded. Push status is pending.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED — 2026-12-16]
+Documentation-only evidence commits 8621e933c363b702deb0646e180239c7a53076d9
+and 5a090be9c30b003df737559c211a9c79c9ca04f3 were pushed successfully to
+integration/ris-dsgvo-main-consolidation-01. Read-only remote check returned
+5a090be9c30b003df737559c211a9c79c9ca04f3 for the PR branch and
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 for Main. New CI triggered; Gitleaks
+passed, all other queried checks were pending. Existing dirty implementation
+paths and raw scanner artifacts remain excluded. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD / CI PENDING — 2026-12-16]
+Final report/audit status update was committed as
+f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a and pushed to the PR branch.
+Read-only remote refs: PR branch f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a;
+Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Latest check query for f0db
+reported Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static all pending. Do not infer completion. No implementation path
+was staged; dirty runtime/guard files and untracked raw evidence remain
+excluded. Merge/release remain blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE — 2026-12-16]
+Correction/addendum: isolated parent worktrees were created and tested under
+the network guard, with command-scoped synthetic flags and empty AWS config/
+credential files. A node-selector conversion error caused the first invocation
+to run each entire parent suite rather than just the requested nodes. Main:
+4,220 collected / 14 failed / 148 skipped. DSGVO: 4,202 collected / 35 failed /
+145 skipped. These broad observations are disclosed, not treated as focused
+regression proof. The subsequent focused DSGVO selection resolved seven
+requested nodes: five passed and two privacy-package-material tests failed
+because declarations were None. Main focused selection failed to resolve four
+node IDs and ran no tests. Per-row status was added to the matrix, with this
+caveat. JUnit/captures remain local and untracked; no generated file in either
+parent worktree is tracked or modified. Exact focused execution of all 37
+Native failure nodes against both parents remains incomplete; acceptance
+remains blocked. No AWS CLI/API or Terraform backend operation was run.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS — 2026-12-16]
+Parent execution scope addendum 410b19dc75f79f75b54774eedfdb1d71d543b3a1 was
+pushed to the PR branch. `gh pr checks 25` then reported all six checks
+pending: Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static (runs 49752178491 and 49752178303). This is not a CI pass.
+The temporary parent worktrees created for comparison were removed after
+confirming they had no tracked changes. Temporary AWS environment status,
+resource/cost inventory, live-test window and cleanup owner remain unknown;
+no AWS query was made. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS]
+
+
+[RIS-PR25-CI-RECOVERY-01 ? CHECKPOINT PUSHED / RELEASE BLOCKED ? 2026-12-16]
+Correction/addendum to the pre-push entry above: reviewed source commits
+8c1038e0 and 4a9b5474 were pushed to PR #25 branch
+integration/ris-dsgvo-main-consolidation-01. Exact remote/PR head is
+4a9b5474b8106acd3f961bd08c7788c5d8b87e62. PR #25 is OPEN and DRAFT; verified
+Main/base remains b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 8c1038e0 commit
+contains reviewed checkpoint test corrections; 4a9b5474 selects the existing
+Mays ownership/verifier test contract against the exact integrated and 922
+checkouts, fails closed if required files are absent, and retains the index test.
+Candidate 922 remains QA-only; no active pin/provider activation or privacy-gate
+weakening occurred.
+
+Verification: focused suite 33 passed. Integrated RIS_PRIVACY PASS (12 groups);
+Candidate 922 RIS_PRIVACY PASS (12 groups, 600 provider-original, 64 verifier,
+16 verifier subtests); worker/agent suite 150 passed plus 5 subtests. RIS_NATIVE
+reported 3,654 passed, 0 failed, 142 skipped, 459 subtests and remains BLOCKED
+because skips are prerequisites/platform limitations. All 37 historical Native
+failure nodes were individually repeated and passed; matrix rows mark these
+RESOLVED while keeping direct-only observations distinct. Nine active synthetic
+package privacy evidence/report pairs were force-refreshed and hash-verified;
+their actual package-input source commit 6c28d541ac379ddefc60c3552a2dd550f4c61ca0
+is recorded faithfully. analysis-agent and ats-agent are inactive/no evidence.
+
+Hosted exact-source Candidate-922 Ubuntu MAYS_MODULE run 49794418904 completed
+SUCCESS on RIS head 4a9b5474... / Mays 922e7e9873550b4e2a08e847230a57d94c03f4e7:
+600 lambda, 149 module-builder, 81 installer, 28 seed, 2 Cognito tests passed;
+no skips. Includes Linux symlink rejection and Terraform fmt/init/validate.
+Exact report: docs/reports/evidence-review-01/linux-candidate-922/...
+/MAYS_MODULE-candidate-922.json. Windows local module failure is superseded by
+this Linux acceptance and retained historically.
+
+Exact-head PR CI is still BLOCKED/FAIL: Bandit/pip-audit job, Trivy Terraform,
+separate CodeQL check, and Security baseline gate failed; Actions+Python CodeQL,
+consolidated scanner evidence, Gitleaks, installer-plan-tests and terraform-static
+passed. Security inventory remains 3,324; parent fingerprint reconciliation is
+OPEN; no rediscovery, suppression, or risk waiver. The security workflow is
+49794409943 at exact source head. Execution report and failure matrix were
+updated; raw scanner captures remain local and are excluded from commits.
+
+No AWS operation, merge, release, deployment, or live acceptance occurred.
+Temporary AWS resources/costs, test window, cleanup owner/deadline and last
+read-only check remain UNKNOWN; do not infer cleanup authorization. Release
+impact: UNRELEASED/BLOCKED. Keep PR draft; resolve security and required CI gates
+with reviewed evidence before any merge/release.
+Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+Failure/security review: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+Machine matrix: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json
+
+[RIS-PR25-SECURITY-EXACT-HEAD-RESCAN-2026-12-16]
+Date: 2026-12-16. Reviewed exact run 49808194221 from workflow_dispatch at PR
+commit 94d8ab5ada56c01c67ee2f1f9338684e8b2e9308 (same as run headSha and
+consolidated candidate_sha). Exact Bandit report contains 2,978 findings:
+B108=0, B103=4, B101=2,717. Thus the six fixed test-path B108 rows are absent
+at the pushed HEAD. Focused tests remain 51/51 PASS. No B101 assertions or B103
+negative tests were removed.
+
+Consolidated scan contains 3,337 findings (2,678 baseline-present, 659 new,
+30 absent), down six from pre-fix run 49801623711 (3,343/2,678/665/30).
+This matches the six B108 findings only. Security gate remains FAIL and
+reports_complete=false: Bandit exit 1 with report, Trivy failed with report,
+CodeQL passed with report, Gitleaks failed with report missing, pip-audit exit
+0. No PASS inferred. Report and persistent register updated.
+
+Next severity/root cause: the two SQS queue/DLQ AWS-0135 HIGHs remain OPEN.
+No safe authorized remediation exists without state/deployed-configuration
+evidence or a separately approved cost-bearing change; no AWS operation or
+resource change performed. No blanket suppression or further discovery.
+Main verified at b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains
+OPEN/DRAFT; merge/release BLOCKED. Temporary AWS status, resources/costs,
+live-test window, cleanup responsibility/deadline and last read-only AWS
+check remain UNKNOWN / NOT CHECKED.
+
+[RIS-PR25-SECURITY-REMEDIATION-CONTINUE-2026-12-16]
+Date: 2026-12-16. PR #25 was OPEN/DRAFT at
+ebcc6c24012d266844d9df7a79877a4d57637387; verified Main was
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (`git ls-remote origin
+refs/heads/main`, read-only). Independently reviewed the six pending Bandit
+B108 test-fixture edits in tests/test_composite_lifecycle.py and
+tests/test_plan_metadata_consolidation.py. All fixed temporary paths now use
+tempfile.gettempdir(); the absolute-path case now tests a platform-absolute
+path. No test/assertion was removed, and B101 assertions and B103 negative
+tests remain unchanged.
+
+Regression evidence: `python -m pytest tests/test_composite_lifecycle.py
+tests/test_plan_metadata_consolidation.py -q` = 51 passed. A post-edit local
+Bandit JSON run on those files reports 0 B108 and 43 other findings; Bandit
+exit remains 1. This is not exact-HEAD evidence. Prior exact-source run
+49801623711 scanned PR head ebcc6c24012d266844d9df7a79877a4d57637387 via
+synthetic merge candidate d28b30a45b43859b88e5ca3fbd810ce9fef6fba8:
+3,343 total, 2,678 baseline-present, 665 new, 30 absent. Full report was
+incomplete and gate FAIL. Register and execution report updated; B108 remains
+pending until the pushed exact-HEAD Bandit artifact is checked.
+
+Next severity/root-cause group reviewed from that run: two Trivy HIGH
+AWS-0135 findings for SQS queue and DLQ encryption. Kept OPEN because no
+AWS operation, state evidence, CMK/cost-bearing change, or safe state-preserving
+correction is authorized. No source suppression/change. Current Security run
+49801623711 remains FAIL; CodeQL/Gitleaks/terraform-static/consolidation and
+installer-plan-tests passed; Bandit/pip-audit job, Trivy, separate CodeQL and
+security baseline gate failed. Exact report coverage: Bandit and Trivy
+failure:REPORT_FOUND; CodeQL success:REPORT_FOUND; Gitleaks
+success:CLEAN_NO_SARIF_EMITTED; pip-audit exit 0.
+
+No AWS identity/resource query or operation occurred; temporary-environment
+status, resources/costs, live-test window, cleanup owner/deadline and last
+read-only AWS check remain UNKNOWN/NOT CHECKED. No rediscovery, blanket
+suppression, Main merge, or release. Main merge and release remain BLOCKED.
+
+[RIS-PR25-SECURITY-REMEDIATION-ABC — EXACT-HEAD CLOSEOUT — 2026-12-16]
+Final PR HEAD `ac30a8ecfb03abf94d2faa6878b99f47708db408` was pushed to
+integration/ris-dsgvo-main-consolidation-01. Exact PR Security run
+49888823083 identifies that head and consolidated candidate
+bf67beae8c633992dada047a2ba678a11803dc66; Ground Zero run 49888823114 on the
+same head succeeded.
+
+Group A reviewed exact-run Bandit B105/B106/B107 (66/7/3). The production
+matches are credential-format prefixes, omitted secret values, JWT claim
+values, or Terraform output references; other matches are test fixtures.
+No unsafe credential exposure was established, so no production edit or
+suppression was made.
+
+Group B reviewed 15 B110 results and retained intentional best-effort,
+optional-metadata, fail-closed, and test-cleanup behavior. Corrected B112 in
+agents/analysis/job_store.py: cleanup_expired now propagates head_object
+metadata-read failures instead of silently skipping the object. Exact-head
+Bandit B112=0. Focused test added; B101 assertions and B103 negative tests
+were preserved.
+
+Group C separated report artifact completeness from scanner execution
+outcomes. A structured report remains evidence when a finding causes nonzero
+exit, but scanner failures independently block the security gate. Successful
+Gitleaks execution is accepted as the configured clean signal because the
+workflow disables SARIF/artifact output and enables the action summary.
+Focused tests: `python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q` = 29 passed, 11 skipped.
+
+Exact-head Bandit: 2,977 total (B101=2,717, B103=4, B105=66, B106=7,
+B107=3, B108=0, B110=15, B112=0). Consolidated scan: 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent. `reports_complete=true` now
+describes available required artifacts, not successful scanner completion or
+a PASS. The exact-head gate remains FAIL: Bandit exit 1, Trivy failed to load
+a Terraform module (`main.tf:265-283`, missing directory), and Python security
+job failed; CodeQL/Gitleaks succeeded and pip-audit exit was 0. Blockers:
+new findings, scanner execution failure, and unresolved HIGH/CRITICAL findings.
+
+The two SQS AWS-0135 HIGHs remain separately OPEN/BLOCKED. No AWS read or
+mutation, paid-resource change, or suppression occurred. Temporary AWS
+environment/resource/cost status, live-test window, cleanup owner/deadline,
+and last read-only AWS check remain UNKNOWN / NOT CHECKED. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (read-only verified); PR remains
+OPEN/DRAFT, Main merge/release BLOCKED, and Candidate-922 exact UPGRADE_GATE
+acceptance outstanding.
+[END RIS-PR25-SECURITY-REMEDIATION-ABC]
+
+[RIS-PR25-SECURITY-REMEDIATION-BATCH-03 — 2026-12-17]
+Expected source HEAD `a80e4c240c8378c27e71851e63f54631ea15d503` verified against
+PR #25. Exact-head Security run 49890033656 binds to that `headSha`; consolidated
+candidate `ce62f2846144a4397923741e94382f79db71c86b`. Run reports 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent, and reports_complete=true. Scanner
+execution failures remain distinct: Bandit exit 1, Python security job failure,
+Trivy failure. CodeQL/Gitleaks succeeded; pip-audit exit 0. Gate FAIL with new,
+scanner_execution_failed, unresolved_high_or_critical_findings. Trivy log again
+shows Terraform module load failure at main.tf:265-283 (referenced directory
+missing).
+
+Group A reviewed all exact-head B110=15 (10 source, 5 test). Cleanup and
+diagnostic paths remain best effort without converting errors to security
+success; security-relevant privacy/S3/multipart flows rethrow or fail closed.
+Optional git/package metadata and expired-cursor cleanup do not suppress a
+security boundary. No additional risky control-flow flaw was established;
+no behavior-only or logging-only change was made to chase the heuristic.
+
+Group B reviewed exact-head B105/B106/B107=66/7/3. Production hits are
+credential-format prefix, deliberate secret omission for idempotent duplicate
+results, and a generated Terraform output identifier. Other matches are
+synthetic test/example values. No runtime credential exposure established and
+no source fix or suppression justified. B101 assertions, B103 negative
+contracts, the four B103 rows, B108=0, and B112=0 were preserved. The 37 original
+Native regression dispositions remain CLOSED.
+
+Group C exact focused tests:
+`python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q -rs` = 29 passed, 11 skipped. All 11
+skips are parser-dependent tests in test_analysis_canary_matrix.py because
+RIS_PARSER_CLI/RIS_PARSER_NODE were not configured. Classified as unavailable
+optional parser prerequisites; no skip is reported as a pass and no dependency
+was installed.
+
+No AWS operation, billing-bearing resource/dependency change, or live test.
+Temporary AWS environment/resource/cost status, live-test window, cleanup
+owner/deadline, last read-only AWS check, and cleanup decision remain UNKNOWN /
+NOT CHECKED. The two SQS AWS-0135 HIGHs remain independently OPEN/BLOCKED.
+Main read-only verified 2026-12-17 at
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains OPEN/DRAFT. No merge,
+tag, deployment, or release. Security gate, Main merge, and release remain
+BLOCKED. Full execution evidence and release impact are in
+docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md, Batch 03 addendum.
+[END RIS-PR25-SECURITY-REMEDIATION-BATCH-03]
+
+[RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION — 2026-12-17]
+
+Expected PR #25 HEAD verified as
+3912fc504f6cdebd42521ea9a45cdb876bd1de4e; PR remains OPEN/DRAFT. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Exact-head Security run 50013617125
+has candidate beb1c3acbf4f7149e5cba1cf5f003648523de404, 3,336 findings, 659
+new, 31 no longer present, structurally complete reports, and gate FAIL.
+Bandit exit 1 / Python-security job failure and Trivy failure are recorded;
+CodeQL and Gitleaks succeeded and pip-audit exit 0.
+
+Comparison of all reported HIGHs with the reviewed baseline found exactly two
+unresolved HIGHs and no CRITICALs: separate SQS AWS-0135 IDs
+937ac5a0b65fdabe31f2-1 at modules/sqs/main.tf:130 and
+937ac5a0b65fdabe31f2-2 at :144. Two B103 test HIGHs remain
+EXPECTED_TEST_BEHAVIOR; six other Trivy HIGHs retain ACCEPTED_RISK. The 659
+new rows are grouped in the current findings register; 582 are B101 test
+assertions and are preserved. No heuristic-only source fix or disposition
+change was made.
+
+Locally hardened scanner semantics and regressions: valid finding-signaling
+exits are not execution failures; scanner operational errors, failed jobs,
+missing/malformed reports and conflicting duplicate artifacts fail closed;
+findings independently block as applicable; CLI exits nonzero on enforced
+gate FAIL. Trivy findings use consolidated gate policy rather than making a
+finding result synonymous with scanner execution failure. Focused security
+report suite: 33 passed. Combined parser canary/report suite: 38 passed, 11
+skipped; skips require the RIS_PARSER_CLI and a usable Node executable. Node is
+on PATH, but no RIS parser CLI was configured or found in the repository
+locations checked.
+No install or hosted scan was performed; these code changes await exact-head
+CI verification.
+
+Candidate-922 run 49794418904 is MAYS_MODULE only. No exact UPGRADE_GATE PASS
+was found; candidate acceptance remains BLOCKED. B108 and B112 remain CLOSED;
+the 37 original Native regression dispositions remain CLOSED; 142 Native
+skips remain a separate unresolved acceptance condition.
+
+No AWS/API operation, cost-bearing resource, live test, deployment, merge,
+tag or release. Temporary AWS status, outstanding resources/costs, test
+window, cleanup owner/deadline, last read-only check and blocked cleanup
+decision remain UNKNOWN / NOT CHECKED. PR, Main merge and release remain
+BLOCKED. Current report and register contain this dated evidence.
+[END RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION]
+
+[RIS-SECURITY-BASELINE-RECONCILIATION-03 — FINAL EVIDENCE]
+Date: 2026-12-17. Worktree: C:\Users\DCI-Student\AppData\Local\Temp\opencode\pr25-ci-recovery. PR #25 source HEAD and remote branch: 2f5a695a9796dc35b33054c577e56dde1c9b214a; origin/Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. PR remains OPEN/DRAFT. Current code-test source HEAD is 2f5a695a; docs/register/index edits are uncommitted and have no checkpoint SHA. Prior comparison HEAD 3912fc504f6cdebd42521ea9a45cdb876bd1de4e; no source changes beyond the security QA semantics/test/workflow commit are conflated with the current report edits.
+
+Security baseline reconciliation: run 50063119328 artifact candidate caf7d6c6d0318ae3d2ec812607ed67664c35f4b7, summary SHA256 B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221; compared to exact-prior run 50013617125 candidate beb1c3acbf4f7149e5cba1cf5f003648523de404, summary SHA256 2F079808D97BFD4E4816E4AE3C7BA601336AC725F959670384BC9675D988939C. Approved baseline SHA256 4B9589E7B19DAE1A65B1D43A8539FCAD55A67EFACF7225F292C556819102B1FE is unchanged across compared source heads; its exact gate-selection algorithm reproduces the approval hash for 2,120 reviewed IDs. Current totals: 3,369 findings / 2,677 baseline-present / 692 baseline-new / 31 absent; prior: 3,336 / 2,677 / 659 / 31. The 18 aggregate groups in the execution report and machine-readable register account for all 692 by rule/component; the register does not embed a 692-ID list. Per-ID set intersection was checked directly against the retained current/prior summary JSONs: 659 carry forward unchanged, and 33 run-delta IDs are Bandit B101 LOW in tests/test_security_qa_report.py (B101 count 9 to 42). Their occurrence-ordinal line mapping is ambiguous, so keep OPEN. No scanner pin/scope drift, duplicate IDs, or shared rule/severity/tool/path/root-cause changes identified. Distribution: 676 LOW, 14 WARNING, 2 HIGH, zero MEDIUM/CRITICAL. Do not suppress/rebaseline.
+
+Current security gate remains FAIL with `new` and `unresolved_high_or_critical_findings`; reports_complete=true and scanner_failures=[] are not a PASS. The only unresolved HIGH/CRITICAL rows are the paired Trivy AWS-0135 SQS queue/DLQ fingerprints 937ac5a0b65fdabe31f2-1/-2 at terraform/modules/sqs/main.tf:130,144. They indicate lack of CMK control for the AWS-managed alias/aws/sqs configuration, not proof of no at-rest encryption. Keep OPEN/BLOCKED; no AWS query/mutation, CMK, paid resource, or suppression.
+
+Parser/upgrade: RIS requires an exact owner-approved Jobsearch CLI/artifact pin; current records conflict among 29d8b73, aaa260c, e77ee94 and artifact source c40bf78. The documented Linux ARM64 artifact is absent. Do not configure unpinned local e77ee94 for parser acceptance; 11 canaries remain SKIPPED. Historical Native report at source 4a9b5474 records two distinct CLI integration tests passed, but the run does not capture whether their hard-coded e77ee94 fallback or explicit CLI env was used; neither proves pinned acceptance. The 11 are within the 142 historical Native skips; 37 closed Native regressions individually match PASS; this is not a new exact-2f5 Native run. Exact registered provider `upgrade_candidate` 452993a UPGRADE_GATE remains BLOCKED; the separate pipeline v5 key has a runner-contract mismatch. Candidate-922 run 49794418904 is MAYS_MODULE only with module artifact BLOCKED, not UPGRADE_GATE evidence.
+
+Signing: commit 2f5a695a is unsigned and GitHub-unverified. GPG unavailable. Local ED25519 fingerprint IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0 is the GitHub CLI authentication key, not a signing key. Public listing shows the registered `signkey` signer fingerprint Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs; corresponding private key is unavailable locally. No signed follow-up, amend, force-push, or push.
+
+QA: `python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs` — 38 passed, 11 skipped (parser prerequisite); register and retained report JSON parse; `git diff --check` passes. Prior gate-semantics review (`opencode-go/claude-haiku-5-5`, session ses_d7b8ac5e8ffeFY4P3OrDTUYLG0) found no false-PASS path but did not cover the 692-row reconciliation. Final reconciliation review (`opencode-go/claude-haiku-5-5`, session ses_d7b810cd7ffeCcwx8tGBjmUiqJ) accepted the corrected aggregate accounting, test-contract disposition, parser qualification, checkpoint provenance, and report/register/index/audit consistency. It did not rerun pytest or signing/public-key checks; earlier results remain the recorded evidence. Actual commander runtime was openai/gpt-6-luna (session ses_e313f9deeffeN15SpIEpqpS2ai), not requested opencode-go/deepseek-v4.1-flash. Workgroups used opencode-go/deepseek-v4.1-flash sessions ses_d7b8abc03ffeyOc37kUnyHsaJz, ses_d7b8abbf7ffecov789Y6xW5tv8, ses_d7b8abbecffej4fjc828aknk0Y. Work was limited to the configured OpenCode Go Plus environment; no external paid service or billing action was initiated.
+
+No AWS operation, merge, release, tag, deployment, provider promotion, encryption change, suppression, or baseline reset. Temporary AWS status, outstanding resources/costs, live-test window, cleanup owner/deadline, last read-only check, and cleanup decision remain UNKNOWN / NOT CHECKED. Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md. Findings register: docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json. Report index updated. Main merge/release remain BLOCKED.
+
+[RIS-SECURITY-BASELINE-RECONCILIATION-03 — INDEPENDENT REVIEW ACCEPTANCE]
+Date: 2026-12-17. Independent reviewer `opencode-go/claude-haiku-5-5`, session `ses_d7b810cd7ffeCcwx8tGBjmUiqJ`, accepted the documentation and accounting reconciliation after the final wording/provenance corrections. Review covered the 692 aggregate table and 659/33 comparison, baseline approval hash, test-contract disposition, parser qualification, documentation checkpoint state, untracked evidence preservation, and consistency of the report/register/index/audit. This is **not** a security PASS and does not change run 50063119328's FAIL status. Reviewer did not rerun pytest or signing/public-key checks. All 692 remain baseline-new and unsuppressed; two AWS-0135 HIGHs remain OPEN/BLOCKED; the 33 B101 delta IDs remain OPEN. Documentation changes remain local/uncommitted; signed checkpoint remains BLOCKED. PR #25 remains OPEN/DRAFT, with Main merge/release BLOCKED.
+
+[RIS-RELEASE-R01 — LOCAL EXECUTION; OWNER DECISIONS PENDING]
+Date: 2026-12-17. Scope is local-only PR #25 release preparation at code/test head `2f5a695a9796dc35b33054c577e56dde1c9b214a`, Main `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; integrated provider db4f9e7 unchanged. WG-A created `docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.md` and `.json` for exactly 690 baseline-new LOW/WARNING findings (676 LOW, 14 WARNING), sorted-ID SHA-256 `0d1e8d32cfd241d506e14d3d4049f1fa3e56288491e7f3640f1f712422eba19c` (UTF-8 IDs, lexically sorted, LF-delimited, final LF included). Exact membership was checked against retained current summary; all 690 have per-ID evidence, no supported classification from an exact approved-baseline record, and remain OPEN. Owner fields are pending/null; historical approval for 2,120 distinct IDs does not cover this set.
+
+WG-B reviewed Terraform only: `terraform/modules/sqs/main.tf` configures SSE-SQS in the managed path and AWS-managed `alias/aws/sqs` in the KMS fallback. The two AWS-0135 HIGHs identify absent CMK control, not absent at-rest encryption. Existing security triage infers no blanket CMK mandate and approves no change. Proposed owner evidence template: `docs/security/proposals/AWS-0135-OWNER-DECISION-TEMPLATE-01.md`; findings remain OPEN. No AWS calls or encryption changes.
+
+WG-C found the separate GitHub `CodeQL` check FAIL is not explained by available exact-head evidence, while the CodeQL scanner job is recorded PASS. Scanner failure, SARIF processing/upload, aggregation, and required-check causes are not distinguished; local SARIF is not bound to that check-run. Root cause UNPROVEN; no speculative source fix or tests. Require exact check-run metadata and matching analysis/upload logs/SARIF. Independent review of the final R01 artifacts is pending. No source code, baseline, or policy change; no owner approval, commit, push, merge, or release. Security gate remains FAIL. Temporary AWS status/resources/costs/window/cleanup ownership remain UNKNOWN / NOT CHECKED. Execution report: `docs/reports/RIS-RELEASE-R01-EXECUTION_REPORT.md`; Failure Register: `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`.
+
+R01 QA addendum: targeted existing regressions rerun after packet creation: `python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs` — **38 passed, 11 skipped**; every skip requires parser CLI/node prerequisites. Machine-readable packet membership was independently recomputed against the retained current summary: exact 690-ID set, unique and sorted, 676 LOW / 14 WARNING, LF-final sorted-ID SHA-256 `0d1e8d32cfd241d506e14d3d4049f1fa3e56288491e7f3640f1f712422eba19c`; all remain OPEN with null owner decisions/classifications. JSON parsing and `git diff --check` passed. Attempted reference to `scripts/validate_audit_reports.py` found that script absent in this checkout; its validator is NOT RUN. No source-code change.
+
+R01 independent-review acceptance: reviewer `opencode-go/claude-haiku-5-5`, session `ses_d7b54a2b2ffeUUXFpKI9WV5M4W`, accepted the final packet after read-only review. It confirmed the exact 690 IDs and LF-final hash, all OPEN/unapproved dispositions, no unauthorized AWS-0135 CMK change, the separate CodeQL root cause remains UNPROVEN, and consistency across report/register/index/audit. Reviewer did not run tests, CI, or AWS operations. This is documentation/evidence acceptance only, not owner approval, security PASS, or release authorization.
+
+[RIS-RELEASE-R01 — FINDINGS DISPOSITION EXECUTION ADDENDUM]
+Date: 2026-12-17. This addendum supersedes the earlier R01 audit statements that no classification proposal or source correction was prepared. Work remains local-only at source/test HEAD `2f5a695a9796dc35b33054c577e56dde1c9b214a`; modifications are uncommitted.
+
+WG-A reviewed exactly 615 B101 IDs from the existing run 50063119328 packet. Automated source/test-context evidence supports a proposed `EXPECTED_TEST_BEHAVIOR` classification for 612 IDs (sorted LF-final subset SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`). Three IDs `c880469ea25fd0b1ccd2-1`, `e759763a2f3f493e65ac-1`, and `ed76f81519dfcb82cac3-1` lack direct enclosing pytest test evidence and remain OPEN. Full 615 inventory hash: `7bd2dbf4879e3292dd8e4479d1adc955c96e06fc0592754a0a12c433a5a9f556`. Evidence is in `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`. Proposal is not owner approval; the owner packet remains unapproved and unchanged.
+
+WG-B reviewed all 61 subprocess IDs (B404 12, B603 26, B607 23) against actual callsites, argv/shell, executable/PATH resolution, and input trust boundaries. No safe local correction or supported classification was established; all 61 remain OPEN. Focused existing tests: 74 passed in two runs. Per-ID evidence: `docs/security/proposals/WG-B-BANDIT-SUBPROCESS-50063119328.json`.
+
+WG-C made minimal local source/test-quality corrections for the 14 exact CodeQL IDs: 8 unused-import, 2 ineffectual-statement, 2 unused-local-variable, 1 import-and-import-from, and 1 mixed-returns. No finding is RESOLVED pending exact-head rescan. Targeted local tests run by this execution: 61 passed, 2 skipped; both skips are mayaws-credential-gated tests in `tests/test_lambda_packaging.py`, and no AWS call was made. A separate related set of dispatch/handler/restore/reconcile/preflight tests: 93 passed. Evidence and per-ID change map: `docs/security/proposals/RIS-PR25-CODEQL-QUALITY-CORRECTIONS-50063119328.json`.
+
+Read-only exact GitHub check-run evidence for `CodeQL`: run `154340242346`, head `2f5a695a9796dc35b33054c577e56dde1c9b214a`, conclusion `failure`, details `https://github.com/maynowak/Mays-Recruiting-Intelligence-System/runs/154340242346`. Output title: “147 new alerts including 12 high severity security vulnerabilities”; summary counts 12 high, 2 medium, 7 warnings, 126 notes. Available annotations include cache-poisoning alerts in `.github/workflows/candidate-922-mays-module-ubuntu.yml:61` and `.github/workflows/mays-compatibility-qa.yml:470`. This establishes an alert-based check failure, not a scanner-job execution failure; the full alert set and branch-alert contribution are not shown to be caused by the 14 scoped quality findings. No suppression or alert disposition was made.
+
+Independent read-only review accepted WG-A exact membership/test-only evidence and WG-B exact membership/callsite evidence as evidence only, not owner dispositions. Its first pass marked overall review PARTIAL because exact CodeQL check-run and targeted-test evidence were not yet linked. In follow-up, reviewer session `ses_d7b2f028fffeo0DjW61WUe0Tfy` verified check run `154340242346` and its exact head/conclusion/output; verified the separate CodeQL (Actions + Python) workflow job and analysis step succeeded; reran both documented focused test selections with cache/bytecode writes disabled (61 passed, 2 skipped; 93 passed); and accepted report/register/audit consistency and these narrow evidence claims. The reviewer did not accept full alert attribution, any finding disposition, security PASS, or owner approval. Local code corrections remain pending exact-head rescan.
+
+The original approved 2,120-ID hash remains `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`; baseline file unchanged. Both AWS-0135 HIGHs remain OPEN. No rebaseline, suppression, automatic risk acceptance, AWS operation, merge, or release. No owner approval is recorded; stop before owner approval.
+
+[RIS-RELEASE-R01 — FINAL BLOCKER CLOSURE]
+Date: 2026-12-17. Worktree HEAD remains `2f5a695a9796dc35b33054c577e56dde1c9b214a`; all new changes are local and uncommitted.
+
+A — Submitted an exact owner decision request for the 612 B101 IDs classified by evidence as `EXPECTED_TEST_BEHAVIOR`. Machine-readable subset list and blank owner/approval fields: `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`. Count 612; LF-final sorted-ID SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`. No classification was applied. Historical approved 2,120-ID hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4` and baseline file remain unchanged.
+
+B — Read-only extracted the unexpired `security-codeql` artifact 17120173306 from exact workflow run 50063119328 and matched SARIF results to GitHub Code Scanning alerts on PR #25's exact scan ref. All 12 severity >=7 results map to existing baseline IDs: seven Actions cache-poisoning findings (baseline OPEN) and five Python overly-permissive permission-test findings (baseline EXPECTED_TEST_BEHAVIOR); four Python cases also overlap existing B103 IDs. No overlap with the separate 690 baseline-new LOW/WARNING packet. The exact alert numbers, 12 fingerprints, baseline finding IDs, SARIF hashes, and dispositions are recorded in `docs/security/proposals/RIS-PR25-CODEQL-12-HIGH-OVERLAP-154340242346.json`.
+
+The seven Actions alerts show an arbitrary `ris_source_sha` reaching workflow-dispatched source checkout and execution on `main`. Neither affected workflow contains an explicit `actions/cache` action or cache configuration. Added a narrow job-level guard to `.github/workflows/candidate-922-mays-module-ubuntu.yml` and the `exact-node-qa` job in `.github/workflows/mays-compatibility-qa.yml`: exact-source QA remains available on non-default branches; on `main`, the requested SHA must equal `github.sha`. Existing permissions, credentials isolation, workflow triggers, and build/test stages are unchanged. The five Python alerts are intentionally insecure file-mode fixtures testing rejection behavior; those tests and their existing baseline classifications were preserved. All 12 remain pending scanner confirmation or already retain their baseline dispositions; no alert was suppressed or automatically accepted.
+
+C — The three helper B101 findings `c880469ea25fd0b1ccd2-1`, `e759763a2f3f493e65ac-1`, `ed76f81519dfcb82cac3-1` were narrowly corrected by replacing test-helper `assert` statements with explicit `AssertionError` checks. They remain open until an exact-head rescan. The prior 61-ID subprocess review remains controlling: no safe correction was justified; all 61 remain OPEN. The prior 14 CodeQL quality corrections are retained unchanged and remain pending rescan. Both AWS-0135 IDs `937ac5a0b65fdabe31f2-1/-2` remain OPEN for owner/security decision.
+
+Targeted regressions: **38 passed** across provider-matrix, workflow-contract, buildspec, and related tests; the two modified workflow YAML files parse. Re-ran the prior subprocess test selections: **50 passed** and **24 passed**. `actionlint` is unavailable and was not run. No CI/CodeQL workflow was triggered. `git diff --check` and JSON integrity validation are recorded in the final report/register.
+
+Independent read-only review accepted the narrow evidence and guard logic with a scope caveat: this is not exact-head scanner confirmation, owner approval, security clearance, or release authorization. The latest pushed-head rescan describes the earlier pushed source, not these local edits. No owner approval, commit, push, merge, release, suppression, rebaseline, automatic risk acceptance, or AWS operation occurred. Temporary AWS status/resources/costs/live-test window/cleanup owner and deadline remain UNKNOWN / NOT CHECKED. Release remains BLOCKED.
+
+[RIS-PR25 — SCOPED OWNER APPROVAL B101-612]
+Date: 2026-12-17. Approval reference: `RIS-PR25-B101-612-APPROVAL-2026-12-17`.
+
+The user explicitly approved only the 612 B101 IDs whose lexicographically sorted, LF-terminated SHA-256 is `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`, with disposition `EXPECTED_TEST_BEHAVIOR`. The exact full list, decision evidence, and per-ID record are in `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`; the corresponding 612 records in the 690-ID owner packet carry the same scoped decision. All three excluded B101 findings and the other 75 findings in that packet remain outside approval; the overall 690-ID packet is still pending.
+
+The approving message self-designates “RIS OWNER” but gives no natural-person name or cryptographic signature. This provenance limit is recorded as-is; no identity or signature was inferred. The existing 2,120-ID approval hash remains unchanged. The baseline remains `PROPOSED_BASELINE_NOT_ACTIVE` and was not modified or activated. No blanket B101 exception, HIGH/CRITICAL risk acceptance, suppression, rebaseline, or release authorization was approved. Release remains BLOCKED pending exact-head scans and all other open release conditions.
+
+[RIS-RELEASE-R02 — APPROVAL PROCESSED / CHECKPOINT STOP]
+Date: 2026-12-17. Approval reference `RIS-PR25-B101-612-APPROVAL-2026-12-17`, exact subset SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`.
+
+Processed the 612-ID approval using the existing `reviewer_approval_scope: SEPARATE_DECISION` contract. Added exactly those IDs to `docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json` as `EXPECTED_TEST_BEHAVIOR`, each with evidence and the approval reference. The three excluded B101 findings remain OPEN. The pre-existing 2,120-ID batch reviewer record is unchanged: count 2,120, hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`, same reference/reviewer/approval commit.
+
+Local validation recomputed all approved IDs/hash and matched them to the retained evidence and run `50063119328` summary. `python -m pytest tests/test_security_qa_report.py -q`: **33 passed**. Gate-contract tests show the approved subset is not open/unreviewed, while exactly the three excluded B101 IDs remain open. Re-evaluation of the retained older scan summary (candidate `caf7d6c6d0318ae3d2ec812607ed67664c35f4b7`, not current local source) recognizes the 612 and remains FAIL on 80 other new findings and 2 unresolved HIGH/CRITICAL findings; this is not an exact-head rescan.
+
+Checkpoint/push STOP: no usable private key for the registered authorized signer is available. GPG is unavailable, no signing key is configured, and the only local SSH key fingerprint `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0` differs from the registered signing key `SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs` whose private key is unavailable. The current checkout is detached at `2f5a695a9796dc35b33054c577e56dde1c9b214a`. No unsigned commit was created and no push was attempted. Therefore exact-HEAD CI, security rescan, and separate CodeQL check were not run; the remote PR head remains unchanged. R01 workflow guards and corrections remain in the worktree.
+
+`git diff --check` passes. No AWS operation or billing-enabled action occurred (`ALLOW_EXTRA_BILLING=false`). Temporary AWS environment/resources/costs and cleanup owner/deadline remain UNKNOWN / NOT CHECKED. Release stays BLOCKED pending an authorized signing credential or approved signing path, signed checkpoint/push, then exact-HEAD CI and security/CodeQL results. No merge or release authorization.
+
+[RIS-RELEASE-R03 — EXACT APPROVAL ENFORCEMENT / SEVERITY INTEGRITY]
+Date: 2026-12-17. Base HEAD: `1b78c23bcfafdcf769d5820ce114f221f629c5ee`.
+
+The existing hosted security gate now validates the separately approved B101 decision against its unchanged owner-approval packet: exactly 612 IDs, disposition `EXPECTED_TEST_BEHAVIOR`, approval reference `RIS-PR25-B101-612-APPROVAL-2026-12-17`, and sorted/LF-final SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`. Each baseline entry must retain the packet's evidence, scope, classification, source identity, and approval reference. The existing 2,120-ID reviewer batch and hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4` are unchanged. No OPEN or BACKLOG finding is auto-cleared; new, changed, reopened, invalidly approved, open, and backlog findings block. Findings remain in the consolidated report.
+
+CodeQL SARIF now retains original SARIF level and `security-severity`; numeric security severity maps to normalized severity, and unparseable security severity fails as UNKNOWN. The independent GitHub CodeQL check remains a separate status check. Targeted `python -m pytest tests/test_security_qa_report.py -q`: 38 passed, including approved/unapproved decisions, tampered approval hash, open HIGH, incomplete evidence, retained report visibility, and CodeQL severity preservation. Independent review found a potential fail-open if all separate-approval metadata were altered; validation now binds manifest IDs to all corresponding baseline rows and rejects incomplete per-ID evidence. Independent re-review found no remaining issue in scope; exact-head hosted rescan not yet run.
+
+No baseline or approval packet was edited; no suppression, rebaseline, risk acceptance, AWS operation, merge, or release occurred. Current CI/checkpoint status is pending until independent review and authorized signed checkpoint; release remains blocked pending exact-HEAD Hosted Gate and separate CodeQL results.
+
+[RIS-PR25 — LOCAL FINAL CHECKPOINT / CODEQL MAPPING]
+Date: 2026-12-17. Documentation-only continuation at local source HEAD `d882aca56bfcb679217ac64fa75eb9432e559fdb`. Existing local workflow/test changes were preserved; no implementation work, findings discovery, pipeline work, AWS operation, or KMS resource was added.
+
+The retained SARIF was mapped to the 14 alerts by rule, severity, and location: 7 HIGH `actions/cache-poisoning/poisonable-step` results in the two workflows; 2 MEDIUM `actions/untrusted-checkout/medium` results in those workflows; and 5 HIGH `py/overly-permissive-file` results in `tests/test_ris_admin_credentials.py`. The seven cache alerts and two checkout alerts correspond to existing workflow-condition edits that restrict exact-source jobs to non-default branches. The five file-permission alerts correspond to existing test edits that simulate permissive modes via `os.lstat`, use `0o600` for the `os.open` fixture, and retain the negative rejection behavior. Existing finding classifications were not altered.
+
+This is a source-change correspondence only, not a resolution claim. No post-edit exact-head CodeQL check or scanner run binds these SARIF rows to the hosted check; alert fingerprints/IDs for a post-edit scan are unavailable. All 14 remain pending exact-head scanner confirmation; notably the two untrusted-checkout results are not proven cleared.
+
+Previously run focused regressions on the local changes total **111 PASS / 16 SKIP**: 54 passed/16 skipped and 57 passed in the two recorded command groups. This documentation update did not rerun tests. Recorded exact scan 50139960893 remains gate FAIL: 3,379 findings, 95 new, 644 open/unreviewed; the two Trivy AWS-0135 HIGHs remain open. No baseline/classification change, suppression, risk acceptance, AWS/billing operation, or KMS resource.
+
+Prepared a local checkpoint in this audit log, `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md`, and `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`. No commit, signature, push, merge, or release was performed. Authorized signing-key availability is not verified and prior evidence records it blocked. All pre-existing untracked files under `docs/reports/evidence-review-01/` remain preserved and unstaged. `ALLOW_EXTRA_BILLING=false`. Stop.

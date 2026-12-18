@@ -222,6 +222,7 @@ def main() -> int:
         return 0
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.exit(2, f"RUNTIME PREFLIGHT BLOCKED: {exc}\n")
+        return 2
 
 
 if __name__ == "__main__":

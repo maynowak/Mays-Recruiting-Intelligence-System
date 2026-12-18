@@ -318,38 +318,64 @@ def evaluate_plan(
             plan_sha256=plan_sha256,
         )
 
-    findings = collect_findings(plan_json)
-    # Root Data is only included in the exact DEV2 lifecycle when the current
-    # plan shows the verified DEV2 bucket name and a pure delete. Replacements,
-    # other projects/buckets, and ordinary shared teardown remain blocked.
-    root_data_bucket_changes = [
+    # Root Data is only included in the exact DEV2 lifecycle after the outer
+    # installer has verified the account, region, workspace, explicit data and
+    # CloudTrail dispositions, and teardown intent. Keep these deletes in the
+    # normal teardown-intent gate; the exception is never a general exemption.
+    root_data_changes = [
         change for change in plan_json.get("resource_changes") or []
-        if str(change.get("address") or "") == "aws_s3_bucket.data"
+        if str(change.get("address") or "") in UNSHARED_RETIREMENT_ADDRESSES
         and any(action in DESTRUCTIVE_ACTIONS
                 for action in ((change.get("change") or {}).get("actions") or []))
     ]
-    root_data_blockers = []
-    for change in root_data_bucket_changes:
+    expected_types = {
+        "aws_s3_bucket.data": "aws_s3_bucket",
+        "aws_s3_bucket_versioning.data": "aws_s3_bucket_versioning",
+        "aws_s3_bucket_server_side_encryption_configuration.data":
+            "aws_s3_bucket_server_side_encryption_configuration",
+        "aws_s3_bucket_public_access_block.data":
+            "aws_s3_bucket_public_access_block",
+    }
+    invalid_root_data_changes = []
+    for change in root_data_changes:
         payload = change.get("change") or {}
         before = payload.get("before") or {}
-        actions = payload.get("actions") or []
-        if not (allow_dev2_root_data_teardown
-                and change.get("type") == "aws_s3_bucket"
-                and actions == ["delete"]
-                and before.get("bucket") == "ris-dev2-dev-data"):
-            root_data_blockers.append("aws_s3_bucket.data")
-    if root_data_blockers:
-        addresses = ", ".join(root_data_blockers)
+        address = str(change.get("address") or "")
+        if not (
+            allow_dev2_root_data_teardown
+            and change.get("type") == expected_types.get(address)
+            and payload.get("actions") == ["delete"]
+            and before.get("bucket") == "ris-dev2-dev-data"
+        ):
+            invalid_root_data_changes.append(change)
+    if invalid_root_data_changes:
+        addresses = ", ".join(sorted({
+            str(change.get("address") or "")
+            for change in invalid_root_data_changes
+        }))
         return GuardDecision(
             safe=False, code="ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
             message=(
-                "refusing Root Data deletion outside the exact verified DEV2 "
-                "bucket-only teardown contract. Blocked: " + addresses
+                "Root Data deletion requires the verified DEV2 teardown "
+                "contract and exact ris-dev2-dev-data pure-delete actions. "
+                "Blocked: " + addresses
             ),
-            findings=tuple(f for f in findings
-                           if f.address in root_data_blockers),
             plan_sha256=plan_sha256,
         )
+
+    findings = collect_findings(plan_json)
+    # The four retired addresses are normally not classified as shared by
+    # resource type. Once the DEV2 lifecycle validates them, retain them in
+    # findings so the existing explicit teardown-intent gate still applies.
+    findings.extend(
+        Finding(
+            address=str(change.get("address") or ""),
+            actions=tuple((change.get("change") or {}).get("actions") or []),
+            protection="explicit:dev2_root_data_teardown",
+            resource_type=str(change.get("type") or ""),
+        )
+        for change in root_data_changes
+    )
     if protected_names:
         lowered = {n.lower() for n in protected_names}
         for change in plan_json.get("resource_changes") or []:

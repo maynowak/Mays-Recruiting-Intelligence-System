@@ -35,6 +35,22 @@ TENANT = "tenant-a"
 OWNER = "user-1"
 
 
+def _mock_posix_mode(path, permissions):
+    """Report a synthetic POSIX mode without making a real file permissive."""
+    real_lstat = os.lstat
+    expected = os.path.abspath(path)
+
+    def lstat(candidate):
+        result = real_lstat(candidate)
+        if os.path.abspath(candidate) != expected:
+            return result
+        synthetic = MagicMock(wraps=result)
+        synthetic.st_mode = (result.st_mode & ~0o777) | permissions
+        return synthetic
+
+    return patch.object(os, "lstat", side_effect=lstat)
+
+
 def _ts(days):
     return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
 
@@ -156,12 +172,9 @@ class TestAuthorization(Base):
             json.dump({"principals": {
                 PRINCIPAL: {"role": "admin", "tenantId": "victim-tenant"}}},
                 fh)
-        os.chmod(path, 0o666)
-        try:
+        with _mock_posix_mode(path, 0o666):
             with self.assertRaises(ops.AdminAuthorizationError):
                 ops.resolve_admin_authorization(path, PRINCIPAL, "issue")
-        finally:
-            os.chmod(path, 0o600)
 
     @unittest.skipIf(os.name == "nt",
                      "Windows st_mode cannot represent ACL bits")
@@ -173,12 +186,9 @@ class TestAuthorization(Base):
             json.dump({"principals": {
                 PRINCIPAL: {"role": "admin", "tenantId": TENANT}}}, fh)
         os.chmod(path, 0o600)
-        os.chmod(parent, 0o770)
-        try:
+        with _mock_posix_mode(parent, 0o770):
             with self.assertRaises(ops.AdminAuthorizationError):
                 ops.resolve_admin_authorization(path, PRINCIPAL, "issue")
-        finally:
-            os.chmod(parent, 0o700)
 
     @unittest.skipIf(os.name == "nt", "Windows symlink privilege unavailable")
     def test_symlinked_authorization_parent_is_rejected(self):
@@ -270,7 +280,7 @@ class TestOutputDestination(Base):
 
         real_open = os.open
         try:
-            os.open = lambda path, flags, mode=0o777: real_open(
+            os.open = lambda path, flags, mode=0o600: real_open(
                 path, flags & ~getattr(os, "O_NOFOLLOW", 0), mode)
             with self.assertRaises(ops.OutputDestinationError):
                 ops.open_secret_file(link)
@@ -314,26 +324,20 @@ class TestOutputDestination(Base):
     def test_world_writable_directory_rejected(self):
         loose = os.path.join(self.tmp, "loose")
         os.makedirs(loose)
-        os.chmod(loose, 0o777)
-        try:
+        with _mock_posix_mode(loose, 0o777):
             with self.assertRaises(ops.OutputDestinationError):
                 ops.precheck_output_destination(
                     os.path.join(loose, "s.txt"))
-        finally:
-            os.chmod(loose, 0o700)
 
     @unittest.skipIf(os.name == "nt",
                      "Windows st_mode does not express POSIX ACL bits")
     def test_group_writable_directory_rejected(self):
         loose = os.path.join(self.tmp, "grp")
         os.makedirs(loose)
-        os.chmod(loose, 0o770)
-        try:
+        with _mock_posix_mode(loose, 0o770):
             with self.assertRaises(ops.OutputDestinationError):
                 ops.precheck_output_destination(
                     os.path.join(loose, "s.txt"))
-        finally:
-            os.chmod(loose, 0o700)
 
 
 # ----------------------------------------------------------------------

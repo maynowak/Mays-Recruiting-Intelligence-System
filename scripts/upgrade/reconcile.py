@@ -14,12 +14,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.ecosystem.privacy_deletion_ledger import resource_digest
-from scripts.upgrade.delta import DATASETS as DELTA_DATASETS, RESOURCE_TYPES, _read_archive, build_delta
+from scripts.upgrade.delta import RESOURCE_TYPES, _read_archive, build_delta
 from scripts.upgrade.restore import (
     AwsRestoreTarget,
     DATASETS,
-    RestoreError,
-    execute_import,
     prepare_import,
 )
 from scripts.upgrade.target_runtime_evidence import validate_inventory

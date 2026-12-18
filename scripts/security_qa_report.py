@@ -28,10 +28,14 @@ def _load(path: Path) -> Any:
 
 
 def _finding(tool: str, severity: str, rule: str, path: str,
-             line: Any, cause: str, fingerprint: str = "") -> dict[str, Any]:
+             line: Any, cause: str, fingerprint: str = "",
+             original_severity: str | None = None,
+             security_severity: str | None = None) -> dict[str, Any]:
     return {
         "tool": tool,
         "severity": (severity or "UNKNOWN").upper(),
+        "original_severity": original_severity or severity or "UNKNOWN",
+        "security_severity": security_severity,
         "rule": rule or "unspecified",
         "path": path or "",
         "line": line,
@@ -136,12 +140,7 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
             finding_id for finding_id in current_ids
             if finding_id not in known
             or known[finding_id].get("disposition", "OPEN") == "OPEN"
-            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
-                and severity_rank.get(
-                    current[finding_id].get("severity", "UNKNOWN"), -1
-                ) >= severity_rank["HIGH"])
-            or (known[finding_id].get("disposition", "OPEN") == "BACKLOG"
-                and current[finding_id].get("severity", "UNKNOWN") == "UNKNOWN")
+            or known[finding_id].get("disposition", "OPEN") == "BACKLOG"
             or finding_id in expired or finding_id in worsened
             or finding_id in accepted_risk_missing_expiry
             or finding_id in changed or finding_id in reopened),
@@ -151,11 +150,15 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
 
 
 def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
-                  comparison: dict[str, Any], reports_complete: bool) -> dict[str, Any]:
+                  comparison: dict[str, Any], reports_complete: bool,
+                  scanner_failures: list[str] | None = None,
+                  approval_manifest: Any = None) -> dict[str, Any]:
     """Fail closed on evidence gaps and policy blockers; never suppress findings."""
     blockers: list[str] = []
     if not reports_complete:
         blockers.append("mandatory_scanner_evidence_incomplete")
+    if scanner_failures:
+        blockers.append("scanner_execution_failed")
     reviewed_ids = sorted(
         entry["finding_id"] for entry in baseline["findings"]
         if entry.get("disposition") in {"EXPECTED_TEST_BEHAVIOR", "FALSE_POSITIVE"}
@@ -183,6 +186,114 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
         except (TypeError, ValueError):
             blockers.append("classified_findings_missing_valid_batch_reviewer_approval")
 
+    expected_reference = "RIS-PR25-B101-612-APPROVAL-2026-12-17"
+    expected_hash = (
+        "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102"
+    )
+    packet = approval_manifest
+    request = packet.get("owner_approval_request") if isinstance(packet, dict) else None
+    if not isinstance(request, dict):
+        request = {}
+    packet_ids = request.get("finding_ids") if isinstance(request, dict) else None
+    separate_ids = (
+        set(packet_ids) if isinstance(packet_ids, list)
+        and all(isinstance(item, str) and item for item in packet_ids) else set()
+    )
+    declared_separate_ids = {
+        entry["finding_id"] for entry in baseline["findings"]
+        if entry.get("decision_approval_reference") == expected_reference
+        or entry["finding_id"] in separate_ids
+    }
+    if declared_separate_ids:
+        packet_findings = packet.get("findings", []) if isinstance(packet, dict) else []
+        approved_packet_rows = {
+            row.get("finding_id"): row for row in packet_findings
+            if isinstance(row, dict)
+            and isinstance(row.get("owner_decision"), dict)
+            and row["owner_decision"].get("status") == "APPROVED"
+        } if isinstance(packet_findings, list) else {}
+        assessment = packet.get("assessment", {}) if isinstance(packet, dict) else {}
+        subset = (assessment.get("proposed_approval_set", {})
+                  if isinstance(assessment, dict) else {})
+        if not isinstance(subset, dict):
+            subset = {}
+        packet_scope = packet.get("scope", {}) if isinstance(packet, dict) else {}
+        if not isinstance(packet_scope, dict):
+            packet_scope = {}
+        valid_packet = (
+            isinstance(packet_ids, list)
+            and all(isinstance(item, str) and item for item in packet_ids)
+            and len(packet_ids) == len(set(packet_ids)) == 612
+            and set(packet_ids) == set(approved_packet_rows)
+            and declared_separate_ids == set(packet_ids)
+            and request.get("status") == "APPROVED_EXACT_SCOPE"
+            and request.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+            and request.get("decision_scope_count") == 612
+            and request.get("approval_reference") == expected_reference
+            and request.get("canonical_sorted_id_sha256") == expected_hash
+            and hashlib.sha256(
+                ("\n".join(sorted(packet_ids)) + "\n").encode("utf-8")
+            ).hexdigest() == expected_hash
+            and subset.get("count") == 612
+            and subset.get("status") == "APPROVED_EXACT_SCOPE"
+            and subset.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+            and subset.get("approval_reference") == expected_reference
+            and subset.get("canonical_sorted_id_sha256") == expected_hash
+            and packet_scope.get("count") == 615
+            and packet_scope.get("canonical_sorted_id_sha256")
+            == "7bd2dbf4879e3292dd8e4479d1adc955c96e06fc0592754a0a12c433a5a9f556"
+        )
+        baseline_rows = {
+            entry["finding_id"]: entry for entry in baseline["findings"]
+            if entry.get("finding_id") in separate_ids
+        }
+        source_rows = {
+            row.get("finding_id"): row for row in packet_findings
+            if isinstance(row, dict) and row.get("finding_id") in separate_ids
+        } if isinstance(packet_findings, list) else {}
+        valid_entries = (
+            len(baseline_rows) == len(source_rows) == 612
+            and all(
+                (source := source_rows[finding_id]).get("disposition")
+                == "EXPECTED_TEST_BEHAVIOR"
+                and source.get("source_under_tests") is True
+                and source.get("assert_at_reported_line") is True
+                and isinstance(source.get("enclosing_pytest_test"), str)
+                and bool(source["enclosing_pytest_test"])
+                and (decision := source.get("owner_decision", {})).get("status")
+                == "APPROVED"
+                and decision.get("disposition") == "EXPECTED_TEST_BEHAVIOR"
+                and decision.get("approval_reference") == expected_reference
+                and decision.get("approved_subset_sha256") == expected_hash
+                and baseline_rows[finding_id].get("disposition")
+                == "EXPECTED_TEST_BEHAVIOR"
+                and baseline_rows[finding_id].get("reviewer_approval_scope")
+                == "SEPARATE_DECISION"
+                and baseline_rows[finding_id].get("decision_approval_reference")
+                == expected_reference
+                and baseline_rows[finding_id].get("approved_subset_sha256")
+                == expected_hash
+                and baseline_rows[finding_id].get("tool") == source.get("tool")
+                and baseline_rows[finding_id].get("rule") == source.get("rule")
+                and baseline_rows[finding_id].get("path") == source.get("path")
+                and baseline_rows[finding_id].get("severity") == source.get("severity")
+                and isinstance(baseline_rows[finding_id].get("decision_evidence"), list)
+                and any(
+                    "reported-line assert and enclosing pytest-test evidence" in item
+                    for item in baseline_rows[finding_id]["decision_evidence"]
+                    if isinstance(item, str)
+                )
+                and any(
+                    expected_reference in item and expected_hash in item
+                    for item in baseline_rows[finding_id]["decision_evidence"]
+                    if isinstance(item, str)
+                )
+                for finding_id in separate_ids
+            )
+        )
+        if not (valid_packet and valid_entries):
+            blockers.append("separate_decision_approval_invalid")
+
     for key in ("new", "changed", "severity_worsened", "expired_decisions",
                 "accepted_risk_missing_expiry",
                 "reopened_fixed"):
@@ -191,6 +302,8 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
     by_id = {row["finding_id"]: row for row in findings}
     if any(row.get("severity", "UNKNOWN").upper() == "UNKNOWN" for row in findings):
         blockers.append("unknown_severity")
+    if comparison.get("open_or_unreviewed"):
+        blockers.append("unapproved_findings")
     if any(by_id[finding_id].get("severity", "UNKNOWN").upper()
            in {"HIGH", "CRITICAL"}
            for finding_id in comparison.get("open_or_unreviewed", [])
@@ -203,31 +316,91 @@ def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
 def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
     findings: list[dict[str, Any]] = []
     statuses = {name: "BLOCKED_MISSING_REPORT" for name in JOB_ENV}
+    evidence_issues: dict[str, str] = {}
+
+    def mark_issue(scanner: str, issue: str) -> None:
+        # A malformed or incomplete duplicate must not be hidden by another
+        # matching report discovered later in the artifact directory.
+        prior = evidence_issues.get(scanner)
+        if prior != "REPORT_INVALID":
+            evidence_issues[scanner] = issue
 
     for path in root.rglob("*.json"):
+        name = path.name.lower()
+        scanner = next(
+            (item for item in ("bandit", "pip-audit", "trivy", "gitleaks")
+             if item in name),
+            None,
+        )
         data = _load(path)
         if data is None:
+            if scanner:
+                mark_issue(scanner, "REPORT_INVALID")
             continue
-        name = path.name.lower()
-        if "bandit" in name and isinstance(data, dict):
-            statuses["bandit"] = "REPORT_FOUND"
-            for row in data.get("results", []):
+        if scanner == "bandit":
+            if not isinstance(data, dict):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            results = data.get("results")
+            errors = data.get("errors")
+            metrics = data.get("metrics")
+            if (not isinstance(results, list) or not isinstance(errors, list)
+                    or errors or not isinstance(metrics, dict)):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            if any(not isinstance(row, dict) for row in results):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            statuses[scanner] = "REPORT_FOUND"
+            for row in results if isinstance(results, list) else []:
                 loc = row.get("issue_text", "")
                 findings.append(_finding(
                     "Bandit", row.get("issue_severity", ""),
                     row.get("test_id", ""), row.get("filename", ""),
                     row.get("line_number"), loc))
-        elif "pip-audit" in name and isinstance(data, dict):
-            statuses["pip-audit"] = "REPORT_FOUND"
-            for dep in data.get("dependencies", []):
+        elif scanner == "pip-audit":
+            if not isinstance(data, dict):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            dependencies = data.get("dependencies")
+            if not isinstance(dependencies, list):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            if any(
+                not isinstance(dep, dict)
+                or not isinstance(dep.get("vulns", []), list)
+                or any(not isinstance(vuln, dict)
+                       for vuln in dep.get("vulns", []))
+                for dep in dependencies
+            ):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            statuses[scanner] = "REPORT_FOUND"
+            for dep in dependencies if isinstance(dependencies, list) else []:
                 for vuln in dep.get("vulns", []):
                     findings.append(_finding(
                         "pip-audit", "UNKNOWN",
                         vuln.get("id", ""), dep.get("name", ""), None,
                         vuln.get("description", "")))
-        elif "trivy" in name and isinstance(data, dict):
-            statuses["trivy"] = "REPORT_FOUND"
-            for result in data.get("Results", []):
+        elif scanner == "trivy":
+            if not isinstance(data, dict):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            results = data.get("Results")
+            if data.get("SchemaVersion") != 2 or not isinstance(results, list):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            if any(
+                not isinstance(result, dict)
+                or not isinstance(result.get("Misconfigurations") or [], list)
+                or any(not isinstance(item, dict)
+                       for item in (result.get("Misconfigurations") or []))
+                for result in results
+            ):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            statuses[scanner] = "REPORT_FOUND"
+            for result in results if isinstance(results, list) else []:
                 for misconfig in result.get("Misconfigurations") or []:
                     findings.append(_finding(
                         "Trivy", misconfig.get("Severity", ""),
@@ -235,8 +408,14 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                         result.get("Target", "") or misconfig.get("CauseMetadata", {}).get("Resource", ""),
                         misconfig.get("CauseMetadata", {}).get("StartLine"),
                         misconfig.get("Message", "") or misconfig.get("Description", "")))
-        elif "gitleaks" in name and isinstance(data, list):
-            statuses["gitleaks"] = "REPORT_FOUND"
+        elif scanner == "gitleaks":
+            if not isinstance(data, list):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            if any(not isinstance(row, dict) for row in data):
+                mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            statuses[scanner] = "REPORT_FOUND"
             for row in data:
                 # Deliberately do not copy Secret/Match fields into the report.
                 findings.append(_finding(
@@ -245,23 +424,50 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                     "Potential secret detected; matched value redacted."))
 
     for path in root.rglob("*.sarif"):
+        name = path.name.lower()
+        scanner = next(
+            (item for item in ("codeql", "gitleaks") if item in name), None
+        )
         data = _load(path)
-        if not isinstance(data, dict):
+        if data is None:
+            if scanner:
+                mark_issue(scanner, "REPORT_INVALID")
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("runs"), list):
+            if scanner:
+                mark_issue(scanner, "REPORT_INCOMPLETE")
             continue
         for run in data.get("runs", []):
-            driver = (run.get("tool", {}).get("driver", {}).get("name", "")
-                      or path.stem).lower()
+            if not isinstance(run, dict):
+                mark_issue(scanner, "REPORT_INCOMPLETE") if scanner else None
+                continue
+            sarif_tool = run.get("tool", {})
+            driver_data = (sarif_tool.get("driver", {})
+                           if isinstance(sarif_tool, dict) else {})
+            if not isinstance(driver_data, dict):
+                if scanner:
+                    mark_issue(scanner, "REPORT_INCOMPLETE")
+                continue
+            driver = (driver_data.get("name", "") or path.stem).lower()
             if "codeql" in driver or "codeql" in path.name.lower():
-                statuses["codeql"] = "REPORT_FOUND"
                 tool = "CodeQL"
             elif "gitleaks" in driver or "gitleaks" in path.name.lower():
-                statuses["gitleaks"] = "REPORT_FOUND"
                 tool = "Gitleaks"
             else:
                 continue
-            rules = {rule.get("id"): rule for rule in
-                     run.get("tool", {}).get("driver", {}).get("rules", [])}
-            for row in run.get("results", []):
+            report_scanner = "codeql" if tool == "CodeQL" else "gitleaks"
+            rules_data = driver_data.get("rules", [])
+            results_data = run.get("results", [])
+            if (not isinstance(rules_data, list)
+                    or any(not isinstance(rule, dict) for rule in rules_data)
+                    or not isinstance(results_data, list)
+                    or any(not isinstance(row, dict) for row in results_data)):
+                mark_issue(report_scanner,
+                           "REPORT_INCOMPLETE")
+                continue
+            statuses[report_scanner] = "REPORT_FOUND"
+            rules = {rule.get("id"): rule for rule in rules_data}
+            for row in results_data:
                 rule = rules.get(row.get("ruleId"), {})
                 loc = ((row.get("locations") or [{}])[0]
                        .get("physicalLocation", {}))
@@ -279,66 +485,159 @@ def collect(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
                                     "HIGH" if score >= 7 else
                                     "MEDIUM" if score >= 4 else "LOW")
                     except (TypeError, ValueError):
-                        severity = row.get("level", "warning")
+                        severity = "UNKNOWN"
                 else:
-                    severity = row.get("level", "warning")
+                    level = str(row.get("level", "warning")).lower()
+                    severity = {
+                        "error": "HIGH",
+                        "warning": "WARNING",
+                        "note": "LOW",
+                        "none": "LOW",
+                    }.get(level, "UNKNOWN")
                 findings.append(_finding(
                     tool, severity, row.get("ruleId", ""),
                     artifact, region.get("startLine"),
                     ("Potential secret detected; value redacted."
-                     if tool == "Gitleaks" else
-                     message or rule.get("shortDescription", {}).get("text", "")),
-                    fingerprint=(
-                        "" if tool == "Gitleaks" else
-                        json.dumps(row.get("partialFingerprints", {}), sort_keys=True))))
+                      if tool == "Gitleaks" else
+                      message or rule.get("shortDescription", {}).get("text", "")),
+                      fingerprint=(
+                          "" if tool == "Gitleaks" else
+                          json.dumps(row.get("partialFingerprints", {}), sort_keys=True)),
+                    original_severity=(
+                        f"security-severity={severity_value};level={row.get('level', 'unknown')}"
+                        if tool == "CodeQL" and severity_value is not None
+                        else row.get("level", severity) if tool == "CodeQL"
+                        else severity
+                    ),
+                    security_severity=(
+                        str(severity_value)
+                        if tool == "CodeQL" and severity_value is not None else None
+                    )))
 
+    for scanner, issue in evidence_issues.items():
+        statuses[scanner] = issue
     _stable_ids(findings)
     return findings, statuses
 
 
+def _python_scanner_outcome(scanner: str, exit_code: Any,
+                            report_status: str,
+                            findings: list[dict[str, Any]]) -> str:
+    """Distinguish documented finding exits from scanner execution errors."""
+    if report_status == "BLOCKED_MISSING_REPORT":
+        return "MISSING_REPORT"
+    if report_status != "REPORT_FOUND":
+        return "EVIDENCE_ERROR"
+    if type(exit_code) is not int:
+        return "EXECUTION_STATUS_MISSING"
+    scanner_findings = any(
+        str(row.get("tool", "")).lower() == scanner.lower()
+        for row in findings
+    )
+    if exit_code == 0:
+        return "SUCCESS_WITH_FINDINGS" if scanner_findings else "CLEAN"
+    # Bandit and pip-audit use exit 1 to signal findings; a valid report must
+    # contain those findings. Other nonzero codes or contradictory outputs are
+    # execution errors, not finding verdicts.
+    if exit_code == 1 and scanner_findings:
+        return "FINDINGS"
+    return f"EXECUTION_ERROR_EXIT_{exit_code}"
+
+
 def write_report(artifacts: Path, output: Path, candidate: str,
-                 baseline_path: Path | None = None) -> dict[str, Any]:
+                 baseline_path: Path | None = None,
+                 approval_path: Path | None = None) -> dict[str, Any]:
     findings, report_status = collect(artifacts)
+    job_results = {
+        env_key: os.environ.get(env_key, "UNKNOWN")
+        for env_key in set(JOB_ENV.values())
+    }
     statuses = {
-        scanner: os.environ.get(env_key, "UNKNOWN")
+        scanner: job_results[env_key]
         for scanner, env_key in JOB_ENV.items()
     }
     scanner_status_path = next(iter(artifacts.rglob("scanner-status.json")), None)
     scanner_status = _load(scanner_status_path) if scanner_status_path else None
+    scanner_status_valid = (
+        isinstance(scanner_status, dict)
+        and type(scanner_status.get("bandit_exit")) is int
+        and type(scanner_status.get("pip_audit_exit")) is int
+    )
     scanner_exit_codes = {
         "bandit": scanner_status.get("bandit_exit"),
         "pip-audit": scanner_status.get("pip_audit_exit"),
-    } if isinstance(scanner_status, dict) else {}
+    } if scanner_status_valid else {}
     findings.sort(key=lambda item: (item["severity"], item["tool"],
                                     item["path"], str(item["line"]), item["rule"]))
     mode_report = next(iter(artifacts.rglob("git-mode-audit.json")), None)
     mode_data = _load(mode_report) if mode_report else None
     mode_complete = isinstance(mode_data, dict) and mode_data.get("passed") is True
-    scanner_jobs_success = all(state == "success" for state in statuses.values())
+    python_outcomes = {
+        scanner: _python_scanner_outcome(
+            scanner, scanner_exit_codes.get(scanner), report_status[scanner],
+            findings,
+        )
+        for scanner in ("bandit", "pip-audit")
+    }
     scanner_artifacts_complete = all(
         report_status[name] == "REPORT_FOUND"
         or (name == "gitleaks" and statuses[name] == "success")
         for name in report_status
     )
-    scanner_exit_codes_success = all(
-        code == 0 for code in scanner_exit_codes.values()
-    )
+    # Artifact completeness is independent of scanner verdicts, but requires
+    # the explicit exit-status artifact used to distinguish findings from aborts.
     reports_complete = (
-        mode_complete and scanner_jobs_success and scanner_artifacts_complete
-        and scanner_exit_codes_success
+        mode_complete and scanner_artifacts_complete and scanner_status_valid
     )
+    # This workflow's Gitleaks job is the scanner action itself; successful
+    # completion is its authoritative clean signal and intentionally emits no
+    # SARIF/artifact. A failed job without a report remains missing evidence.
     if report_status["gitleaks"] != "REPORT_FOUND" and statuses["gitleaks"] == "success":
         statuses["gitleaks"] += ":CLEAN_NO_SARIF_EMITTED"
+    scanner_outcomes: dict[str, str] = {}
     for scanner, state in report_status.items():
+        if scanner in python_outcomes:
+            outcome = python_outcomes[scanner]
+            if (job_results["PYTHON_RESULT"] != "success"
+                    and outcome in {"CLEAN", "SUCCESS_WITH_FINDINGS", "FINDINGS"}):
+                outcome = "EXECUTION_ERROR_JOB_FAILED"
+            scanner_outcomes[scanner] = outcome
+            result = (
+                "findings" if outcome == "FINDINGS"
+                else "evidence_error" if outcome == "EVIDENCE_ERROR"
+                else "failure" if outcome == "MISSING_REPORT"
+                else "success" if outcome in {"CLEAN", "SUCCESS_WITH_FINDINGS"}
+                else "failure"
+            )
+            report_state = (
+                "REPORT_MISSING" if state == "BLOCKED_MISSING_REPORT" else state
+            )
+            statuses[scanner] = f"{result}:{report_state}"
+            continue
         if state == "REPORT_FOUND":
-            exit_code = scanner_exit_codes.get(scanner)
-            result = ("success" if exit_code == 0 else
-                      "failure" if exit_code is not None else
-                      statuses[scanner])
+            result = job_results[JOB_ENV[scanner]]
+            if result == "success":
+                scanner_outcomes[scanner] = (
+                    "SUCCESS_WITH_FINDINGS"
+                    if any(row.get("tool", "").lower() == scanner for row in findings)
+                    else "CLEAN"
+                )
+            else:
+                scanner_outcomes[scanner] = "EXECUTION_ERROR"
             statuses[scanner] = f"{result}:REPORT_FOUND"
+        elif state in {"REPORT_INCOMPLETE", "REPORT_INVALID"}:
+            scanner_outcomes[scanner] = "EVIDENCE_ERROR"
+            statuses[scanner] = f"{state}"
         elif scanner != "gitleaks" or not statuses[scanner].endswith(
                 ":CLEAN_NO_SARIF_EMITTED"):
+            scanner_outcomes[scanner] = (
+                "EXECUTION_ERROR"
+                if job_results[JOB_ENV[scanner]] != "success"
+                else "MISSING_REPORT"
+            )
             statuses[scanner] += ":REPORT_MISSING"
+        else:
+            scanner_outcomes[scanner] = "CLEAN_NO_REPORT"
     npm_data = _load(next(iter(artifacts.rglob("npm-applicability.json")), Path("")))
     npm_status = "BLOCKED_MISSING_REPORT"
     if isinstance(npm_data, dict):
@@ -346,10 +645,33 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         if isinstance(manifests, list):
             npm_status = "SCANNED" if manifests else "NOT_APPLICABLE"
     reports_complete = reports_complete and npm_status != "BLOCKED_MISSING_REPORT"
+    job_names = {
+        "CODEQL_RESULT": "codeql",
+        "PYTHON_RESULT": "python-security",
+        "GITLEAKS_RESULT": "gitleaks",
+        "TERRAFORM_RESULT": "trivy",
+    }
+    scanner_failures = sorted(
+        job_names[env_key]
+        for env_key, result in job_results.items()
+        if result != "success"
+    )
+    scanner_failures.extend(
+        f"{scanner.lower()}-{outcome.lower().replace('_', '-')}"
+        for scanner, outcome in python_outcomes.items()
+        if outcome.startswith("EXECUTION_ERROR")
+    )
+    scanner_failures = sorted(set(scanner_failures))
     summary = {
         "candidate_sha": candidate or "UNKNOWN",
         "scan_coverage": statuses,
+        "scanner_outcomes": scanner_outcomes,
         "scanner_exit_codes": scanner_exit_codes,
+        "scanner_failures": scanner_failures,
+        "scanner_status_evidence": (
+            "REPORT_FOUND" if scanner_status_valid
+            else "REPORT_INVALID" if scanner_status_path else "REPORT_MISSING"
+        ),
         "finding_count": len(findings),
         "reports_complete": reports_complete,
         "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
@@ -359,9 +681,36 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     }
     if baseline_path is not None:
         baseline = _load(baseline_path)
-        summary["baseline_comparison"] = compare_baseline(findings, baseline)
-        summary["gate"] = evaluate_gate(
-            findings, baseline, summary["baseline_comparison"], reports_complete)
+        manifest_path = approval_path or (
+            Path(__file__).resolve().parents[1] / "docs/security/proposals/"
+            "RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json"
+        )
+        approval_manifest = _load(manifest_path)
+        try:
+            summary["baseline_comparison"] = compare_baseline(findings, baseline)
+            summary["gate"] = evaluate_gate(
+                findings, baseline, summary["baseline_comparison"], reports_complete,
+                scanner_failures=scanner_failures,
+                approval_manifest=approval_manifest)
+        except (TypeError, ValueError, KeyError):
+            summary["baseline_comparison"] = {
+                "status": "INVALID_BASELINE_FAIL_CLOSED",
+                "new": [], "changed": [], "severity_worsened": [],
+                "expired_decisions": [], "accepted_risk_missing_expiry": [],
+                "reopened_fixed": [], "present": [], "no_longer_present": [],
+                "open_or_unreviewed": sorted(
+                    row.get("finding_id", "") for row in findings
+                ),
+                "decisions": {},
+            }
+            blockers = ["invalid_security_baseline"]
+            if not reports_complete:
+                blockers.append("mandatory_scanner_evidence_incomplete")
+            if scanner_failures:
+                blockers.append("scanner_execution_failed")
+            summary["gate"] = {
+                "status": "FAIL", "blockers": sorted(set(blockers)),
+            }
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -399,14 +748,17 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--baseline", type=Path,
                         help="Versioned reviewed baseline used by the enforced security gate")
+    parser.add_argument("--approval-manifest", type=Path,
+                        help="Exact-set approval packet for separately approved findings")
     args = parser.parse_args()
     summary = write_report(args.artifacts, args.output,
-                           os.environ.get("CANDIDATE_SHA", ""), args.baseline)
+                           os.environ.get("CANDIDATE_SHA", ""), args.baseline,
+                           args.approval_manifest)
     print(json.dumps({"candidate_sha": summary["candidate_sha"],
                       "finding_count": summary["finding_count"],
                       "scan_coverage": summary["scan_coverage"],
                       "gate": summary.get("gate")}, sort_keys=True))
-    return 0
+    return 1 if summary.get("gate", {}).get("status") == "FAIL" else 0
 
 
 if __name__ == "__main__":

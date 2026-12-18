@@ -188,7 +188,7 @@ def test_workflow_exact_group_is_additive_isolated_and_artifact_backed():
     assert jobs["security-qa"]["if"] == default_condition
     assert jobs["pinned-local-qa"]["if"] == default_condition
     exact = jobs["exact-node-qa"]
-    assert exact["if"] == "${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true }}"
+    assert exact["if"] == "${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true && github.ref != 'refs/heads/main' }}"
     checkouts = [step for step in exact["steps"] if step.get("uses") == "actions/checkout@v4"]
     assert [step["name"] for step in checkouts] == [
         "Checkout exact workflow harness", "Checkout exact RIS test source",

@@ -279,6 +279,41 @@ def test_consent_snapshot_exports_all_purposes_and_complete_history():
     assert len(calls) == 2 * len(CONSENT_PURPOSES)
 
 
+def test_consent_inspection_reads_current_states_without_history():
+    calls = []
+
+    class ConsentRepo:
+        def get(self, _ctx, purpose):
+            return {"purpose": purpose, "status": "NOT_GRANTED"}
+
+        def history(self, *_args, **_kwargs):
+            calls.append("history")
+            raise AssertionError("inspection must not read consent history")
+
+    with patch("jobsearch.consent_repository.ConsentRepository", ConsentRepo):
+        items, stored = handler._privacy_consent_data(CTX, include_history=False)
+
+    assert stored is False
+    assert [item["purpose"] for item in items] == sorted(CONSENT_PURPOSES)
+    assert all("history" not in item for item in items)
+    assert calls == []
+
+
+def test_consent_export_fails_closed_when_history_cursor_does_not_advance():
+    class ConsentRepo:
+        def get(self, _ctx, purpose):
+            return {"purpose": purpose, "status": "GRANTED"}
+
+        def history(self, _ctx, purpose, *, limit, cursor=None):
+            assert limit == 100
+            return ([{"purpose": purpose}], {"page": purpose})
+
+    with patch("jobsearch.consent_repository.ConsentRepository", ConsentRepo):
+        with pytest.raises(handler._PrivacyInspectionUnavailable,
+                           match="cursor did not advance"):
+            handler._privacy_consent_data(CTX, include_history=True)
+
+
 def test_export_with_ready_cv_file_is_not_reported_complete():
     repo = FakeRepo(empty=True)
     ready_cv = _cv(1)

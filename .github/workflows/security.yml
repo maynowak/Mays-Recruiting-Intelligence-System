@@ -65,8 +65,66 @@ jobs:
           bandit_status=$?
           pip-audit -r requirements.txt --format json --output pip-audit.json
           audit_status=$?
-          printf '{"bandit_exit":%s,"pip_audit_exit":%s}\n' "$bandit_status" "$audit_status" > scanner-status.json
-          if [ "$bandit_status" -ne 0 ] || [ "$audit_status" -ne 0 ]; then exit 1; fi
+          BANDIT_EXIT="$bandit_status" PIP_AUDIT_EXIT="$audit_status" python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          def load(path):
+              try:
+                  return json.loads(Path(path).read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  return None
+
+          bandit = load("bandit.json")
+          bandit_code = int(os.environ["BANDIT_EXIT"])
+          bandit_valid = (
+              isinstance(bandit, dict)
+              and isinstance(bandit.get("results"), list)
+              and isinstance(bandit.get("errors"), list)
+              and not bandit["errors"]
+              and isinstance(bandit.get("metrics"), dict)
+          )
+          if bandit_valid and bandit_code == 0:
+              bandit_outcome = "FINDINGS" if bandit["results"] else "CLEAN"
+          elif bandit_valid and bandit_code == 1 and bandit["results"]:
+              bandit_outcome = "FINDINGS"
+          else:
+              bandit_outcome = "EXECUTION_ERROR"
+
+          audit = load("pip-audit.json")
+          audit_code = int(os.environ["PIP_AUDIT_EXIT"])
+          audit_valid = (
+              isinstance(audit, dict)
+              and isinstance(audit.get("dependencies"), list)
+          )
+          audit_has_vulns = audit_valid and any(
+              dependency.get("vulns")
+              for dependency in audit["dependencies"]
+              if isinstance(dependency, dict)
+          )
+          if audit_valid and audit_code == 0:
+              audit_outcome = "FINDINGS" if audit_has_vulns else "CLEAN"
+          elif audit_valid and audit_code == 1 and audit_has_vulns:
+              audit_outcome = "FINDINGS"
+          else:
+              audit_outcome = "EXECUTION_ERROR"
+
+          status = {
+              "bandit_exit": bandit_code,
+              "pip_audit_exit": audit_code,
+              "bandit_outcome": bandit_outcome,
+              "pip_audit_outcome": audit_outcome,
+          }
+          Path("scanner-status.json").write_text(
+              json.dumps(status, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(status, sort_keys=True))
+          sys.exit(
+              1 if "EXECUTION_ERROR" in {bandit_outcome, audit_outcome} else 0
+          )
+          PY
       - name: Record npm applicability
         if: always()
         run: |
@@ -136,7 +194,9 @@ jobs:
           format: json
           output: terraform/trivy-terraform.json
           severity: HIGH,CRITICAL
-          exit-code: "1"
+          # Findings are reported to the consolidated fail-closed baseline gate;
+          # this step fails only when Trivy itself cannot complete the scan.
+          exit-code: "0"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -188,15 +248,21 @@ jobs:
           TERRAFORM_RESULT: ${{ needs.terraform-security.result }}
         run: |
           mkdir -p "${{ runner.temp }}/security-artifacts"
+          set +e
           python scripts/security_qa_report.py \
             --artifacts "${{ runner.temp }}/security-artifacts" \
             --output "${{ runner.temp }}/security-report" \
-            --baseline docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json
+            --baseline docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json \
+            --approval-manifest docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json
+          report_exit=$?
+          set -e
+          test -f "${{ runner.temp }}/security-report/summary.json"
           cat "${{ runner.temp }}/security-report/summary.json"
           echo "findings=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["finding_count"])' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
           echo "reports_complete=$(python -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["reports_complete"]).lower())' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
           echo "gate_status=$(python -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gate",{}).get("status","FAIL"))' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
           echo "gate_blockers=$(python -c 'import json,sys; print(",".join(json.load(open(sys.argv[1])).get("gate",{}).get("blockers",["missing_gate_result"])))' "${{ runner.temp }}/security-report/summary.json")" >> "$GITHUB_OUTPUT"
+          exit "$report_exit"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

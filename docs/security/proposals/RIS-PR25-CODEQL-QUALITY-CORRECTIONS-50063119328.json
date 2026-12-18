@@ -1,0 +1,158 @@
+{
+  "proposal_type": "CodeQL quality finding source corrections; pending exact-head rescan",
+  "run_id": 50063119328,
+  "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+  "scope": {
+    "count": 14,
+    "rule_counts": {
+      "py/unused-import": 8,
+      "py/ineffectual-statement": 2,
+      "py/unused-local-variable": 2,
+      "py/import-and-import-from": 1,
+      "py/mixed-returns": 1
+    },
+    "disposition": "CORRECTED_PENDING_RESCAN",
+    "approval": "NONE"
+  },
+  "corrections": [
+    {
+      "finding_id": "a2c1bc45733d692aa1f8-1",
+      "rule": "py/unused-import",
+      "path": "tests/test_durable_deletion_ledger.py",
+      "line": 13,
+      "change": "Removed unused DurableDeletionLedgerConflict import."
+    },
+    {
+      "finding_id": "36ccfe85ad541d6f8d04-1",
+      "rule": "py/unused-import",
+      "path": "tests/test_lambda_packaging.py",
+      "line": 20,
+      "change": "Removed unused hashlib, ALLOWED_SUFFIXES, and build_agent_bundle imports."
+    },
+    {
+      "finding_id": "37f8682525551beedbbf-1",
+      "rule": "py/import-and-import-from",
+      "path": "lambda/handler.py",
+      "line": 2004,
+      "change": "Changed the lazy module import plus attribute access to a lazy from-import of delete_all_for_user; invocation and exception boundary are unchanged."
+    },
+    {
+      "finding_id": "45e12c0c91f8d6c0f38e-1",
+      "rule": "py/ineffectual-statement",
+      "path": "scripts/upgrade/restore.py",
+      "line": 53,
+      "change": "Replaced the Protocol method ellipsis body with pass; protocol signature is unchanged."
+    },
+    {
+      "finding_id": "4e5d07ab13377d58f399-1",
+      "rule": "py/unused-local-variable",
+      "path": "tests/test_storage_consolidation.py",
+      "line": 48,
+      "change": "Removed unused module_variables test local."
+    },
+    {
+      "finding_id": "69ecd15e49bc9d06e964-1",
+      "rule": "py/unused-import",
+      "path": "tests/test_upgrade_runtime_preflight.py",
+      "line": 5,
+      "change": "Removed unused json import."
+    },
+    {
+      "finding_id": "759631b3210a2d1ca6a0-1",
+      "rule": "py/unused-import",
+      "path": "lambda/dispatch_ingress.py",
+      "line": 22,
+      "change": "Removed unused Optional and WorkEnqueueError imports."
+    },
+    {
+      "finding_id": "75d45d2bb48152f2a11b-1",
+      "rule": "py/unused-import",
+      "path": "tests/test_upgrade_buildspec_shell.py",
+      "line": 13,
+      "change": "Removed unused pytest import."
+    },
+    {
+      "finding_id": "9a70e1b1d3fb3734ac71-1",
+      "rule": "py/mixed-returns",
+      "path": "scripts/upgrade/runtime_preflight.py",
+      "line": 198,
+      "change": "Added explicit return 2 after parser.exit in the error branch; successful and failure exit contracts are unchanged."
+    },
+    {
+      "finding_id": "9b672d62ea0f7979e181-1",
+      "rule": "py/unused-import",
+      "path": "tests/test_upgrade_cleanup.py",
+      "line": 5,
+      "change": "Removed unused datetime and timezone imports."
+    },
+    {
+      "finding_id": "19ee5e2f4fba49eab104-1",
+      "rule": "py/unused-local-variable",
+      "path": "tests/test_upgrade_delta.py",
+      "line": 212,
+      "change": "Removed unused base test local."
+    },
+    {
+      "finding_id": "ba2caef2d31469607d6d-1",
+      "rule": "py/unused-import",
+      "path": "scripts/upgrade/reconcile.py",
+      "line": 17,
+      "change": "Removed unused DATASETS alias import."
+    },
+    {
+      "finding_id": "e651083410da073d09c3-1",
+      "rule": "py/unused-import",
+      "path": "scripts/upgrade/reconcile.py",
+      "line": 18,
+      "change": "Removed unused RestoreError and execute_import imports."
+    },
+    {
+      "finding_id": "fd2d0616c51efd441e2f-1",
+      "rule": "py/ineffectual-statement",
+      "path": "scripts/upgrade/restore.py",
+      "line": 52,
+      "change": "Replaced the Protocol method ellipsis body with pass; protocol signature is unchanged."
+    }
+  ],
+  "validation": {
+    "focused_test_runs": [
+      {
+        "command": "python -m pytest tests/test_durable_deletion_ledger.py tests/test_lambda_packaging.py tests/test_storage_consolidation.py tests/test_upgrade_buildspec_shell.py tests/test_upgrade_cleanup.py tests/test_upgrade_delta.py tests/test_upgrade_runtime_preflight.py -q -rs",
+        "result": "61 passed, 2 skipped",
+        "skip_reason": "Both skips are tests/test_lambda_packaging.py live-credential cases; no mayaws credentials were configured. No AWS call was made."
+      },
+      {
+        "command": "python -m pytest tests/test_dispatch_ingress_lambda.py tests/test_platform_handlers.py tests/test_upgrade_restore.py tests/test_upgrade_reconcile.py tests/test_upgrade_runtime_preflight.py -q",
+        "result": "93 passed"
+      }
+    ],
+    "closure_condition": "Do not mark RESOLVED until a fresh exact-head CodeQL scan confirms each finding is absent."
+  },
+  "separate_codeql_check": {
+    "check_run_id": 154340242346,
+    "head_sha": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+    "details_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/runs/154340242346",
+    "app": "GitHub Advanced Security",
+    "conclusion": "failure",
+    "output_title": "147 new alerts including 12 high severity security vulnerabilities",
+    "output_summary_counts": {
+      "high": 12,
+      "medium": 2,
+      "warnings": 7,
+      "notes": 126
+    },
+    "annotations_observed": [
+      {
+        "path": ".github/workflows/candidate-922-mays-module-ubuntu.yml",
+        "line": 61,
+        "title": "Cache Poisoning via execution of untrusted code"
+      },
+      {
+        "path": ".github/workflows/mays-compatibility-qa.yml",
+        "line": 470,
+        "title": "Cache Poisoning via execution of untrusted code"
+      }
+    ],
+    "classification": "ALERT_BASED_CHECK_FAILURE_EVIDENCED; full alert set and branch-alert contribution are not attributable to the 14 scoped quality findings. No suppression or alert disposition."
+  }
+}

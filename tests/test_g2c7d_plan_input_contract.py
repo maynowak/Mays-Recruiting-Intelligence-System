@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from installer.bootstrap_preflight import EXPECTED, validate_bootstrap_config
@@ -66,6 +67,8 @@ def test_external_identity_fails_closed_without_account_or_m2m_reference():
 def test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default():
     main = text("terraform/modules/lambda/main.tf")
     root_variables = text("terraform/variables.tf")
+    root_main = text("terraform/main.tf")
+    module_variables = text("terraform/modules/lambda/variables.tf")
     for flag in (
         "ERASURE_OPERATION_REPOSITORY_ENABLED",
         "ERASURE_S3_PHASE_REPOSITORY_ENABLED",
@@ -77,6 +80,7 @@ def test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default():
     ):
         assert f'{flag} ' in main
         assert "tostring(var." in main[main.index(flag) : main.index(flag) + 150]
+    root_to_module = root_main[root_main.index('module "lambda" {'):]
     for variable in (
         "erasure_operation_repository_enabled",
         "erasure_s3_phase_repository_enabled",
@@ -88,6 +92,18 @@ def test_lambda_privacy_execution_flags_are_explicit_opt_in_false_by_default():
     ):
         start = root_variables.index(f'variable "{variable}"')
         assert "default     = false" in root_variables[start:start + 260]
+        assert re.search(
+            rf"^\s*{variable}\s*=\s*var\.{variable}\s*$",
+            root_to_module,
+            re.MULTILINE,
+        )
+        child_start = module_variables.index(f'variable "{variable}"')
+        assert "default     = false" in module_variables[child_start:child_start + 260]
+    assert re.search(
+        r"^\s*upload_cutover_id\s*=\s*var\.upload_cutover_id\s*$",
+        root_to_module,
+        re.MULTILINE,
+    )
     assert 'var.upload_cutover_id != ""' in root_variables
 
 

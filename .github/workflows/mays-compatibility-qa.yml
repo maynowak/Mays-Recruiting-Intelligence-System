@@ -416,7 +416,9 @@ jobs:
 
   exact-node-qa:
     name: Exact Acceptance-11 node group (${{ inputs.exact_node_group }})
-    if: ${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true }}
+    # User-selected source must never execute in the default-branch cache scope.
+    # Dispatch exact-source QA from a feature branch only.
+    if: ${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
