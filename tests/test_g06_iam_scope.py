@@ -29,12 +29,28 @@ def _assert_optional_dormant_policy(
     environment_flag: str,
     table_arn_variable: str,
     expected_actions: set[str],
+    environment_flag_variable: str | None = None,
 ):
     """Keep disabled features grant-free, and constrain any future grant."""
-    assert re.search(
-        rf'{re.escape(environment_flag)}\s*=\s*"false"',
-        source,
-    ), f"{environment_flag} must remain disabled in the current target contract"
+    if environment_flag_variable is None:
+        assert re.search(
+            rf'{re.escape(environment_flag)}\s*=\s*"false"',
+            source,
+        ), f"{environment_flag} must remain disabled in the current target contract"
+    else:
+        assert re.search(
+            rf'{re.escape(environment_flag)}\s*=\s*tostring\('
+            rf'var\.{re.escape(environment_flag_variable)}\)',
+            source,
+        ), f"{environment_flag} must use its explicit opt-in variable"
+        variable = re.search(
+            rf'variable\s+"{re.escape(environment_flag_variable)}"\s*\{{(.*?)\n\}}',
+            module_variables_source,
+            re.DOTALL,
+        )
+        assert variable and re.search(
+            r"default\s*=\s*false\b", variable.group(1)
+        ), f"{environment_flag_variable} must remain disabled by default"
 
     policy = _policy_resource(source, policy_name, required=False)
     if policy is None:
@@ -171,6 +187,7 @@ def test_disabled_upload_cutover_has_no_effective_grant_and_future_grant_is_narr
         environment_flag="ERASURE_UPLOAD_CUTOVER_ENABLED",
         table_arn_variable="upload_cutover_table_arn",
         expected_actions={"dynamodb:GetItem", "dynamodb:PutItem"},
+        environment_flag_variable="erasure_upload_cutover_enabled",
     )
 
 

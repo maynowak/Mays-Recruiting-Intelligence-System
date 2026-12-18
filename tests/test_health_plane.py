@@ -170,7 +170,7 @@ class TestMinimalMetadata:
                           'secret', 'token', 'password', 'apiprofile'):
             assert forbidden not in serialized
 
-    def test_unknown_reason_code_is_coerced_not_leaked(self):
+    def test_unknown_reason_code_is_coerced_not_leaked(self, caplog):
         """A raw exception message must never reach the health plane."""
         tracker = HealthTracker()
         secret = "postgres://user:hunter2@host/db"
@@ -178,6 +178,7 @@ class TestMinimalMetadata:
                                         reason=secret)
         assert events[0].reason == 'INFRASTRUCTURE'
         assert 'hunter2' not in str(events[0].to_dict())
+        assert secret not in caplog.text
 
     def test_known_reason_codes_pass_through(self):
         # Je eigener Tracker: nach der ersten Degradierung emittiert

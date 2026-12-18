@@ -100,6 +100,64 @@ class TestSharedInfraGuard(unittest.TestCase):
                    "aws_dynamodb_table")))
         self.assertFalse(decision.safe)
 
+    def test_root_data_replacement_is_blocked_without_recreating_retired_bucket(self):
+        decision = evaluate_plan(plan(change(
+            "aws_s3_bucket.data", ["delete", "create"], "aws_s3_bucket")))
+        self.assertFalse(decision.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", decision.code)
+
+    def test_root_data_deletions_require_exact_dev2_contract_and_intent(self):
+        approved = (
+            ("aws_s3_bucket.data", "aws_s3_bucket"),
+            ("aws_s3_bucket_versioning.data", "aws_s3_bucket_versioning"),
+            ("aws_s3_bucket_server_side_encryption_configuration.data",
+             "aws_s3_bucket_server_side_encryption_configuration"),
+            ("aws_s3_bucket_public_access_block.data",
+             "aws_s3_bucket_public_access_block"),
+        )
+        retirement_plan = plan(*(
+            change(address, ["delete"], resource_type,
+                   before={"bucket": "ris-dev2-dev-data"})
+            for address, resource_type in approved
+        ))
+        unscoped = evaluate_plan(retirement_plan)
+        self.assertFalse(unscoped.safe)
+        self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED", unscoped.code)
+
+        missing_intent = evaluate_plan(
+            retirement_plan, allow_dev2_root_data_teardown=True)
+        self.assertFalse(missing_intent.safe)
+        self.assertEqual("MISSING_OR_FALSE_TRANSPORT_FLAG", missing_intent.code)
+
+        authorized = evaluate_plan(
+            retirement_plan, "CHG-approved DEV2 retirement",
+            allow_dev2_root_data_teardown=True,
+        )
+        self.assertTrue(authorized.safe, authorized.message)
+        self.assertEqual("SHARED_TEARDOWN_AUTHORIZED", authorized.code)
+        self.assertEqual(4, len(authorized.findings))
+
+        for item in (
+            change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket",
+                   before={"bucket": "ris-dev-dev-data"}),
+            change("aws_s3_bucket.data", ["delete", "create"],
+                   "aws_s3_bucket", before={"bucket": "ris-dev2-dev-data"}),
+            change("aws_s3_bucket.data", ["delete"], "aws_s3_bucket"),
+        ):
+            blocked = evaluate_plan(
+                plan(item), "CHG-approved DEV2 retirement",
+                allow_dev2_root_data_teardown=True,
+            )
+            self.assertFalse(blocked.safe)
+            self.assertEqual("ROOT_DATA_BUCKET_DESTRUCTION_BLOCKED",
+                             blocked.code)
+
+    def test_non_retired_root_bucket_remains_shared(self):
+        decision = evaluate_plan(plan(change(
+            "aws_s3_bucket.other", ["delete"], "aws_s3_bucket")))
+        self.assertFalse(decision.safe)
+        self.assertEqual("MISSING_OR_FALSE_TRANSPORT_FLAG", decision.code)
+
     def test_protected_names_catch_renamed_resources(self):
         decision = evaluate_plan(
             plan(change("module.custom.aws_sqs_queue.queue", ["delete"],
@@ -231,6 +289,7 @@ class FakeRunner:
         self.plan_json = plan_json or {"resource_changes": []}
         self.applies = 0
         self.last_plan = None
+        self.state_stdout = ""
 
     def _write(self, out_file):
         if not out_file:
@@ -250,6 +309,9 @@ class FakeRunner:
 
     def show_json(self, path):
         return self.plan_json
+
+    def state_list(self):
+        return ris.TerraformResult(["state", "list"], 0, self.state_stdout)
 
     def run_and_get_result(self, args, **kwargs):
         if args and args[0] == "apply":
@@ -325,6 +387,34 @@ class TestPlanAndApplyWiring(unittest.TestCase):
         results = self.ris._cmd_apply(ctx, out_file="apply.tfplan")
         self.assertEqual(1, runner.applies)
         self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_allows_cognito_create_only_for_empty_dev2_workspace(self):
+        ctx = self._ctx(dry_run=False)
+        cognito_plan = plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        ))
+        runner = FakeRunner(self.tmp.name, cognito_plan)
+        ctx.make_runner = lambda: runner
+        original_mirror = self.ris.mirror_project_state
+        self.ris.mirror_project_state = lambda *a, **k: None
+        self.addCleanup(setattr, self.ris, "mirror_project_state",
+                        original_mirror)
+        results = self.ris._cmd_apply(ctx, out_file="initial.tfplan")
+        self.assertEqual(1, runner.applies)
+        self.assertEqual(0, results[-1].returncode)
+
+    def test_apply_keeps_cognito_create_blocked_for_nonempty_dev2_state(self):
+        ctx = self._ctx(dry_run=False)
+        runner = FakeRunner(self.tmp.name, plan(change(
+            "module.cognito[0].aws_cognito_user_pool.users",
+            ["create"], "aws_cognito_user_pool",
+        )))
+        runner.state_stdout = "module.cognito[0].aws_cognito_user_pool.users"
+        ctx.make_runner = lambda: runner
+        results = self.ris._cmd_apply(ctx, out_file="upgrade.tfplan")
+        self.assertEqual(0, runner.applies)
+        self.assertEqual(1, results[-1].returncode)
 
     def test_apply_refuses_changed_plan_file(self):
         ctx = self._ctx(dry_run=False)

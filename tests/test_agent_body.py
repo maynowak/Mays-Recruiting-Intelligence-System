@@ -14,7 +14,17 @@ import sys
 sys.path.insert(0, '.')
 
 from agents.agent_body import AgentBody, AgentRouter, AgentContext, AgentExecutor, AgentResultHandler
+from agents.ecosystem.registry import AgentDescriptor, AgentRegistry, AgentStatus
 from agents.reference_agent.service import ReferenceAgent
+
+
+def _unapproved_reference_registry():
+    registry = AgentRegistry()
+    registry.register("reference_agent", AgentDescriptor(
+        agent_id="reference_agent", name="Reference Agent", version="1.0.0",
+        status=AgentStatus.ACTIVE, capabilities=["reference.echo"],
+    ))
+    return registry
 
 
 class TestAgentBodyIntegrationHarness:
@@ -25,13 +35,14 @@ class TestAgentBodyIntegrationHarness:
     WorkItem → Agent Body → Context → Router → Executor → Domain Agent
     """
 
-    def test_happy_path_with_reference_agent(self):
-        """Full integration path with reference echo capability."""
+    def test_reference_execution_requires_approved_privacy_evidence(self):
+        """A descriptor without a privacy declaration/evidence is denied."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_reference_agent', handler=agent.process_work)
         
-        executor = AgentExecutor(router=router)
+        executor = AgentExecutor(router=router,
+                                 registry=_unapproved_reference_registry())
         
         work_item = {
             'workId': 'test-123',
@@ -45,13 +56,11 @@ class TestAgentBodyIntegrationHarness:
         
         result = executor.execute(work_item)
         
-        assert result['success'] is True
-        assert 'data' in result
-        assert 'metrics' in result
-        assert result['metrics']['workId'] == 'test-123'
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
-    def test_full_agent_body_with_reference_agent(self):
-        """Test complete AgentBody with ReferenceAgent."""
+    def test_full_agent_body_denies_reference_without_privacy_evidence(self):
+        """Reference stays fail-closed without approved package evidence."""
         body = AgentBody()
         agent = ReferenceAgent()
         body.register_agent(work_type='agent_reference_agent', handler=agent.process_work)
@@ -68,9 +77,8 @@ class TestAgentBodyIntegrationHarness:
         
         result = body.execute(work_item)
         
-        assert result['success'] is True
-        assert result['data']['workId'] == 'test-456'
-        assert result['data']['echoed'] == {'data': 'integration test'}
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
     def test_context_extraction_preserves_all_fields(self):
         """Context extracts all required fields from work item."""
@@ -294,13 +302,14 @@ class TestAgentBody:
 class TestReferenceAgentIntegration:
     """Test ReferenceAgent with Agent Body."""
 
-    def test_echo_capability_workflow(self):
-        """Test reference.echo capability through Agent Body."""
+    def test_echo_capability_requires_approved_evidence(self):
+        """An unapproved descriptor stays fail-closed despite package state."""
         router = AgentRouter()
         agent = ReferenceAgent()
         router.register(work_type='agent_work', handler=agent.process_work)
         
-        executor = AgentExecutor(router=router)
+        executor = AgentExecutor(router=router,
+                                 registry=_unapproved_reference_registry())
         
         work_item = {
             'workId': 'echo-test-1',
@@ -314,9 +323,8 @@ class TestReferenceAgentIntegration:
         
         result = executor.execute(work_item)
         
-        assert result['success'] is True
-        assert result['data']['echoed'] == {'message': 'test payload'}
-        assert result['data']['workId'] == 'echo-test-1'
+        assert result['success'] is False
+        assert result['error']['type'] == 'PRIVACY_EVIDENCE_INVALID'
 
     def test_unknown_capability_returns_error(self):
         """Test handling of unknown capability."""

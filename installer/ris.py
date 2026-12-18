@@ -41,7 +41,10 @@ from typing import Any, Dict, List, Optional
 import boto3
 
 from installer.state_mirror import MirrorEntry, StateMirror
-from installer.shared_infra_guard import evaluate_plan as evaluate_shared_infra_plan
+from installer.shared_infra_guard import (
+    _validated_intent as _validate_teardown_reference,
+    evaluate_plan as evaluate_shared_infra_plan,
+)
 from installer.terraform_runner import (
     BackendConfig,
     TerraformResult,
@@ -503,6 +506,11 @@ PROJECT_CONFIG_ALLOWED_KEYS = frozenset({
     "api_cors_origins",
     "applications_cursor_secret_arn",
     "partner_surface_enabled",
+    # Explicit, default-off site gates. Pilot identities are protected input
+    # and are deliberately excluded from project overlays.
+    "cv_storage_consent_enforced",
+    "search_profile_storage_consent_enforced",
+    "consent_notice_state_enforced",
     "jobsearch_cognito_issuer",
     "jobsearch_cognito_client_id",
     "jobsearch_edge_cors_origins",
@@ -988,18 +996,20 @@ def validate_orders_binding(
 
 
 def is_plan_safe(plan_json: dict, project_name: str, environment: str,
-                 *, allow_dev_old_initial_create: bool = False) -> tuple[bool, str]:
+                 *, allow_dev2_teardown: bool = False,
+                 allow_dev2_initial_create: bool = False,
+                 allow_dev_old_initial_create: bool = False) -> tuple[bool, str]:
     """
     Inspect a Terraform plan JSON and reject if it targets production resources.
     
     Returns (is_safe, message).
     """
-    test_prefix = f"{project_name}-{environment}-"
     production_prefixes = PRODUCTION_RESOURCE_PREFIXES
     changes = plan_json.get("resource_changes")
     if not isinstance(plan_json, dict) or not isinstance(changes, list):
         return False, "plan JSON has no list-shaped resource_changes"
 
+    problems = []
     for change in changes:
         actions = change.get("change", {}).get("actions", [])
         before = change.get("change", {}).get("before") or {}
@@ -1014,27 +1024,54 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
         if not actions or actions in (["no-op"], ["read"]):
             continue
 
-        # CloudFront is forbidden by default. The only exception is the two
-        # isolated ris-dev2 health resources, and only for exactly ["create"].
+        # CloudFront is forbidden by default. The isolated DEV2 health
+        # resources also permit exact deletes on the authorized destroy path.
         if resource_type.startswith("aws_cloudfront_"):
             if (
                 project_name == "ris-dev2"
                 and environment == "dev"
                 and address in HEALTH_CLOUDFRONT_CREATE_ALLOWLIST
-                and actions == ["create"]
+                and (
+                    actions == ["create"]
+                    or (allow_dev2_teardown and actions == ["delete"])
+                )
             ):
                 continue
-            return False, (
+            problems.append(
                 f"Protected CloudFront action is not allowlisted: "
                 f"{address} (type: {resource_type}, actions: {actions})"
             )
+            continue
 
-        # A first install into a proven-empty OLD workspace may create only
-        # project-owned RIS or embedded Orders Cognito resources. The caller
-        # must verify state emptiness; updates/replacements/deletes remain blocked.
+        # Explicit DEV2 destroy authorization is limited to delete actions on
+        # the managed Cognito module. DNS/ACM and other Cognito actions remain
+        # protected.
         if (
-            allow_dev_old_initial_create
-            and project_name == "ris-dev-old"
+            allow_dev2_teardown
+            and project_name == "ris-dev2"
+            and environment == "dev"
+            and (
+                address.startswith("module.cognito[0].")
+                or address.startswith(
+                    "module.mays_orders[0].module.cognito[0]."
+                )
+            )
+            and resource_type.startswith("aws_cognito_")
+            and actions == ["delete"]
+        ):
+            continue
+
+        # A first install into a proven-empty DEV2 workspace may create only
+        # Cognito resources owned by the RIS or embedded Orders modules. The
+        # caller must establish emptiness from the selected workspace state;
+        # this exception never permits update/delete/replace or foreign paths.
+        if (
+            (
+                allow_dev2_initial_create
+                and project_name == "ris-dev2"
+                or allow_dev_old_initial_create
+                and project_name == "ris-dev-old"
+            )
             and environment == "dev"
             and resource_type.startswith("aws_cognito_")
             and actions == ["create"]
@@ -1045,9 +1082,9 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
         ):
             continue
 
-        # Cognito, DNS and ACM remain strictly zero-action scopes otherwise.
+        # Cognito, DNS and ACM remain zero-action scopes outside that path.
         if resource_type in PROTECTED_PLAN_RESOURCE_TYPES and actions:
-            return False, (
+            problems.append(
                 f"Protected resource action is forbidden: {address} "
                 f"(type: {resource_type}, actions: {actions})"
             )
@@ -1058,10 +1095,11 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
                 for prod_prefix in production_prefixes:
                     if value.startswith(prod_prefix):
                         if "delete" in actions or "replace" in actions:
-                            return False, (
+                            problems.append(
                                 f"Plan targets production resource for deletion/replacement: "
                                 f"{value} (actions: {actions})"
                             )
+                            break
         
         # Check after state for production resources being created
         for key, value in after.items():
@@ -1069,20 +1107,23 @@ def is_plan_safe(plan_json: dict, project_name: str, environment: str,
                 for prod_prefix in production_prefixes:
                     if value.startswith(prod_prefix):
                         if "create" in actions:
-                            return False, (
+                            problems.append(
                                 f"Plan creates production resource: "
                                 f"{value} (actions: {actions})"
                             )
+                            break
         
         # Also check resource address for production module references
         for prod_prefix in production_prefixes:
             if prod_prefix in address:
                 if "delete" in actions or "replace" in actions or "create" in actions:
-                    return False, (
+                    problems.append(
                         f"Plan targets production module resource: "
                         f"{address} (actions: {actions})"
                     )
     
+    if problems:
+        return False, "; ".join(dict.fromkeys(problems))
     return True, "Plan is safe"
 
 
@@ -1118,6 +1159,37 @@ def _dev_old_empty_workspace_initial_plan(runner, plan_json: dict,
     return has_owned_create
 
 
+
+def _dev2_empty_workspace_initial_plan(runner, plan_json: dict,
+                                       ctx: "RisInstallContext") -> bool:
+    """Return true only for a pure-create plan against a proven empty DEV2 state."""
+    if (ctx.project_name, ctx.environment, ctx.workspace) != (
+        "ris-dev2", "dev", "ris-dev2"
+    ):
+        return False
+    changes = plan_json.get("resource_changes")
+    if not isinstance(changes, list) or not any(
+        item.get("type", "").startswith("aws_cognito_")
+        and item.get("change", {}).get("actions") == ["create"]
+        for item in changes
+    ):
+        return False
+    state_list = getattr(runner, "state_list", None)
+    if state_list is None:
+        return False
+    state = state_list()
+    if state.returncode != 0 or state.stdout.strip():
+        return False
+    has_cognito_create = False
+    for item in changes:
+        actions = item.get("change", {}).get("actions", [])
+        if actions in ([], ["no-op"], ["read"]):
+            continue
+        if actions != ["create"]:
+            return False
+        if item.get("type", "").startswith("aws_cognito_"):
+            has_cognito_create = True
+    return has_cognito_create
 def load_plan_json(plan_file: str) -> dict:
     """Load and parse a Terraform plan file as JSON.
 
@@ -1163,6 +1235,9 @@ class RisInstallContext:
     #: infrastructure. Without it a plan that deletes shared resources is
     #: refused (fail closed). Never inferred from a missing flag.
     shared_teardown_intent: Optional[str] = None
+    dev2_data_disposition_ref: Optional[str] = None
+    dev2_cloudtrail_disposition: Optional[str] = None
+    dev2_cloudtrail_disposition_ref: Optional[str] = None
     # Per-project isolation (computed, not user-configurable)
     _workdir_base: str = field(default="", repr=False)
     _workdir: str = field(default="", repr=False)
@@ -1484,7 +1559,8 @@ def _sha256_file(path: Path) -> str:
 
 
 def _guard_shared_infra(runner, plan_file: Optional[str],
-                        ctx: "RisInstallContext", required: bool = False):
+                        ctx: "RisInstallContext", required: bool = False,
+                        *, allow_dev2_root_data: bool = False):
     path = _resolve_plan_path(runner, plan_file) if plan_file else None
     plan_json = _load_plan_for_guard(runner, plan_file, required=required)
     if plan_json.get("_guardError"):
@@ -1502,7 +1578,8 @@ def _guard_shared_infra(runner, plan_file: Optional[str],
                          "api-profiles", "work_items", "mays_orders",
                          "agent_dispatch", "agent_results", "agent_catalog",
                          "api_profiles"],
-        plan_sha256=digest)
+        plan_sha256=digest,
+        allow_dev2_root_data_teardown=allow_dev2_root_data)
 
 
 def _plan_unchanged(runner, plan_file: Optional[str], decision) -> Optional[str]:
@@ -1740,9 +1817,11 @@ def _cmd_apply_saved_plan(
     initial_dev_old = _dev_old_empty_workspace_initial_plan(
         runner, plan_json, ctx
     )
+    initial_dev2 = _dev2_empty_workspace_initial_plan(runner, plan_json, ctx)
     safe, msg = is_plan_safe(
         plan_json, ctx.project_name, ctx.environment,
         allow_dev_old_initial_create=initial_dev_old,
+        allow_dev2_initial_create=initial_dev2,
     )
     print(f"Safety gate: {msg}")
     if not safe:
@@ -1874,9 +1953,13 @@ def _cmd_apply(ctx: RisInstallContext, out_file: Optional[str] = None) -> List[T
     initial_dev_old = _dev_old_empty_workspace_initial_plan(
         runner, plan_json, ctx
     )
+    initial_dev2 = _dev2_empty_workspace_initial_plan(
+        runner, plan_json, ctx
+    )
     safe, msg = is_plan_safe(
         plan_json, ctx.project_name, ctx.environment,
         allow_dev_old_initial_create=initial_dev_old,
+        allow_dev2_initial_create=initial_dev2,
     )
     print(f"Safety gate: {msg}")
     if not safe:
@@ -2053,15 +2136,30 @@ def _cmd_package(ctx: RisInstallContext, bundle: str = "all") -> int:
     return proc.returncode
 
 
-def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
+def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None,
+                 plan_only: bool = False) -> int:
     """Destroy exactly one composite project (RIS first, then Orders component).
 
     Order: RIS foundation -> project-specific Orders component instance.
     The protected standalone Mays-Orders installation is never touched
     (orders_component_project_name() raises on the 'mays-orders' namespace).
-    Requires --yes. Returns 0 only if both plans/apply succeed.
+    Apply requires --yes. DEV2 plan-only mode stops after all RIS plan guards;
+    it never implies or executes the separate Orders component teardown.
     """
-    if ctx.dry_run:
+    if plan_only and (
+        ctx.project_name != "ris-dev2"
+        or ctx.environment != "dev"
+        or ctx.workspace != "ris-dev2"
+    ):
+        print("error: plan-only destroy is restricted to the ris-dev2 dev "
+              "workspace", file=sys.stderr)
+        return 1
+    if plan_only and ctx.composite:
+        print("error: plan-only destroy supports RIS workspace only; "
+              "pass --no-composite so no separate Orders teardown is implied",
+              file=sys.stderr)
+        return 1
+    if ctx.dry_run and not plan_only:
         print("error: refusing destroy in dry-run mode (pass --yes)",
               file=sys.stderr)
         return 1
@@ -2074,9 +2172,13 @@ def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
         return 1
     ctx.aws_context = aws_ctx
     orders_project = orders_component_project_name(ctx.project_name)
-    print(f"DESTROY scope: composite project {ctx.project_name}")
+    print(f"DESTROY scope: RIS project {ctx.project_name}")
     print(f"  RIS workspace: {ctx.workspace}")
-    print(f"  Orders component: {orders_project}")
+    if ctx.composite:
+        print(f"  separate Orders component: {orders_project}")
+    else:
+        print("  separate Orders component: not targeted; embedded module "
+              "resources remain in the RIS workspace plan")
     print(f"  account: {aws_ctx.account_id}, region: {aws_ctx.region}")
 
     # --- 1. RIS foundation destroy ---
@@ -2085,6 +2187,60 @@ def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
     _print_command(init_res)
     if init_res.returncode != 0:
         return 1
+
+    dev2_scope = (
+        ctx.project_name == "ris-dev2" and ctx.environment == "dev"
+        and ctx.workspace == "ris-dev2"
+    )
+    state_identity_before = None
+    state_addresses_before = None
+    if dev2_scope:
+        # Do not let TerraformRunner's normal workspace resolution create a
+        # missing workspace during a teardown review.
+        workspace_result = runner.workspace_list()
+        if workspace_result.returncode != 0:
+            print("error: unable to verify existing Terraform workspaces; "
+                  "refusing DEV2 teardown", file=sys.stderr)
+            return 1
+        existing_workspaces = {
+            line.strip().lstrip("*").strip()
+            for line in workspace_result.stdout.splitlines()
+        }
+        if ctx.workspace not in existing_workspaces:
+            print(f"error: verified workspace {ctx.workspace!r} does not "
+                  "exist; refusing to create or destroy a workspace",
+                  file=sys.stderr)
+            return 1
+        state_result = runner.state_pull()
+        if state_result.returncode != 0:
+            print("error: unable to verify DEV2 Terraform state",
+                  file=sys.stderr)
+            return 1
+        try:
+            state_identity_before = json.loads(state_result.stdout)
+        except (TypeError, json.JSONDecodeError):
+            print("error: DEV2 Terraform state is not readable JSON",
+                  file=sys.stderr)
+            return 1
+        if (not state_identity_before.get("lineage")
+                or not isinstance(state_identity_before.get("serial"), int)):
+            print("error: DEV2 state lineage/serial is missing",
+                  file=sys.stderr)
+            return 1
+        address_result = runner.state_list()
+        if address_result.returncode != 0:
+            print("error: unable to verify DEV2 state resource addresses",
+                  file=sys.stderr)
+            return 1
+        state_addresses_before = {
+            line.strip() for line in address_result.stdout.splitlines()
+            if line.strip()
+        }
+        if not state_addresses_before:
+            print("error: DEV2 state has no managed addresses; refusing "
+                  "teardown", file=sys.stderr)
+            return 1
+
     plan_file = out_file or f"{ctx.workspace}-destroy.tfplan"
     plan_res = runner.plan(out_file=plan_file, destroy=True,
                            var=ctx.terraform_vars())
@@ -2099,23 +2255,131 @@ def _cmd_destroy(ctx: RisInstallContext, out_file: Optional[str] = None) -> int:
                + str(plan_json["_guardError"]))
         print(f"error: {msg}", file=sys.stderr)
         return 1
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
-    print(f"RIS destroy safety gate: {msg}")
+    data_disposition_ref, _ = _validate_teardown_reference(
+        ctx.dev2_data_disposition_ref
+    )
+    cloudtrail_disposition_ref, _ = _validate_teardown_reference(
+        ctx.dev2_cloudtrail_disposition_ref
+    )
+    cloudtrail_disposition_ready = (
+        ctx.dev2_cloudtrail_disposition in (
+            "archive-and-source-emptied",
+            "delete-approved-and-source-emptied",
+        )
+        and bool(cloudtrail_disposition_ref)
+    )
+    dev2_teardown_ready = (
+        dev2_scope
+        and aws_ctx.account_id == "262370457690"
+        and aws_ctx.region == "eu-central-1"
+        and bool((ctx.shared_teardown_intent or "").strip())
+        and bool(data_disposition_ref)
+        and cloudtrail_disposition_ready
+    )
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev2_teardown=dev2_teardown_ready,
+    )
+    blockers = []
     if not safe:
-        print(f"error: RIS destroy plan unsafe: {msg}", file=sys.stderr)
-        return 1
+        blockers.append("RIS resource protection: " + msg)
 
-    shared = _guard_shared_infra(runner, plan_file, ctx, required=True)
+    if dev2_scope:
+        if aws_ctx.account_id != "262370457690" or aws_ctx.region != "eu-central-1":
+            blockers.append("DEV2 lifecycle context mismatch: expected account "
+                            "262370457690 / eu-central-1")
+        if not (ctx.shared_teardown_intent or "").strip():
+            blockers.append("missing explicit --shared-teardown-intent reference")
+        if not data_disposition_ref:
+            blockers.append("missing data-owner --dev2-data-disposition-ref for "
+                            "the current DEV2 records, identity, DLQ and Health Public versions")
+        if (ctx.dev2_cloudtrail_disposition_ref
+                and not cloudtrail_disposition_ref):
+            blockers.append("invalid --dev2-cloudtrail-disposition-ref; expected "
+                            "a printable 6..128 character approval reference")
+        destructive_cloudtrail = [
+            item for item in plan_json.get("resource_changes", [])
+            if "delete" in ((item.get("change") or {}).get("actions") or [])
+            and (str(item.get("address", "")).startswith("module.cloudtrail.")
+                 or item.get("type") == "aws_cloudtrail")
+        ]
+        if destructive_cloudtrail and not cloudtrail_disposition_ready:
+            blockers.append("CloudTrail history disposition required: provide "
+                            "archive-and-source-emptied or "
+                            "delete-approved-and-source-emptied plus its owner "
+                            "--dev2-cloudtrail-disposition-ref; trail/bucket deletion remains blocked")
+
+        state_after_result = runner.state_pull()
+        addresses_after_result = runner.state_list()
+        if state_after_result.returncode != 0 or addresses_after_result.returncode != 0:
+            blockers.append("unable to re-verify state after planning")
+        else:
+            try:
+                state_after = json.loads(state_after_result.stdout)
+            except (TypeError, json.JSONDecodeError):
+                blockers.append("state after planning is not readable JSON")
+                state_after = {}
+            after_addresses = {
+                line.strip() for line in addresses_after_result.stdout.splitlines()
+                if line.strip()
+            }
+            before_identity = (
+                state_identity_before.get("lineage"),
+                state_identity_before.get("serial"),
+            )
+            after_identity = (state_after.get("lineage"), state_after.get("serial"))
+            print(f"DEV2 state verified: lineage={before_identity[0]}, "
+                  f"serial={before_identity[1]}, addresses={len(state_addresses_before)}")
+            if before_identity != after_identity:
+                blockers.append("Terraform state lineage/serial changed during plan "
+                                f"({before_identity!r} -> {after_identity!r})")
+            if state_addresses_before != after_addresses:
+                blockers.append("Terraform state addresses changed during plan")
+            planned_deletes = {
+                item.get("address") for item in plan_json.get("resource_changes", [])
+                if "delete" in ((item.get("change") or {}).get("actions") or [])
+            }
+            unknown_deletes = planned_deletes - state_addresses_before
+            if unknown_deletes:
+                blockers.append("plan includes destructive addresses not present "
+                                "in verified workspace state: "
+                                + ", ".join(sorted(unknown_deletes)))
+
+    print(f"RIS destroy safety gate: {msg}")
+
+    shared = _guard_shared_infra(
+        runner, plan_file, ctx, required=True,
+        allow_dev2_root_data=dev2_teardown_ready,
+    )
     print(f"Shared infrastructure gate: {shared.message}")
     if not shared.safe:
-        print(f"error: destroy is a shared teardown; pass "
-              f"--shared-teardown-intent <reference>. {shared.message}",
-              file=sys.stderr)
-        return 1
+        blockers.append("Shared infrastructure: " + shared.message)
     changed = _plan_unchanged(runner, plan_file, shared)
     if changed:
-        print(f"error: {changed}", file=sys.stderr)
+        blockers.append(changed)
+
+    if blockers:
+        path = _resolve_plan_path(runner, plan_file)
+        digest = _sha256_file(path) if path.is_file() else "unavailable"
+        print("DEV2 DESTROY PLAN BLOCKED — no apply; all installer gates were "
+              "checked:", file=sys.stderr)
+        for blocker in dict.fromkeys(blockers):
+            print(f"  - {blocker}", file=sys.stderr)
+        if dev2_scope:
+            print(f"  plan: {path}\n  sha256: {digest}", file=sys.stderr)
         return 1
+
+    if plan_only:
+        path = _resolve_plan_path(runner, plan_file)
+        if not path.is_file():
+            print("error: guarded destroy plan is missing; refusing to "
+                  "report a reviewable plan", file=sys.stderr)
+            return 1
+        digest = _sha256_file(path)
+        print(f"DESTROY PLAN ONLY: no resources changed")
+        print(f"  plan: {path}")
+        print(f"  sha256: {digest}")
+        return 0
 
     apply_res = runner.run_and_get_result(["apply", plan_file],
                                           ensure_workspace=True)
@@ -2942,7 +3206,11 @@ def _cmd_install(
                + str(plan_json["_guardError"]))
         print(f"error: {msg}", file=sys.stderr)
         return 1
-    safe, msg = is_plan_safe(plan_json, ctx.project_name, ctx.environment)
+    initial_dev2 = _dev2_empty_workspace_initial_plan(runner, plan_json, ctx)
+    safe, msg = is_plan_safe(
+        plan_json, ctx.project_name, ctx.environment,
+        allow_dev2_initial_create=initial_dev2,
+    )
     print(f"Safety gate: {msg}")
     if not safe:
         print(f"error: {msg}", file=sys.stderr)
@@ -3108,6 +3376,14 @@ def build_parser() -> argparse.ArgumentParser:
             "delete shared infrastructure. Without it such a plan is refused."
         ),
     )
+    parser.add_argument("--dev2-data-disposition-ref", default=None)
+    parser.add_argument(
+        "--dev2-cloudtrail-disposition", default=None,
+        choices=["archive-and-source-emptied", "delete-approved-and-source-emptied"],
+    )
+    parser.add_argument("--dev2-cloudtrail-disposition-ref", default=None)
+    parser.add_argument("--plan-only", action="store_true",
+                        help="For destroy only: complete guards, stop before apply.")
     parser.add_argument(
         "--diagnostic-no-lock",
         action="store_true",
@@ -3115,7 +3391,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     # GLUE-01: composite lifecycle toggle (default on; OFF for pure-RIS).
     parser.add_argument(
-        "--composite/--no-composite",
+        "--composite",
+        action=argparse.BooleanOptionalAction,
         dest="composite",
         default=True,
         help="Enable composite Orders-component lifecycle (default: on). "
@@ -3193,6 +3470,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             extra_vars=extra_vars,
             composite=parsed.composite,
             shared_teardown_intent=parsed.shared_teardown_intent,
+            dev2_data_disposition_ref=parsed.dev2_data_disposition_ref,
+            dev2_cloudtrail_disposition=parsed.dev2_cloudtrail_disposition,
+            dev2_cloudtrail_disposition_ref=parsed.dev2_cloudtrail_disposition_ref,
             _workdir_base=parsed.workdir_base or "",
         )
     except ValueError as exc:
@@ -3221,7 +3501,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif parsed.command == "plan":
             results = _cmd_plan(ctx, out_file=parsed.out, diagnostic_no_lock=parsed.diagnostic_no_lock)
         elif parsed.command == "destroy":
-            return _cmd_destroy(ctx, out_file=parsed.out)
+            return _cmd_destroy(ctx, out_file=parsed.out, plan_only=parsed.plan_only)
         elif parsed.command == "package":
             return _cmd_package(ctx, bundle=parsed.bundle)
         elif parsed.command == "apply":

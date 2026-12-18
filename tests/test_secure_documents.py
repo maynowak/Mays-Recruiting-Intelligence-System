@@ -6,6 +6,7 @@ Tenant-Trennung, Delete, Unauth. Keine echten PII (synthetische IDs).
 
 import importlib.util
 import json
+import itertools
 import os
 import sys
 import unittest
@@ -33,9 +34,16 @@ class FakeS3:
         def response(self):
             return {"Error": {"Code": "NoSuchKey"}}
 
+    class NoSuchUpload(Exception):
+        @property
+        def response(self):
+            return {"Error": {"Code": "NoSuchUpload"}}
+
     def __init__(self):
         self.objects = {}
         self.signed = []
+        self.uploads = {}
+        self.upload_ids = itertools.count(1)
 
     def generate_presigned_url(self, op, Params, ExpiresIn):
         assert Params["Bucket"] == "documents-bucket"
@@ -53,6 +61,33 @@ class FakeS3:
     def delete_object(self, Bucket, Key):
         self.objects.pop(Key, None)
 
+    def create_multipart_upload(self, Bucket, Key, ContentType):
+        upload_id = f"upload-{next(self.upload_ids)}"
+        self.uploads[upload_id] = {"Key": Key, "ContentType": ContentType}
+        return {"UploadId": upload_id}
+
+    def list_parts(self, Bucket, Key, UploadId, MaxParts):
+        if UploadId not in self.uploads:
+            raise FakeS3.NoSuchUpload()
+        return {"Parts": [{"PartNumber": 1, "ETag": '"part-etag"'}]}
+
+    def complete_multipart_upload(self, Bucket, Key, UploadId, MultipartUpload):
+        assert self.uploads[UploadId]["Key"] == Key
+        assert MultipartUpload["Parts"] == [{"PartNumber": 1, "ETag": '"part-etag"'}]
+        self.objects[Key] = {"ContentLength": 4096,
+                             "ContentType": self.uploads[UploadId]["ContentType"]}
+        del self.uploads[UploadId]
+
+    def abort_multipart_upload(self, Bucket, Key, UploadId):
+        assert self.uploads[UploadId]["Key"] == Key
+        del self.uploads[UploadId]
+
+    def list_multipart_uploads(self, Bucket, Prefix, **kwargs):
+        return {"Uploads": [
+            {"Key": entry["Key"], "UploadId": upload_id}
+            for upload_id, entry in self.uploads.items()
+            if entry["Key"].startswith(Prefix)], "IsTruncated": False}
+
 
 def _env_bucket(monkeypatch=None):
     os.environ["DOCUMENTS_BUCKET"] = "documents-bucket"
@@ -67,6 +102,20 @@ class TestKeyScheme(unittest.TestCase):
         for bad in ("", "../x", "a/b", "x" * 65, None):
             with self.assertRaises(ValueError):
                 documents.build_key("t", "u", bad)
+
+
+class TestLegacyErasureFailsClosed(unittest.TestCase):
+    def test_requires_verified_owner_scope_before_rejecting_legacy_path(self):
+        class NoCallS3:
+            def __getattr__(self, _name):
+                raise AssertionError("legacy erasure must not call S3")
+
+        with self.assertRaises(ValueError):
+            documents.delete_all_for_user(NoCallS3(), user_id="user-1")
+
+        with self.assertRaises(documents.DocumentErasureUnavailable):
+            documents.delete_all_for_user(
+                NoCallS3(), user_id="user-1", tenant_id="tenant-1")
 
     def test_tenant_default(self):
         with self.assertRaises(ValueError):
@@ -95,6 +144,110 @@ class TestPresign(unittest.TestCase):
     def test_upload_rejects_content_type(self):
         with self.assertRaises(ValueError):
             documents.presign_upload(self.s3, "t", "u", "application/x-msdownload")
+
+    def test_controlled_upload_keeps_put_shape_but_does_not_create_final_object(self):
+        result = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-mpu")
+        self.assertIn("uploadUrl", result)
+        self.assertEqual(result["requiredHeaders"], {})
+        self.assertEqual(result["uploadId"], "upload-1")
+        self.assertNotIn("tenant/tenant-a/users/user-1/documents/doc-mpu", self.s3.objects)
+        self.assertEqual(self.s3.signed[-1][0], "upload_part")
+        self.assertEqual(self.s3.signed[-1][1], "tenant/tenant-a/users/user-1/documents/doc-mpu")
+
+    def test_controlled_completion_uses_s3_etag_and_abort_is_scoped(self):
+        result = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-mpu")
+        documents.complete_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-mpu", upload_id=result["uploadId"])
+        self.assertIn("tenant/tenant-a/users/user-1/documents/doc-mpu", self.s3.objects)
+        other = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-abort")
+        documents.abort_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-abort", upload_id=other["uploadId"])
+        self.assertNotIn(other["uploadId"], self.s3.uploads)
+
+    def test_reconciliation_aborts_open_upload_and_detects_completed_upload(self):
+        opened = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-open")
+        result = documents.reconcile_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-open", upload_id=opened["uploadId"])
+        self.assertEqual(result, "REVOKED")
+        self.assertNotIn(opened["uploadId"], self.s3.uploads)
+
+        done = documents.begin_controlled_upload(
+            self.s3, "tenant-a", "user-1", "application/pdf", doc_id="doc-done")
+        documents.complete_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-done", upload_id=done["uploadId"])
+        self.assertEqual(documents.reconcile_controlled_upload(
+            self.s3, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-done", upload_id=done["uploadId"]), "COMPLETED")
+
+    def test_parallel_upload_tickets_are_isolated_by_key_and_upload_id(self):
+        from concurrent.futures import ThreadPoolExecutor
+        def create(doc_id):
+            return documents.begin_controlled_upload(
+                self.s3, "tenant-a", "user-1", "application/pdf", doc_id=doc_id)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(create, ("doc-a", "doc-b", "doc-c", "doc-d")))
+        self.assertEqual(len({result["uploadId"] for result in results}), 4)
+        self.assertEqual(len({entry[1] for entry in self.s3.signed}), 4)
+
+    def test_delayed_part_is_retried_after_abort_before_quiescence(self):
+        class DelayedS3(FakeS3):
+            def __init__(self):
+                super().__init__()
+                self.abort_calls = 0
+
+            def abort_multipart_upload(self, Bucket, Key, UploadId):
+                self.abort_calls += 1
+                if self.abort_calls > 1:
+                    super().abort_multipart_upload(Bucket, Key, UploadId)
+
+        delayed = DelayedS3()
+        upload = documents.begin_controlled_upload(
+            delayed, "tenant-a", "user-1", "application/pdf", doc_id="doc-late")
+        result = documents.reconcile_controlled_upload(
+            delayed, tenant_id="tenant-a", user_id="user-1",
+            doc_id="doc-late", upload_id=upload["uploadId"])
+        self.assertEqual(result, "REVOKED")
+        self.assertEqual(delayed.abort_calls, 2)
+
+    def test_unknown_mpu_reconciliation_outcome_fails_closed(self):
+        class UnknownS3(FakeS3):
+            def list_parts(self, Bucket, Key, UploadId, MaxParts):
+                raise TimeoutError("synthetic unknown S3 outcome")
+
+        unknown = UnknownS3()
+        upload = documents.begin_controlled_upload(
+            unknown, "tenant-a", "user-1", "application/pdf", doc_id="doc-unknown")
+        with self.assertRaises(TimeoutError):
+            documents.reconcile_controlled_upload(
+                unknown, tenant_id="tenant-a", user_id="user-1",
+                doc_id="doc-unknown", upload_id=upload["uploadId"])
+
+    def test_unknown_owner_mpu_inventory_fails_closed(self):
+        class UnknownInventoryS3(FakeS3):
+            def list_multipart_uploads(self, Bucket, Prefix, **kwargs):
+                raise TimeoutError("synthetic unknown inventory outcome")
+
+        with self.assertRaises(TimeoutError):
+            documents.reconcile_owner_multipart_uploads(
+                UnknownInventoryS3(), tenant_id="tenant-a", user_id="user-1")
+
+    def test_owner_reconciliation_finds_orphan_mpu_and_preserves_other_owner(self):
+        key = "tenant/tenant-a/users/user-1/documents/orphan"
+        other_key = "tenant/tenant-a/users/user-2/documents/foreign"
+        self.s3.uploads["orphan-mpu"] = {"Key": key, "ContentType": "application/pdf"}
+        self.s3.uploads["other-mpu"] = {"Key": other_key, "ContentType": "application/pdf"}
+        assert documents.reconcile_owner_multipart_uploads(
+            self.s3, tenant_id="tenant-a", user_id="user-1")
+        self.assertNotIn("orphan-mpu", self.s3.uploads)
+        self.assertIn("other-mpu", self.s3.uploads)
 
     def test_download_missing_is_none(self):
         self.assertIsNone(documents.presign_download(self.s3, "t", "u", "nope123"))

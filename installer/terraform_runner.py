@@ -328,6 +328,14 @@ class TerraformRunner:
             args.extend(["-state", state_file])
         return self.run_and_get_result(args)
 
+    def workspace_list(self) -> TerraformResult:
+        """List existing workspaces without creating/selecting one."""
+        result = self._run_process(["workspace", "list"], workspace_ops=True)
+        return TerraformResult(
+            [self.terraform_bin, "workspace", "list"], result.returncode,
+            result.stdout, result.stderr,
+        )
+
     def state_show(
         self, address: str, state_file: Optional[str] = None
     ) -> TerraformResult:

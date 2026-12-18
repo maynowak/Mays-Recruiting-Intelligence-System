@@ -588,28 +588,32 @@ resource "aws_lambda_function" "agent" {
       # PRIVACY_RECEIPT_JOURNAL_ENABLED = "false"
       PRIVACY_RECEIPT_JOURNAL_ENABLED      = "false"
       ERASURE_OPERATION_TABLE              = var.erasure_operations_table_name
-      ERASURE_OPERATION_REPOSITORY_ENABLED = "false"
+      ERASURE_OPERATION_REPOSITORY_ENABLED = tostring(var.erasure_operation_repository_enabled)
       ERASURE_S3_PHASE_TABLE               = var.s3_erasure_phases_table_name
-      ERASURE_S3_PHASE_REPOSITORY_ENABLED  = "false"
-      ERASURE_S3_EXECUTION_ENABLED         = "false"
-      ERASURE_S3_QUIESCENCE_ENABLED        = "false"
-      ERASURE_WRITE_FREEZE_ENABLED         = "false"
+      ERASURE_S3_PHASE_REPOSITORY_ENABLED  = tostring(var.erasure_s3_phase_repository_enabled)
+      ERASURE_S3_EXECUTION_ENABLED         = tostring(var.erasure_s3_execution_enabled)
+      ERASURE_S3_QUIESCENCE_ENABLED        = tostring(var.erasure_s3_quiescence_enabled)
+      ERASURE_WRITE_FREEZE_ENABLED         = tostring(var.erasure_write_freeze_enabled)
       # Application deletion stays disconnected until the data-protection
       # decision (RG-09) explicitly enables it.
       ERASURE_APPLICATIONS_ENABLED         = "false"
-      ERASURE_UPLOAD_TICKET_LEDGER_ENABLED = "false"
-      ERASURE_UPLOAD_CUTOVER_ENABLED       = "false"
+      ERASURE_UPLOAD_TICKET_LEDGER_ENABLED = tostring(var.erasure_upload_ticket_ledger_enabled)
+      ERASURE_UPLOAD_CUTOVER_ENABLED       = tostring(var.erasure_upload_cutover_enabled)
       UPLOAD_TICKET_LEDGER_TABLE           = var.upload_ticket_ledger_table_name
       UPLOAD_CUTOVER_TABLE                 = var.upload_cutover_table_name
       UPLOAD_CUTOVER_ID                    = var.upload_cutover_id
       DELETION_LEDGER_ENABLED              = "false"
       # New partner/personal routes stay closed until the data-protection
       # decision is signed off; deploying infrastructure is not approval.
-      PARTNER_SURFACE_ENABLED      = var.partner_surface_enabled ? "true" : "false"
-      CONSENTS_TABLE               = var.consents_table_name
-      APPLICATION_CONSENT_ENFORCED = var.application_consent_enforced ? "true" : "false"
-      DELETION_LEDGER_TABLE        = var.deletion_ledger_table_name
-      LOG_LEVEL                    = var.log_level
+      PARTNER_SURFACE_ENABLED                 = var.partner_surface_enabled ? "true" : "false"
+      CONSENTS_TABLE                          = var.consents_table_name
+      APPLICATION_CONSENT_ENFORCED            = var.application_consent_enforced ? "true" : "false"
+      CV_STORAGE_CONSENT_ENFORCED             = var.cv_storage_consent_enforced ? "true" : "false"
+      SEARCH_PROFILE_STORAGE_CONSENT_ENFORCED = var.search_profile_storage_consent_enforced ? "true" : "false"
+      CONSENT_NOTICE_STATE_ENFORCED           = var.consent_notice_state_enforced ? "true" : "false"
+      CONSENT_PILOT_ALLOWLIST                 = var.consent_pilot_allowlist
+      DELETION_LEDGER_TABLE                   = var.deletion_ledger_table_name
+      LOG_LEVEL                               = var.log_level
       # Project-owned Orders facade + ATS endpoint for the domain agent.
       ORDERS_BASE_URL  = var.orders_base_url
       ATS_API_BASE_URL = var.ats_api_base_url

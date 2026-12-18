@@ -5,12 +5,15 @@
 pytest>=8.0.0
 pytest-cov>=5.0.0
 pytest-subtests>=0.11.0
+defusedxml>=0.7.1
 moto[s3,dynamodb,sqs]>=5.0.0
 requests>=2.31.0
 
 # Type checking (optional)
 mypy>=1.10.0
-types-all>=2024.1.0
+# Install only project-required types-* stubs alongside mypy; `types-all` is an
+# obsolete 2021 shim and its only published version (1.0.0) cannot satisfy the
+# former >=2024.1.0 constraint.
 
 # Code formatting
 black>=24.0.0

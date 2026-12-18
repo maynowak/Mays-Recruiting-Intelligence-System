@@ -1,0 +1,946 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-16T12:16:44.907908+00:00",
+  "profile": "MAYS_MODULE",
+  "ris_commit": "4a9b5474b8106acd3f961bd08c7788c5d8b87e62",
+  "mays_orders": {
+    "version_key": "dsgvo_candidate",
+    "expected_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+    "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
+    "checkout": "/home/runner/work/_temp/mays-candidate",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "linux",
+  "python": "3.14.10 (main, Oct 26 2026, 14:17:03) [GCC 15.2.0]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "16bcbc2f51a0cfc4232e02f0aca27e0f2b7e3218afe14b77a1cd3da075d35a32",
+    "worker_bundle_expected": "b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a",
+    "worker_bundle_matches_baseline": false,
+    "mays_test_version_map": "e8ac1d593e79d1188093668e4ef3309e2b56e1184d67546902c8ea8e974963ff"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "mays_lambda",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 600,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.484,
+      "tests_run": 600,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/scripts/unified_test_process.py",
+        "--unittest-start",
+        "tests"
+      ],
+      "stdout_tail": "d04\nprocessing event=PROCESSING_SUCCEEDED orderId=ord_2f4b1c9e0000000000000000 attemptId=2143a2c1-9587-49a2-9cca-0188b2e35d04\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=fdd7a205-6a88-48d5-a2f7-884869094f34\nprocessing event=PROCESSING_FAILED orderId=ord_2f4b1c9e0000000000000000 attemptId=fdd7a205-6a88-48d5-a2f7-884869094f34\nprocessing event=PROCESSING_LEASE_EXPIRED orderId=ord_2f4b1c9e0000000000000000\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=a3e8f68c-7ae6-4f2b-9caa-c70ef71d9ec3 attempts=1\nprocessing event=PROCESSING_SUCCEEDED orderId=ord_2f4b1c9e0000000000000000 attemptId=a3e8f68c-7ae6-4f2b-9caa-c70ef71d9ec3\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=6a1efa7f-6523-4f65-9281-2e5f867d9566\nprocessing event=PROCESSING_TECHNICAL_ERROR orderId=ord_2f4b1c9e0000000000000000 attemptId=6a1efa7f-6523-4f65-9281-2e5f867d9566\nprocessing event=PROCESSING_RETRY_RELEASED orderId=ord_2f4b1c9e0000000000000000 attemptId=6a1efa7f-6523-4f65-9281-2e5f867d9566\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=1525a034-252f-49e0-802e-c1cd0de307a2\nprocessing event=PROCESSING_SUCCEEDED orderId=ord_2f4b1c9e0000000000000000 attemptId=1525a034-252f-49e0-802e-c1cd0de307a2\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker processing: order_id=ord_2, status=CONFIRMED\nWorker batch done: processed=1, failed=1, total=2\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=e1936ed8-85ad-46f2-bb0c-e94aae9e2f45\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=4f0c67c3-f3a4-45a7-8115-ed0b87bec015\nprocessing event=PROCESSING_SUCCEEDED orderId=ord_2f4b1c9e0000000000000000 attemptId=4f0c67c3-f3a4-45a7-8115-ed0b87bec015\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nprocessing event=PROCESSING_CLAIMED orderId=ord_2f4b1c9e0000000000000000 attemptId=ce9a5c7b-abb1-403f-afc3-0e87abb7ceec\nprocessing event=PROCESSING_TECHNICAL_ERROR orderId=ord_2f4b1c9e0000000000000000 attemptId=ce9a5c7b-abb1-403f-afc3-0e87abb7ceec\nprocessing event=PROCESSING_RETRY_RELEASED orderId=ord_2f4b1c9e0000000000000000 attemptId=ce9a5c7b-abb1-403f-afc3-0e87abb7ceec\nWorker batch done: processed=0, failed=0, total=0\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker batch done: processed=2, failed=0, total=2\nWorker: invalid message format (missing orderId or status)\nWorker batch done: processed=0, failed=1, total=1\nWorker: unparseable message (Expecting value: line 1 column 1 (char 0))\nWorker batch done: processed=0, failed=1, total=1\nWorker: unparseable message (Expecting value: line 1 column 1 (char 0))\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker batch done: processed=2, failed=1, total=3\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker batch done: processed=1, failed=0, total=1\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker: technical error for message m1: boom\nWorker batch done: processed=0, failed=1, total=1\nInvalid transition: CANCELLED -> CONFIRMED\nOrder ord_2f4b1c9e0000000000000000 already in status CONFIRMED (idempotent)\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nOrder not found for processing: ord_2f4b1c9e0000000000000000\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nStale message for ord_2f4b1c9e0000000000000000: PROCESSING is ahead of CONFIRMED\nConditional update lost for ord_2f4b1c9e0000000000000000; classified as rejected\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nConditional update lost for ord_2f4b1c9e0000000000000000; classified as noop\nWorker processing: order_id=ord_1, status=CONFIRMED\nWorker processing: order_id=ord_2, status=CONFIRMED\nWorker batch done: processed=1, failed=1, total=2\nOrder ord_2f4b1c9e0000000000000000 already in status CONFIRMED (idempotent)\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nHandler for orderType 'test.worker.failing' failed for ord_2f4b1c9e0000000000000000: business failure\nUnknown orderType 'Bad/Type' for ord_2f4b1c9e0000000000000000 (no handler registered)\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nOrder ord_2f4b1c9e0000000000000000 transitioned PENDING -> CONFIRMED\nUnknown orderType 'never.registered.type' for ord_2f4b1c9e0000000000000000 (no handler registered)\n",
+      "stderr_tail": "_value_in_code (test_terraform_transport_module.TestResultConsumerWiring.test_secret_has_no_value_in_code) ... ok\ntest_secret_policy_is_scoped_to_the_secret (test_terraform_transport_module.TestResultConsumerWiring.test_secret_policy_is_scoped_to_the_secret) ... ok\ntest_accepts_generic_and_namespaced (test_validation.TestOrderTypeValidationP02E.test_accepts_generic_and_namespaced) ... ok\ntest_defaults_to_generic (test_validation.TestOrderTypeValidationP02E.test_defaults_to_generic) ... ok\ntest_existing_payload_stays_compatible (test_validation.TestOrderTypeValidationP02E.test_existing_payload_stays_compatible) ... ok\ntest_identity_fields_are_still_rejected_in_body (test_validation.TestOrderTypeValidationP02E.test_identity_fields_are_still_rejected_in_body) ... ok\ntest_rejects_invalid_values (test_validation.TestOrderTypeValidationP02E.test_rejects_invalid_values) ... ok\ntest_accepts_valid_body (test_validation.TestValidateCreateOrder.test_accepts_valid_body) ... ok\ntest_rejects_empty_items (test_validation.TestValidateCreateOrder.test_rejects_empty_items) ... ok\ntest_rejects_float_unit_price (test_validation.TestValidateCreateOrder.test_rejects_float_unit_price) ... ok\ntest_rejects_invalid_currency (test_validation.TestValidateCreateOrder.test_rejects_invalid_currency) ... ok\ntest_rejects_invalid_email (test_validation.TestValidateCreateOrder.test_rejects_invalid_email) ... ok\ntest_rejects_missing_customer_name (test_validation.TestValidateCreateOrder.test_rejects_missing_customer_name) ... ok\ntest_rejects_non_object_body (test_validation.TestValidateCreateOrder.test_rejects_non_object_body) ... ok\ntest_rejects_quantity_with_fraction (test_validation.TestValidateCreateOrder.test_rejects_quantity_with_fraction) ... ok\ntest_rejects_quantity_zero (test_validation.TestValidateCreateOrder.test_rejects_quantity_zero) ... ok\ntest_rejects_unknown_item_field (test_validation.TestValidateCreateOrder.test_rejects_unknown_item_field) ... ok\ntest_rejects_unknown_top_level_field (test_validation.TestValidateCreateOrder.test_rejects_unknown_top_level_field) ... ok\ntest_accepts_limit_range (test_validation.TestValidateListParams.test_accepts_limit_range) ... ok\ntest_default_limit_20 (test_validation.TestValidateListParams.test_default_limit_20) ... ok\ntest_passes_next_token_through (test_validation.TestValidateListParams.test_passes_next_token_through) ... ok\ntest_rejects_limit_out_of_range (test_validation.TestValidateListParams.test_rejects_limit_out_of_range) ... ok\ntest_accepts_ord_alphanumeric (test_validation.TestValidateOrderId.test_accepts_ord_alphanumeric) ... ok\ntest_rejects_invalid_format (test_validation.TestValidateOrderId.test_rejects_invalid_format) ... ok\ntest_accepts_valid_status (test_validation.TestValidateStatus.test_accepts_valid_status) ... ok\ntest_rejects_invalid_status (test_validation.TestValidateStatus.test_rejects_invalid_status) ... ok\n\n----------------------------------------------------------------------\nRan 600 tests in 0.484s\n\nOK\n",
+      "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "source_mode": "temporary_detached_git_clone"
+    },
+    {
+      "group": "mays_module_builder",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 149,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 6.86,
+      "tests_run": 149,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/scripts/unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "module_builder/tests",
+        "--junitxml=/tmp/ris-qa-sandbox-g42a_dly/pytest-junit.xml"
+      ],
+      "stdout_tail": "........................................................................ [ 48%]\n........................................................................ [ 96%]\n.....                                                                    [100%]\n149 passed in 6.86s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_directory_without_manifest_is_unverified",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_empty_directory_is_new",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_invalid_manifest_is_unverified",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_legacy_manifest_without_fingerprints",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_managed_project_detected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_manifest_path_traversal_is_conflicted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_missing_directory_is_new",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestProjectIdentity::test_project_name_mismatch_is_conflicted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_add",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_managed_file_deleted_by_user",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_new_and_removed_parameters",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_remove_candidate_is_not_deleted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_unmanaged_file_at_target_path_conflict",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_update_safe",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_user_config_is_preserved",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_user_modified_but_already_target",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_user_modified_conflict",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestDiff::test_user_owned_unknown_file_reported",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_apply_does_not_delete_removed_files",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_apply_keeps_user_modified_files",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_apply_refuses_conflicts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_apply_writes_only_safe_changes",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_path_traversal_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_repeat_upgrade_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_symlink_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestApply::test_write_error_does_not_claim_success",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestReport::test_report_has_no_secrets_or_contents",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_apply_noop",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_dry_run_detects_conflict",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_dry_run_does_not_change_files",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_manifest_v2_written",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_missing_project",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_requires_dry_run_or_apply",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_builder_upgrade.TestRealBuildAndCli::test_target_version_mismatch",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_force_keeps_foreign_files",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_invalid_project_names_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_missing_artifact_fails_closed_without_writing",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_nonempty_target_refused_without_force",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_unknown_preset_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestPreflightFailClosed::test_valid_project_names_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactIntegrityGate::test_missing_archive_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactIntegrityGate::test_real_repository_artifact_is_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactIntegrityGate::test_stale_archive_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestVariableDefaultBlockLocal::test_hmac_default_is_preserved_when_boundary_is_null",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestVariableDefaultBlockLocal::test_neighbouring_defaults_stay_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_ambiguous_variable_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_boundary_already_null_is_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_boundary_arn_default_is_neutralised",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_hmac_default_stays_empty_string",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_missing_variable_fails_closed_when_required",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_multiline_variable_definition_is_supported",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_neighbouring_defaults_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_non_literal_default_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_reversed_order_does_not_touch_hmac",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestReplaceVariableDefaultUnit::test_transformation_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactProvenance::test_manifest_artifact_hash_matches_generated_file",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactProvenance::test_repeated_build_is_reproducible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestArtifactProvenance::test_tampered_archive_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_cognito_backup_artifact_reproducible_in_target",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_complete_preset_contains_optional_privacy_secret",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_expected_layout",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_lambda_artifact_hashes_match_source",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_manifest_content",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_no_backend_and_no_state_plan_artifacts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_no_original_repo_dependency_in_terraform",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_files_present_in_target",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_gate_negative_missing_tag",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_gate_negative_region",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_gate_negative_resource_type",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_gate_positive",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_policy_project_substituted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_project_name_default_substituted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_readme_mentions_privacy_blocked_and_backend",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_rebuild_is_deterministic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestGeneratedProject::test_versions_tf_contains_terraform_block",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestTransformations::test_extract_terraform_block",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestTransformations::test_extract_unclosed_block_fails",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestTransformations::test_substitute_fails_when_pattern_missing",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestTransformations::test_substitute_project_name",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestCli::test_build_complete_via_cli",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestCli::test_build_requires_target_and_project_name",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestCli::test_presets_command",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestCli::test_unknown_preset_via_cli_lists_choices",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_custom_build_deterministic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_custom_manifest_contains_selection",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_custom_output_free_of_states_and_plans",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_duplicate_module_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_full_custom_selection_equivalent_to_complete",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_iam_with_sqs_keeps_wiring",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_iam_without_sqs_valid",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_lambda_without_sqs_readme_note",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_lambda_without_sqs_sync_only",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_missing_dependencies_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_nothing_added_silently",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_single_module_dynamodb",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_sqs_outputs_dropped_without_sqs_module",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_sqs_worker_still_requires_sqs",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_transitive_dependency_reported",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_unknown_module_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionB1::test_valid_combination_lambda_chain",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionCliB1::test_cli_modules_build",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionCliB1::test_cli_preset_and_modules_mutually_exclusive",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestModuleSelectionCliB1::test_cli_unknown_module_message",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_b1_without_with_deps_still_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_cli_with_deps_transparency_output",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_cli_without_with_deps_output_unchanged",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_cycle_detected_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_duplicates_rejected_with_deps",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_inconsistent_catalog_entry_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_multi_used_dependency_appears_once",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_readme_documents_added_deps",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_unknown_module_rejected_with_deps",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_with_deps_deterministic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_wp3_a_iam_direct_dependency",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_wp3_b_lambda_transitive_without_sqs",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_wp3_c_sqs_worker_full_chain",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_wp3_d_api_all_transitive",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestWithDepsB2::test_wp3_e_dynamodb_no_additions",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_cli_orders_service_preset",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_cli_orders_service_rejects_modules",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_iam_sqs_gate_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_iam_sqs_gate_wired_plan_known",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_main_composition",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_manifest_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_module_layout",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_module_mode_deterministic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_module_mode_fail_closed_missing_artifact",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_module_mode_respects_force_protection",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_outputs_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_readme_contract_and_example",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_variables_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceModule::test_versions_tf_contains_terraform_block",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceGeneratedTerraform::test_every_variable_reference_is_declared",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceGeneratedTerraform::test_generated_module_passes_terraform_fmt_init_validate",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceGeneratedTerraform::test_out_of_contract_privacy_wiring_removed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceGeneratedTerraform::test_referenced_variables_match_audited_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestOrdersServiceGeneratedTerraform::test_unknown_out_of_contract_module_reference_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_external_creates_no_cognito_resources",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_external_uses_existing_references",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_incomplete_external_refs_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_jwt_authorizer_stays_active",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_managed_cognito_module_with_count_gate",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_managed_is_default",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_manifest_notes_external_cognito",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_output_names_and_external_safe_values",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_readme_documents_both_modes",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_tags_preserved",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "module_builder.tests.test_module_builder.TestExternalCognitoIntegration::test_worker_sqs_dynamodb_stay_mandatory",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "source_mode": "temporary_detached_git_clone"
+    },
+    {
+      "group": "mays_installer",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 81,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 17.415,
+      "tests_run": 81,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/scripts/unified_test_process.py",
+        "--unittest-module",
+        "installer.tests.test_installer"
+      ],
+      "stdout_tail": "",
+      "stderr_tail": "reate_run_dir (installer.tests.test_installer.TestRunDirectoryManager.test_create_run_dir) ... ok\ntest_save_context (installer.tests.test_installer.TestRunDirectoryManager.test_save_context) ... ok\ntest_no_secret_leakage_in_sarif (installer.tests.test_installer.TestSarifAdapter.test_no_secret_leakage_in_sarif)\nTest that SARIF doesn't leak secrets. ... ok\ntest_sarif_adapter_exists (installer.tests.test_installer.TestSarifAdapter.test_sarif_adapter_exists)\nTest that SARIF adapter script exists. ... ok\ntest_sarif_conversion (installer.tests.test_installer.TestSarifAdapter.test_sarif_conversion)\nTest that native dependency result converts to SARIF. ... ok\ntest_sarif_deterministic (installer.tests.test_installer.TestSarifAdapter.test_sarif_deterministic)\nTest that SARIF generation is deterministic. ... ok\ntest_sarif_error_conversion (installer.tests.test_installer.TestSarifAdapter.test_sarif_error_conversion)\nTest SARIF conversion for error status. ... ok\ntest_sarif_multiple_findings (installer.tests.test_installer.TestSarifAdapter.test_sarif_multiple_findings)\nTest SARIF with multiple dependency findings. ... ok\ntest_sarif_no_native_top_level_fields (installer.tests.test_installer.TestSarifAdapter.test_sarif_no_native_top_level_fields)\nTest that SARIF doesn't contain native top-level fields. ... ok\ntest_state_list (installer.tests.test_installer.TestStateCommands.test_state_list)\nTest state list command. ... ok\ntest_plan_result_from_json (installer.tests.test_installer.TestTerraformRunner.test_plan_result_from_json)\nTest PlanResult from JSON. ... ok\ntest_validate_failure (installer.tests.test_installer.TestTerraformRunner.test_validate_failure)\nTest validate failure. ... ok\ntest_validate_success (installer.tests.test_installer.TestTerraformRunner.test_validate_success)\nTest validate success. ... ok\ntest_version (installer.tests.test_installer.TestTerraformRunner.test_version)\nTest version command. ... ok\ntest_aws_profile_check_fail (installer.tests.test_installer.TestValidationLayer.test_aws_profile_check_fail)\nTest AWS profile check fails. ... ok\ntest_aws_profile_check_pass (installer.tests.test_installer.TestValidationLayer.test_aws_profile_check_pass)\nTest AWS profile check passes. ... ok\ntest_terraform_cli_check (installer.tests.test_installer.TestValidationLayer.test_terraform_cli_check)\nTest Terraform CLI check. ... ok\ntest_validation_result_summary (installer.tests.test_installer.TestValidationLayer.test_validation_result_summary)\nTest validation result summary. ... ok\ntest_without_yes_requires_approval (installer.tests.test_installer.TestYesFlagBehavior.test_without_yes_requires_approval)\nAn empty answer at the approval prompt is a safe default-deny. ... ok\ntest_yes_flag_skips_approval_prompt (installer.tests.test_installer.TestYesFlagBehavior.test_yes_flag_skips_approval_prompt)\n--yes must apply exactly once without reading from stdin. ... ok\n\n----------------------------------------------------------------------\nRan 81 tests in 17.415s\n\nOK\n",
+      "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "source_mode": "temporary_detached_git_clone"
+    },
+    {
+      "group": "mays_seed_tools",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.064,
+      "tests_run": 28,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/scripts/unified_test_process.py",
+        "--unittest-start",
+        "tests"
+      ],
+      "stdout_tail": "",
+      "stderr_tail": "eedData.test_t03_primary_keys_correct) ... ok\ntest_t04_gsi_fields_correct (test_seed_orders.TestDemoSeedData.test_t04_gsi_fields_correct) ... ok\ntest_t05_statuses_valid (test_seed_orders.TestDemoSeedData.test_t05_statuses_valid) ... ok\ntest_t06_version_present_and_numeric (test_seed_orders.TestDemoSeedData.test_t06_version_present_and_numeric) ... ok\ntest_t07_is_test_data_true (test_seed_orders.TestDemoSeedData.test_t07_is_test_data_true) ... ok\ntest_t08_line_total_correct (test_seed_orders.TestDemoSeedData.test_t08_line_total_correct) ... ok\ntest_t09_total_amount_equals_sum_line_total (test_seed_orders.TestDemoSeedData.test_t09_total_amount_equals_sum_line_total) ... ok\ntest_delete_removes_only_demo_seed_items_with_is_test_data (test_seed_orders.TestDemoSeedDeletion.test_delete_removes_only_demo_seed_items_with_is_test_data) ... ok\ntest_delete_skips_demo_key_without_is_test_data (test_seed_orders.TestDemoSeedDeletion.test_delete_skips_demo_key_without_is_test_data) ... ok\ntest_demo_keys_are_exactly_50_from_file (test_seed_orders.TestDemoSeedDeletion.test_demo_keys_are_exactly_50_from_file) ... ok\ntest_demo_normalization_preserves_is_test_data_and_version (test_seed_orders.TestDemoSeedImport.test_demo_normalization_preserves_is_test_data_and_version) ... ok\ntest_t10_importer_validates_all_50 (test_seed_orders.TestDemoSeedImport.test_t10_importer_validates_all_50) ... ok\ntest_t11_dry_run_writes_nothing (test_seed_orders.TestDemoSeedImport.test_t11_dry_run_writes_nothing) ... ok\ntest_t12_second_seed_run_creates_no_duplicates (test_seed_orders.TestDemoSeedImport.test_t12_second_seed_run_creates_no_duplicates) ... ok\ntest_t01_has_exactly_1000_orders (test_seed_orders.TestSeedData.test_t01_has_exactly_1000_orders) ... ok\ntest_t02_pk_and_sk_fields (test_seed_orders.TestSeedData.test_t02_pk_and_sk_fields) ... ok\ntest_t03_no_duplicate_pk_sk (test_seed_orders.TestSeedData.test_t03_no_duplicate_pk_sk) ... ok\ntest_t04_gsi_fields_correct (test_seed_orders.TestSeedData.test_t04_gsi_fields_correct) ... ok\ntest_t05_statuses_valid (test_seed_orders.TestSeedData.test_t05_statuses_valid) ... ok\ntest_t06_amounts_valid (test_seed_orders.TestSeedData.test_t06_amounts_valid) ... ok\ntest_t07_timestamps_valid_iso8601 (test_seed_orders.TestSeedData.test_t07_timestamps_valid_iso8601) ... ok\ntest_dry_run_writes_nothing (test_seed_orders.TestSeedImport.test_dry_run_writes_nothing) ... ok\ntest_normalize_sets_line_total_and_version (test_seed_orders.TestSeedImport.test_normalize_sets_line_total_and_version) ... ok\ntest_t08_import_writes_1000_items (test_seed_orders.TestSeedImport.test_t08_import_writes_1000_items) ... ok\ntest_t09_second_run_is_idempotent_no_extra_items (test_seed_orders.TestSeedImport.test_t09_second_run_is_idempotent_no_extra_items) ... ok\ntest_t10_item_count_is_1000_after_import (test_seed_orders.TestSeedImport.test_t10_item_count_is_1000_after_import) ... ok\n\n----------------------------------------------------------------------\nRan 28 tests in 0.064s\n\nOK\n",
+      "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "source_mode": "temporary_detached_git_clone"
+    },
+    {
+      "group": "mays_cognito_backup",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.02,
+      "tests_run": 2,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/scripts/unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "cognito_backup/tests",
+        "--junitxml=/tmp/ris-qa-sandbox-s2frtmt4/pytest-junit.xml"
+      ],
+      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.02s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "cognito_backup.tests.test_manifest::test_manifest_creation",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "cognito_backup.tests.test_restore::test_cross_project_block",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "source_mode": "temporary_detached_git_clone"
+    }
+  ],
+  "profile_status": "PASS",
+  "module_artifact": {
+    "path": "/home/runner/work/Mays-Recruiting-Intelligence-System/Mays-Recruiting-Intelligence-System/terraform/modules/mays_orders",
+    "source_commit": null,
+    "source_commit_resolved": null,
+    "zip_sha256": null,
+    "manifest_sha256": null,
+    "status": "BLOCKED",
+    "errors": []
+  }
+}

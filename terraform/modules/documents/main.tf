@@ -20,6 +20,24 @@ resource "aws_s3_bucket_versioning" "documents" {
   }
 }
 
+# Safety-net cleanup for abandoned sessions. This is not used as quiescence
+# evidence: runtime reconciliation explicitly aborts and re-lists each ticket's
+# multipart upload before S3 inventory.
+resource "aws_s3_bucket_lifecycle_configuration" "documents" {
+  bucket = aws_s3_bucket.documents.id
+
+  rule {
+    id     = "abort-incomplete-document-multipart-uploads"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
   bucket = aws_s3_bucket.documents.id
 

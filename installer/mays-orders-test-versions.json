@@ -1,9 +1,19 @@
 {
   "schema_version": 1,
   "purpose": "QA-only version map; does not change runtime, module, installer, or deployment pins.",
+  "matrix_reconciliation": {
+    "baseline_repository": "maynowak/Mays-Recruiting-Intelligence-System",
+    "baseline_main_commit": "b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9",
+    "dsgvo_source_commit": "8b69ad34cf28e59e79ee2f89631e5371014652ad",
+    "resolution": "Preserve the main/upgrader candidate registrations and add the DSGVO candidate under a distinct key; historical reports retain their original version_key values."
+  },
   "versions": {
     "integrated": {
       "commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+      "commit_date": "2026-11-25",
+      "repository": "maynowak/mays-order-aws",
+      "branch": "feature/mo-ris-order-description-compat-01",
+      "development_stage": "ACTIVE_GENERATED_MODULE_SOURCE",
       "release": "builder-integrated-source",
       "source_of_truth": [
         "installer/mays-orders-builder.pinned.json",
@@ -14,6 +24,10 @@
     },
     "upgrade_candidate": {
       "commit": "452993aed2f9a1ad313194182de6c79f501dd79c",
+      "commit_date": "2026-12-04",
+      "repository": "maynowak/mays-order-aws",
+      "branch": "main",
+      "development_stage": "UPGRADER_CANDIDATE",
       "release": "main-consolidated-b4-b5-b10-b11",
       "source_of_truth": "Mays-Orders origin/main at 2026-12-07; exact source checkout and commit history",
       "status": "CANDIDATE_ONLY_FRESH_INTEGRATION_TESTS_REQUIRED",
@@ -23,6 +37,22 @@
         "77b2c006e1350b92e6737426e0ea517190b42ae7",
         "90cb6cb3c414d80c9b2249aa1d142ee3db4ecf09"
       ]
+    },
+    "dsgvo_candidate": {
+      "commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+      "commit_date": "2026-12-04",
+      "repository": "maynowak/mays-order-aws",
+      "branch": "feature/mo-dsgvo-builder-integration-06",
+      "development_stage": "DSGVO_CANDIDATE_ALPHA_2_QA_ONLY",
+      "candidate_id": "mo-ris-dsgvo-integration-05",
+      "version": "0.1.0-alpha.2",
+      "release": "mo-ris-dsgvo-integration-05-0.1.0-alpha.2",
+      "source_of_truth": [
+        "exact clean candidate checkout",
+        "provider-candidate.json",
+        "docs/reports/RIS-MO-DSGVO-CANDIDATE-INTEGRATION-12.md"
+      ],
+      "status": "QA_ONLY_NOT_ACTIVE_PIN"
     },
     "upgrade_candidate_remediated": {
       "commit": "2b4767dd1413291e686ed939b2ec9b61bf0ea01b",
@@ -54,6 +84,10 @@
     },
     "upgrade_candidate_remediated_v5": {
       "commit": "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4",
+      "commit_date": "2026-12-08",
+      "repository": "maynowak/mays-order-aws",
+      "branch": "feature/mo-upgrade-candidate-remediation-02",
+      "development_stage": "UPGRADER_CANDIDATE_REMEDIATED_QA_ONLY",
       "release": "RIS-UPGRADE-GATE-FINAL-CLOSURE-01-BUILDER-PORTABILITY",
       "source_of_truth": "maynowak/mays-order-aws feature/mo-upgrade-candidate-remediation-02; exact pushed commit",
       "status": "QA_ONLY_DERIVED_FROM_452993A_NOT_PROMOTED",

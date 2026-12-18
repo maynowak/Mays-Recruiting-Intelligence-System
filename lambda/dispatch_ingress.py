@@ -17,9 +17,9 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from agents.runtime.work_queue import WorkEnqueueError, enqueue_work_item
+from agents.runtime.work_queue import enqueue_work_item
 from agents.runtime.upgrade_maintenance import assert_workers_enabled
 from agents.transport import VerifiedContext
 from agents.transport import order_transport as transport

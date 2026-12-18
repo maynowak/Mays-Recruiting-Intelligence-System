@@ -5,6 +5,7 @@ Projektdefinition, Clone, SHA-Resolution, Pin-Persistenz,
 Wiederholbarkeit, Projektisolation, Drift-Erkennung.
 """
 
+from pathlib import Path
 import json
 import os
 import subprocess
@@ -63,7 +64,6 @@ class TestProjectPinning(unittest.TestCase):
             os.path.join(self.repo_root, "installer", "projects", "demo_proj"))
 
     def test_definition_and_paths(self):
-        from pathlib import Path
         local = self.inst.project_local_dir("demo_proj", repo_root=Path(self.repo_root))
         self.assertEqual("demo_proj", local.name)
         self.assertEqual("projects", local.parent.name)
@@ -74,12 +74,11 @@ class TestProjectPinning(unittest.TestCase):
         self.assertNotIn("projects/demo", str(pin))
 
     def test_resolve_and_write_pin(self):
-        from pathlib import Path
         self._clone()
         sha = self.inst.resolve_remote_sha(self.remote, "main")
         self.assertEqual(sha, self.remote_sha)
         path = self.inst.write_pin("demo_proj", "main", repo_root=Path(self.repo_root))
-        record = json.loads(open(path).read())
+        record = json.loads(Path(path).read_text())
         self.assertEqual(record["project"], "demo_proj")
         self.assertEqual(record["git_url"], self.remote)
         self.assertEqual(record["branch"], "main")
@@ -87,7 +86,6 @@ class TestProjectPinning(unittest.TestCase):
         self.assertEqual(record["clone_path"], "installer/projects/demo_proj")
 
     def test_verify_ok_and_drift(self):
-        from pathlib import Path
         self._clone()
         self.inst.write_pin("demo_proj", "main", repo_root=Path(self.repo_root))
         self.assertTrue(self.inst.verify_pin("demo_proj", repo_root=Path(self.repo_root))["ok"])
@@ -103,12 +101,11 @@ class TestProjectPinning(unittest.TestCase):
         self.assertIn("Drift", verdict["reason"])
 
     def test_repeatability_and_isolation(self):
-        from pathlib import Path
         self._clone()
         p1 = self.inst.write_pin("demo_proj", "main", repo_root=Path(self.repo_root))
-        before = open(p1).read()
+        before = Path(p1).read_text()
         p2 = self.inst.write_pin("demo_proj", "main", repo_root=Path(self.repo_root))
-        after = open(p2).read()
+        after = Path(p2).read_text()
         # Wiederholbar: gleicher SHA (Datum darf sich aendern, SHA nicht)
         self.assertEqual(json.loads(before)["pinned_commit"],
                          json.loads(after)["pinned_commit"])
@@ -124,12 +121,10 @@ class TestProjectPinning(unittest.TestCase):
         self.assertTrue(self.inst.verify_pin("demo_proj2", repo_root=Path(self.repo_root))["ok"])
 
     def test_unknown_project_rejected(self):
-        from pathlib import Path
         with self.assertRaises(ValueError):
             self.inst.write_pin("unbekannt", repo_root=Path(self.repo_root))
 
     def test_discover_uses_established_local_dir(self):
-        from pathlib import Path
         self._clone()
         info = self.inst.discover_project("demo_proj")
         # Fallback-Pfad existiert nicht; local_dir schon:

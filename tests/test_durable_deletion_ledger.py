@@ -11,8 +11,7 @@ from agents.ecosystem.privacy_deletion_ledger import (
     EXPECTED_ABSENT, LedgerScope,
 )
 from agents.ecosystem.privacy_durable_deletion_ledger import (
-    DurableDeletionLedger, DurableDeletionLedgerConflict,
-    DurableDeletionLedgerError,
+    DurableDeletionLedger, DurableDeletionLedgerError,
 )
 
 

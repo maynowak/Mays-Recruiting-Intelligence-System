@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -21,6 +22,7 @@ OUTPUT = ROOT / "terraform" / "artifacts" / (
 EXPECTED_SHA256 = (
     "610004f6eae3531e4c87236439e491bcbf0c102ea29161fef247c2713c81ae6b"
 )
+SOURCE_REVISION = "f08dfff36b8d4727ebdbbe92b641fb60a4da88fd"
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)
 
 # Sorted by source path, matching build_zip.py at the deployed reader source
@@ -38,7 +40,13 @@ def build() -> dict[str, object]:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for source, name, newline in MEMBERS:
-            data = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
+            # Reconstruct the frozen artifact from its recorded source tree,
+            # not today's source: orders_reader.py intentionally evolved after
+            # RIS-DEV2's preserved deployment snapshot.
+            data = subprocess.run(
+                ["git", "show", f"{SOURCE_REVISION}:{source}"],
+                cwd=ROOT, check=True, capture_output=True,
+            ).stdout.replace(b"\r\n", b"\n")
             if newline == "CRLF":
                 data = data.replace(b"\n", b"\r\n")
             info = zipfile.ZipInfo(name, date_time=FIXED_DATE)
@@ -63,7 +71,7 @@ def build() -> dict[str, object]:
         "path": str(OUTPUT),
         "sha256": digest,
         "entries": len(MEMBERS),
-        "source_revision": "f08dfff36b8d4727ebdbbe92b641fb60a4da88fd",
+        "source_revision": SOURCE_REVISION,
         "compression": "DEFLATE",
         "create_system": 0,
     }

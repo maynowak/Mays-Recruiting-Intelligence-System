@@ -3,6 +3,7 @@
 DynamoDB Local integration is in tests/integration.
 """
 
+from pathlib import Path
 import copy
 import os
 import sys
@@ -297,11 +298,9 @@ class TestFailClosed(JournalHarness):
             self.journal.get_receipt(receipt.receipt_id, CTX)
 
     def test_no_scan_in_normal_repository(self):
-        source = open(
-            os.path.join(os.path.dirname(os.path.dirname(
+        source = Path(os.path.join(os.path.dirname(os.path.dirname(
                 os.path.abspath(__file__))),
-                "agents", "ecosystem", "privacy_receipt_journal.py"),
-            encoding="utf-8").read()
+                "agents", "ecosystem", "privacy_receipt_journal.py")).read_text(encoding="utf-8")
         self.assertNotIn(".scan(", source)
 
 
@@ -339,7 +338,7 @@ class TestDataMinimisation(JournalHarness):
 class TestTerraformJournalConfig(unittest.TestCase):
     def _read(self, *parts):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return open(os.path.join(root, *parts), encoding="utf-8").read()
+        return Path(os.path.join(root, *parts)).read_text(encoding="utf-8")
 
     def test_table_is_separate_and_subject_scoped(self):
         src = self._read("terraform", "modules", "dynamodb", "main.tf")

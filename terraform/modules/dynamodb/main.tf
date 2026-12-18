@@ -733,7 +733,7 @@ locals {
       agentId            = "analysis-agent"
       name               = "analysis-agent"
       version            = "1.0.0"
-      status             = "ACTIVE"
+      status             = "INACTIVE"
       description        = "Dünne Analyse-Orchestrierung (analysis.run): CV-, Job-, ATS-Tags und deterministischer Vergleich über die vorhandenen Parser"
       capabilities       = ["analysis.run"]
       supported_bodies   = ["1.0.0"]

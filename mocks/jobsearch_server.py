@@ -8,11 +8,10 @@ This mock simulates the Jobsearch server-side endpoint that:
 This mock is used only for integration testing within the RIS repository.
 """
 import json
-import os
 import threading
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
 from typing import Optional, Dict, Any
 import requests
 

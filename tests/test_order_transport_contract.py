@@ -7,6 +7,7 @@ existing Agent Body, and the result is correlated back to the original order.
 import json
 import os
 import sys
+from copy import deepcopy
 from datetime import datetime, timezone
 
 import pytest
@@ -95,6 +96,13 @@ def result_envelope(**overrides):
 class TestSchemaPositive:
     def test_valid_dispatch_is_accepted(self):
         assert validate_envelope(dispatch())["messageType"] == ORDER_DISPATCH
+
+    def test_dispatch_work_item_has_no_bearer_token_binding(self):
+        work = dispatch_to_work_item(dispatch(), CONTEXT, now=NOW,
+                                     work_id="work-identity-negative")
+        assert work["userId"] == "user-a"
+        assert work["issuer"] == "https://cognito.example/ris"
+        assert "auth" not in work
 
     def test_valid_result_is_accepted(self):
         assert validate_envelope(result_envelope())["messageType"] == ORDER_RESULT
@@ -336,8 +344,13 @@ class TestEndToEndThroughAgentBody:
         assert result["data"] == {"left": 17, "right": 25, "sum": 42}
 
         # and the same item also executes through the shared body
+        original_item = deepcopy(item)
         executed = body.execute(item)
         assert executed["data"]["sum"] == 42
+        repeated = body.execute(item)
+        assert repeated["success"] is True
+        assert repeated["data"] == executed["data"]
+        assert item == original_item
 
     def test_result_is_correlated_to_the_original_order(self):
         envelope, item, _result, row, _body = self._execute()

@@ -5,6 +5,7 @@ failures must never become 404/409) and F-7 (a failed parent-GSI query must
 not be replaced by a truncated user-level fallback).
 """
 
+from pathlib import Path
 import os
 import sys
 import unittest
@@ -230,7 +231,7 @@ class TestApiFailClosed(AtsHarness):
         self.assertNotIn("version", self.body(resp))
 
     def test_all_post_write_responses_use_guarded_read(self):
-        src = open(h.__file__, encoding="utf-8").read()
+        src = Path(h.__file__).read_text(encoding="utf-8")
         self.assertNotIn("stored or", src)
         self.assertIn("_post_write_response", src)
         self.assertIn("_partner_storage_guard", src)

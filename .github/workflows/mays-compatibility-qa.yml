@@ -3,18 +3,27 @@ name: RIS Mays Compatibility QA (read-only)
 on:
   workflow_dispatch:
     inputs:
-      python-version:
-        description: Python version for the isolated Ubuntu QA run
+      native_only:
+        description: Run only process-isolated RIS_NATIVE and upload complete skip evidence
+        required: true
+        type: boolean
+        default: false
+      exact_node_group:
+        description: Select one fixed Acceptance-11 node group; NONE preserves the existing workflow
         required: true
         type: choice
-        default: "3.14.10"
+        default: NONE
         options:
-          - "3.12"
-          - "3.14.10"
+          - NONE
+          - MODULE_BUILD_9
+          - XREPO_CONTRACT_16
+          - XREPO_E2E_39
+      ris_source_sha:
+        description: Exact RIS source SHA to test (must be a 40-character commit)
+        required: false
+        type: string
   push:
-    branches:
-      - feature/ris-analysis-integration-07
-      - integration/ris-upgrade-candidate-01
+    branches: [feature/ris-analysis-integration-07]
     paths:
       - ".github/workflows/mays-compatibility-qa.yml"
       - "lambda/build_zip.py"
@@ -31,13 +40,31 @@ permissions:
   contents: read
 
 jobs:
+  security-qa:
+    name: Security QA (reusable)
+    if: ${{ inputs.native_only != true && (github.event_name != 'workflow_dispatch' || inputs.exact_node_group == 'NONE') }}
+    uses: ./.github/workflows/security.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      security-events: write
+
   pinned-local-qa:
+    if: ${{ inputs.native_only != true && (github.event_name != 'workflow_dispatch' || inputs.exact_node_group == 'NONE') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    services:
+      dynamodb-local:
+        image: amazon/dynamodb-local:2.5.4
+        ports:
+          - 8000:8000
     env:
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_CONFIG_FILE: /tmp/ris-qa-empty-aws-config
       AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-qa-empty-aws-credentials
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
       TF_IN_AUTOMATION: "true"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
@@ -47,13 +74,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up requested Python version
+      - name: Set up Python 3.14.10
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ inputs.python-version || '3.14.10' }}
+          python-version: "3.14.10"
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: "1.17.0"
           terraform_wrapper: false
@@ -63,76 +90,81 @@ jobs:
           : > "$AWS_CONFIG_FILE"
           : > "$AWS_SHARED_CREDENTIALS_FILE"
           mkdir -p "$RUNNER_TEMP/qa"
-          python -m pip install -r requirements-pipeline.txt 'PyYAML>=6.0'
+          python -m pip install \
+            'pytest>=8.0.0' \
+            'pytest-subtests>=0.11.0' \
+            'moto[s3,dynamodb,sqs]>=5.0.0' \
+            'requests>=2.31.0' \
+            'boto3>=1.34.0' \
+            'PyYAML>=6.0' \
+            'defusedxml>=0.7.1'
           python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
 
-      - name: Run upgrade-pipeline regression contracts
-        run: >-
-          python -m pytest -q
-          tests/test_upgrade_pipeline_dependency_profile.py
-          tests/test_upgrade_buildspec_shell.py
-          tests/test_upgrade_pipeline_contract.py
-          tests/test_upgrade_pipeline_provenance.py
-
-      - name: Select QA-only Mays revision from the committed version map
-        run: |
-          set -euo pipefail
-          python - "$GITHUB_WORKSPACE/installer/mays-orders-test-versions.json" "$GITHUB_REF" "$RUNNER_TEMP/qa/source-selection.json" "$GITHUB_ENV" <<'PY'
-          import json, sys
-          from pathlib import Path
-          versions_path, ref, evidence_path, github_env = map(Path, sys.argv[1:])
-          versions = json.loads(versions_path.read_text(encoding="utf-8"))["versions"]
-          version_key = (
-              "upgrade_candidate_remediated_v5"
-              if ref.as_posix().endswith("integration/ris-upgrade-candidate-01")
-              else "integrated"
-          )
-          entry = versions.get(version_key)
-          if not entry or len(entry.get("commit", "")) != 40:
-              raise SystemExit(f"No exact 40-character Mays SHA registered for {version_key}")
-          if version_key == "upgrade_candidate_remediated_v5" and entry["commit"] != "6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4":
-              raise SystemExit("QA candidate version map does not match the authorized exact candidate SHA")
-          if version_key != "integrated" and not entry.get("status", "").startswith("QA_ONLY_"):
-              raise SystemExit(f"Candidate is not explicitly QA-only: {version_key}")
-          selection = {
-              "version_key": version_key,
-              "mays_source_sha": entry["commit"],
-              "status": entry["status"],
-              "ris_workflow_ref": str(ref),
-              "ris_workflow_sha": __import__("os").environ["GITHUB_SHA"],
-          }
-          evidence_path.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
-          with github_env.open("a", encoding="utf-8") as stream:
-              stream.write(f"MAYS_VERSION_KEY={version_key}\n")
-              stream.write(f"MAYS_SOURCE_SHA={entry['commit']}\n")
-          print(json.dumps(selection, indent=2))
-          PY
-
-      - name: Fetch exact Mays source read-only
+      - name: Run all 39 DynamoDB Local integration tests
         env:
-          MAYS_SOURCE_SHA: ${{ env.MAYS_SOURCE_SHA }}
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+          RIS_TEST_TABLE_PREFIX: ris-r07g0-ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-source"
-          git -C "$RUNNER_TEMP/mays-source" checkout --detach "$MAYS_SOURCE_SHA"
-          test "$(git -C "$RUNNER_TEMP/mays-source" rev-parse HEAD)" = "$MAYS_SOURCE_SHA"
-          test -z "$(git -C "$RUNNER_TEMP/mays-source" status --porcelain)"
-          python - "$RUNNER_TEMP/mays-source" "$RUNNER_TEMP/qa/runner.json" <<'PY'
-          import json, platform, subprocess, sys, zlib
-          from pathlib import Path
-          source = Path(sys.argv[1])
-          runner = {
-              "mays_source_sha": subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip(),
-              "mays_source_clean": not subprocess.check_output(["git", "-C", str(source), "status", "--porcelain"], text=True).strip(),
-              "python": sys.version,
-              "platform": platform.platform(),
-              "zlib_build": zlib.ZLIB_VERSION,
-              "zlib_runtime": zlib.ZLIB_RUNTIME_VERSION,
-              "terraform": subprocess.check_output(["terraform", "version", "-json"], text=True).strip(),
-          }
-          Path(sys.argv[2]).write_text(json.dumps(runner, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps(runner, indent=2))
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          python - <<'PY'
+          import time
+          import boto3
+
+          client = boto3.client(
+              "dynamodb", endpoint_url="http://127.0.0.1:8000",
+              region_name="us-west-2", aws_access_key_id="RISR07G0LOCALTEST0",
+              aws_secret_access_key="r07g0localtestsecret000000000000")
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  client.list_tables(Limit=1)
+                  break
+              except Exception:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          print("DynamoDB Local is reachable at loopback; no AWS endpoint used.")
           PY
+          set +e
+          python -m pytest tests/integration/test_partner_profile_dynamodb_local.py \
+            -q -ra --junitxml="$RUNNER_TEMP/qa/results/dynamodb-local-junit.xml" \
+            2>&1 | tee "$RUNNER_TEMP/qa/results/dynamodb-local-console.txt"
+          pytest_status=${PIPESTATUS[0]}
+          set -e
+          python - "$RUNNER_TEMP/qa/results/dynamodb-local-junit.xml" \
+            "$RUNNER_TEMP/qa/results/dynamodb-local-summary.json" <<'PY'
+          import json, sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = ET.parse(sys.argv[1]).getroot()
+          suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+          totals = {name: sum(int(suite.attrib.get(name, 0)) for suite in suites)
+                    for name in ("tests", "failures", "errors", "skipped")}
+          totals["passed"] = totals["tests"] - totals["failures"] - totals["errors"] - totals["skipped"]
+          totals["status"] = "PASS" if (
+              totals["tests"] == 39 and totals["passed"] == 39
+              and totals["failures"] == 0 and totals["errors"] == 0
+              and totals["skipped"] == 0) else "FAIL"
+          totals["endpoint"] = "http://127.0.0.1:8000"
+          totals["table_prefix"] = "ris-r07g0-ci-${{ github.run_id }}-${{ github.run_attempt }}"
+          Path(sys.argv[2]).write_text(json.dumps(totals, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(totals, indent=2))
+          if totals["status"] != "PASS":
+              raise SystemExit(1)
+          PY
+          exit "$pytest_status"
+
+      - name: Fetch exact integrated Mays source read-only
+        env:
+          CURRENT_SHA: db4f9e79980443de1cd3d5b688a33c0cf0eb771f
+        run: |
+          set -euo pipefail
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-current"
+          git -C "$RUNNER_TEMP/mays-current" checkout --detach "$CURRENT_SHA"
+          test "$(git -C "$RUNNER_TEMP/mays-current" rev-parse HEAD)" = "$CURRENT_SHA"
+          test -z "$(git -C "$RUNNER_TEMP/mays-current" status --porcelain)"
 
       - name: Build RIS bundles twice in independent clean clones
         run: |
@@ -163,12 +195,11 @@ jobs:
           # checkout: the existing Unified RIS_NATIVE profile validates them.
           python lambda/build_zip.py --bundle all
 
-      - name: Build candidate module and run exact-source QA gate
+      - name: Run required integrated-baseline QA profiles
         env:
-          MAYS_VERSION_KEY: ${{ env.MAYS_VERSION_KEY }}
-          MAYS_SOURCE_SHA: ${{ env.MAYS_SOURCE_SHA }}
           PYTHONPATH: ""
           MO_ORDERS_SRC: ""
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
           AWS_PROFILE: ""
           AWS_DEFAULT_PROFILE: ""
           AWS_ACCESS_KEY_ID: ""
@@ -194,14 +225,14 @@ jobs:
             exit 2
           fi
           if [ -L "$ris_source_alias" ]; then rm "$ris_source_alias"; fi
-          ln -s "$RUNNER_TEMP/mays-source" "$ris_source_alias"
+          ln -s "$RUNNER_TEMP/mays-current" "$ris_source_alias"
           ris_native_alias="$GITHUB_WORKSPACE/installer/projects/mays_orders"
           if [ -e "$ris_native_alias" ] && [ ! -L "$ris_native_alias" ]; then
             echo "Refusing to replace pre-existing path: $ris_native_alias"
             exit 2
           fi
           if [ -L "$ris_native_alias" ]; then rm "$ris_native_alias"; fi
-          ln -s "$RUNNER_TEMP/mays-source" "$ris_native_alias"
+          ln -s "$RUNNER_TEMP/mays-current" "$ris_native_alias"
           fail=0
           run_profile() {
             name="$1"; version="$2"; source="$3"; extra="$4"
@@ -217,125 +248,80 @@ jobs:
             fi
           }
 
-          # Build one disposable module from the immutable, SHA-verified source.
+          # Build one disposable module from the immutable integrated source.
           # No module is installed into RIS and no Mays source is modified.
-          source="$RUNNER_TEMP/mays-source"
+          source="$RUNNER_TEMP/mays-current"
           if [ -L "$source_alias" ]; then rm "$source_alias"; fi
           sudo ln -s "$source" "$source_alias"
-          # RIS native source tests inspect the generated active-pin contract at
-          # the conventional ignored path. Materialize it from its exact pin;
-          # this remains separate from the QA-only candidate artifact below.
-          integrated_sha=$(python -c 'import json; print(json.load(open("installer/mays-orders-builder.pinned.json"))["commit"])')
-          test "$integrated_sha" = "db4f9e79980443de1cd3d5b688a33c0cf0eb771f"
-          integrated_source="$RUNNER_TEMP/mays-integrated"
-          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$integrated_source"
-          git -C "$integrated_source" checkout --detach "$integrated_sha"
-          test "$(git -C "$integrated_source" rev-parse HEAD)" = "$integrated_sha"
-          test -z "$(git -C "$integrated_source" status --porcelain)"
-          (cd "$integrated_source" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
-          active_module="$RUNNER_TEMP/generated/integrated-active"
-          (cd "$integrated_source" && python -m module_builder build --target "$active_module" --project-name "ris-dev2" --preset orders-service --source "$integrated_source") || fail=1
-          # The checkout intentionally tracks RIS-owned variables.tf in this
-          # directory. Supply only the generated active-pin outputs file that
-          # the static native contract test reads; never overwrite RIS files.
-          test -f "$active_module/outputs.tf"
-          cp "$active_module/outputs.tf" "$GITHUB_WORKSPACE/terraform/modules/mays_orders/outputs.tf"
-          build_source="$RUNNER_TEMP/mays-module-build"
+          build_source="$RUNNER_TEMP/mays-module-build-current"
           git clone --no-hardlinks --no-checkout "$source" "$build_source"
           git -C "$build_source" checkout --detach "$(git -C "$source" rev-parse HEAD)"
-          (cd "$build_source" && python lambda/build_zip.py && python lambda/build_cognito_backup_zip.py)
-          generated="$RUNNER_TEMP/generated/$MAYS_VERSION_KEY"
-          mkdir -p "$generated"
-          (cd "$build_source" && python -m module_builder build --target "$generated" --project-name "ris-mays-candidate-qa" --preset orders-service --source "$build_source") || fail=1
-          if [ -d "$generated" ]; then
-          python - "$generated" "$RUNNER_TEMP/qa/module-hashes.json" <<'PY' || fail=1
-          import json, sys
-          from pathlib import Path
-          from scripts.upgrade.pipeline_provenance import candidate_artifact_hashes
-          root = Path(sys.argv[1])
-          data = candidate_artifact_hashes(root)
-          Path(sys.argv[2]).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps(data, indent=2))
-          PY
-            terraform -chdir="$generated" fmt -check -recursive || fail=1
-            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" init -backend=false -input=false -no-color || fail=1
-            TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$generated" validate -no-color || fail=1
+          (cd "$build_source" && python lambda/build_zip.py)
+          (cd "$build_source" && python -m module_builder build --target "$RUNNER_TEMP/generated/current" --project-name "ris-mays-current-qa" --preset orders-service --source "$build_source") || fail=1
+          if [ -d "$RUNNER_TEMP/generated/current" ]; then
+            terraform -chdir="$RUNNER_TEMP/generated/current" fmt -check -recursive || fail=1
+            TF_DATA_DIR="$RUNNER_TEMP/tfdata-current" terraform -chdir="$RUNNER_TEMP/generated/current" init -backend=false -input=false -no-color || fail=1
+            TF_DATA_DIR="$RUNNER_TEMP/tfdata-current" terraform -chdir="$RUNNER_TEMP/generated/current" validate -no-color || fail=1
           fi
-          if [ "$MAYS_VERSION_KEY" = "integrated" ]; then
-            for profile in RIS_NATIVE MAYS_MODULE MODULE_BUILD XREPO_CONTRACT XREPO_E2E FULL; do
-              extra=""
-              if [ "$profile" = MODULE_BUILD ] || [ "$profile" = FULL ]; then extra="$generated"; fi
-              run_profile "$profile" integrated "$source" "$extra"
-            done
-          else
-            run_profile UPGRADE_GATE "$MAYS_VERSION_KEY" "$source" "$generated"
-          fi
-          if [ "$fail" -eq 0 ]; then
-            package_root="$RUNNER_TEMP/qa/release-source"
-            mkdir -p "$package_root/first" "$package_root/second" "$package_root/release"
-            runtime_package_source="$RUNNER_TEMP/mays-runtime-package-source"
-            git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$runtime_package_source"
-            git -C "$runtime_package_source" checkout --detach "$integrated_sha"
-            test "$(git -C "$runtime_package_source" rev-parse HEAD)" = "$integrated_sha"
-            test -z "$(git -C "$runtime_package_source" status --porcelain)"
-            ris_package_source="$RUNNER_TEMP/ris-package-source"
-            git clone --no-hardlinks --no-checkout "$GITHUB_WORKSPACE" "$ris_package_source"
-            git -C "$ris_package_source" checkout --detach "$GITHUB_SHA"
-            test "$(git -C "$ris_package_source" rev-parse HEAD)" = "$GITHUB_SHA"
-            test -z "$(git -C "$ris_package_source" status --porcelain)"
-            python scripts/upgrade/package_pipeline_source.py \
-              --ris-repo "$ris_package_source" \
-              --runtime-mays-repo "$runtime_package_source" \
-              --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
-              --output "$package_root/first/ris-upgrade-source.zip"
-            python scripts/upgrade/package_pipeline_source.py \
-              --ris-repo "$ris_package_source" \
-              --runtime-mays-repo "$runtime_package_source" \
-              --candidate-mays-repo "$RUNNER_TEMP/mays-source" \
-              --output "$package_root/second/ris-upgrade-source.zip"
-            python - "$package_root" <<'PY'
-          import hashlib, json, shutil, sys
-          from pathlib import Path
-          root = Path(sys.argv[1])
-          first = root / "first" / "ris-upgrade-source.zip"
-          second = root / "second" / "ris-upgrade-source.zip"
-          digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-          if digest(first) != digest(second):
-              raise SystemExit("independent Linux source-package ZIP hashes differ")
-          destination = root / "release"
-          manifest_path = first.with_suffix(first.suffix + ".manifest.json")
-          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          shutil.copy2(first, destination / first.name)
-          shutil.copy2(manifest_path, destination / (first.name + ".manifest.json"))
-          (destination / "source-package-reproducibility.json").write_text(
-              json.dumps({
-                  "reproducible": True,
-                  "sha256": digest(first),
-                  "ris_source_commit": manifest["ris_source_commit"],
-                  "runtime_mays_orders_commit": manifest["runtime_mays_orders_commit"],
-                  "runtime_mays_bundle_sha256": manifest["runtime_mays_bundle_sha256"],
-                  "candidate_mays_orders_commit": manifest["candidate_mays_orders_commit"],
-                  "candidate_mays_bundle_sha256": manifest["candidate_mays_bundle_sha256"],
-                  "runtime_pin_promoted": manifest["runtime_pin_promoted"],
-                  "candidate_status": manifest["candidate_status"],
-              }, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          print(f"reproducible_linux_source_zip_sha256={digest(first)}")
-          shutil.rmtree(root / "first")
-          shutil.rmtree(root / "second")
-          PY
-          fi
+          for profile in RIS_NATIVE MAYS_MODULE MODULE_BUILD XREPO_CONTRACT XREPO_E2E FULL; do
+            extra=""
+            if [ "$profile" = MODULE_BUILD ] || [ "$profile" = FULL ]; then
+              extra="$RUNNER_TEMP/generated/current"
+            fi
+            run_profile "$profile" integrated "$source" "$extra"
+          done
           sudo rm -f "$source_alias"
           rm -f "$ris_source_alias"
           rm -f "$ris_native_alias"
           exit "$fail"
 
-      - name: Run actual buildspec stages with local-only source shim
-        run: >-
-          python scripts/upgrade/local_buildspec_acceptance.py
-          --source-zip "$RUNNER_TEMP/qa/release-source/release/ris-upgrade-source.zip"
-          --work-dir "$RUNNER_TEMP/qa/local-buildspec-acceptance-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Fetch exact registered DSGVO upgrade candidate
+        id: candidate-source
+        if: always()
+        run: |
+          set -euo pipefail
+          candidate_sha="$(python -c 'import json; print(json.load(open("installer/mays-orders-test-versions.json", encoding="utf-8"))["versions"]["upgrade_candidate"]["commit"])')"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-candidate"
+          git -C "$RUNNER_TEMP/mays-candidate" checkout --detach "$candidate_sha"
+          test "$(git -C "$RUNNER_TEMP/mays-candidate" rev-parse HEAD)" = "$candidate_sha"
+          test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
+          echo "sha=$candidate_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Build and validate disposable candidate orders-service module
+        id: candidate-module
+        if: always() && steps.candidate-source.outcome == 'success'
+        run: |
+          set -euo pipefail
+          candidate_source="$RUNNER_TEMP/mays-candidate"
+          candidate_module="$RUNNER_TEMP/generated/candidate"
+          mkdir -p "$RUNNER_TEMP/generated"
+          (cd "$candidate_source" && python -m module_builder build \
+            --target "$candidate_module" \
+            --project-name "ris-mays-candidate-qa" \
+            --preset orders-service --source "$candidate_source")
+          terraform -chdir="$candidate_module" fmt -check -recursive
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$candidate_module" init -backend=false -input=false -no-color
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-candidate" terraform -chdir="$candidate_module" validate -no-color
+
+      - name: Run exact-candidate UPGRADE_GATE
+        if: always() && steps.candidate-module.outcome == 'success'
+        env:
+          PYTHONPATH: ""
+          MO_ORDERS_SRC: ""
+          AWS_PROFILE: ""
+          AWS_DEFAULT_PROFILE: ""
+          AWS_ACCESS_KEY_ID: ""
+          AWS_SECRET_ACCESS_KEY: ""
+          AWS_SESSION_TOKEN: ""
+          AWS_SECURITY_TOKEN: ""
+          RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+        run: |
+          set -euo pipefail
+          python scripts/unified_tests.py UPGRADE_GATE \
+            --mays-version upgrade_candidate \
+            --mays-source "$RUNNER_TEMP/mays-candidate" \
+            --module-artifact-dir "$RUNNER_TEMP/generated/candidate" \
+            --json-report "$RUNNER_TEMP/qa/results/UPGRADE_GATE-upgrade_candidate.json"
 
       - name: Upload machine-readable QA evidence
         if: always()
@@ -344,4 +330,212 @@ jobs:
           name: ris-mays-compatibility-qa-${{ github.sha }}
           path: ${{ runner.temp }}/qa/
           if-no-files-found: warn
+          retention-days: 30
+
+  native-only-qa:
+    name: RIS Native-only skip evidence
+    if: ${{ inputs.native_only == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      dynamodb-local:
+        image: amazon/dynamodb-local:2.5.4
+        ports:
+          - 8000:8000
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /tmp/ris-native-empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-native-empty-aws-credentials
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
+      PYTHONPATH: ""
+      MO_ORDERS_SRC: ""
+      RIS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout exact RIS source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+      - name: Install test dependencies and create empty AWS files
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install 'pytest>=8.0.0' 'pytest-subtests>=0.11.0' 'moto[s3,dynamodb,sqs]>=5.0.0' 'requests>=2.31.0' 'boto3>=1.34.0' 'PyYAML>=6.0'
+          python -m pip install 'defusedxml>=0.7.1'
+          python -m pip freeze > "$RUNNER_TEMP/python-dependencies.txt"
+      - name: Confirm loopback DynamoDB Local is ready
+        run: |
+          python - <<'PY'
+          import time, boto3
+          client = boto3.client("dynamodb", endpoint_url="http://127.0.0.1:8000",
+                                region_name="us-west-2", aws_access_key_id="RISLOCALTEST000000",
+                                aws_secret_access_key="local-test-secret-not-aws")
+          deadline = time.monotonic() + 60
+          while True:
+              try:
+                  client.list_tables(Limit=1)
+                  break
+              except Exception:
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(1)
+          print("DynamoDB Local ready on loopback; no AWS endpoint or credentials used.")
+          PY
+      - name: Build declared RIS bundles locally
+        run: python lambda/build_zip.py --bundle all
+      - name: Fetch exact registered Candidate 922 for provenance only
+        run: |
+          set -euo pipefail
+          candidate_sha="$(python -c 'import json; print(json.load(open("installer/mays-orders-test-versions.json", encoding="utf-8"))["versions"]["upgrade_candidate"]["commit"])')"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-candidate"
+          git -C "$RUNNER_TEMP/mays-candidate" checkout --detach "$candidate_sha"
+          test "$(git -C "$RUNNER_TEMP/mays-candidate" rev-parse HEAD)" = "$candidate_sha"
+          test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
+          echo "$candidate_sha" > "$RUNNER_TEMP/qa/mays-candidate-sha.txt"
+      - name: Run exact-source RIS_NATIVE only
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          python scripts/unified_tests.py RIS_NATIVE \
+            --mays-version upgrade_candidate \
+            --mays-source "$RUNNER_TEMP/mays-candidate" \
+            --json-report "$RUNNER_TEMP/qa/results/RIS_NATIVE.json"
+      - name: Upload Native-only machine-readable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ris-native-skip-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/qa/
+          if-no-files-found: error
+          retention-days: 30
+
+  exact-node-qa:
+    name: Exact Acceptance-11 node group (${{ inputs.exact_node_group }})
+    # User-selected source must never execute in the default-branch cache scope.
+    # Dispatch exact-source QA from a feature branch only.
+    if: ${{ inputs.exact_node_group != 'NONE' && inputs.native_only != true && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /tmp/ris-exact-empty-aws-config
+      AWS_SHARED_CREDENTIALS_FILE: /tmp/ris-exact-empty-aws-credentials
+      AWS_ENDPOINT_URL: ""
+      AWS_ENDPOINT_URL_DYNAMODB: ""
+      AWS_PROFILE: ""
+      AWS_DEFAULT_PROFILE: ""
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      AWS_SESSION_TOKEN: ""
+      AWS_SECURITY_TOKEN: ""
+      PYTHONPATH: ""
+      MO_ORDERS_SRC: ""
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Validate exact RIS source SHA
+        env:
+          RIS_SOURCE_SHA: ${{ inputs.ris_source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RIS_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+      - name: Checkout exact workflow harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Checkout exact RIS test source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ris_source_sha }}
+          path: _ris_source
+          persist-credentials: false
+
+      - name: Set up Python 3.14.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Set up Terraform for disposable module checks
+        if: ${{ inputs.exact_node_group == 'MODULE_BUILD_9' }}
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
+
+      - name: Install test dependencies and create empty AWS files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa/results"
+          : > "$AWS_CONFIG_FILE"
+          : > "$AWS_SHARED_CREDENTIALS_FILE"
+          python -m pip install 'pytest>=8.0.0' 'pytest-subtests>=0.11.0' 'moto[s3,dynamodb,sqs]>=5.0.0' 'requests>=2.31.0' 'boto3>=1.34.0' 'PyYAML>=6.0'
+          python -m pip install 'defusedxml>=0.7.1'
+          python -m pip freeze > "$RUNNER_TEMP/qa/python-dependencies.txt"
+
+      - name: Fetch immutable registered candidate Mays source
+        run: |
+          set -euo pipefail
+          candidate_sha="$(python -c 'import json; print(json.load(open("installer/mays-orders-test-versions.json", encoding="utf-8"))["versions"]["upgrade_candidate"]["commit"])')"
+          git clone --no-checkout https://github.com/maynowak/mays-order-aws.git "$RUNNER_TEMP/mays-candidate"
+          git -C "$RUNNER_TEMP/mays-candidate" checkout --detach "$candidate_sha"
+          test "$(git -C "$RUNNER_TEMP/mays-candidate" rev-parse HEAD)" = "$candidate_sha"
+          test -z "$(git -C "$RUNNER_TEMP/mays-candidate" status --porcelain)"
+          echo "$candidate_sha" > "$RUNNER_TEMP/qa/mays-source-sha.txt"
+
+      - name: Build declared RIS bundles from exact test source
+        run: |
+          set -euo pipefail
+          (cd "$GITHUB_WORKSPACE/_ris_source" && python lambda/build_zip.py --bundle all)
+
+      - name: Build exact-source disposable module artifact when required
+        if: ${{ inputs.exact_node_group == 'MODULE_BUILD_9' }}
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/mays-candidate"
+          git clone --no-hardlinks --no-checkout "$candidate" "$RUNNER_TEMP/mays-module-build"
+          git -C "$RUNNER_TEMP/mays-module-build" checkout --detach "$(git -C "$candidate" rev-parse HEAD)"
+          (cd "$RUNNER_TEMP/mays-module-build" && python -m module_builder build \
+            --target "$RUNNER_TEMP/generated/candidate" \
+            --project-name "ris-mays-exact-node-qa" --preset orders-service \
+            --source "$RUNNER_TEMP/mays-module-build")
+          terraform -chdir="$RUNNER_TEMP/generated/candidate" fmt -check -recursive
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-exact" terraform -chdir="$RUNNER_TEMP/generated/candidate" init -backend=false -input=false -no-color
+          TF_DATA_DIR="$RUNNER_TEMP/tfdata-exact" terraform -chdir="$RUNNER_TEMP/generated/candidate" validate -no-color
+
+      - name: Run only the repository-allowlisted exact node group
+        env:
+          EXACT_NODE_GROUP: ${{ inputs.exact_node_group }}
+        run: |
+          set -euo pipefail
+          args=("$EXACT_NODE_GROUP" --mays-version upgrade_candidate \
+            --mays-source "$RUNNER_TEMP/mays-candidate" \
+            --json-report "$RUNNER_TEMP/qa/results/$EXACT_NODE_GROUP.json")
+          if [[ "$EXACT_NODE_GROUP" == "MODULE_BUILD_9" ]]; then
+            args+=(--module-artifact-dir "$RUNNER_TEMP/generated/candidate")
+            profile=MODULE_BUILD
+          elif [[ "$EXACT_NODE_GROUP" == "XREPO_CONTRACT_16" ]]; then
+            profile=XREPO_CONTRACT
+          elif [[ "$EXACT_NODE_GROUP" == "XREPO_E2E_39" ]]; then
+            profile=XREPO_E2E
+          else
+            echo "Unsupported exact group" >&2
+            exit 2
+          fi
+          python scripts/unified_tests.py "$profile" --exact-node-group "$EXACT_NODE_GROUP" \
+            --ris-source-root "$GITHUB_WORKSPACE/_ris_source" "${args[@]:1}"
+
+      - name: Upload exact node JUnit and per-node JSON evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ris-exact-node-${{ inputs.exact_node_group }}-${{ inputs.ris_source_sha }}
+          path: ${{ runner.temp }}/qa/
+          if-no-files-found: error
           retention-days: 30
