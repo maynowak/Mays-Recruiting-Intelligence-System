@@ -17016,3 +17016,81 @@ provenance, UPGRADE_GATE, and local-only buildspec stages. The former failure
 is superseded by this passing run. This packet/audit refresh is documentation
 only; the resulting final documentation head needs a new exact-head CI run
 before PR merge approval.
+
+## 2026-12-19 — RIS-MI-01 CI dependency bootstrap
+
+The initial blocked-before-implementation status below was superseded by the
+owner-authorized, scope-corrected continuation recorded after it.
+
+Created isolated OpenCode-managed worktree
+`feature/ris-mi-01-ci-dependency-bootstrap` at Main
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; PR #25 source remains
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088` and was not changed. Read-only
+source/target comparison found 430 source-only commits and 436 net changed
+paths. `requirements-pipeline.txt` and
+`tests/test_upgrade_pipeline_dependency_profile.py` already exist on Main.
+The source test-file delta is assertion/security hygiene, not a required
+dependency bootstrap change, and is excluded from the intended package.
+
+No implementation or tests were run because the requested commander
+`opencode-go/deepseek-v4.1-flash` is not the active session model
+(`openai/gpt-6-luna`), and this session has no supported model-switch control.
+Read-only inspection also confirmed the audit/release validator scripts and
+tests required by acceptance are absent from Main and source-developed in PR
+#25. Attempts to run the two validator scripts could not start because the
+files are absent. The source dependency-profile test delta is security-oriented
+and is excluded; retain the Main test. The worktree contains only this report
+and this audit entry; there is no checkpoint, commit, push, hosted CI result,
+or release impact. Report:
+`docs/reports/RIS-MI-01-CI-DEPENDENCY-BOOTSTRAP-EXECUTION_REPORT.md`.
+
+
+Independent reviewer `opencode-go/claude-haiku-5-5` returned `PARTIAL`. It
+confirmed the baseline and source comparison, but found that the source
+audit/release validators also require `VERSION`, `docs/releases/RELEASE_INDEX.json`,
+both audit/report templates, `docs/reports/REPORT_INDEX.md`, and a matching
+`docs/CHANGELOG.md` heading, all absent from Main. Transferring validator
+scripts/tests alone would fail. This governance/release-metadata dependency
+requires an explicit MI-01 scope decision; no such expansion was inferred.
+The review made no edits and ran no tests. Work remains blocked before source
+implementation.
+
+Owner subsequently authorized the active session to continue for the bounded
+MI-01 scope and assigned all audit/release validators and their prerequisites
+to MI-02. Only `.github/workflows/ci-cd.yml` was then changed: one root-working-
+directory install of the existing `requirements-pipeline.txt` in the
+`terraform-static` job before its remaining steps. Its existing Terraform and
+installer-plan gates were retained; no validators, action pin, or test-file
+changes were brought over. The existing Main dependency-profile regression
+passed: `python -m pytest -q tests/test_upgrade_pipeline_dependency_profile.py`
+— 11 passed. `git diff --check` passed.
+
+Main `terraform-static` currently has no pytest consumer; the dependency
+installation is intentionally preparatory for MI-02. The independent reviewer
+initially returned `PARTIAL`, noting that the first documentation snapshot still
+said no implementation occurred. The report/audit were corrected to distinguish
+the earlier blocked state from this later owner-authorized continuation. The
+read-only follow-up returned `PASS` for the local checkpoint corrections. No
+commit, push, signing, or hosted CI occurred. Release
+impact remains `NONE`; report:
+`docs/reports/RIS-MI-01-CI-DEPENDENCY-BOOTSTRAP-EXECUTION_REPORT.md`.
+
+Controlled-integration recheck: remote Main remains exactly
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; no remote MI-01 branch or PR exists.
+The source change remains only the four-line workflow install step, with Main's
+requirements file and dependency-profile test unchanged. Git has SSH signing
+enabled and references the configured public key, but `ssh-add -l` could not
+reach an agent. No Signing-Recovery or unsigned fallback was attempted. Commit,
+push, PR creation, Hosted CI, and Main merge were not performed. Main
+integration still requires a usable authorized signing path, Hosted CI
+evidence, and separate explicit merge approval. Release impact remains `NONE`.
+
+Owner resumed MI-01 and reported the Windows SSH agent/key loaded. This session
+verified agent reachability with `ssh-add -l`; fingerprint
+`SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0` matched the configured
+public-key fingerprint and the previously authorized fingerprint. Remote Main
+still equals the exact base, and the MI-01 target ref/PR were absent at check.
+No signing recovery or unsigned fallback was used. The existing scoped diff is
+unchanged; signed checkpoint, push, PR, and exact-head Hosted CI are now being
+performed under the resumed authorization. Main merge remains separately
+approval-gated.
