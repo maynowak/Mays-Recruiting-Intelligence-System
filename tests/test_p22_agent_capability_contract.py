@@ -25,6 +25,7 @@ Daher prueft jede Testklasse einen Teil der Sicherheitskette:
     unabhaengig autoritativ (P21 unveraendert).
 """
 
+from pathlib import Path
 import json
 import os
 import sys
@@ -397,7 +398,7 @@ class TestCatalogRemainsSingleSource(CapabilityHarness):
 
     def test_catalog_registration_is_not_written_by_the_handler(self):
         """Der Handler registriert nichts; der Catalog bleibt Terraform-SoT."""
-        source = open(h.__file__, encoding="utf-8").read()
+        source = Path(h.__file__).read_text(encoding="utf-8")
         body = source[source.index("def _handle_agents"):
                       source.index("MACHINE_CREDENTIAL_HEADER")]
         for forbidden in ("put_item", "update_item", "delete_item",

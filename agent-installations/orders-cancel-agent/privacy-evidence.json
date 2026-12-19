@@ -1,0 +1,38 @@
+{
+  "agent_id": "orders_function",
+  "agent_version": "1.0.0",
+  "artifact_path": "terraform/lambda.zip",
+  "artifact_sha256": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
+  "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
+  "capability": "orders.cancel",
+  "contract_path": "agent-installations/orders-cancel-agent/privacy-contract.json",
+  "contract_sha256": "a9ea114b04b1950f4b0a2d8ade7f3b6880f9ce6a4a20052934508e365f8a7715",
+  "contract_version": "RIS-CAPABILITY-PRIVACY/1",
+  "manifest_path": "agent-installations/orders-cancel-agent/manifest.yaml",
+  "required_tests_skipped": false,
+  "source_commit": "6c28d541ac379ddefc60c3552a2dd550f4c61ca0",
+  "source_paths": [
+    "agents/orders/function.py",
+    "agents/orders/real.py",
+    "agents/orders/adapter.py",
+    "agents/orders/agent_order.py",
+    "agents/ecosystem/local_privacy.py",
+    "agents/ecosystem/privacy_contract.py",
+    "agents/ecosystem/eligibility.py",
+    "agents/ecosystem/registry.py",
+    "agents/runtime/pipeline.py",
+    "agents/agent_body/executor.py",
+    "scripts/unified_test_process.py"
+  ],
+  "source_sha": "fb42549e44dd3d23396a7ef80fa0c7272e274833f1072d1eb61d253f177f8503",
+  "test_args": [],
+  "test_paths": [
+    "tests/test_agent_privacy_contracts.py",
+    "tests/test_orders_adapter.py",
+    "tests/test_real_orders_adapter.py"
+  ],
+  "test_report_path": "agent-installations/orders-cancel-agent/privacy-test-report.json",
+  "test_report_sha256": "69385815443819be43f02e079fa5eab978c333a231619e4e3d2f11bbd5617046",
+  "test_selection_sha256": "86bc90d4761343309a0eaf922d87a0faf207b51647abe0a8991d204ebbdca362",
+  "tests_passed": true
+}

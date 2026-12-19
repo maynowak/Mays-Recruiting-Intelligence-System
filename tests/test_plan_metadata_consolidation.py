@@ -31,16 +31,17 @@ class TestModuleEntryPoint(unittest.TestCase):
 
 class TestPlanOutputResolution(unittest.TestCase):
     def test_absent_out_uses_plans_dir(self):
-        d = Path("/tmp/plans-x")
+        d = Path(tempfile.gettempdir()) / "plans-x"
         self.assertEqual(_plan_output_path(d, None, "ws"), d / "ws-plan.tfplan")
 
     def test_relative_out_resolves_against_plans_dir(self):
-        d = Path("/tmp/plans-x")
+        d = Path(tempfile.gettempdir()) / "plans-x"
         self.assertEqual(_plan_output_path(d, "a.tfplan", "ws"), d / "a.tfplan")
 
     def test_absolute_out_is_kept(self):
-        d = Path("/tmp/plans-x")
-        self.assertEqual(_plan_output_path(d, "/abs/b.tfplan", "ws"), Path("/abs/b.tfplan"))
+        d = Path(tempfile.gettempdir()) / "plans-x"
+        absolute_out = Path(tempfile.gettempdir()) / "absolute-plan.tfplan"
+        self.assertEqual(_plan_output_path(d, str(absolute_out), "ws"), absolute_out)
 
 
 class TestSavedPlanVerification(unittest.TestCase):

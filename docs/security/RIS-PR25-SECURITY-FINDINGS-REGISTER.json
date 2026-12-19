@@ -1,0 +1,908 @@
+{
+  "schema_version": 1,
+  "review": "RIS-PR25-SECURITY-FINDINGS-REGISTER",
+  "updated": "2026-12-17",
+  "repository": "maynowak/Mays-Recruiting-Intelligence-System",
+  "pr": 25,
+  "expected_head_at_review": "3912fc504f6cdebd42521ea9a45cdb876bd1de4e",
+  "exact_tree_evidence": {
+    "run_id": 49890033656,
+    "candidate_sha": "ce62f2846144a4397923741e94382f79db71c86b",
+    "pr_head_sha": "a80e4c240c8378c27e71851e63f54631ea15d503",
+    "finding_count": 3336,
+    "baseline_total": 2708,
+    "baseline_present": 2677,
+    "new": 659,
+    "no_longer_present": 31,
+    "reports_complete": true,
+    "gate": "FAIL",
+    "evidence_directory": "%LOCALAPPDATA%\\Temp\\opencode\\pr25-security-batch03-49890033656",
+    "scanner_coverage": {
+      "bandit": "failure:REPORT_FOUND",
+      "codeql": "success:REPORT_FOUND",
+      "gitleaks": "success:CLEAN_NO_SARIF_EMITTED",
+      "pip_audit": "success:REPORT_FOUND",
+      "trivy": "failure:REPORT_FOUND"
+    },
+    "scanner_exit_codes": {"bandit": 1, "pip_audit": 0},
+    "bandit_result_counts": {
+      "bandit_findings": 2977,
+      "bandit_b108": 0,
+      "bandit_b103": 4,
+      "bandit_b101": 2717,
+      "bandit_b105": 66,
+      "bandit_b106": 7,
+      "bandit_b107": 3,
+      "bandit_b110": 15,
+      "bandit_b112": 0
+    },
+    "verified_reduction": {
+      "group": "Bandit B108 fixed temporary paths in tests",
+      "before_new_findings": 665,
+      "after_new_findings": 659,
+      "finding_delta": -6,
+      "exact_head_bandit_b108": 0,
+      "status": "RESOLVED_BY_EXACT_HEAD_RESCAN"
+    },
+    "report_semantics": "All required artifacts were structurally present; scanner execution failures are represented separately and still block the gate."
+  },
+  "batch_03_review": {
+    "date": "2026-12-17",
+    "expected_source_head": "a80e4c240c8378c27e71851e63f54631ea15d503",
+    "exact_head_rescan": 49890033656,
+    "status": "REVIEWED_NO_SAFE_SOURCE_CORRECTION_ESTABLISHED",
+    "group_a_b110": {
+      "count": 15,
+      "source_findings": 10,
+      "test_findings": 5,
+      "disposition": "Context-reviewed. Security-relevant exception paths rethrow or fail closed; other cases are best-effort cleanup, optional metadata, diagnostics, or a staged validator's responsibility. No silent security success was established; no behavior-changing edit or blanket suppression."
+    },
+    "group_b_b105_b106_b107": {
+      "counts": {"B105": 66, "B106": 7, "B107": 3},
+      "disposition": "Context-reviewed against exact-head Bandit JSON. Production hits are credential-format constants, explicit omission of secret on idempotent replay, or generated Terraform output identifiers; remaining matches are test/example fixtures. No credential value is exposed at runtime; no production edit or suppression."
+    },
+    "group_c_evidence_and_skips": {
+      "reports_complete": true,
+      "scanner_failures": ["bandit-exit-1", "python-security", "trivy"],
+      "focused_test_command": "python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs",
+      "focused_test_result": "29 passed, 11 skipped",
+      "skip_classification": "All 11 skips are in tests/test_analysis_canary_matrix.py and require RIS_PARSER_CLI/RIS_PARSER_NODE, which were not configured. They are parser-tool prerequisite skips, not scanner evidence gaps or test failures.",
+      "gate": "FAIL"
+    },
+    "preserved_contracts": {
+      "B101_assertions": "PRESERVED",
+      "B103_negative_test_contracts": "PRESERVED; 4 findings remain visible",
+      "B108": "CLOSED; exact-head count 0",
+      "B112": "CLOSED; exact-head count 0",
+      "original_native_regressions_37": "CLOSED; no changes to their recorded dispositions"
+    }
+  },
+  "historical_cut": {
+    "run_id": 49744925189,
+    "workflow_source_sha": "f46a234dd7329215d9ad7e52d66df7ad8a38ac0e",
+    "finding_count": 3324,
+    "baseline_total": 2708,
+    "baseline_present": 2677,
+    "new": 647,
+    "no_longer_present": 31,
+    "status": "HISTORICAL_NOT_EXACT_HEAD"
+  },
+  "findings": [
+    {
+      "fingerprint": "937ac5a0b65fdabe31f2-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "OPEN",
+      "tool": "Trivy",
+      "rule": "AWS-0135",
+      "severity": "HIGH",
+      "path": "terraform/modules/sqs/main.tf",
+      "line": 130,
+      "summary": "SQS KMS fallback is not encrypted with a customer-managed key.",
+      "provenance": "Already present on Main; reintroduced relative to DSGVO parent through merge 6c28d541. Exact-tree comparison marks new.",
+      "disposition": "Keep open. Do not introduce customer-managed KMS or another cost-bearing resource without explicit authorization. Inventory active configuration/state and obtain owner-approved read-only deployed-encryption evidence before considering a separately authorized state-safe correction."
+    },
+    {
+      "fingerprint": "937ac5a0b65fdabe31f2-2",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "OPEN",
+      "tool": "Trivy",
+      "rule": "AWS-0135",
+      "severity": "HIGH",
+      "path": "terraform/modules/sqs/main.tf",
+      "line": 144,
+      "summary": "SQS DLQ KMS fallback is not encrypted with a customer-managed key.",
+      "provenance": "Already present on Main; reintroduced relative to DSGVO parent through merge 6c28d541. Exact-tree comparison marks new.",
+      "disposition": "Keep open with the paired queue finding. No CMK/cost-bearing change. Requires configuration/state inventory and authorized read-only deployment evidence before any correction proposal."
+    },
+    {
+      "fingerprint": "200410581449159f1eff-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": null,
+      "reopened": null,
+      "status": "CORRECTED_PENDING_RESCAN",
+      "tool": "CodeQL",
+      "rule": "actions/unpinned-tag",
+      "severity": "WARNING",
+      "path": ".github/workflows/ci-cd.yml",
+      "line": 34,
+      "summary": "hashicorp/setup-terraform action referenced a mutable v3 tag.",
+      "provenance": "Inherited from Main; DSGVO parent used the exact SHA.",
+      "disposition": "Pinned locally to b9cd54a3c349d3f38e8881555d616ced269862dd, matching existing verified workflow usages. Do not mark RESOLVED until exact-head CI/CodeQL re-scan confirms absence."
+    },
+    {
+      "fingerprint": "aa122d10854950832113-1",
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "resolved": "2026-12-16",
+      "reopened": null,
+      "status": "RESOLVED",
+      "tool": "CodeQL",
+      "rule": "py/clear-text-logging-sensitive-data",
+      "severity": "WARNING",
+      "path": "lambda/handler.py",
+      "line": 7029,
+      "summary": "Smoke entry point printed the complete handler response.",
+      "provenance": "Main contained the print; DSGVO parent had already removed it; recovery commit 0c4ea6b4 restored the safe no-print call.",
+      "disposition": "Exact-tree Python SARIF no longer contains this rule result; source has no print of the handler response."
+    }
+  ],
+  "unresolved_groups": [
+    {
+      "group": "workflow trust boundary",
+      "count": 9,
+      "status": "OPEN_PENDING_OWNER_CONFIRMATION",
+      "details": "CodeQL actions/untrusted-checkout and actions/cache-poisoning heuristic findings in exact-source QA workflows. Static review found workflow_dispatch/push triggers, contents:read, persist-credentials:false, ephemeral GitHub-hosted runners, and no actions/cache step; owner confirmation of dispatch authorization, source trust, artifact consumers, runner isolation, and cache assumptions remains required."
+    },
+    {
+      "group": "Bandit B103 test findings",
+      "count": 4,
+      "status": "OPEN_PRESERVE_TESTS",
+      "details": "Permission-negative tests in tests/test_ris_admin_credentials.py. Preserve chmod assertions and tests; obtain Linux/POSIX execution evidence. No suppression."
+    },
+    {
+      "group": "Gitleaks evidence",
+      "count": 1,
+      "status": "CLEAN_JOB_SIGNAL_NO_SARIF",
+      "details": "For run 49888823083, the exact PR-head Gitleaks job succeeded. This workflow disables SARIF/artifact upload and enables the action job summary; successful completion is treated as its authoritative clean signal. This does not make the overall security gate PASS."
+    },
+    {
+      "group": "scanner evidence completeness",
+      "count": 1,
+      "status": "ARTIFACTS_COMPLETE_EXECUTION_FAILED",
+      "details": "Run 49888823083 has reports_complete=true because required report artifacts and Gitleaks' successful clean job signal are present. Bandit exit 1 and Trivy job failure are separately recorded in scanner_failures; the gate remains FAIL. No security PASS."
+    }
+  ],
+  "reviewed_groups": [
+    {
+      "group": "Bandit B105/B106/B107 credential-like strings",
+      "evidence_run": 49888823083,
+      "status": "REVIEWED_NO_PRODUCTION_CREDENTIAL_EXPOSURE_ESTABLISHED",
+      "counts": {"B105": 66, "B106": 7, "B107": 3},
+      "disposition": "Credential-format prefixes, omitted secret fields, JWT claim values, Terraform references, and test fixtures were not credential values exposed at runtime. No production change or suppression."
+    },
+    {
+      "group": "Bandit B110 swallowed exceptions",
+      "evidence_run": 49888823083,
+      "status": "REVIEWED_NO_ADDITIONAL_CORRECTION",
+      "count": 15,
+      "disposition": "Best-effort paths retain their original exception/fail-closed behavior; other cases are optional metadata or tests/cleanup. See dated execution report for location-level review."
+    }
+  ],
+  "resolved_groups": [
+    {
+      "group": "Bandit B112 silent retention-metadata read failure",
+      "evidence_run": 49888823083,
+      "status": "RESOLVED_BY_EXACT_HEAD_RESCAN",
+      "exact_head_count": 0,
+      "change_commit": "7f48ccc97096ef1c67bb677f44573439f2b22c29",
+      "details": "S3JobStore.cleanup_expired now propagates head_object failures rather than silently skipping potentially expired records; a focused regression test verifies the failure is surfaced."
+    }
+  ],
+  "latest_exact_head_reconciliation": {
+    "date": "2026-12-17",
+    "expected_pr_head": "3912fc504f6cdebd42521ea9a45cdb876bd1de4e",
+    "pr_state": "OPEN_DRAFT",
+    "run_id": 50013617125,
+    "run_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50013617125",
+    "candidate_sha": "beb1c3acbf4f7149e5cba1cf5f003648523de404",
+    "finding_count": 3336,
+    "baseline_present": 2677,
+    "new": 659,
+    "no_longer_present": 31,
+    "reports_complete": true,
+    "gate": "FAIL",
+    "blockers": ["new", "scanner_execution_failed", "unresolved_high_or_critical_findings"],
+    "scanner_failures": ["bandit-exit-1", "python-security", "trivy"],
+    "finding_groups": [
+      {"rule": "B101", "component": "tests", "severity": "LOW", "count": 582},
+      {"rule": "B603", "component": "tests", "severity": "LOW", "count": 17},
+      {"rule": "B607", "component": "tests", "severity": "LOW", "count": 11},
+      {"rule": "B404", "component": "scripts+tests", "severity": "LOW", "count": 12},
+      {"rule": "B603", "component": "scripts+installer", "severity": "LOW", "count": 9},
+      {"rule": "B607", "component": "scripts+installer", "severity": "LOW", "count": 12},
+      {"rule": "CodeQL py/unused-import", "component": "lambda+scripts+tests", "severity": "WARNING", "count": 8},
+      {"rule": "CodeQL other rules", "component": "lambda+scripts+tests", "severity": "WARNING", "count": 6},
+      {"rule": "AWS-0135", "component": "modules/sqs", "severity": "HIGH", "count": 2}
+    ],
+    "unresolved_high_critical": ["937ac5a0b65fdabe31f2-1", "937ac5a0b65fdabe31f2-2"],
+    "other_high_dispositions": "Two B103 negative-test findings retain EXPECTED_TEST_BEHAVIOR; six Trivy HIGH findings retain their existing ACCEPTED_RISK dispositions. No disposition was reopened or changed.",
+    "gate_code_review": "Focused regressions now distinguish valid Bandit/pip-audit findings exits from execution errors, missing and malformed evidence, fail-closed duplicate artifacts, and the CLI's nonzero exit on gate FAIL. This local source change has not run in hosted exact-head CI."
+  },
+  "latest_pushed_head_rescan": {
+    "date": "2026-12-17",
+    "pr_head_sha": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+    "main_sha": "b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9",
+    "pr_state": "OPEN_DRAFT",
+    "ground_zero_run_id": 50063119309,
+    "ground_zero_result": "SUCCESS",
+    "security_run_id": 50063119328,
+    "security_run_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/50063119328",
+    "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+    "artifact_name": "ris-security-qa-caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+    "finding_count": 3369,
+    "baseline_present": 2677,
+    "new": 692,
+    "no_longer_present": 31,
+    "reports_complete": true,
+    "scanner_failures": [],
+    "scanner_outcomes": {
+      "bandit": "FINDINGS",
+      "codeql": "SUCCESS_WITH_FINDINGS",
+      "gitleaks": "CLEAN_NO_REPORT",
+      "pip_audit": "CLEAN",
+      "trivy": "SUCCESS_WITH_FINDINGS"
+    },
+    "scanner_exit_codes": {"bandit": 1, "pip_audit": 0},
+    "gate": "FAIL",
+    "blockers": ["new", "unresolved_high_or_critical_findings"],
+    "unresolved_high_critical": ["937ac5a0b65fdabe31f2-1", "937ac5a0b65fdabe31f2-2"],
+    "interpretation": "Consolidated artifact exists; report step exits nonzero because the enforced gate is FAIL. This is expected gate behavior, not an evidence-generation failure. Both AWS-0135 findings remain OPEN. The exact-head source change introduces no disposition or suppression.",
+    "review": "Prior gate-semantics review by opencode-go/claude-haiku-5-5 session ses_d7b8ac5e8ffeFY4P3OrDTUYLG0 found no false-PASS path; that review did not cover the full baseline reconciliation. Final independent documentation/reconciliation review by opencode-go/claude-haiku-5-5 session ses_d7b810cd7ffeCcwx8tGBjmUiqJ accepted the corrected aggregate accounting and provenance. This acceptance is not a security PASS."
+  },
+  "baseline_reconciliation_03": {
+    "date": "2026-12-17",
+    "source_head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+    "tested_source_head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+    "main_sha": "b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9",
+    "documentation_checkpoint": "LOCAL_UNCOMMITTED_NO_COMMIT_SHA",
+    "baseline": {
+      "path": "docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json",
+      "sha256": "4B9589E7B19DAE1A65B1D43A8539FCAD55A67EFACF7225F292C556819102B1FE",
+      "unique_finding_ids": 2708,
+      "unchanged_between_compared_source_heads": true,
+      "approval_status": "APPROVED",
+      "reviewed_ids": 2120,
+      "reviewed_ids_sha256": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+      "approval_commit_is_ancestor": true
+    },
+    "current_run": {
+      "run_id": 50063119328,
+      "source_head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+      "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+      "summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221",
+      "total": 3369,
+      "baseline_present": 2677,
+      "baseline_new": 692,
+      "baseline_absent": 31,
+      "reports_complete": true,
+      "scanner_failures": [],
+      "gate": "FAIL",
+      "gate_blockers": ["new", "unresolved_high_or_critical_findings"]
+    },
+    "prior_run": {
+      "run_id": 50013617125,
+      "source_head": "3912fc504f6cdebd42521ea9a45cdb876bd1de4e",
+      "candidate_sha": "beb1c3acbf4f7149e5cba1cf5f003648523de404",
+      "summary_sha256": "2F079808D97BFD4E4816E4AE3C7BA601336AC725F959670384BC9675D988939C",
+      "total": 3336,
+      "baseline_present": 2677,
+      "baseline_new": 659,
+      "baseline_absent": 31,
+      "reports_complete": true,
+      "gate": "FAIL"
+    },
+    "comparison": {
+      "current_baseline_new": 692,
+      "identical_to_prior_run_baseline_new": 659,
+      "additional_run_delta": 33,
+      "delta_scope": "Bandit B101 LOW in tests/test_security_qa_report.py",
+      "delta_occurrence_ids": "324a05866cd70866996e-57 through 324a05866cd70866996e-89",
+      "delta_source_diff": "34 assert statements added and 1 replaced; net +33",
+      "delta_line_mapping": "AMBIGUOUS_OCCURRENCE_ORDINAL_IDS_KEEP_OPEN",
+      "common_ids": 3336,
+      "common_ids_with_line_only_change": 58,
+      "common_ids_with_rule_severity_tool_path_or_root_cause_change": 0,
+      "duplicate_finding_ids": 0,
+      "per_id_list_embedded": false,
+      "per_id_set_intersection_evidence": "Recomputed directly from retained current and prior summary JSONs; aggregate groups below account for counts but are not a 692-ID inventory.",
+      "new_severity_totals": {"LOW": 676, "WARNING": 14, "HIGH": 2, "MEDIUM": 0, "CRITICAL": 0},
+      "new_component_rule_groups": [
+        {
+          "tool": "Bandit",
+          "rule": "B101",
+          "severity": "LOW",
+          "component": "tests/test_security_qa_report.py",
+          "current": 42,
+          "prior": 9,
+          "delta": 33,
+          "action": "OPEN_REVIEW_TEST_CONTRACT_PRESERVE_NO_SUPPRESSION"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B101",
+          "severity": "LOW",
+          "component": "other tests",
+          "current": 573,
+          "prior": 573,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B603",
+          "severity": "LOW",
+          "component": "tests",
+          "current": 17,
+          "prior": 17,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B607",
+          "severity": "LOW",
+          "component": "tests",
+          "current": 11,
+          "prior": 11,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B404",
+          "severity": "LOW",
+          "component": "tests",
+          "current": 8,
+          "prior": 8,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B603",
+          "severity": "LOW",
+          "component": "scripts",
+          "current": 7,
+          "prior": 7,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B607",
+          "severity": "LOW",
+          "component": "scripts",
+          "current": 7,
+          "prior": 7,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B607",
+          "severity": "LOW",
+          "component": "installer",
+          "current": 5,
+          "prior": 5,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B404",
+          "severity": "LOW",
+          "component": "scripts",
+          "current": 4,
+          "prior": 4,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Bandit",
+          "rule": "B603",
+          "severity": "LOW",
+          "component": "installer",
+          "current": 2,
+          "prior": 2,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/unused-import",
+          "severity": "WARNING",
+          "component": "tests",
+          "current": 5,
+          "prior": 5,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/ineffectual-statement",
+          "severity": "WARNING",
+          "component": "scripts",
+          "current": 2,
+          "prior": 2,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/unused-import",
+          "severity": "WARNING",
+          "component": "scripts",
+          "current": 2,
+          "prior": 2,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/unused-local-variable",
+          "severity": "WARNING",
+          "component": "tests",
+          "current": 2,
+          "prior": 2,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "Trivy",
+          "rule": "AWS-0135",
+          "severity": "HIGH",
+          "component": "terraform/modules/sqs",
+          "current": 2,
+          "prior": 2,
+          "delta": 0,
+          "action": "OPEN_BLOCKED_OWNER_POLICY_AND_AUTHORIZED_READ_ONLY_STATE_EVIDENCE_REQUIRED"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/import-and-import-from",
+          "severity": "WARNING",
+          "component": "lambda",
+          "current": 1,
+          "prior": 1,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/mixed-returns",
+          "severity": "WARNING",
+          "component": "scripts",
+          "current": 1,
+          "prior": 1,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        },
+        {
+          "tool": "CodeQL",
+          "rule": "py/unused-import",
+          "severity": "WARNING",
+          "component": "lambda",
+          "current": 1,
+          "prior": 1,
+          "delta": 0,
+          "action": "CARRY_FORWARD_OPEN_NO_SUPPRESSION_OR_REBASELINE"
+        }
+      ]
+    },
+    "test_contract_review": {
+      "reviewer_role": "COMMANDER",
+      "status": "TEST_SEMANTICS_ACCEPTED_FINDINGS_REMAIN_OPEN",
+      "source_diff": "tests/test_security_qa_report.py +217/-6 lines; B101 count 9 to 42 (+33)",
+      "reviewed_expectation_changes": [
+        "Bandit exit 1 with a structurally valid report and findings is classified FINDINGS, not scanner execution failure.",
+        "Workflow wrapper exits successfully for valid findings outcomes and nonzero only for EXECUTION_ERROR; consolidated gate still fails on new findings.",
+        "Exit 2, actual job failure, missing/invalid/incomplete evidence, and conflicting duplicate reports remain fail-closed."
+      ],
+      "baseline_disposition": "NONE; all 33 run-delta B101 IDs remain OPEN; no suppression/rebaseline"
+    },
+    "independent_review": {
+      "reviewer_model": "opencode-go/claude-haiku-5-5",
+      "reviewer_session": "ses_d7b810cd7ffeCcwx8tGBjmUiqJ",
+      "result": "ACCEPTED_DOCUMENTATION_RECONCILIATION",
+      "scope": "692 aggregate accounting, baseline approval hash, test-contract disposition, parser qualification, documentation checkpoint provenance, index/audit consistency",
+      "security_gate": "FAIL_UNCHANGED; NOT_A_SECURITY_PASS",
+      "reviewer_did_not_rerun": ["pytest", "signing/public-key checks"]
+    },
+    "release_r01": {
+      "scope": "Local-only preparation for DSGVO release; integrated provider db4f9e7 unchanged; no provider promotion, AWS operation, merge, or release.",
+      "low_warning_owner_packet": {
+        "markdown": "docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.md",
+        "machine_readable": "docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.json",
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "finding_count": 690,
+        "severity_counts": {"LOW": 676, "WARNING": 14},
+        "sorted_id_sha256_lf_terminated": "0d1e8d32cfd241d506e14d3d4049f1fa3e56288491e7f3640f1f712422eba19c",
+        "proposed_classifications": 0,
+        "open_without_supported_classification": 690,
+        "owner_decision": "PENDING; no owner approval or risk acceptance recorded"
+      },
+      "aws_0135": {
+        "decision_template": "docs/security/proposals/AWS-0135-OWNER-DECISION-TEMPLATE-01.md",
+        "finding_ids": ["937ac5a0b65fdabe31f2-1", "937ac5a0b65fdabe31f2-2"],
+        "status": "OPEN",
+        "technical_assessment": "Terraform configures SSE-SQS in the managed path and alias/aws/sqs in the fallback path. The finding is lack of a customer-managed key, not proof of absent at-rest encryption.",
+        "required_before_remediation_or_acceptance": "Authorized policy decision on CMK mandate; queue-by-queue owner, use, payload classification, and deployed-configuration evidence. No change or acceptance is authorized."
+      },
+      "separate_codeql_check": {
+        "status": "ALERT_BASED_CHECK_FAILURE; full alert set attribution incomplete",
+        "scanner_job": "PASS; CodeQL (Actions + Python) workflow job and analysis step succeeded",
+        "separate_pr_check": "FAIL",
+        "local_source_fix": "14 scoped quality corrections made locally; pending exact-head rescan, not closed",
+        "needed_evidence": "Check-run metadata and summary are recorded. Matching analysis/upload logs and SARIF are still needed to account for the full alert set and branch-alert contribution.",
+        "check_run_id": 154340242346,
+        "check_suite_id": 135309693560,
+        "details_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/runs/154340242346",
+        "head_sha": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+        "output_title": "147 new alerts including 12 high severity security vulnerabilities",
+        "alert_counts": {"high": 12, "medium": 2, "warnings": 7, "notes": 126},
+        "local_codeql_quality_fixes": "14 scoped findings corrected locally; pending exact-head rescan, not closed."
+      },
+      "release_impact": "Not releasable: 612 B101 IDs have a proposed but unapproved EXPECTED_TEST_BEHAVIOR classification; 3 B101 and 61 subprocess IDs remain OPEN; 14 CodeQL quality fixes await exact-head rescan; separate CodeQL check is alert-based FAIL; both AWS-0135 HIGHs remain OPEN. No owner approval, merge, or release.",
+      "source_head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+      "documentation_checkpoint": "LOCAL_UNCOMMITTED",
+      "local_validation": {
+        "focused_tests": "tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py: 38 passed, 11 skipped; all skips require parser CLI/node prerequisites",
+        "json_parsing": "PASS",
+        "git_diff_check": "PASS",
+        "audit_report_validator": "NOT_RUN; scripts/validate_audit_reports.py is absent in this checkout",
+        "independent_review": {
+          "status": "ACCEPTED_DOCUMENTATION_AND_EVIDENCE",
+          "reviewer": "opencode-go/claude-haiku-5-5",
+          "session": "ses_d7b54a2b2ffeUUXFpKI9WV5M4W",
+          "scope": "Exact 690-ID set/hash, OPEN/unapproved state, AWS-0135 boundary, CodeQL root-cause uncertainty, report/register/index/audit consistency",
+          "reviewer_did_not_run": ["tests", "CI", "AWS operations"]
+        }
+      },
+      "findings_disposition_execution": {
+        "date": "2026-12-17",
+        "source_worktree_head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+        "source_changes": "Local uncommitted; exact-head security rescan not run.",
+        "wg_a_b101": {
+          "inventory_count": 615,
+          "inventory_sha256_lf_terminated": "7bd2dbf4879e3292dd8e4479d1adc955c96e06fc0592754a0a12c433a5a9f556",
+          "proposed_expected_test_behavior": 612,
+          "proposed_subset_sha256_lf_terminated": "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102",
+          "open_without_direct_enclosing_pytest_evidence": 3,
+          "open_finding_ids": ["c880469ea25fd0b1ccd2-1", "e759763a2f3f493e65ac-1", "ed76f81519dfcb82cac3-1"],
+          "approval_status": "PROPOSED_NOT_APPROVED",
+          "evidence": "docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json"
+        },
+        "wg_b_subprocess": {
+          "count": 61,
+          "rule_counts": {"B404": 12, "B603": 26, "B607": 23},
+          "status": "OPEN",
+          "source_fixes": 0,
+          "evidence": "docs/security/proposals/WG-B-BANDIT-SUBPROCESS-50063119328.json"
+        },
+        "wg_c_codeql_quality": {
+          "count": 14,
+          "status": "CORRECTED_PENDING_RESCAN",
+          "resolved": 0,
+          "evidence": "docs/security/proposals/RIS-PR25-CODEQL-QUALITY-CORRECTIONS-50063119328.json"
+        },
+        "codeql_pr_check": {
+          "check_run_id": 154340242346,
+          "head_sha": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+          "conclusion": "failure",
+          "classification": "ALERT_BASED_CHECK_FAILURE_EVIDENCED; full alert set and branch-alert contribution remain unproven",
+          "summary": "147 new alerts: 12 high, 2 medium, 7 warnings, 126 notes; annotations include workflow cache-poisoning alerts.",
+          "details_url": "https://github.com/maynowak/Mays-Recruiting-Intelligence-System/runs/154340242346"
+        },
+        "tests": [
+          {
+            "command": "python -m pytest tests/test_durable_deletion_ledger.py tests/test_lambda_packaging.py tests/test_storage_consolidation.py tests/test_upgrade_buildspec_shell.py tests/test_upgrade_cleanup.py tests/test_upgrade_delta.py tests/test_upgrade_runtime_preflight.py -q -rs",
+            "result": "61 passed, 2 skipped",
+            "skip_reason": "Both skips are tests/test_lambda_packaging.py live-credential cases; no mayaws credentials were configured. No AWS call was made."
+          },
+          {
+            "command": "python -m pytest tests/test_dispatch_ingress_lambda.py tests/test_platform_handlers.py tests/test_upgrade_restore.py tests/test_upgrade_reconcile.py tests/test_upgrade_runtime_preflight.py -q",
+            "result": "93 passed"
+          },
+          {"command": "WG-B focused existing tests, two runs", "result": "74 passed"}
+        ],
+        "controls": {
+          "historical_2120_id_approval_hash_unchanged": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+          "aws_0135_high_findings": "OPEN",
+          "suppression_or_rebaseline": "NONE",
+          "owner_approval": "NOT_RECORDED",
+          "merge_or_release": "NOT_AUTHORIZED"
+        },
+        "independent_review": {
+          "status": "ACCEPTED_NARROW_DOCUMENTATION_AND_EVIDENCE; full alert attribution not accepted",
+          "session": "ses_d7b2f028fffeo0DjW61WUe0Tfy",
+          "scope": "Verified exact check-run metadata and scanner-job PASS; reran both recorded focused test selections; accepted report/register/audit consistency and narrow evidence claims. No finding disposition, security PASS, or owner approval.",
+          "caveat": "The 147-alert set and branch-alert contribution are not attributable to the 14 scoped quality findings; local corrections require exact-head rescan."
+        }
+      },
+      "final_blocker_closure": {
+        "date": "2026-12-17",
+        "mode": "LOCAL_ONLY_NO_OWNER_DECISION_NO_AWS_NO_CI",
+        "owner_approval_request": {
+          "path": "docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json",
+          "count": 612,
+          "disposition": "EXPECTED_TEST_BEHAVIOR",
+          "sorted_id_sha256_lf_terminated": "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102",
+          "status": "APPROVED_EXACT_SCOPE",
+          "approval_reference": "RIS-PR25-B101-612-APPROVAL-2026-12-17",
+          "decision_date": "2026-12-17",
+          "owner": "RIS owner (identity not specified in approval message)",
+          "owner_role": "RIS owner, self-designated in approval message",
+          "approval_signature": "Explicit user message recorded as source evidence; no cryptographic signature supplied.",
+          "owner_decision_fields": "APPROVE for the exact 612 IDs/hash only; no other findings approved."
+        },
+        "remaining_b101": {
+          "finding_ids": ["c880469ea25fd0b1ccd2-1", "e759763a2f3f493e65ac-1", "ed76f81519dfcb82cac3-1"],
+          "local_change": "Replaced helper assert statements with explicit AssertionError checks; behavior is retained under optimized Python.",
+          "status": "OPEN_PENDING_EXACT_HEAD_RESCAN"
+        },
+        "subprocess_findings": {
+          "count": 61,
+          "status": "OPEN",
+          "treatment": "Prior completed callsite review remains controlling; no safe source fix was justified. No repeated broad review or automatic classification.",
+          "focused_regressions_after_related_edits": "50 passed + 24 passed"
+        },
+        "exact_codeql_high_alerts": {
+          "evidence": "docs/security/proposals/RIS-PR25-CODEQL-12-HIGH-OVERLAP-154340242346.json",
+          "check_run_id": 154340242346,
+          "source_workflow_run_id": 50063119328,
+          "count": 12,
+          "existing_baseline_overlap": 12,
+          "overlap_with_690_new_low_warning_packet": 0,
+          "workflow_cache_poisoning": {
+            "count": 7,
+            "existing_status": "OPEN",
+            "local_mitigation": "Default-branch execution now requires ris_source_sha == github.sha; non-default exact-source QA remains available.",
+            "finding_status": "OPEN_PENDING_EXACT_HEAD_RESCAN"
+          },
+          "permission_negative_test_findings": {
+            "count": 5,
+            "existing_disposition": "EXPECTED_TEST_BEHAVIOR",
+            "local_action": "Preserved tests; no code weakening."
+          }
+        },
+        "previous_codeql_quality_corrections": {
+          "count": 14,
+          "status": "CORRECTED_PENDING_RESCAN",
+          "preserved": true
+        },
+        "sqs_high_findings": {
+          "ids": ["937ac5a0b65fdabe31f2-1", "937ac5a0b65fdabe31f2-2"],
+          "status": "OPEN_OWNER_SECURITY_DECISION_REQUIRED"
+        },
+        "validation": {
+          "targeted_workflow_and_b101_tests": "38 passed",
+          "prior_subprocess_regression_selections": "50 passed; 24 passed",
+          "workflow_yaml_parse": "PASS",
+          "actionlint": "NOT_INSTALLED_NOT_RUN",
+          "git_diff_check": "PASS",
+          "json_integrity": "PASS",
+          "independent_review": {
+            "status": "ACCEPTED_WITH_SCOPE_CAVEAT",
+            "scope": "612-ID hash and pending owner fields; 12 HIGH overlaps; workflow guard logic; preserved OPEN/pending dispositions.",
+            "caveat": "No exact-head scanner confirmation; latest_pushed_head_rescan refers to the earlier pushed scan, not these local edits. No owner approval or release authorization."
+          }
+        },
+        "baseline_and_controls": {
+          "historical_2120_id_approval_hash_unchanged": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+          "baseline_modified": false,
+          "suppression_or_rebaseline": "NONE",
+          "risk_acceptance": "NONE",
+          "aws_operation": "NONE",
+          "commit_push_merge_release": "NONE"
+        },
+        "release_impact": "BLOCKED: the exact 612-ID B101 subset is owner-approved as EXPECTED_TEST_BEHAVIOR; the 3 excluded B101 findings and 7 workflow findings await exact-head scan; 61 subprocess IDs remain OPEN; 14 prior CodeQL quality fixes await scan; two AWS-0135 HIGHs remain OPEN. The latest pushed-head rescan predates these local edits and is not confirmation of them. No release authorization."
+      }
+    },
+      "owner_approval_update_2026_12_17": {
+      "approval_reference": "RIS-PR25-B101-612-APPROVAL-2026-12-17",
+      "source": "Explicit user message in this session; the message self-designates RIS owner but provides no natural-person name or cryptographic signature.",
+      "scope": {
+        "count": 612,
+        "rule": "B101",
+        "disposition": "EXPECTED_TEST_BEHAVIOR",
+        "sorted_id_sha256_lf_terminated": "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102",
+        "finding_ids": "docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json#owner_approval_request.finding_ids"
+      },
+      "decision": "APPROVED_EXACT_SCOPE",
+      "decision_date": "2026-12-17",
+      "scope_exclusions": [
+        "3 B101 findings outside the approved subset remain OPEN",
+        "All other findings remain outside this approval",
+        "No blanket B101 exception",
+        "No HIGH/CRITICAL risk acceptance",
+        "No suppression or rebaseline",
+        "No release authorization"
+      ],
+      "historical_2120_id_approval_hash_unchanged": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+      "baseline_activation": false,
+      "overall_690_id_packet": "PENDING for all 78 findings outside this approved 612-ID subset."
+      },
+      "release_r02_checkpoint_execution": {
+        "date": "2026-12-17",
+        "approval_reference": "RIS-PR25-B101-612-APPROVAL-2026-12-17",
+        "approved_subset_count": 612,
+        "approved_subset_sha256_lf_terminated": "662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102",
+        "gate_contract": "SEPARATE_DECISION",
+        "baseline_gate_processing": {
+          "added_ids": 612,
+          "disposition": "EXPECTED_TEST_BEHAVIOR",
+          "separate_decision_scope": true,
+          "historical_batch_approval_count": 2120,
+          "historical_batch_approval_sha256": "86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4",
+          "historical_batch_approval_unchanged": true,
+          "baseline_active_status_changed": false
+        },
+        "local_gate_validation": {
+          "command": "python -m pytest tests/test_security_qa_report.py -q",
+          "result": "33 passed",
+          "approved_subset_gate_result": "PASS for synthetic scan containing exactly the approved 612 IDs",
+          "excluded_b101": "3 remain new/open",
+          "retained_old_scan_candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+          "retained_old_scan_gate_result": "FAIL; 80 other new findings and 2 unresolved HIGH/CRITICAL findings",
+          "current_head_rescan": "NOT RUN; retained scan predates local edits"
+        },
+        "checkpoint": {
+          "status": "BLOCKED_NO_AUTHORIZED_SIGNING_PRIVATE_KEY",
+          "head": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+          "worktree": "DETACHED",
+          "local_ssh_key_fingerprint": "SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0",
+          "registered_signing_key_fingerprint": "SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs",
+          "gpg": "UNAVAILABLE",
+          "commit_signing_configured": false,
+          "commit_created": false,
+          "push_attempted": false,
+          "remote_pr_head_unchanged": "2f5a695a9796dc35b33054c577e56dde1c9b214a"
+        },
+        "post_push_verification": {
+          "exact_head_ci": "NOT RUN",
+          "security_rescan": "NOT RUN",
+          "separate_codeql_check": "NOT RUN"
+        },
+        "controls": {
+          "allow_extra_billing": false,
+          "aws_operation": "NONE",
+          "suppression": "NONE",
+          "rebaseline": "NONE",
+          "automatic_risk_acceptance": "NONE",
+          "main_merge_or_release": "NONE"
+        },
+        "release_impact": "BLOCKED on authorized signing credential or approved signing path, signed checkpoint/push, and subsequent exact-head CI/security/CodeQL results. Temporary AWS status/resources/costs and cleanup ownership remain UNKNOWN / NOT CHECKED."
+      },
+      "documentation_checkpoint_state": {
+      "source_commit_has_prior_edits_to": [
+        "docs/AI_AUDITLOG.md",
+        "docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md",
+        "docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json"
+      ],
+      "local_uncommitted_reconciliation_edits_to": [
+        "docs/AI_AUDITLOG.md",
+        "docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md",
+        "docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json",
+        "docs/reports/REPORT_INDEX.md",
+        "docs/reports/RIS-RELEASE-R01-EXECUTION_REPORT.md",
+        "docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.md",
+        "docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.json",
+        "docs/security/proposals/AWS-0135-OWNER-DECISION-TEMPLATE-01.md"
+      ],
+      "checkpoint_commit_sha": null,
+      "signature": "BLOCKED_NO_SIGNED_DOCUMENTATION_CHECKPOINT",
+      "preexisting_untracked_evidence_files": 27,
+      "evidence_directory": "docs/reports/evidence-review-01/",
+      "evidence_disposition": "PRESERVED_UNTRACKED_NOT_STAGED_OR_DELETED; security captures are not represented as current run 50063119328 artifact"
+    },
+    "scanner_versions": {
+      "bandit": "1.9.4",
+      "pip_audit": "2.9.0",
+      "codeql_action": "915412ff23e8b7659517e607487dbeae018f2934",
+      "trivy_action": "ed142fd0673e97e23eac54620cfb913e5ce36c25",
+      "trivy_engine_prior_artifact": "0.76.2",
+      "gitleaks_action": "ff98106e4c7b2bc287b24eaf42907196329070c7",
+      "python": "3.14.10",
+      "change_between_source_heads": "No scanner pin or scan-scope change; current raw scanner outputs/version metadata are not all locally retained."
+    },
+    "signature_status": {
+      "pushed_source_commit": "UNSIGNED_GITHUB_UNVERIFIED",
+      "local_gpg_signing": "UNAVAILABLE_NO_GPG_TOOL_OR_PRIVATE_KEY_OR_CONFIG",
+      "local_ssh_key": "AUTHENTICATION_KEY_ONLY_NOT_REGISTERED_AS_SIGNING_KEY",
+      "github_registered_signer": "signkey SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs; private key unavailable locally",
+      "documentation_checkpoint": "UNCOMMITTED_NO_SIGNED_CHECKPOINT",
+      "status": "BLOCKED"
+    },
+    "report": "docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md"
+  },
+  "local_final_checkpoint_2026_12_17": {
+    "source_head": "d882aca56bfcb679217ac64fa75eb9432e559fdb",
+    "mode": "DOCUMENTATION_ONLY_NO_DISCOVERY_NO_AWS",
+    "codeql_alert_mapping": {
+      "total": 14,
+      "evidence": "docs/reports/evidence-review-01/security-codeql/",
+      "high_cache_poisoning": {
+        "count": 7,
+        "locations": [
+          ".github/workflows/candidate-922-mays-module-ubuntu.yml:64,77,90",
+          ".github/workflows/mays-compatibility-qa.yml:472,492,497,512"
+        ],
+        "implemented_correction": "Existing local job conditions restrict exact-source jobs to non-default branches.",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "medium_untrusted_checkout": {
+        "count": 2,
+        "locations": [
+          ".github/workflows/candidate-922-mays-module-ubuntu.yml:43",
+          ".github/workflows/mays-compatibility-qa.yml:453"
+        ],
+        "implemented_correction": "Same existing non-default-branch job conditions; whether this removes the checkout alerts is unverified.",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "high_overly_permissive_test_files": {
+        "count": 5,
+        "locations": [
+          "tests/test_ris_admin_credentials.py:159",
+          "tests/test_ris_admin_credentials.py:176",
+          "tests/test_ris_admin_credentials.py:273",
+          "tests/test_ris_admin_credentials.py:317",
+          "tests/test_ris_admin_credentials.py:330"
+        ],
+        "implemented_correction": "Synthetic os.lstat mode fixtures replace real permissive mode changes; os.open fixture default changed to 0o600; negative rejection tests retained.",
+        "existing_disposition": "EXPECTED_TEST_BEHAVIOR",
+        "status": "MAPPED_CORRECTION_PENDING_EXACT_HEAD_RESCAN"
+      },
+      "resolved": 0,
+      "limitation": "Local SARIF is not bound to a post-edit GitHub check run; alert IDs/fingerprints and exact-head scanner confirmation are unavailable. Do not claim any alert resolved."
+    },
+    "regressions": {
+      "reported_result": "111 PASS / 16 SKIP",
+      "commands": [
+        "tests/test_ris_admin_credentials.py tests/test_provider_version_matrix.py tests/test_unified_test_result.py: 54 passed, 16 skipped",
+        "tests/test_security_qa_report.py tests/test_upgrade_pipeline_optional_inputs.py tests/test_upgrade_pipeline_dependency_profile.py tests/test_upgrade_buildspec_shell.py: 57 passed"
+      ],
+      "rerun_for_this_documentation_update": false
+    },
+    "remaining_gate_evidence": {
+      "scan_recorded": "Exact-head scan 50139960893",
+      "findings_total": 3379,
+      "new": 95,
+      "open_or_unreviewed": 644,
+      "trivy_aws_0135_high": [
+        "937ac5a0b65fdabe31f2-1",
+        "937ac5a0b65fdabe31f2-2"
+      ],
+      "gate": "FAIL"
+    },
+    "checkpoint": {
+      "prepared": true,
+      "commit_created": false,
+      "signed": false,
+      "push_attempted": false,
+      "signature_authorization_or_key": "NOT_VERIFIED; prior register records unavailable authorized private signing key",
+      "untracked_evidence": "PRESERVED_UNSTAGED",
+      "allow_extra_billing": false,
+      "aws_operation": "NONE",
+      "kms_resource": "NONE"
+    }
+  },
+  "required_transitions": "Append dated evidence for every FIRST_SEEN, LAST_SEEN, RESOLVED, or REOPENED transition. Do not close findings based solely on source edits; require exact-head scanner evidence and reviewer disposition."
+}

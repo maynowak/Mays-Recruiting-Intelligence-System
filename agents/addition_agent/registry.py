@@ -23,6 +23,8 @@ from agents.ecosystem.registry import (
     AgentStatus,
     ExecutionProfile,
 )
+from agents.ecosystem.privacy_contract import PRIVACY_CONTRACT_VERSION
+from agents.ecosystem.local_privacy import load_local_privacy_material
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +32,14 @@ BODY_VERSION = "1.0.0"
 RUNTIME_LAMBDA = "python3.14"
 
 
+def _load_local_privacy_material():
+    """Load only evidence whose source, test report and built artifact still match."""
+    return load_local_privacy_material("addition-agent", ADDITION_CAPABILITY)
+
+
 def get_addition_descriptor() -> AgentDescriptor:
     """Descriptor used by registry, discovery and eligibility."""
+    declaration, evidence, source_sha, artifact_sha = _load_local_privacy_material()
     return AgentDescriptor(
         agent_id=ADDITION_AGENT_ID,
         name=ADDITION_AGENT_ID,
@@ -46,6 +54,13 @@ def get_addition_descriptor() -> AgentDescriptor:
             "Deterministischer Additions-Agent (math.add); keine Persistenz, "
             "keine Credentials, keine eigene Queue"
         ),
+        privacy_contract_version=PRIVACY_CONTRACT_VERSION,
+        privacy_declarations=({ADDITION_CAPABILITY: declaration}
+                              if declaration is not None else {}),
+        privacy_evidence=({ADDITION_CAPABILITY: evidence}
+                          if evidence is not None else {}),
+        source_sha=source_sha,
+        artifact_sha256=artifact_sha,
     )
 
 
@@ -69,6 +84,9 @@ def register_addition_agent(
 
     if not registry.is_registered(ADDITION_AGENT_ID):
         registry.register(ADDITION_AGENT_ID, get_addition_descriptor())
+    # Use the requested registry for direct AgentBody eligibility too.
+    if hasattr(body, "executor"):
+        body.executor.registry = registry
 
     agent = AdditionAgent()
     body.register_agent(work_type=ADDITION_WORK_TYPE, handler=agent.process_work)

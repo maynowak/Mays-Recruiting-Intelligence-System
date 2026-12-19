@@ -3,9 +3,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
-
-
 class HealthStatus(str, Enum):
     ALIVE = "ALIVE"
     DEGRADED = "DEGRADED"

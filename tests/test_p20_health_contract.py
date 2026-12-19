@@ -16,6 +16,7 @@ The second point is a design decision, not an accident. /platform stays the
 JWT-protected dependency-aware endpoint; /health is liveness only.
 """
 
+from pathlib import Path
 import json
 import os
 import sys
@@ -113,7 +114,7 @@ class TestHealthIsDependencyFree(unittest.TestCase):
         """Ordering matters: /health must be matched before any prefix
         dispatch, otherwise a future refactor could route it elsewhere."""
         source = (
-            open(h.__file__, encoding="utf-8").read()
+            Path(h.__file__).read_text(encoding="utf-8")
         )
         dispatch = source[source.index("def _handle_api_event"):
                           source.index("def _handle_health")]

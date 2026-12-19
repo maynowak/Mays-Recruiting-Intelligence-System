@@ -10,8 +10,8 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-import pytest
 import yaml
+from unittest import TestCase
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,13 +23,14 @@ EXPECTED_RIS = "a" * 40
 
 def _buildspecs() -> list[tuple[Path, dict]]:
     paths = sorted(PIPELINE.glob("buildspec*.yml"))
-    assert len(paths) == 19
+    if len(paths) != 19:
+        raise AssertionError(f"expected 19 buildspecs, found {len(paths)}")
     return [(path, yaml.safe_load(path.read_text(encoding="utf-8"))) for path in paths]
 
 
 def test_all_buildspec_commands_are_bash_syntax_and_select_bash():
     bash = shutil.which("bash")
-    assert bash, "Bash is required for buildspec shell verification"
+    TestCase().assertIsNotNone(bash, "Bash is required for buildspec shell verification")
     for path, spec in _buildspecs():
         assert spec["version"] == 0.2
         assert spec.get("env", {}).get("shell") == "bash", path.name

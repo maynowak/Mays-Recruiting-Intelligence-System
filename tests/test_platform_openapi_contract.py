@@ -23,6 +23,7 @@ reimplemented, so this suite and the existing route-governance suite can
 never disagree about what a route is.
 """
 
+from pathlib import Path
 import os
 import re
 import sys
@@ -106,7 +107,7 @@ class TestSpecStructure(unittest.TestCase):
         self.assertEqual(set(), duplicates, "duplicate operationId: %s" % duplicates)
 
     def test_all_internal_refs_resolve(self):
-        text = open(SPEC_PATH, encoding="utf-8").read()
+        text = Path(SPEC_PATH).read_text(encoding="utf-8")
         refs = set(re.findall(r'"#/components/(\w+)/([A-Za-z0-9_]+)"', text))
         self.assertTrue(refs, "spec should use $ref for shared schemas")
         missing = ["%s/%s" % (s, n) for s, n in refs
@@ -114,7 +115,7 @@ class TestSpecStructure(unittest.TestCase):
         self.assertEqual([], missing, "unresolved $ref: %s" % missing)
 
     def test_no_external_refs(self):
-        text = open(SPEC_PATH, encoding="utf-8").read()
+        text = Path(SPEC_PATH).read_text(encoding="utf-8")
         external = [r for r in re.findall(r"\$ref:\s*(\S+)", text)
                     if not r.startswith('"#')]
         self.assertEqual([], external,

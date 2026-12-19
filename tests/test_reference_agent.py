@@ -116,6 +116,16 @@ class TestReferenceAgentProcessing:
         assert result['success'] is True
         assert result['data']['echoed'] == {}
 
+    def test_echo_rejects_unbounded_data_and_enforces_field_limits(self):
+        agent = ReferenceAgent()
+        base = {'workId': 'bounded', 'capability': 'reference.echo'}
+        for payload in ({'data': 'not-allowed'}, {'message': 'x' * 257},
+                        {'probe': 'x' * 65}, {'count': 1001},
+                        {'count': True}):
+            result = agent.process_work({**base, 'payload': payload})
+            assert result['success'] is False
+            assert result['error']['type'] == 'ValidationError'
+
     def test_unknown_capability(self):
         """Unknown capability returns error."""
         agent = ReferenceAgent()

@@ -348,6 +348,46 @@ variable "application_consent_enforced" {
   default     = false
 }
 
+variable "cv_storage_consent_enforced" {
+  description = "Enforce cv-storage consent on durable CV writes. Default false; activation requires an approved rollout."
+  type        = bool
+  default     = false
+}
+
+variable "search_profile_storage_consent_enforced" {
+  description = "Enforce search-profile-storage consent on durable profile writes. Default false; activation requires an approved rollout."
+  type        = bool
+  default     = false
+}
+
+variable "consent_notice_state_enforced" {
+  description = "Reject grants for consent notices that are not approved/active. Default false for compatibility; enable only after approved notice mapping and rollout review."
+  type        = bool
+  default     = false
+}
+
+variable "consent_pilot_allowlist" {
+  description = "Protected comma/newline separated <issuer>|<sub> pilot identity list. Do not store in project overlays or source control."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition = trimspace(var.consent_pilot_allowlist) == "" || alltrue([
+      for entry in flatten([
+        for line in split("\n", var.consent_pilot_allowlist) : split(",", line)
+        ]) : trimspace(entry) == "" || (
+        length(split("|", trimspace(entry))) == 2 &&
+        can(regex("^https?://", trimspace(split("|", trimspace(entry))[0]))) &&
+        !can(regex("\\s", trimspace(split("|", trimspace(entry))[0]))) &&
+        trimspace(split("|", trimspace(entry))[1]) != "" &&
+        !can(regex("\\s", trimspace(split("|", trimspace(entry))[1])))
+      )
+    ])
+    error_message = "consent_pilot_allowlist entries must be <http(s)-issuer>|<sub>."
+  }
+}
+
 variable "partner_surface_enabled" {
   description = "Aktiviert die Partner-/Personen-Oberflaeche (Default AUS)."
   type        = bool
@@ -727,6 +767,22 @@ variable "order_dispatch_queue_url" {
   default     = ""
 }
 
+variable "dev2_documents_test_origins" {
+  description = "Optional explicit browser test origins for the ephemeral DEV2 documents bucket; empty denies browser CORS access. Wildcards are forbidden."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for origin in var.dev2_documents_test_origins :
+      !can(regex("[*]", origin)) &&
+      !endswith(lower(origin), "mays-job-matcher.app") &&
+      can(regex("^https?://[^/]+$", origin))
+    ])
+    error_message = "DEV2 document test origins must be explicit HTTP(S) origins without paths or wildcards."
+  }
+}
+
 variable "order_result_queue_url" {
   description = "Existing Mays-Orders result queue URL exposed to the RIS agent Lambda."
   type        = string
@@ -786,5 +842,60 @@ variable "agent_execution_timeout_seconds" {
   validation {
     condition     = var.agent_execution_timeout_seconds >= 30
     error_message = "agent_execution_timeout_seconds must be at least 30"
+  }
+}
+variable "upload_cutover_id" {
+  description = "Immutable operator-approved upload cutover evidence ID; blank keeps the runtime unavailable."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.upload_cutover_id == "" || can(regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$", var.upload_cutover_id))
+    error_message = "upload_cutover_id must be blank or a valid immutable cutover identifier."
+  }
+}
+
+variable "erasure_operation_repository_enabled" {
+  description = "Explicit opt-in for durable public erasure operations; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_write_freeze_enabled" {
+  description = "Explicit opt-in for owner write freezes; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_phase_repository_enabled" {
+  description = "Explicit opt-in for durable S3 erasure phase writes; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_execution_enabled" {
+  description = "Explicit opt-in for versioned S3 erasure execution; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_s3_quiescence_enabled" {
+  description = "Explicit opt-in for durable upload quiescence; keep false until separately approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_upload_ticket_ledger_enabled" {
+  description = "Explicit opt-in for durable controlled CV upload tickets; keep false until cutover approval."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_upload_cutover_enabled" {
+  description = "Explicit opt-in for persisted legacy upload cutover evidence; requires upload_cutover_id."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.erasure_upload_cutover_enabled || var.upload_cutover_id != ""
+    error_message = "upload_cutover_id must be configured when erasure_upload_cutover_enabled is true."
   }
 }

@@ -20,19 +20,21 @@ from agents.ecosystem.discovery import AgentDiscovery, DiscoveryResult
 from agents.ecosystem.eligibility import EligibilityPipeline
 from agents.ecosystem.routing import AgentRouter, ExecutionEngine
 from agents.ecosystem.registry import AgentRegistry, AgentDescriptor, AgentStatus
+from privacy_test_fixtures import bind_synthetic_test_capability
 
 
 def test_full_pipeline_execution():
     """Complete pipeline from event to agent execution."""
     registry = AgentRegistry()
     
-    registry.register('echo_agent', AgentDescriptor(
+    descriptor = bind_synthetic_test_capability(AgentDescriptor(
         agent_id='echo_agent',
         name='echo_agent',
         version='1.0.0',
         capabilities=['reference.echo'],
         status=AgentStatus.ACTIVE
-    ))
+    ), 'reference.echo')
+    registry.register('echo_agent', descriptor)
     
     event = Event(
         event_id='event-full-pipeline',
@@ -83,13 +85,14 @@ def test_full_pipeline_execution():
 def test_pipeline_identity_preservation():
     """Pipeline preserves all IDs correctly."""
     registry = AgentRegistry()
-    registry.register('agent_1', AgentDescriptor(
+    descriptor = bind_synthetic_test_capability(AgentDescriptor(
         agent_id='agent_1',
         name='agent_1',
         version='1.0.0',
         capabilities=['test'],
         status=AgentStatus.ACTIVE
-    ))
+    ), 'test')
+    registry.register('agent_1', descriptor)
     
     event = Event(
         event_id='evt-identity',

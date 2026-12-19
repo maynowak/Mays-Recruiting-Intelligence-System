@@ -90,6 +90,43 @@ def test_public_erasure_fails_closed_without_application_store(monkeypatch):
     assert "unavailable" in json.loads(response["body"])["error"].lower()
 
 
+def test_public_erasure_rejects_foreign_partner_tenant_binding(monkeypatch):
+    for name in ("CREDENTIALS_TABLE", "API_PROFILES_TABLE", "WORK_ITEMS_TABLE",
+                 "USER_PROFILE_TABLE", "APPLICATIONS_TABLE"):
+        monkeypatch.setenv(name, name.lower())
+    monkeypatch.setattr(handler, "_get_dynamodb", lambda: _Ddb())
+
+    class Store:
+        def __init__(self, **_kwargs):
+            pass
+
+    class ApplicationRepository:
+        def __init__(self, **_kwargs):
+            pass
+
+    class Erasure:
+        def __init__(self, **_kwargs):
+            pytest.fail("foreign partner binding must be rejected before erasure")
+
+    import agents.ecosystem.privacy_erasure as legacy
+    import agents.ecosystem.credentials as credentials
+    import agents.ecosystem.api_profiles as profiles
+    import agents.ecosystem.partner_registry as partner_registry
+    import jobsearch.application_repository as app_repo
+    monkeypatch.setattr(legacy, "PrivacyErasure", Erasure)
+    monkeypatch.setattr(credentials, "DynamoDBCredentialStore", Store)
+    monkeypatch.setattr(profiles, "DynamoDBApiProfileStore", Store)
+    monkeypatch.setattr(app_repo, "ApplicationRepository", ApplicationRepository)
+    monkeypatch.setattr(partner_registry, "resolve_partner_application",
+                        lambda _client: {"applicationId": "partner-1",
+                                         "tenantId": "foreign-tenant",
+                                         "status": "ACTIVE"})
+
+    response = handler.handler(_event(), None)
+    assert response["statusCode"] == 403
+    assert "authorization context invalid" in json.loads(response["body"])["error"].lower()
+
+
 def test_application_phase_consumes_all_pages_and_resumes_after_cursor():
     class Pages:
         def __init__(self):

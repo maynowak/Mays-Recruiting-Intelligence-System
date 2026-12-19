@@ -319,10 +319,12 @@ class DocumentErasureIntegration:
                 self.profile_executor._ledger_mark(
                     operation, "S3_OBJECT", ref.key, complete=True)
             if self.quiescence:
-                if final_assessment is None or not final_assessment.ready:
+                final_proof = (final_assessment() if callable(final_assessment)
+                               else final_assessment)
+                if final_proof is None or not final_proof.ready:
                     return self._mark_partial(operation, error_code=DOCUMENT_RETRY)
                 self.quiescence.complete(lease=lease,
-                                         final_assessment=final_assessment)
+                                         final_assessment=final_proof)
             operation = self._delete_metadata(operation, context, docs)
         except (S3ErasureError, DocumentErasureIntegrationError, S3QuiescenceBlocked):
             return self._mark_partial(operation, error_code=DOCUMENT_RETRY)

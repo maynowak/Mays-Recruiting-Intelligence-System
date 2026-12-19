@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-18T13:03:30.401912+00:00",
+  "profile": "XREPO_CONTRACT",
+  "ris_commit": "2ca2235c55b4680f866608f19e8cf66efff3d938",
+  "mays_orders": {
+    "version_key": "integrated",
+    "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "release": "builder-integrated-source",
+    "checkout": "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\installer\\projects\\mays_order_builder",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e",
+    "worker_bundle_expected": "b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a",
+    "worker_bundle_matches_baseline": false,
+    "mays_test_version_map": "9844806667bf8942fda40b380b6261e89b475d9e2ff6ecde7c098b3284a18cc0"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "xrepo_contract",
+      "repository": "RIS",
+      "status": "BLOCKED",
+      "return_code": 2,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.280483499984257,
+      "summary_parse": "unrecognized",
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 1,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_mo_contract_compat.py",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_order_transport_contract.py",
+        "tests/test_agent_order_body.py",
+        "tests/test_agent_order_order_description.py",
+        "tests/test_dispatch_ingress_env.py",
+        "tests/test_mo_privacy_owner_contract.py",
+        "tests/test_ris_mo_owner_contract.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-d5gw_7kw\\pytest-junit.xml"
+      ],
+      "stdout_tail": "\n=================================== ERRORS ====================================\n____________ ERROR collecting tests/test_ris_mo_owner_contract.py _____________\nImportError while importing test module 'C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\tests\\test_ris_mo_owner_contract.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Python315\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests\\test_ris_mo_owner_contract.py:21: in <module>\n    from owner_assertion import verify_assertion\nE   ModuleNotFoundError: No module named 'owner_assertion'\n=========================== short test summary info ===========================\nERROR tests/test_ris_mo_owner_contract.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.75s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_ris_mo_owner_contract",
+          "status": "ERROR",
+          "reason": "collection failure: ImportError while importing test module 'C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\tests\\test_ris_mo_owner_contract.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Python315\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests\\test_ris_mo_owner_contract.py:21: in <module>\n    from owner_assertion import verify_assertion\nE   ModuleNotFoundError: No module named 'owner_assertion'"
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    }
+  ],
+  "profile_status": "BLOCKED",
+  "module_artifact": {
+    "path": "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\terraform\\modules\\mays_orders",
+    "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "source_commit_resolved": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "zip_sha256": "aa70eaaa1cb6e01b972dba05893573559e8aa0d945eb5691ce31e079e2521c89",
+    "manifest_sha256": "07cced6cd141e4dbf3adc819e07550ba22c08970184b09552c63c320ae786cd1",
+    "status": "VERIFIED",
+    "errors": []
+  }
+}

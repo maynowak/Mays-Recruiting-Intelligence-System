@@ -303,11 +303,17 @@ class TestNoFalseErasureClaim(unittest.TestCase):
         self.assertTrue(op.get("x-is-account-erasure"))
         self.assertTrue(op.get("x-terminal-work-retained"))
 
-        # Scope is always the caller: no user/tenant parameter anywhere.
-        self.assertNotIn("requestBody", op,
-                         "no target parameter: identity comes from the JWT")
+        # Operation control fields are allowed, but subject identity is always
+        # the caller: user/tenant/issuer/partner cannot be supplied in the body.
+        body = op["requestBody"]["content"]["application/json"]["schema"]
+        self.assertTrue(body["oneOf"])
+        for variant in body["oneOf"]:
+            self.assertTrue(set(variant["properties"]).issubset(
+                {"idempotencyKey", "operationId"}))
+            self.assertFalse(set(variant["properties"]) & {
+                "userId", "tenantId", "issuer", "partnerApplicationId"})
         params = [p.get("$ref", p.get("name")) for p in op.get("parameters", [])]
-        self.assertEqual([], params)
+        self.assertEqual(["mode"], params)
 
         # The ordering claim must match the implementation's first step.
         source = _read(ERASURE)

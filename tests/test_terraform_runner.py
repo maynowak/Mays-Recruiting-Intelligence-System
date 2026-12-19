@@ -8,6 +8,7 @@ no terraform binary, no AWS, no state is touched.
 
 import os
 import sys
+import tempfile
 import pytest
 from unittest.mock import patch, MagicMock
 
@@ -33,7 +34,11 @@ def _completed(args, returncode=0, stdout="", stderr=""):
 def _runner(workspace="default", **kwargs):
     env = {k: v for k, v in os.environ.items() if k != "TERRAFORM_WORKSPACE"}
     with patch.dict(os.environ, env, clear=True):
-        return TerraformRunner(working_dir="/tmp/tf-test", workspace=workspace, **kwargs)
+        return TerraformRunner(
+            working_dir=os.path.join(tempfile.gettempdir(), "tf-test"),
+            workspace=workspace,
+            **kwargs,
+        )
 
 
 # Test 1 — Default: no `workspace new` (and no select either).

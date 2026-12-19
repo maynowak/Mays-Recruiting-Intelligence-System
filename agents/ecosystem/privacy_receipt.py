@@ -1,9 +1,10 @@
 """R08-G0: canonical privacy receipt and capability contract.
 
-Pure contract module. It defines the versioned receipt schema, identity
-binding, event/evidence rules and a strict validator. It deliberately does
-**not** persist receipts, expose an API or perform erasure. Storage, emission
-and the user-facing "My privacy" view are later R08 gates.
+Contract and factory module. It defines the versioned receipt schema, identity
+binding, event/evidence rules, deterministic profile CRUD metadata and a
+strict validator. Persistence is handled by the receipt journal; CRUD callers
+must include its Put in the same DynamoDB transaction as the resource write.
+This does not expose a user-facing API or authorize production activation.
 
 Design rules:
 - Receipts are minimal metadata, never CV text, prompts, tokens, presigned
@@ -379,6 +380,52 @@ def privacy_notice_digest(text: str) -> str:
     if not isinstance(text, str) or not text:
         raise PrivacyReceiptError("INVALID_NOTICE", "notice text is required")
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def profile_crud_receipt(*, context: PrivacyContextV1, event_type: str,
+                         resource_type: str, resource_id: str,
+                         version: int, recorded_at: str) -> PrivacyReceiptV1:
+    """Build a minimal, deterministic receipt for one verified profile write.
+
+    The operation reference is a one-way digest of scope + resource/version;
+    no profile payload or resource identifier is copied into the journal.
+    The caller must commit this receipt atomically with the resource mutation.
+    """
+    categories = {
+        "CVDocument": ("cv_metadata",),
+        "ManualSearchProfile": ("manual_search_profile",),
+        "CVSearchProfile": ("cv_search_profile",),
+        "ATSSearchProfile": ("ats_search_profile",),
+    }.get(resource_type)
+    if categories is None:
+        raise PrivacyReceiptError("UNKNOWN_RESOURCE", "unsupported profile resource")
+    material = "\x1f".join((
+        context.tenant_id, context.partner_application_id, context.issuer,
+        context.user_id, event_type, resource_id, str(version),
+    ))
+    operation_ref = "crud_" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:32]
+    receipt_id = "rcpt_" + hashlib.sha256(
+        ("privacy-receipt\x1f" + operation_ref).encode("utf-8")
+    ).hexdigest()[:32]
+    return PrivacyReceiptV1(
+        receipt_id=receipt_id,
+        subject_ref=context.user_id,
+        tenant_ref=context.tenant_id,
+        partner_application_ref=context.partner_application_id,
+        issuer_ref=context.issuer,
+        event_type=event_type,
+        purpose="profile_management",
+        legal_basis_ref="REVIEW_REQUIRED",
+        privacy_notice_version=None,
+        privacy_notice_digest=None,
+        data_categories=categories,
+        processing_domain="ris",
+        operation_ref=operation_ref,
+        recorded_at=recorded_at,
+        status="completed",
+        retention_policy_ref="REVIEW_REQUIRED",
+        evidence_level="server_verified",
+    ).validate()
 
 
 def _valid_optional_str(value: Any, minimum: int, maximum: int) -> bool:

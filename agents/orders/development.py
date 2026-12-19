@@ -28,7 +28,6 @@ The Agent code need not change - only the adapter implementation.
 import logging
 import time
 import uuid
-from datetime import datetime
 from typing import Dict, Any, Optional
 
 import sys

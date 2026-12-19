@@ -13,7 +13,7 @@ CONTRACT_VERSION = "1.2"
 CONTRACT_PROTOCOL = "MAYS-JOBSEARCH-ATS-ANALYSIS-V1"
 # Pinned source commit from docs/contracts/mays-jobsearch-api.manifest.json.
 # A test asserts that the two stay in sync.
-SOURCE_CONTRACT_COMMIT = "8456910a9ae64f51ec4a33ea1e9e82068f82bfff"
+SOURCE_CONTRACT_COMMIT = "9c5b3b8ae47220d1b3aa340492b8c850044361c5"
 
 ANALYSIS_STATUSES = frozenset({"complete", "limited", "insufficient"})
 MATCH_STATUSES = frozenset({"MATCHED", "PARTIAL", "UNKNOWN"})

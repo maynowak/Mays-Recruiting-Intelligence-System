@@ -1,0 +1,34 @@
+{
+  "agent_id": "reference_agent",
+  "agent_version": "1.0.0",
+  "artifact_path": "terraform/lambda.zip",
+  "artifact_sha256": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
+  "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
+  "capability": "reference.echo",
+  "contract_path": "agent-installations/reference-agent/privacy-contract.json",
+  "contract_sha256": "19fbcdeca881a8170ffd414dd0e8236f08af5bcac3d8af289e5cb9d0c82802a3",
+  "contract_version": "RIS-CAPABILITY-PRIVACY/1",
+  "manifest_path": "agent-installations/reference-agent/manifest.yaml",
+  "required_tests_skipped": false,
+  "source_commit": "6c28d541ac379ddefc60c3552a2dd550f4c61ca0",
+  "source_paths": [
+    "agents/reference_agent/service.py",
+    "agents/reference_agent/registry.py",
+    "agents/runtime/pipeline.py",
+    "agents/ecosystem/local_privacy.py",
+    "agents/ecosystem/privacy_contract.py",
+    "agents/ecosystem/eligibility.py",
+    "agents/ecosystem/registry.py",
+    "agents/agent_body/executor.py",
+    "scripts/unified_test_process.py"
+  ],
+  "source_sha": "e6319b5fd52c95c02b1d060dc3d5da8dfea0a52d413962788c0412bf1478303d",
+  "test_args": [],
+  "test_paths": [
+    "tests/test_reference_agent.py"
+  ],
+  "test_report_path": "agent-installations/reference-agent/privacy-test-report.json",
+  "test_report_sha256": "877583a388ad7c66a1db755ae5141293fb6627df79167302dae5f0a3a76f6ea9",
+  "test_selection_sha256": "a6083f4927eb30ad49f43118d14447020374370adc5f8f1884d24680f0d07b57",
+  "tests_passed": true
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from unittest import TestCase
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +14,8 @@ PIPELINE = ROOT / "upgrade" / "pipeline"
 def variable_block(name: str) -> str:
     text = (PIPELINE / "variables.tf").read_text(encoding="utf-8")
     match = re.search(rf'^variable "{re.escape(name)}"\s*\{{', text, re.MULTILINE)
-    assert match, f"missing Terraform variable {name}"
+    if not match:
+        raise AssertionError(f"missing Terraform variable {name}")
     next_variable = re.search(r"^variable \"", text[match.end():], re.MULTILINE)
     end = match.end() + next_variable.start() if next_variable else len(text)
     return text[match.start():end]
@@ -36,8 +38,11 @@ def test_default_off_snapshot_restore_delta_inputs_are_optional():
         ),
     }
     for stage, names in groups.items():
-        assert re.search(rf'variable "{stage}"\s*\{{[^}}]*default\s*=\s*false',
-                         (PIPELINE / "variables.tf").read_text(encoding="utf-8"), re.DOTALL)
+        TestCase().assertIsNotNone(re.search(
+            rf'variable "{stage}"\s*\{{[^}}]*default\s*=\s*false',
+            (PIPELINE / "variables.tf").read_text(encoding="utf-8"),
+            re.DOTALL,
+        ))
         for name in names:
             block = variable_block(name)
             assert re.search(r'^\s*default\s*=\s*""\s*$', block, re.MULTILINE), name

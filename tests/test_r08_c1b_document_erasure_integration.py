@@ -14,7 +14,8 @@ from agents.ecosystem.privacy_s3_erasure import (
     FencedS3Adapter, FencedS3ErasureOrchestrator, PHASE_ACTION_STARTED,
     PHASE_COMPLETED, PHASE_INVENTORY, PHASE_RETRY, S3ErasurePhaseV1,
     S3VersionRef, InMemoryS3QuiescenceLeaseStore, S3QuiescenceCoordinator)
-from agents.ecosystem.privacy_profile_erasure import ProfileOnlyErasureExecutor
+from agents.ecosystem.privacy_profile_erasure import (
+    ProfileErasureConflict, ProfileOnlyErasureExecutor)
 from tests.test_r08_c1a_profile_only_erasure import (
     OperationFake, Profiles, item, make)
 
@@ -175,6 +176,34 @@ def test_quiescence_block_is_partial_and_prevents_s3_call():
     assert adapter.calls == 0
 
 
+def test_final_quiescence_provider_is_rechecked_after_s3_inventory():
+    refs = [S3VersionRef("tenant/t1/users/u1/documents/doc-1", "v1")]
+    integration, store, profiles, adapter, context = make_integration(refs)
+    coordinator = S3QuiescenceCoordinator(
+        lease_store=InMemoryS3QuiescenceLeaseStore(), enabled=True)
+    integration.quiescence = coordinator
+    ready = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True, tickets=[],
+        active_actions=0, inventory_complete=True, inventory_empty=True)
+    late = coordinator.assess(
+        freeze_active=True, new_tickets_blocked=True, tickets=[],
+        active_actions=1, inventory_complete=True, inventory_empty=True)
+    calls = []
+
+    def final_proof():
+        calls.append("called")
+        return late
+
+    lease = coordinator.begin(ctx=context, attempt_id="s3-attempt", assessment=ready)
+    result = integration.run(
+        store.operation, context, assessment=ready, lease=lease,
+        final_assessment=final_proof)
+    assert calls == ["called"]
+    assert result.progress["cvDocuments"].status == PROGRESS_PARTIAL
+    assert "cv1" in profiles.items
+    assert adapter.calls > 0
+
+
 def test_explicit_local_scope_can_complete_only_after_metadata_release():
     refs = [S3VersionRef("tenant/t1/users/u1/documents/doc-1", "v1")]
     integration, store, profiles, adapter, context = make_local_integration(refs)
@@ -226,14 +255,21 @@ def test_complete_user_fixture_removes_hierarchy_and_multiple_document_versions(
     assert len(adapter.deleted) == 3
 
 
-def test_foreign_execution_context_is_rejected_without_mutation():
+@pytest.mark.parametrize("owner_override", [
+    {"user_id": "u2"},
+    {"tenant_id": "t2"},
+    {"partner_application_id": "p2"},
+    {"issuer": "https://foreign.example"},
+])
+def test_foreign_execution_context_is_rejected_without_mutation(owner_override):
     refs = [S3VersionRef("tenant/t1/users/u1/documents/doc-1", "v1")]
     integration, store, profiles, adapter, context = make_local_integration(refs)
-    foreign_context = replace(context, user_id="u2")
-    with pytest.raises(Exception):
+    foreign_context = replace(context, **owner_override)
+    with pytest.raises(ProfileErasureConflict, match="stale or foreign"):
         integration.run(store.operation, foreign_context)
     assert "cv1" in profiles.items
     assert adapter.calls == 0
+    assert adapter.deleted == []
 
 
 def test_post_erasure_inspect_and_export_inventory_is_empty():

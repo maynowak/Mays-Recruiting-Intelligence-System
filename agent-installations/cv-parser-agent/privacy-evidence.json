@@ -1,0 +1,37 @@
+{
+  "agent_id": "cv-parser-agent",
+  "agent_version": "1.0.0",
+  "artifact_path": "terraform/lambda.zip",
+  "artifact_sha256": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
+  "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
+  "capability": "parse.cv",
+  "contract_path": "agent-installations/cv-parser-agent/privacy-contract.json",
+  "contract_sha256": "bc1ccc1e62fb3103cedd29c924f777bc128920c6ba30c3fa15926b32c6a6e97a",
+  "contract_version": "RIS-CAPABILITY-PRIVACY/1",
+  "manifest_path": "agent-installations/cv-parser-agent/manifest.yaml",
+  "required_tests_skipped": false,
+  "source_commit": "6c28d541ac379ddefc60c3552a2dd550f4c61ca0",
+  "source_paths": [
+    "agents/cv_parser_agent/agent.py",
+    "agents/cv_parser_agent/registry.py",
+    "agents/ecosystem/local_privacy.py",
+    "agents/ecosystem/privacy_contract.py",
+    "agents/ecosystem/registry.py",
+    "agents/ecosystem/eligibility.py",
+    "agents/runtime/pipeline.py",
+    "agents/agent_body/executor.py",
+    "scripts/unified_test_process.py"
+  ],
+  "source_sha": "8d484671a5ef8a6439340c7e19ec70bcc7c48e34ee38de8469a52bb90feeb7f5",
+  "test_args": [
+    "-k",
+    "TestCvParserAgent"
+  ],
+  "test_paths": [
+    "tests/test_parser_agents.py"
+  ],
+  "test_report_path": "agent-installations/cv-parser-agent/privacy-test-report.json",
+  "test_report_sha256": "1dc2e571444366ec505fa158191568d1c55684ee180c63749d613d5e1eb50e53",
+  "test_selection_sha256": "aaee50acc5dc1e50aa244eeb9564c6f08f966c97f64390c4a15dc9bac5730106",
+  "tests_passed": true
+}

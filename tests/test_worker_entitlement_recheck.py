@@ -24,6 +24,7 @@ from agents.ecosystem.worker_authorization import (  # noqa: E402
     is_entitlement_valid,
 )
 from agents.runtime.pipeline import process_record  # noqa: E402
+from privacy_test_fixtures import synthetic_reference_descriptor  # noqa: E402
 
 
 def _ts(days):
@@ -104,6 +105,10 @@ def _work(work_id="w-1", user="u1", tenant="t1", agent="reference_agent",
 def _run(work, resolver, table=None, registry=None):
     table = table if table is not None else FakeTable()
     registry = registry if registry is not None else AgentRegistry()
+    if registry.get('reference_agent') is None:
+        # Keep the authorization tests independent from non-approved package
+        # evidence while still exercising the real registry/eligibility path.
+        registry.register('reference_agent', synthetic_reference_descriptor())
     record = {"messageId": "msg-1", "body": json.dumps(work)}
     out = process_record(record, table=table, registry=registry,
                          body=AgentBody(),
@@ -174,12 +179,9 @@ class TestPipelineRecheck(unittest.TestCase):
         self.assertEqual(out.get("reason"), "tenant-mismatch")
 
     def test_07_wrong_agent_denied(self):
-        registry = AgentRegistry()
-        registry.register("other-agent", AgentDescriptor(
-            agent_id="other-agent", name="o", version="1",
-            status=AgentStatus.ACTIVE, capabilities=["other.cap"]))
-        out, _ = _run(_work(agent="other-agent", capability="other.cap"),
-                       DictResolver([_row()]), registry=registry)
+        # A valid registered agent with an entitlement for another agent must
+        # be denied by the execution-time entitlement check.
+        out, _ = _run(_work(), DictResolver([_row(agent="other-agent")]))
         self.assertTrue(out.get("denied"))
         self.assertEqual(out.get("reason"), "no-entitlement")
 
