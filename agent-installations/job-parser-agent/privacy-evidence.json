@@ -2,7 +2,7 @@
   "agent_id": "job-parser-agent",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "16bcbc2f51a0cfc4232e02f0aca27e0f2b7e3218afe14b77a1cd3da075d35a32",
+  "artifact_sha256": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "parse.job",
   "contract_path": "agent-installations/job-parser-agent/privacy-contract.json",
@@ -31,7 +31,7 @@
     "tests/test_parser_agents.py"
   ],
   "test_report_path": "agent-installations/job-parser-agent/privacy-test-report.json",
-  "test_report_sha256": "165d8db086e9dfcc2b858e762919373cd67d272c303efa38cca22fcb6e2ff616",
+  "test_report_sha256": "f4be812cc02d2c01446f10d1697bbc40a6e8a8db30d6c93d690ca839161f5cbe",
   "test_selection_sha256": "81c4abc56e4f0f226ba4330513ab2960c15981f872c6de9e892f05069e6f5c67",
   "tests_passed": true
 }

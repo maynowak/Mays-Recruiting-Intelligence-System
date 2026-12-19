@@ -167,10 +167,23 @@ def _unittest(key: str, repo: str, cwd: Path, start: str, python_path="") -> Job
     return Job(key, repo, str(cwd), "unittest", [start], python_path)
 
 
-def profile_jobs(profile: str, mays: Path) -> list[Job]:
+def profile_jobs(profile: str, mays: Path, *, version_key: str = "integrated") -> list[Job]:
     ris_tests = ROOT / "tests"
     mays_root = mays
     lambda_src = mays / "lambda" / "src"
+    xrepo_contract_tests = [
+        "tests/test_mo_contract_compat.py",
+        "tests/test_cross_repo_mo_contract.py",
+        "tests/test_order_transport_contract.py",
+        "tests/test_agent_order_body.py",
+        "tests/test_agent_order_order_description.py",
+        "tests/test_dispatch_ingress_env.py",
+    ]
+    if version_key == "dsgvo_candidate":
+        xrepo_contract_tests.extend([
+            "tests/test_mo_privacy_owner_contract.py",
+            "tests/test_ris_mo_owner_contract.py",
+        ])
     jobs: dict[str, list[Job]] = {
         "RIS_NATIVE": [
             _pytest("ris_native", ROOT, ["tests/"]),
@@ -249,16 +262,8 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
             _mays_pytest("mays_cognito_backup", mays, ["cognito_backup/tests"]),
         ],
         "XREPO_CONTRACT": [
-            _pytest("xrepo_contract", ROOT, [
-                "tests/test_mo_contract_compat.py",
-                "tests/test_cross_repo_mo_contract.py",
-                "tests/test_order_transport_contract.py",
-                "tests/test_agent_order_body.py",
-                "tests/test_agent_order_order_description.py",
-                "tests/test_dispatch_ingress_env.py",
-                "tests/test_mo_privacy_owner_contract.py",
-                "tests/test_ris_mo_owner_contract.py",
-            ], mays_source=True, python_path=str(lambda_src)),
+            _pytest("xrepo_contract", ROOT, xrepo_contract_tests,
+                    mays_source=True, python_path=str(lambda_src)),
         ],
         "XREPO_E2E": [
             _pytest("xrepo_e2e", ROOT, [
@@ -293,7 +298,7 @@ def profile_jobs(profile: str, mays: Path) -> list[Job]:
         for name in order:
             if name not in selected:
                 continue
-            for job in jobs[name]:
+            for job in profile_jobs(name, mays, version_key=version_key):
                 # Reuse identical job identity within a profile expansion.
                 identity = json.dumps(asdict(job), sort_keys=True)
                 if identity not in seen:
@@ -562,12 +567,12 @@ def pytest_node_argument(nodeid: str) -> str:
     return module + ("::" + "::".join(classes) if classes else "") + "::" + test_name
 
 
-def exact_node_jobs(group: str, mays: Path) -> list[Job]:
+def exact_node_jobs(group: str, mays: Path, *, version_key: str = "integrated") -> list[Job]:
     """Narrow an existing mandatory profile to one fixed exact-node group."""
     profile, nodeids = exact_node_group(group)
     wanted = set(nodeids)
     narrowed = []
-    for job in profile_jobs(profile, mays):
+    for job in profile_jobs(profile, mays, version_key=version_key):
         if job.kind != "pytest":
             continue
         test_files = [arg for arg in job.args if arg.startswith("tests/") and arg.endswith(".py")]
@@ -838,10 +843,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             result["upgrade_candidate_status"] = "CANDIDATE_TESTS_ONLY_NOT_UPGRADE_AUTHORIZATION"
         if profile == "UPGRADE_GATE" and args.mays_version == "integrated":
             result["upgrade_candidate_status"] = "BLOCKED: UPGRADE_GATE requires --mays-version upgrade_candidate"
-        selected = profile_jobs(profile, args.mays_source)
+        selected = profile_jobs(profile, args.mays_source, version_key=version_key)
         if exact_group:
             try:
-                selected = exact_node_jobs(exact_group, args.mays_source)
+                selected = exact_node_jobs(
+                    exact_group, args.mays_source, version_key=version_key
+                )
             except ValueError as exc:
                 parser.error(str(exc))
         if profile == "RIS_PRIVACY":
@@ -850,6 +857,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             selected = [job for job in selected if job.repository == "RIS"]
             selected.extend(privacy_provider_jobs(
                 args.mays_source, provenance_verified=not provenance_errors))
+        test_manifest = {
+            "profile": profile,
+            "version_key": version_key,
+            "version_map_sha256": sha256(VERSIONS_FILE),
+            "selection_source": "scripts/unified_tests.py",
+            "selection_source_sha256": sha256(Path(__file__)),
+            "jobs": [
+                {"group": job.key, "repository": job.repository, "args": job.args}
+                for job in selected
+            ],
+        }
+        result["test_manifest"] = {
+            **test_manifest,
+            "sha256": hashlib.sha256(json.dumps(
+                test_manifest, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")).hexdigest(),
+        }
         for job in selected:
             python = args.mays_python if job.repository == "MAYS_ORDERS" else args.ris_python
             junit_output = (args.json_report.with_name(f"{exact_group}.{job.key}.junit.xml")

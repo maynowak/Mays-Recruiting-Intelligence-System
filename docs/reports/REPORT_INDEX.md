@@ -2,7 +2,7 @@
 
 > Inventory of files present in this repository snapshot. Listing a file is not a validation of its claims, provenance, or test status. Historical items without independently verified metadata are `LEGACY_UNCLASSIFIED`; no missing evidence is inferred.
 
-Files inventoried: 1220
+Files inventoried: 1230
 
 | Repository path | Evidence status |
 |---|---|
@@ -11,6 +11,17 @@ Files inventoried: 1220
 | `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source RIS_PRIVACY profile; BLOCKED, 5 failures |
 | `docs/reports/evidence-review-01/XREPO_CONTRACT-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source XREPO_CONTRACT; BLOCKED on collection error |
 | `docs/reports/evidence-review-01/XREPO_E2E-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source XREPO_E2E; 15 failures |
+| `docs/reports/evidence-review-01/RIS_PRIVACY-regression-25b.json` | `CURRENT_TASK_EVIDENCE` — first privacy evidence refresh pass; Addition/analysis fixed, one synthetic-package binding remained stale |
+| `docs/reports/evidence-review-01/RIS_PRIVACY-regression-25b-round2.json` | `CURRENT_TASK_EVIDENCE` — second privacy evidence refresh pass; package inventory exposed another stale shared-artifact binding |
+| `docs/reports/evidence-review-01/RIS_PRIVACY-final-25b.json` | `CURRENT_TASK_EVIDENCE` — final RIS_PRIVACY profile PASS after official evidence regeneration |
+| `docs/reports/evidence-review-01/XREPO_E2E-final-25b.json` | `CURRENT_TASK_EVIDENCE` — XREPO_E2E 39/39 PASS after evidence/artifact reconciliation |
+| `docs/reports/evidence-review-01/XREPO_CONTRACT-final-25b.json` | `HISTORICAL_DIAGNOSTIC` — earlier integrated selection included DSGVO owner tests; superseded by separate provider-keyed reports below |
+| `docs/reports/evidence-review-01/PR25-DSGVO-REGRESSION-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — PR #25 regression-fix acceptance, exact local profiles, scanner/terraform gaps, and release decision |
+| `docs/reports/evidence-review-01/XREPO_CONTRACT-integrated-25b.json` | `CURRENT_TASK_EVIDENCE` — integrated db4f9e79 contract, historical six-file selection; 134 passed + 4 subtests |
+| `docs/reports/evidence-review-01/XREPO_CONTRACT-dsgvo-candidate-25b.json` | `CURRENT_TASK_EVIDENCE` — DSGVO candidate 922e7e98 contract, eight files including owner contracts; 140 passed + 4 subtests; generated module artifact remains blocked |
+| `docs/reports/evidence-review-01/PR25-PROVIDER-ACCEPTANCE-RECOVERY-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — provider-specific XRepo acceptance, E2E/privacy evidence review, independent review, and release impact |
+| `docs/reports/evidence-review-01/PR25-R03-R04-RELEASE-CLOSURE-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — worker review-hash semantics, build/evidence producer, CI dependency contract, targeted tests, and release impact |
+| `docs/reports/evidence-review-01/PR25-CONSOLIDATED-ACCEPTANCE-CHECKPOINT.md` | `CURRENT_TASK_REPORT` ? signed-checkpoint stop, existing exact-base remote CI/security/CodeQL matrix, independent review, and grouped blockers |
 | `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md` | `HISTORICAL_SOURCE_BOUND_REPORT` — PR #25 security findings and gate outcomes are tied to the source/run IDs recorded in the report |
 | `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json` | `HISTORICAL_TASK_EVIDENCE` — retained RIS_NATIVE results with source provenance in the adjacent execution report |
 | `docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md` | `HISTORICAL_TASK_REPORT` — PR #25 failure-evidence review; findings and limitations remain source-bound |

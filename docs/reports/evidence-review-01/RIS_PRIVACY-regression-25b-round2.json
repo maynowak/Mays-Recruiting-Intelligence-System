@@ -1,0 +1,2637 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-19T11:40:39.644005+00:00",
+  "profile": "RIS_PRIVACY",
+  "ris_commit": "25b174d8f24f5859908ad616453b162e9850ef19",
+  "mays_orders": {
+    "version_key": "integrated",
+    "expected_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "release": "builder-integrated-source",
+    "checkout": "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\installer\\projects\\mays_order_builder",
+    "provenance_status": "VERIFIED",
+    "errors": []
+  },
+  "platform": "win32",
+  "python": "3.15.0 (tags/v3.15.0:d220409, Oct  9 2026, 11:55:56) [MSC v.1951 64 bit (AMD64)]",
+  "artifact_hashes": {
+    "worker_bundle_terraform/lambda.zip": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
+    "worker_bundle_expected": "b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a",
+    "worker_bundle_matches_baseline": false,
+    "mays_test_version_map": "9844806667bf8942fda40b380b6261e89b475d9e2ff6ecde7c098b3284a18cc0"
+  },
+  "live_profile": "LOCKED_NOT_EXECUTED",
+  "aggregate_counts": "Per-group only; overlapping profile executions are not summed.",
+  "groups": [
+    {
+      "group": "privacy_capability_and_addition",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.35,
+      "tests_run": 43,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_ecosystem_privacy_contract.py",
+        "tests/test_privacy_capability_boundary.py",
+        "tests/test_addition_agent.py",
+        "agent-installations/addition-agent/tests/test_addition_privacy_contract.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-s35iwsmq\\pytest-junit.xml"
+      ],
+      "stdout_tail": "...........................................                              [100%]\n43 passed in 0.35s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_missing_contract_or_evidence_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_synthetic_fixture_requires_explicit_isolated_test_scope",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_stale_source_and_artifact_evidence_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_skipped_or_failed_required_tests_never_pass",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_unsupported_contract_version_is_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_declaration_digest_changes_with_policy",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_direct_executor_uses_eligibility_privacy_gate",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_injected_authorizer_cannot_replace_missing_privacy_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ecosystem_privacy_contract::test_capability_input_and_result_field_types_are_enforceable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_capability_boundary::test_addition_input_allows_only_typed_numeric_operands",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_capability_boundary::test_addition_result_is_allowlisted_and_typed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_capability_boundary::test_order_result_transport_has_a_narrower_allowlist",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_reference_case_17_plus_25_is_42",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_deterministic_across_repeats",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_negative_and_zero_operands",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_float_operands_are_exact_not_binary_artifacts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_int_plus_float_renders_json_number",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_result_is_json_serializable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[None-25]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[17-None]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[17-25_0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[17-25_1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[True-25]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[17-False]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[left6-1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_invalid_operands_are_rejected[17-right7]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_non_finite_operands_are_rejected[inf-1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_non_finite_operands_are_rejected[1--inf]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionMath::test_non_finite_operands_are_rejected[nan-1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_process_work_returns_reference_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_process_work_repeat_is_identical",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_unknown_capability_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_missing_payload_returns_validation_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_invalid_operand_returns_validation_error_not_exception",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_validate_work_accepts_valid_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionAgentContract::test_validate_work_rejects_missing_identity_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionRegistration::test_descriptor_is_active_with_math_add",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionRegistration::test_registration_is_idempotent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionRegistration::test_executes_through_existing_agent_body",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionRegistration::test_body_routes_by_capability_without_agent_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_addition_agent.TestAdditionLambdaParity::test_handler_processes_sqs_records",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "agent-installations.addition-agent.tests.test_addition_privacy_contract::test_declaration_limits_payload_to_numeric_operands_and_no_recipients",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "agent-installations.addition-agent.tests.test_addition_privacy_contract::test_result_body_is_limited_to_declared_numeric_fields",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "privacy_application_and_lifecycle",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 76,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.87,
+      "tests_run": 76,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_application_privacy_contract.py",
+        "tests/test_privacy_erasure_contract.py",
+        "tests/test_privacy_lifecycle_evidence.py",
+        "tests/test_privacy_receipt_contract.py",
+        "tests/test_consent_gate.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-wrcjnrgh\\pytest-junit.xml"
+      ],
+      "stdout_tail": "........................................................................ [ 94%]\n....                                                                     [100%]\n76 passed in 0.87s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_application_privacy_contract.ApplicationPrivacyContractTests::test_erasure_category_is_durable_contract_member",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_privacy_contract.ApplicationPrivacyContractTests::test_inspect_and_export_have_application_category",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_privacy_contract.ApplicationPrivacyContractTests::test_sensitive_application_material_is_not_in_export_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_operation_is_versioned_scoped_and_dynamodb_projection_is_logical_only",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_idempotency_and_scope_are_required_and_cv_scope_needs_cv_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_checkpoint_replay_uses_opaque_refs_and_rejects_storage_secrets",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_status_transitions_are_monotonic_and_completion_requires_all_progress",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_completed_is_terminal_and_progress_errors_require_resume",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_contract::test_public_contract_rejects_sensitive_evidence_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestProfileDeletionLeavesAuthorizationIntact::test_cognito_is_the_sole_identity_provider",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestProfileDeletionLeavesAuthorizationIntact::test_credential_verification_never_reads_user_profile_table",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestProfileDeletionLeavesAuthorizationIntact::test_credential_verification_reads_api_profiles_store",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestProfileDeletionLeavesAuthorizationIntact::test_delete_handler_touches_only_the_profile_table",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestProfileDeletionLeavesAuthorizationIntact::test_profile_usability_is_an_api_profile_concern",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_api_profiles_are_reachable_by_owner",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_credential_owner_lookup_uses_the_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_credentials_have_owner_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_entitlements_are_reachable_by_user",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_jobsearches_are_reachable_by_user",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_owner_attribute_is_written_at_runtime",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_work_items_have_user_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestErasureTargetability::test_worker_registration_persists_the_user",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestOwnershipBoundaries::test_documents_are_owned_by_ris_and_user_scoped",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestOwnershipBoundaries::test_documents_module_can_delete",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestOwnershipBoundaries::test_orders_are_not_user_linked_in_ris",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_api_profiles_have_no_delete_operation",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_credentials_have_a_revoked_state",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_entitlements_self_expire_via_ttl",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_erasure_cancels_rather_than_deletes_work",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_erasure_retains_entitlements",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_erasure_revokes_profiles_rather_than_deleting",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_runtime_still_never_deletes_work_items",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestExistingLifecycleOperations::test_work_item_has_a_cancelled_state_available",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestNoFalseErasureClaim::test_advertised_erasure_matches_implementation",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestNoFalseErasureClaim::test_erasure_documents_what_is_retained",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestNoFalseErasureClaim::test_no_erasure_endpoint_is_advertised",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_lifecycle_evidence.TestNoFalseErasureClaim::test_openapi_disclaims_account_erasure",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_canonical_json_is_stable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_identity_fields_are_required_and_opaque",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_no_duplicate_or_unknown_data_categories",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_receipt_is_bounded",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_receipt_is_immutable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_schema_version_is_integer_one",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_unknown_event_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_unknown_field_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_unknown_purpose_domain_category_evidence_status",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestReceiptSchema::test_valid_receipt_roundtrip",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestNoticeAndConsent::test_consent_records_event_not_legal_validity",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestNoticeAndConsent::test_notice_digest_helper",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestNoticeAndConsent::test_notice_event_requires_version_and_digest",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestNoticeAndConsent::test_withdrawn_consent_requires_notice",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_ai_transfer_confirmed_accepts_third_party_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_ai_transfer_confirmed_rejects_weak_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_ai_transfer_requested_can_be_client_reported",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_erasure_completed_rejects_weak_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_erasure_completed_requires_completed_status",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_erasure_partial_status_is_explicit",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_event_status_must_match",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_new_v1_profile_events_are_supported",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestEvidenceRules::test_notice_acknowledgement_requires_notice_version_and_digest",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContentAndTimestampSafety::test_forbidden_value_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContentAndTimestampSafety::test_future_timestamp_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContentAndTimestampSafety::test_historical_timestamp_is_accepted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContentAndTimestampSafety::test_receipt_has_no_cv_raw_data_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContentAndTimestampSafety::test_timestamp_requires_timezone",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContextBinding::test_capability_operations_are_declared",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContextBinding::test_context_rejects_email_subject",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContextBinding::test_each_identity_dimension_is_bound",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_receipt_contract.TestContextBinding::test_matching_context",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_gate_denies_writes_without_consent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_gate_allows_writes_with_consent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_gate_is_inactive_until_rollout",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_gate_fails_closed_when_store_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_gate_covers_every_application_write_path",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_consent_routes_exist_on_both_apis",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_consent_gate::test_consent_table_and_rollout_default",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "runtime_lifecycle_fences",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.54,
+      "tests_run": 34,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_subject_fence.py",
+        "tests/test_privacy_erasure_repository.py",
+        "tests/test_privacy_erasure_security.py",
+        "tests/test_application_erasure.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-tkqoibm1\\pytest-junit.xml"
+      ],
+      "stdout_tail": "..................................                                       [100%]\n34 passed in 0.54s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_subject_fence::test_fence_key_is_stable_and_scope_bound",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_subject_fence::test_active_fence_blocks_admission",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_subject_fence::test_corrupt_or_unavailable_fence_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_disabled_repository_is_fail_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_create_get_and_idempotent_replay",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_same_idempotency_key_with_different_scope_conflicts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_compare_and_swap_version_and_checkpoint_resume",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_resume_partial_and_completed_cannot_resume",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_foreign_partner_and_issuer_are_not_revealed_and_no_scan_is_used",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_repository::test_write_freeze_is_atomic_scoped_and_release_is_authorized",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestSuccessfulErasureRemovesCapability::test_no_credential_remains_usable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestSuccessfulErasureRemovesCapability::test_other_users_credentials_are_untouched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestSuccessfulErasureRemovesCapability::test_owned_api_profiles_are_revoked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestSuccessfulErasureRemovesCapability::test_revocation_happens_before_any_deletion",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestWorkCancellationSemantics::test_cancel_sets_a_real_terminal_state",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestWorkCancellationSemantics::test_erasure_uses_the_user_index_not_a_scan",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestWorkCancellationSemantics::test_non_terminal_work_is_cancelled_not_deleted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestWorkCancellationSemantics::test_terminal_work_is_retained_for_idempotency",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestIdempotencyAndRetry::test_missing_user_id_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestIdempotencyAndRetry::test_repeat_erasure_is_safe",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestPartialFailureIsNotReportedAsSuccess::test_credential_revocation_failure_marks_incomplete",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestPartialFailureIsNotReportedAsSuccess::test_credentials_still_revoked_when_later_step_fails",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestPartialFailureIsNotReportedAsSuccess::test_work_cancel_failure_marks_incomplete",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestTenantAndUserIsolation::test_only_the_named_user_is_queried",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestTenantAndUserIsolation::test_orders_are_never_touched",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestTenantAndUserIsolation::test_user_a_cannot_reach_user_b_data",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestDeleteProfileRemainsSeparate::test_erasure_is_a_separate_operation",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_erasure_security.TestDeleteProfileRemainsSeparate::test_profile_delete_handler_does_not_import_erasure",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.ApplicationErasureTests::test_application_phase_is_registered_in_durable_operation",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.ApplicationErasureTests::test_failure_is_pending_not_success",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.ApplicationErasureTests::test_page_deletion_returns_resumable_checkpoint",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.PrivacyErasureApplicationStepTests::test_absent_deleter_is_a_no_op",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.PrivacyErasureApplicationStepTests::test_application_step_runs_and_counts",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_application_erasure.PrivacyErasureApplicationStepTests::test_pending_application_page_keeps_run_incomplete",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "runtime_result_fence_races",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 25,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.45,
+      "tests_run": 3,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 25,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_worker_pipeline.py",
+        "-k",
+        "result_persist_race_with_erasure_fence or completed_result_replay_is_suppressed_after_fence or result_persistence_uses_atomic_fence",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-it74l9ud\\pytest-junit.xml"
+      ],
+      "stdout_tail": "...                                                                      [100%]\n3 passed, 25 deselected in 0.45s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_worker_pipeline.TestWorkerPipeline::test_completed_result_replay_is_suppressed_after_fence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_pipeline.TestWorkerPipeline::test_result_persist_race_with_erasure_fence_is_atomic_and_suppressed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_pipeline.TestWorkerPipeline::test_result_persistence_uses_atomic_fence_and_attempt_transaction",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "reference_dummy_originals",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.65,
+      "tests_run": 87,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_reference_agent.py",
+        "tests/test_agent_body.py",
+        "tests/test_multi_agent_ecosystem.py",
+        "tests/test_agent_status_normalization.py",
+        "tests/test_worker_entitlement_recheck.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-wgki7h0s\\pytest-junit.xml"
+      ],
+      "stdout_tail": "........................................................................ [ 82%]\n...............                                                          [100%]\n87 passed in 1.65s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentInitialization::test_agent_creates_successfully",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentInitialization::test_agent_with_config",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentValidation::test_valid_work_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentValidation::test_missing_work_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentValidation::test_wrong_type",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentValidation::test_null_work_item",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentProcessing::test_echo_capability",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentProcessing::test_echo_empty_payload",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentProcessing::test_echo_rejects_unbounded_data_and_enforces_field_limits",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentProcessing::test_unknown_capability",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentProcessing::test_status_method",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentLambdaHandler::test_handler_processes_valid_records",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentLambdaHandler::test_handler_handles_multiple_records",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentLambdaHandler::test_handler_handles_invalid_json",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentContract::test_has_process_work",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentContract::test_has_validate_work",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentContract::test_has_get_status",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentContract::test_process_work_returns_dict",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentContract::test_validate_work_returns_bool",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentLocalStorage::test_work_item_structure",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_reference_agent.TestReferenceAgentLocalStorage::test_result_structure",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentBodyIntegrationHarness::test_reference_execution_requires_approved_privacy_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentBodyIntegrationHarness::test_full_agent_body_denies_reference_without_privacy_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentBodyIntegrationHarness::test_context_extraction_preserves_all_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentRouter::test_route_by_work_type",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentRouter::test_route_by_capability",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentRouter::test_route_by_agent_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentContext::test_extract_context",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentContext::test_validate_context",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentContext::test_context_dict",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentExecutor::test_execute_validates",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentExecutor::test_execute_no_handler",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentExecutor::test_executor_adds_metrics",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentResultHandler::test_success_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentResultHandler::test_error_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestAgentBody::test_execute_with_handler",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestReferenceAgentIntegration::test_echo_capability_requires_approved_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_body.TestReferenceAgentIntegration::test_unknown_capability_returns_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRegistration::test_discovery_knows_many_candidates",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRegistration::test_five_agents_registered",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRouting::test_a_dummy_a",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRouting::test_b_dummy_b",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRouting::test_c_ats",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRouting::test_d_reference",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestMultiRouting::test_e_unknown_no_agent",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestSharedQueueSimulation::test_duplicate_per_agent_no_new_run",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_multi_agent_ecosystem.TestSharedQueueSimulation::test_four_items_each_gets_right_agent_isolated_results",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_active_executable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_active_lowercase_executable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_active_padded_executable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_available_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_deprecated_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_empty_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_enum_members",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_failed_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_inactive_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_non_string_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_none_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_registered_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_retired_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestNormalize::test_unknown_blocked",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestEligibilityStatus::test_active_eligible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestEligibilityStatus::test_inactive_ineligible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestEligibilityStatus::test_unknown_ineligible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestPipelineStatusBoundary::test_pipeline_does_not_execute_inactive",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestPipelineStatusBoundary::test_pipeline_does_not_execute_unknown",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_agent_status_normalization.TestActiveBehaviorIntact::test_reference_echo_descriptor_without_evidence_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestValidityContract::test_expired_invalid",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestValidityContract::test_future_start_invalid",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestValidityContract::test_no_window_valid",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestValidityContract::test_open_window_valid",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestRecheckUnit::test_revoked_between_checks_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_01_valid_runs",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_02_missing_denied_consumed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_03_expired_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_04_not_yet_valid_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_05_wrong_user_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_06_wrong_tenant_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_07_wrong_agent_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_09_tampered_tenant_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_11_missing_user_denied_no_guess",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_12_revoked_before_retry_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_14_inactive_agent_blocked_despite_entitlement",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_15_unknown_status_blocked_despite_entitlement",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_16_transient_is_not_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_17_duplicate_skips_recheck_keeps_idempotency",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_worker_entitlement_recheck.TestPipelineRecheck::test_resolver_construction_is_lazy",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "ats_originals_and_result_link",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.59,
+      "tests_run": 15,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_ats_domain_agent.py",
+        "tests/test_ats_result_link.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-4nrm6vtg\\pytest-junit.xml"
+      ],
+      "stdout_tail": "...............                                                          [100%]\n15 passed in 0.59s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSRegistration::test_bootstrap_registers_all_three_without_override",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSRegistration::test_descriptor_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSRegistration::test_privacy_contract_has_no_recipient_or_result_allowlist",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSDiscoveryEligibility::test_discovery_distinguishes_ats_from_reference",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSDiscoveryEligibility::test_eligibility_rejects_retired",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSInvocation::test_analysis_is_consistently_disabled",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSInvocation::test_duplicate_no_second_run",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSInvocation::test_non_ats_item_not_routed_to_ats",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_domain_agent.TestATSInvocation::test_pipeline_does_not_complete_or_deliver_disabled_analysis",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_duplicate_delivery_never_reemits_disabled_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_foreign_issuer_cannot_read_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_foreign_owner_cannot_read_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_owner_projection_contains_no_unproduced_ats_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_pipeline_never_completes_or_emits_order_result",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_ats_result_link.DisabledAtsResultLinkTest::test_unknown_order_cannot_be_read",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "cv_job_parser_originals",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.94,
+      "tests_run": 42,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_parser_agents.py",
+        "tests/test_parser_runtime_modes.py",
+        "tests/test_parser_timeouts.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-8wxlpouh\\pytest-junit.xml"
+      ],
+      "stdout_tail": "..........................................                               [100%]\n42 passed in 1.94s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_parser_agents.TestNodeAdapter::test_oversized_payload_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestNodeAdapter::test_runner_exception_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestNodeAdapter::test_unsupported_capability_is_an_input_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestNodeAdapter::test_valid_runner_result_is_validated",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestNodeAdapter::test_wrong_envelope_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestCvParserAgent::test_contract_bounds_inline_synthetic_text",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestCvParserAgent::test_missing_text_is_a_validation_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestCvParserAgent::test_success_shape",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestCvParserAgent::test_too_short_text_is_rejected_before_the_adapter",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestCvParserAgent::test_unavailable_runtime_propagates_for_retry",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestJobParserAgent::test_contract_bounds_job_fields_and_rejects_unrelated_data",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestJobParserAgent::test_job_rejects_extra_fields_and_oversized_title",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestJobParserAgent::test_job_without_title_or_description_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestJobParserAgent::test_missing_job_is_a_validation_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestJobParserAgent::test_success_shape",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestRegistration::test_descriptors",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestRegistration::test_pipeline_registers_both_agents",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestRegistration::test_registration_is_idempotent_and_routes_exist",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestParserCliIntegration::test_real_cli_parses_cv_pdf",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_agents.TestParserCliIntegration::test_real_cli_parses_job",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_client_exception_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_function_error_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_function_name_from_environment",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_internal_error_payload_is_retryable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_invalid_input_payload_is_not_a_retryable_failure",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_invalid_json_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_missing_function_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_non_200_status_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_success_uses_internal_invoke_contract",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_timeout_is_enforced_on_the_real_client",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_unsupported_capability_and_oversize_payload",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.LambdaAdapterTest::test_wrong_capability_envelope_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.NodeParserModeTest::test_cv_job_and_ats_share_the_lambda_transport",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.NodeParserModeTest::test_default_mode_is_cli",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.NodeParserModeTest::test_lambda_mode_never_calls_the_node_cli",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.NodeParserModeTest::test_mode_from_environment",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_runtime_modes.NodeParserModeTest::test_unknown_mode_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_timeouts.NodeCliTimeoutTest::test_cli_timeout_is_a_controlled_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_timeouts.LambdaTimeoutMappingTest::test_client_timeout_configuration",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_timeouts.LambdaTimeoutMappingTest::test_sdk_read_timeout_is_unavailable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_timeouts.TimeoutBudgetTest::test_parser_budget_fits_the_analysis_lambda",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_parser_timeouts.TimeoutBudgetTest::test_payload_limits_stay_below_the_contract",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "analysis_originals",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 1.19,
+      "tests_run": 43,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_analysis_runner_pipeline.py",
+        "tests/test_analysis_order_boundary.py",
+        "tests/test_analysis_entitlements.py",
+        "tests/test_analysis_ecosystem_wiring.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-ugakruzb\\pytest-junit.xml"
+      ],
+      "stdout_tail": "...........................................                              [100%]\n43 passed in 1.19s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_authorized_work_is_still_rejected_while_analysis_disabled",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_cross_tenant_cv_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_cv_document_is_not_resolved_while_analysis_disabled",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_missing_consent_is_denied",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_missing_entitlement_is_denied_without_execution",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_replay_stays_rejected_without_execution_or_persistence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.InternalPartnerExecutionTest::test_sqs_event_shape_uses_the_same_pipeline",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.RemoteAndResultPathTest::test_order_result_uses_the_existing_transport_and_stable_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.RemoteAndResultPathTest::test_remote_handler_runs_inside_the_existing_pipeline",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.RemoteAndResultPathTest::test_terminal_failure_uses_order_failed_and_stable_id",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_runner_pipeline.RemoteAndResultPathTest::test_transient_failure_does_not_emit_order_failed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.StaticBoundaryTest::test_analysis_code_has_no_order_or_billing_logic",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.StaticBoundaryTest::test_analysis_code_has_no_order_transport_client",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.StaticBoundaryTest::test_analysis_lambda_env_has_no_order_transport",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.StaticBoundaryTest::test_dedicated_role_policies_have_no_order_access",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.StaticBoundaryTest::test_orders_ownership_stays_outside_analysis",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.RuntimeBoundaryTest::test_analysis_work_is_rejected_while_disabled_before_delivery",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.RuntimeBoundaryTest::test_analysis_workitem_replays_remain_rejected_while_disabled",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.RuntimeBoundaryTest::test_orders_work_is_rejected_without_order_side_effects",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.ManifestBoundaryTest::test_gate_rejects_every_non_analysis_work_type",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_order_boundary.ManifestBoundaryTest::test_plan_and_bundle_pins",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_all_analysis_capabilities_are_declared",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_all_approvals_are_pending",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_catalog_and_public_endpoint_are_off",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_consent_stays_draft",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_nothing_is_granted_or_activated",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.EntitlementConfigTest::test_partner_and_agent_identity",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.InstallManifestGateTest::test_installer_still_discovers_and_validates_the_package",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.InstallManifestGateTest::test_lifecycle_is_activation_gated",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.InstallManifestGateTest::test_manifest_is_not_active",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.PrivacyContractTest::test_draft_notice_and_pack_mark_legal_review",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.PrivacyContractTest::test_no_silent_consent_grant_in_runtime",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_entitlements.PrivacyContractTest::test_purpose_registry_stays_draft",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.StaticWiringTest::test_analysis_descriptor_and_contract_are_disabled",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.StaticWiringTest::test_analysis_runner_keeps_the_work_type_gate",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.StaticWiringTest::test_no_new_queue_or_transport",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.StaticWiringTest::test_worker_and_ingress_get_the_analysis_function",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.StaticWiringTest::test_worker_uses_remote_adapter_and_ingress_enqueues",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.SharedPipelineTest::test_analysis_duplicate_does_not_reexecute",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.SharedPipelineTest::test_entitlement_revoke_after_enqueue_blocks_execution",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.SharedPipelineTest::test_two_agents_share_the_queue_and_registry",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.ManifestPinTest::test_dispatch_queue_to_work_queue_to_worker_for_both_agents",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_ecosystem_wiring.ManifestPinTest::test_plan_and_bundle_manifest",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "privacy_package_contracts",
+      "repository": "RIS",
+      "status": "FAIL",
+      "return_code": 1,
+      "passed": 31,
+      "failed": 1,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.54,
+      "tests_run": 32,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_privacy_package_material.py",
+        "tests/test_privacy_test_selection.py",
+        "tests/test_git_mode_audit.py",
+        "tests/test_unified_test_result.py",
+        "tests/test_analysis_agent_privacy.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-die4i6d7\\pytest-junit.xml"
+      ],
+      "stdout_tail": ".F..............................                                         [100%]\n================================== FAILURES ===================================\n_______ test_refreshed_active_synthetic_packages_have_current_evidence ________\n\n    def test_refreshed_active_synthetic_packages_have_current_evidence():\n        packages = {\n            \"dummy-a-agent\": \"dummy-a\", \"dummy-b-agent\": \"dummy-b\",\n            \"cv-parser-agent\": \"parse.cv\", \"job-parser-agent\": \"parse.job\",\n            \"orders-create-agent\": \"orders.create\",\n            \"orders-status-agent\": \"orders.status\",\n            \"orders-cancel-agent\": \"orders.cancel\", \"reference-agent\": \"reference.echo\",\n        }\n        for package, capability in packages.items():\n            declaration, evidence, source_sha, artifact_sha = (\n                load_local_privacy_material(package, capability))\n>           CHECK.assertIsNotNone(declaration, package)\n\ntests\\test_privacy_package_material.py:39: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nC:\\Python315\\Lib\\unittest\\case.py:1351: in assertIsNotNone\n    self.fail(self._formatMessage(msg, standardMsg))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <unittest.case.TestCase testMethod=runTest>\nmsg = 'unexpectedly None : cv-parser-agent'\n\n    def fail(self, msg=None):\n        \"\"\"Fail immediately, with the given message.\"\"\"\n>       raise self.failureException(msg)\nE       AssertionError: unexpectedly None : cv-parser-agent\n\nC:\\Python315\\Lib\\unittest\\case.py:772: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_privacy_package_material.py::test_refreshed_active_synthetic_packages_have_current_evidence\n1 failed, 31 passed in 0.54s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_privacy_package_material::test_addition_package_material_is_current_and_synthetic_only",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_package_material::test_refreshed_active_synthetic_packages_have_current_evidence",
+          "status": "FAIL",
+          "reason": "AssertionError: unexpectedly None : cv-parser-agent"
+        },
+        {
+          "nodeid": "tests.test_privacy_package_material::test_ats_and_analysis_remain_inactive_without_external_result_paths",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_rejects_suppressing_arguments[args0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_rejects_suppressing_arguments[args1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_rejects_suppressing_arguments[args2]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_rejects_suppressing_arguments[args3]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_rejects_suppressing_arguments[args4]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_allows_explicit_package_scope[args0]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_allows_explicit_package_scope[args1]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_evidence_selection_allows_explicit_package_scope[args2]",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_privacy_evidence_job_uses_shared_runner_job_schema",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_shared_runner_reports_pytest_test_count_for_privacy_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_privacy_test_selection::test_synthetic_privacy_opt_in_is_scoped_to_isolated_ris_jobs",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_git_mode_audit::test_text_fixture_must_not_be_executable_in_git_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_git_mode_audit::test_allowlisted_executable_scripts_are_retained",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_non_strict_xpass_is_not_reported_as_pass",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_normal_pytest_success_stays_pass",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_skip_xfail_and_unexpected_deselection_cannot_be_green",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_explicit_scoped_selection_reports_its_deselections",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_collection_errors_block_even_with_zero_exit_code",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_collection_error_with_pytest_decoration_is_counted",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_empty_collection_cannot_be_a_pass",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_junit_skip_evidence_keeps_nodeid_reason_and_individual_count",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_fixed_exact_node_allowlist_counts_and_profile_mapping",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_unknown_exact_node_group_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_junit_node_result_capture_preserves_each_outcome_and_reason",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_junit_reports_reject_entity_expansion",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_native_profile_is_native_only",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_workflow_native_dispatch_excludes_monolithic_gate_and_uploads_evidence",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_unified_test_result::test_workflow_exact_group_is_additive_isolated_and_artifact_backed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_analysis_agent_privacy::test_analysis_synthetic_identity_and_minimized_response",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "orders_jwt_identity_synthetic",
+      "repository": "RIS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.14,
+      "tests_run": 4,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "tests/test_orders_jwt_identity_synthetic.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-cs_s5ph8\\pytest-junit.xml"
+      ],
+      "stdout_tail": "....                                                                     [100%]\n4 passed in 0.14s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "tests.test_orders_jwt_identity_synthetic::test_orders_uses_signed_work_item_id_token_and_preserves_claim_identity",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_orders_jwt_identity_synthetic::test_engine_wrapped_id_token_is_selected_before_environment_fallback",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_orders_jwt_identity_synthetic::test_canonical_work_item_producer_does_not_bind_a_bearer_token",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "tests.test_orders_jwt_identity_synthetic::test_service_token_subject_is_not_bound_to_ris_work_item_user",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE"
+    },
+    {
+      "group": "orders_provider_original",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 240,
+      "failed": 0,
+      "skipped": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.069,
+      "tests_run": 240,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--unittest-start",
+        "tests"
+      ],
+      "stdout_tail": "Identity rejected: missing_identity_context\nIdentity configuration missing (ORDERS_COGNITO_ISSUER/CLIENT_ID)\n",
+      "stderr_tail": "ransport_module.TestResultConsumerWiring.test_expected_resources_exist) ... ok\ntest_handler_is_the_consumer_entrypoint (test_terraform_transport_module.TestResultConsumerWiring.test_handler_is_the_consumer_entrypoint) ... ok\ntest_kms_is_opt_in (test_terraform_transport_module.TestResultConsumerWiring.test_kms_is_opt_in) ... ok\ntest_no_api_route_is_added (test_terraform_transport_module.TestResultConsumerWiring.test_no_api_route_is_added) ... ok\ntest_no_owner_rights_for_the_service_role (test_terraform_transport_module.TestResultConsumerWiring.test_no_owner_rights_for_the_service_role) ... ok\ntest_secret_has_no_value_in_code (test_terraform_transport_module.TestResultConsumerWiring.test_secret_has_no_value_in_code) ... ok\ntest_secret_policy_is_scoped_to_the_secret (test_terraform_transport_module.TestResultConsumerWiring.test_secret_policy_is_scoped_to_the_secret) ... ok\ntest_accepts_valid_body (test_validation.TestValidateCreateOrder.test_accepts_valid_body) ... ok\ntest_rejects_empty_items (test_validation.TestValidateCreateOrder.test_rejects_empty_items) ... ok\ntest_rejects_float_unit_price (test_validation.TestValidateCreateOrder.test_rejects_float_unit_price) ... ok\ntest_rejects_invalid_currency (test_validation.TestValidateCreateOrder.test_rejects_invalid_currency) ... ok\ntest_rejects_invalid_email (test_validation.TestValidateCreateOrder.test_rejects_invalid_email) ... ok\ntest_rejects_missing_customer_name (test_validation.TestValidateCreateOrder.test_rejects_missing_customer_name) ... ok\ntest_rejects_non_object_body (test_validation.TestValidateCreateOrder.test_rejects_non_object_body) ... ok\ntest_rejects_quantity_with_fraction (test_validation.TestValidateCreateOrder.test_rejects_quantity_with_fraction) ... ok\ntest_rejects_quantity_zero (test_validation.TestValidateCreateOrder.test_rejects_quantity_zero) ... ok\ntest_rejects_unknown_item_field (test_validation.TestValidateCreateOrder.test_rejects_unknown_item_field) ... ok\ntest_rejects_unknown_top_level_field (test_validation.TestValidateCreateOrder.test_rejects_unknown_top_level_field) ... ok\ntest_accepts_limit_range (test_validation.TestValidateListParams.test_accepts_limit_range) ... ok\ntest_default_limit_20 (test_validation.TestValidateListParams.test_default_limit_20) ... ok\ntest_passes_next_token_through (test_validation.TestValidateListParams.test_passes_next_token_through) ... ok\ntest_rejects_limit_out_of_range (test_validation.TestValidateListParams.test_rejects_limit_out_of_range) ... ok\ntest_accepts_ord_alphanumeric (test_validation.TestValidateOrderId.test_accepts_ord_alphanumeric) ... ok\ntest_rejects_invalid_format (test_validation.TestValidateOrderId.test_rejects_invalid_format) ... ok\ntest_accepts_valid_status (test_validation.TestValidateStatus.test_accepts_valid_status) ... ok\ntest_rejects_invalid_status (test_validation.TestValidateStatus.test_rejects_invalid_status) ... ok\n\n----------------------------------------------------------------------\nRan 240 tests in 0.069s\n\nOK\n",
+      "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+      "source_mode": "temporary_detached_git_clone"
+    },
+    {
+      "group": "orders_provider_jwt_verifier",
+      "repository": "MAYS_ORDERS",
+      "status": "PASS",
+      "return_code": 0,
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "subtests_passed": 0,
+      "duration_seconds": 0.2,
+      "tests_run": 53,
+      "unexpected_skipped": 0,
+      "unexpected_xfailed": 0,
+      "unexpected_deselected": 0,
+      "allowed_scoped_deselected": 0,
+      "collection_errors": 0,
+      "command": [
+        "C:\\Python315\\python.exe",
+        "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\scripts\\unified_test_process.py",
+        "--pytest",
+        "-q",
+        "-ra",
+        "lambda/tests/test_ownership.py",
+        "lambda/tests/test_index.py",
+        "--junitxml=C:\\Users\\DCI-ST~1\\AppData\\Local\\Temp\\ris-qa-sandbox-1c81nu3t\\pytest-junit.xml"
+      ],
+      "stdout_tail": ".....................................................                    [100%]\n53 passed in 0.20s\n",
+      "stderr_tail": "",
+      "skipped_tests": [],
+      "node_results": [
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_invalid_token_use_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_missing_authorizer_context_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_missing_issuer_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_missing_subject_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_same_subject_different_issuer_is_a_different_owner",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_staff_group_grants_no_implicit_access",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_valid_claims_yield_owner",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_wrong_audience_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestIdentityExtraction::test_wrong_issuer_is_rejected",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestCreateOwnership::test_agent_order_records_the_same_owner_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestCreateOwnership::test_body_cannot_inject_owner_fields",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestCreateOwnership::test_identity_is_required",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestCreateOwnership::test_retail_order_records_owner_and_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_foreign_patch_is_rejected_and_changes_nothing",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_foreign_reader_gets_404",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_legacy_order_without_owner_is_inaccessible",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_nonexistent_and_foreign_are_indistinguishable",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_owner_can_read",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_owner_patch_succeeds",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerEnforcement::test_same_subject_other_issuer_gets_404",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerList::test_foreign_orders_are_not_listed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerList::test_list_queries_the_owner_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestOwnerList::test_missing_index_fails_closed_without_global_fallback",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_agent_order_detail_is_sanitised",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_foreign_user_cannot_see_agent_order",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_foreign_user_gets_404",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_manipulated_sub_in_body_is_ignored",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_missing_claims_get_401",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_missing_identity_configuration_fails_closed",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_no_secret_in_error_bodies",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_owner_gets_200",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_ownership.TestRouteLevelEnforcement::test_privacy_path_still_uses_its_own_index",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerConfig::test_missing_orders_table_returns_500",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_get_order_invalid_id_returns_400",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_get_order_returns_200",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_get_orders_invalid_limit_returns_400",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_get_orders_returns_200_with_list",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_patch_status_invalid_body_returns_400",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_patch_status_returns_200",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_post_orders_decodes_base64_body",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_post_orders_invalid_json_returns_400",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_post_orders_returns_201_and_parses_body",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_route_key_fallback_http_method_and_path",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerRoutes::test_unsupported_route_returns_400",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestDecimalSerialization::test_ok_serializes_decimal_as_float",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestDecimalSerialization::test_ok_serializes_nested_decimal",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerErrors::test_order_error_mapped_to_status_code",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerErrors::test_unexpected_error_maps_to_500",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerDecimalRegression::test_get_order_with_decimal_returns_200",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestHandlerDecimalRegression::test_list_orders_with_decimal_returns_200",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestInternalPrivacyDispatch::test_auth_failure_maps_to_error",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestInternalPrivacyDispatch::test_inspect_dispatches_with_auth_context",
+          "status": "PASS",
+          "reason": ""
+        },
+        {
+          "nodeid": "lambda.tests.test_index.TestInternalPrivacyDispatch::test_unknown_internal_action_rejected",
+          "status": "PASS",
+          "reason": ""
+        }
+      ],
+      "skip_evidence_status": "COMPLETE",
+      "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+      "source_mode": "temporary_detached_git_clone"
+    }
+  ],
+  "profile_status": "BLOCKED",
+  "module_artifact": {
+    "path": "C:\\Users\\DCI-Student\\.ris-workdirs\\ris-dsgvo-main-consolidation-01\\terraform\\modules\\mays_orders",
+    "source_commit": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "source_commit_resolved": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+    "zip_sha256": "aa70eaaa1cb6e01b972dba05893573559e8aa0d945eb5691ce31e079e2521c89",
+    "manifest_sha256": "07cced6cd141e4dbf3adc819e07550ba22c08970184b09552c63c320ae786cd1",
+    "status": "VERIFIED",
+    "errors": []
+  }
+}

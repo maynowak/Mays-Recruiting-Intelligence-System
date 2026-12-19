@@ -30,6 +30,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install dependencies
+        working-directory: .
+        run: python -m pip install --quiet --disable-pip-version-check -r requirements-pipeline.txt
+
       - name: Validate audit and report references
         working-directory: .
         run: |

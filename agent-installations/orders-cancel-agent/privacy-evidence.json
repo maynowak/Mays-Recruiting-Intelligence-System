@@ -2,7 +2,7 @@
   "agent_id": "orders_function",
   "agent_version": "1.0.0",
   "artifact_path": "terraform/lambda.zip",
-  "artifact_sha256": "16bcbc2f51a0cfc4232e02f0aca27e0f2b7e3218afe14b77a1cd3da075d35a32",
+  "artifact_sha256": "c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93",
   "build_tool_version": "lambda.build_zip --bundle agent; deterministic bundle v1",
   "capability": "orders.cancel",
   "contract_path": "agent-installations/orders-cancel-agent/privacy-contract.json",
@@ -32,7 +32,7 @@
     "tests/test_real_orders_adapter.py"
   ],
   "test_report_path": "agent-installations/orders-cancel-agent/privacy-test-report.json",
-  "test_report_sha256": "fac10fdb6534a7b98d36f001f1c66675dc5d34853ff28b7b4f50a7968856ae7f",
+  "test_report_sha256": "69385815443819be43f02e079fa5eab978c333a231619e4e3d2f11bbd5617046",
   "test_selection_sha256": "86bc90d4761343309a0eaf922d87a0faf207b51647abe0a8991d204ebbdca362",
   "tests_passed": true
 }

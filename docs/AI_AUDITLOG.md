@@ -2326,6 +2326,7 @@ Evidence: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-01.md; docs/privacy/DSGVO-MA
 Safety: nine active evidence packages retained; ATS/Analysis INACTIVE; pin db4f9e7 unchanged. No AWS mutation, activation, DEV2 change, credential/auth configuration change, Main merge, or live test.
 
 <!-- End parallel audit append 1. -->
+
 [RIS-PR25-SECURITY-CUT-RECONCILIATION-01]
 Date: 2026-12-16. Starting PR source HEAD: fcbacfd26134396e9d592e99d246e56c4a861e57; Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 3,324 / 2,677 present / 647 new cut is historical run 49744925189 (baseline total 2,708; 31 absent), not exact-head evidence. Retained exact-tree run 49795842066 checked out merge SHA 94b8eb6ee5abc969089d9a8b5c4c22204b8dec47, parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and PR head fcbacfd26134396e9d592e99d246e56c4a861e57, tree 275f70c3784ff0f88b39324bebdb5fa508ebda22; 3,344 findings, 2,678 baseline-present, 666 new, 30 absent. reports_complete=false; gate FAIL: mandatory scanner evidence incomplete, new findings, unresolved HIGH/CRITICAL.
 
@@ -20157,3 +20158,206 @@ Hosted exact-SHA results:
 Concrete decision: **DSGVO ACCEPTANCE FAIL/BLOCKED; RELEASE BLOCKED; NO MAIN MERGE.** The reports are committed in the checkpoint pushed before these tests; test outcomes above are bound to its exact source SHA. Live acceptance is locked/not run. Temporary AWS resources/costs, live window and cleanup owner/deadline remain UNKNOWN / NOT CHECKED; no AWS operation occurred (`ALLOW_EXTRA_BILLING=false`). No source fixes or pipeline changes were made.
 
 Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+[RIS-PR25-DSGVO-REGRESSION-01 — PARTIAL / BLOCKED — 2026-12-19]
+Task identity: PR #25 DSGVO regressions on branch
+`integration/ris-dsgvo-main-consolidation-01`. Baseline and source HEAD:
+`25b174d8f24f5859908ad616453b162e9850ef19`; source contains uncommitted
+working-tree edits. Commander: OpenCode `openai/gpt-6-luna`. Independent
+read-only reviewer returned PARTIAL and recommended keeping release blocked.
+Scope: two correction rounds, required focused profiles, local validation,
+safe Gitleaks review, independent review, report/audit. No provider promotion,
+AWS operation, commit, push, main merge, release, suppression, or rebaseline.
+
+Verified work/results:
+- `.github/workflows/ci-cd.yml` now installs existing `requirements-pipeline.txt`
+  in `terraform-static`; dependency-profile tests passed (11).
+- Official `generate_privacy_evidence` regenerated evidence/report pairs for
+  nine active synthetic packages after each declared test set passed. The
+  independent reviewer checked all pairs for report/evidence/artifact binding
+  and confirmed the expected review hash was not changed and no reviewed
+  privacy/ownership/erasure gate or approval/baseline/security register was
+  weakened or altered.
+- `RIS_PRIVACY`: 672 passed, 0 failed, 0 skipped across 12 passing groups;
+  exact local report `docs/reports/evidence-review-01/RIS_PRIVACY-final-25b.json`.
+  `XREPO_E2E`: 39 passed, 0 failed, 0 skipped;
+  `docs/reports/evidence-review-01/XREPO_E2E-final-25b.json`.
+- `XREPO_CONTRACT` remains BLOCKED with one collection error because active
+  Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` lacks
+  `lambda/src/owner_assertion.py`; report:
+  `docs/reports/evidence-review-01/XREPO_CONTRACT-final-25b.json`.
+- Actual ignored worker bundle is SHA-256
+  `c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93`;
+  expected review digest remains `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`.
+  Mismatch is independently confirmed. Earlier ignored bundle hash
+  `7307437f…` was overwritten and not restored; no expected hash was edited.
+- Local audit/report validation passed; audit validator tests 3 passed.
+  Read-only release validation passed; release/dependency selected tests 13
+  passed. `terraform fmt -check -recursive` passed.
+- Terraform validation with isolated plugin/data directories initialized and
+  validated 15 child modules; `dynamodb` emitted deprecation warnings. The
+  generated Mays-Orders module was skipped. Root validation was BLOCKED because
+  the ignored generated module does not accept seven arguments supplied by the
+  current root `mays_orders` call. No backend/AWS operation or builder rebuild
+  was performed. Generated lockfiles were removed/restored after the check.
+- Gitleaks log was evaluated without displaying the matched value. One
+  `generic-api-key` location was observed at
+  `tests/test_public_erasure_lifecycle.py:182`, documented as synthetic/test-only
+  in prior audit history. Consolidated candidate report `50301215832` at
+  candidate SHA `40407cbf77a929bb2c5c4af3eb8e13252e626357` has Gitleaks
+  `EXECUTION_ERROR` and `REPORT_MISSING`; therefore no complete clean scanner
+  result is claimed and no suppression was made. Security Gate and separate
+  CodeQL check are reported distinctly; historical separate CodeQL check
+  failed although its workflow analysis job passed.
+
+Files changed include CI workflow, nine synthetic package evidence/report
+pairs, local profile JSON evidence, report index, this audit entry, and
+`docs/reports/evidence-review-01/PR25-DSGVO-REGRESSION-EXECUTION_REPORT.md`.
+
+No approval, security baseline, suppression, provider pin, or expected artifact
+hash was changed. No AWS/runtime/deployment impact. PR remains open/draft,
+uncommitted and unpushed; release is UNRELEASED / BLOCKED. Historic
+temporary-environment status, cost drivers, and cleanup ownership were not
+rechecked. Resume only with separate authorization to address provider verifier
+and artifact provenance blockers, complete exact-head security checks, and
+finish local Terraform validation. See
+`docs/reports/evidence-review-01/PR25-DSGVO-REGRESSION-EXECUTION_REPORT.md`.
+
+[RIS-PR25-PROVIDER-ACCEPTANCE-RECOVERY — PARTIAL / RELEASE BLOCKED — 2026-12-19]
+Branch `integration/ris-dsgvo-main-consolidation-01`; RIS HEAD
+`25b174d8f24f5859908ad616453b162e9850ef19`, with uncommitted changes.
+Feature freeze; `ALLOW_EXTRA_BILLING=false`. Scope: restore provider-specific
+existing XREPO_CONTRACT selections, execute both provider profiles, bind reports
+to source/version/test manifest, document existing E2E and privacy evidence.
+No new provider implementation, pipeline redesign, AWS operation, promotion,
+commit, push, merge, or release.
+
+Changed `scripts/unified_tests.py`: `integrated` selects the six historical
+contract files; `dsgvo_candidate` adds
+`tests/test_mo_privacy_owner_contract.py` and
+`tests/test_ris_mo_owner_contract.py`. Fresh JSON reports record RIS SHA,
+provider version key/SHA, environment, exact job arguments, version-map
+fingerprint, selection-source fingerprint, and deterministic test-manifest
+fingerprint:
+- Integrated: RIS `25b174d8…`, Mays `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`,
+  key `integrated`, six files, **134 passed + 4 subtests**, zero failures/skips/
+  collection errors. Manifest SHA-256
+  `4f99ec580ddc1b01fcced7234545da6c5b4c59ad73a994451809acbd05d2c76a`.
+  Evidence: `docs/reports/evidence-review-01/XREPO_CONTRACT-integrated-25b.json`.
+- DSGVO candidate: same RIS HEAD, Mays
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7`, key `dsgvo_candidate`, eight
+  files, **140 passed + 4 subtests**, zero failures/skips/collection errors.
+  Manifest SHA-256
+  `269bc4bd329a6d4612569249a9837beb85dcfe832a3dd2e46d0999cfb7549181`.
+  Evidence: `docs/reports/evidence-review-01/XREPO_CONTRACT-dsgvo-candidate-25b.json`.
+  The contract job passes, but this report's generated `module_artifact` is
+  BLOCKED because it resolves to integrated `db4f9e79…`, not candidate
+  `922e7e98…`; no candidate module acceptance is claimed.
+
+Historical reports and original version keys were not edited. Historical
+DSGVO candidate PASS at `dsgvo-xrepo-contract-922-results-retry.json` and
+`dsgvo-xrepo-e2e-922-results-retry.json` remains recorded with its original
+`upgrade_candidate` key. Current QA map has a separate `dsgvo_candidate` key;
+the candidate remains QA-only/unpromoted. Existing
+`XREPO_E2E-final-25b.json` records **39/39 PASS** on RIS `25b174d8…` with
+integrated Mays `db4f9e79…`; no E2E source correction was made.
+
+Privacy attribution based on existing JSON: exact-2ca `RIS_PRIVACY` recorded
+five RIS-local failures (Addition 2, Analysis bundle assertion 1, package
+evidence 2); both Mays provider groups passed. The final same-25b profile
+records **672/0/0 PASS** with unchanged integrated Mays after official privacy
+evidence regeneration. This supports artifact/evidence binding rather than
+provider selection; current worker artifact `c2af07c5…` still differs from
+preserved expected review baseline `b6776fa2…`. Baseline mismatch remains a
+separate release blocker.
+
+`python -m py_compile scripts/unified_tests.py` passed. Independent review:
+PARTIAL; confirmed the two profile selections and contract results, E2E PASS,
+and privacy evidence explanation. Reviewer flags candidate generated-module
+artifact mismatch and notes JSON inspection alone cannot establish that
+historical files were never overwritten. Release remains UNRELEASED / BLOCKED;
+no provider promotion or AWS/runtime action. See
+`docs/reports/evidence-review-01/PR25-PROVIDER-ACCEPTANCE-RECOVERY-EXECUTION_REPORT.md`.
+
+[RIS-PR25-R03-R04-RELEASE-CLOSURE ? PARTIAL / RELEASE BLOCKED ? 2026-12-19]
+RIS branch `integration/ris-dsgvo-main-consolidation-01`, HEAD
+`25b174d8f24f5859908ad616453b162e9850ef19`; pre-existing uncommitted changes
+preserved. Feature freeze and `ALLOW_EXTRA_BILLING=false`. Scope R03 worker-hash
+semantics/build/evidence and R04 existing CI dependency step. No AWS, provider
+promotion, security-gate weakening, commit, push, merge, or release.
+
+R03: `tests/test_analysis_ecosystem_wiring.py` explicitly labels
+`REVIEW_CANDIDATE_BUNDLE_SHA256` as review-only and not a Terraform deployment
+pin. Its assertions retain b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a
+as the review reference while requiring the current built ZIP to differ and to
+match Addition privacy evidence. Standard command `python lambda/build_zip.py
+--bundle agent` produced current worker ZIP SHA-256
+`c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93`. Official
+`python -m installer.agent_install --agent addition-agent --stage privacy-evidence
+--artifact terraform/lambda.zip` returned PASSED; evidence binds to the same
+artifact SHA, test report SHA-256
+`cbaa88bcedecc26066f1c73730b4ab247f555f70d82d026b580ece69027a1f05`, required
+ tests not skipped. No hash constant was modified. R03 targeted tests:
+`tests/test_analysis_ecosystem_wiring.py tests/test_privacy_package_material.py`
+? 13 passed.
+
+R04: Existing `.github/workflows/ci-cd.yml` installs the existing
+`requirements-pipeline.txt` from repository root before pytest validation. No
+pipeline redesign. Targeted tests
+`tests/test_upgrade_pipeline_dependency_profile.py tests/test_audit_report_validator.py tests/test_release_validator.py`
+? 16 passed. Hosted Ground Zero CI was not dispatched and is not claimed PASS.
+
+Independent read-only review returned PARTIAL: confirmed b677 is review-only and
+R04 dependency wiring has not weakened gates; initially could not verify the
+current on-disk bundle against Addition evidence. A read-only follow-up was
+requested after the builder/producer run to verify that specific alignment.
+Earlier accepted profile results remain: integrated Contract 134 + 4 subtests;
+DSGVO candidate Contract 140 + 4 subtests (candidate module artifact separately
+BLOCKED); XREPO_E2E 39/39; RIS_PRIVACY 672/0. Those profiles were not rerun here.
+
+Release remains UNRELEASED / BLOCKED because independent acceptance gates,
+including complete hosted security evidence, remain open. No AWS/runtime impact;
+no commit or push. Historic shared-environment status/cost/cleanup ownership
+not rechecked. See
+`docs/reports/evidence-review-01/PR25-R03-R04-RELEASE-CLOSURE-EXECUTION_REPORT.md`.
+
+
+[RIS-PR25-R03-R04-INDEPENDENT-REVIEW-ADDENDUM - 2026-12-19]
+Independent read-only follow-up confirmed the on-disk worker bundle SHA-256
+`c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93` equals
+Addition privacy evidence `artifact_sha256`; the `b6776fa2...` digest remains an
+unchanged review-only reference, not a deployment pin. This closes the specific
+R03 artifact-alignment concern. Reviewer confirmed the report's 13 R03 / 16 R04
+test counts and PARTIAL status. Hosted CI and other release gates remain open;
+no edit, test, build, AWS operation, commit, or push occurred during the review.
+
+[RIS-PR25-CONSOLIDATED-ACCEPTANCE-CHECKPOINT ? STOPPED / RELEASE BLOCKED ? 2026-12-19]
+Owner-authorized scope was PR 25 target `integration/ris-dsgvo-main-consolidation-01`,
+base `25b174d8f24f5859908ad616453b162e9850ef19`. Local and remote branch heads
+matched that base. Existing SSH signing config points at the user's configured
+Ed25519 key, but no SSH agent is reachable and the private key is unavailable
+through the existing non-interactive signing path; SSH signature verification
+also lacks an allowed-signers file. Per the explicit no-Signing-Recovery boundary,
+no unsigned/unverifiable commit was substituted. No commit/push/checkpoint exists;
+remote branch remains unchanged. No exact-head post-checkpoint CI/security run is
+claimed, and no AWS, promotion, suppression, rebaseline, main merge, or release
+occurred.
+
+Existing remote evidence for unchanged PR base/head: Ground Zero CI run
+50301216168 failed `terraform-static` because pytest was absent (`No module named
+pytest`) after audit validation passed. Security QA run 50301215832 failed: 3,353
+reported findings (3,016 Bandit LOW, 329 CodeQL WARNING, 8 Trivy HIGH), Gitleaks
+execution error/missing report, and incomplete evidence; pip-audit clean. Separate
+CodeQL check failed, while combined CodeQL (Actions + Python) execution passed
+with findings; these are distinct checks. No historical finding was individually
+changed, suppressed, or rebaselined.
+
+Independent read-only worktree review: PARTIAL. It found broad consistency and no
+promotion/suppression, but noted the XRepo manifest fingerprint omits execution-
+affecting fields (working directory, python_path, module-artifact flags). This
+was not changed under no-development scope. Existing acceptance remains as
+previously recorded: integrated 134 + 4; DSGVO candidate 140 + 4 with candidate
+module artifact BLOCKED; XREPO_E2E 39/39; RIS_PRIVACY 672/0. No new-source-bound
+DSGVO evidence exists because no checkpoint SHA exists. See
+`docs/reports/evidence-review-01/PR25-CONSOLIDATED-ACCEPTANCE-CHECKPOINT.md`.
+Release remains UNRELEASED / BLOCKED.
