@@ -30,6 +30,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install pipeline dependencies
+        working-directory: .
+        run: python -m pip install --quiet --disable-pip-version-check -r requirements-pipeline.txt
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
