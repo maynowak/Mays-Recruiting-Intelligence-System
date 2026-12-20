@@ -1,12 +1,17 @@
 # RIS-MI-02 A1 — Version Anchor Execution Report
 
-- Status: `LOCAL ACCEPTANCE READY; OWNER-PENDING VERSION LABEL RETAINED AS UNRELEASED`
+- Status: `INTEGRATED; MAIN CI PASS; OWNER-PENDING VERSION LABEL RETAINED AS UNRELEASED`
+- Baseline commit: `3ed55efb9b14942b905a9fc5d949217fb138005e`
+- Source commit: PR #25 head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`
+- Commander / model provenance: local A1 preparation and integration verification by `openai/gpt-6-luna`; no alternate commander claimed.
+- Owner authorization and boundaries: owner authorized PR #27 merge after exact-head gates; no release, tag, AWS operation, provider promotion, or PR #25 modification.
+- Release classification: `NONE`; `0.1.0-rc.1` remains `UNRELEASED` and `OWNER_PENDING`.
 - Baseline Main: `3ed55efb9b14942b905a9fc5d949217fb138005e`
 - Source PR/head: PR #25, `ca77948c0dfc39cd596aa06f929575fa5cf2f088`
 - Branch: `feature/ris-mi-02-a1-version-anchor`
 - Worktree: OpenCode Workspace Manager worktree
 - Required audit settings: `AUDIT_REQUIRED=true`; `REPORT_REQUIRED=true`; `REPORT_DIRECTORY=docs/reports/`; `REPORT_TEMPLATE=docs/templates/EXECUTION_REPORT_TEMPLATE.md`; `AUDIT_TEMPLATE=docs/templates/AI_AUDITLOG_TEMPLATE.md`.
-- Template evidence: both specified templates are absent on the Main baseline; record `LEGACY_MISSING_EVIDENCE`. They are deferred to MI-02 B.
+- Template evidence at A1 preparation: both specified templates were absent on the Main baseline and recorded as `LEGACY_MISSING_EVIDENCE`; they are now supplied by the local MI-02B B1 foundation, pending independent review.
 
 ## DID / DONE / OPEN / BLOCKED
 
@@ -55,8 +60,11 @@ The MI-01 worktree at `feature/ris-mi-01-ci-dependency-bootstrap` contains post-
 - Focused local assertion: PASS — SemVer validity; exactly one matching `Unreleased` heading; no dangling `RELEASE_STATUS.md` reference.
 - Initial invocation of that assertion failed because its shell-escaped regex was over-escaped; the corrected assertion passed. No source change was made to address the invocation error.
 - `git diff --check`: PASS.
-- No AWS operation or hosted CI was run. Temporary AWS environment status was not queried because the task explicitly prohibits AWS operations.
+- No AWS operation was run. A1 PR-head and Main CI were verified as listed below. Temporary AWS environment status was not queried because the task prohibits AWS operations.
 - At report preparation, the authorized signed checkpoint and controlled push were still pending; no tag or release is in scope.
+- Controlled integration completed afterward: PR #27 merged regularly to Main as `c493d1ae09968439187a22febc6fbdac2e27c5b5`, with first parent `3ed55efb9b14942b905a9fc5d949217fb138005e` and second parent `ed6aed9bdd30cf9f17bf70a792c6613e77aaabb4`. GitHub verified the PR-head SSH signature as `valid`.
+- Exact PR-head checks on `ed6aed9bdd30cf9f17bf70a792c6613e77aaabb4`: `terraform-static` PASS and `installer-plan-tests` PASS. Main CI run `50612427211` on exact merge commit `c493d1ae09968439187a22febc6fbdac2e27c5b5`: both checks PASS.
+- Coverage disposition: `INTEGRATED`, recorded in `docs/integration/INTEGRATION-COVERAGE-REGISTER.md`. PR #25 remained open and unchanged at `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
 
 ## Independent review
 
@@ -64,4 +72,4 @@ The MI-01 worktree at `feature/ris-mi-01-ci-dependency-bootstrap` contains post-
 
 ## Release impact
 
-`NONE` for product/runtime/deployment. This A1 adds the source PR's initial, owner-pending SemVer proposal as an explicitly unreleased source marker. No tag, release, version publication, deployment, AWS operation, or runtime behavior change occurred. The controlled integration checkpoint is limited to the four reviewed files; no existing commit is amended.
+`NONE` for product/runtime/deployment. This A1 adds the source PR's initial, owner-pending SemVer proposal as an explicitly unreleased source marker. No tag, release, version publication, deployment, AWS operation, or runtime behavior change occurred. The four-file change was merged by PR #27; no existing commit was amended.
