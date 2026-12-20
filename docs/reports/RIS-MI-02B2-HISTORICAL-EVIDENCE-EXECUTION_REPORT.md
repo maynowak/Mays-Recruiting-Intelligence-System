@@ -1,6 +1,6 @@
 # RIS-MI-02B2 — Historical Evidence and Report Index Execution Report
 
-- Status: `LOCAL VERIFIED; INDEPENDENT REVIEW PASS`
+- Status: `READY FOR OWNER MERGE APPROVAL`
 - Date/time and timezone: 2026-12-20, UTC+01:00
 - Repository / branch: Mays Recruiting Intelligence System / `feature/ris-mi-02-b2-historical-evidence`
 - Baseline commit: `28b28701e6071c9042bc3d28ea2ea098da407d57`
@@ -89,11 +89,23 @@ Common audit base: `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`.
 | Independent review | PASS | `opencode-go/claude-haiku-5-5` confirmed index, closure hashes, audit union, and validator; scoped corrections addressed the stale B1 count, line endings, inherited substitutions, and per-task commander provenance |
 | AWS | NOT RUN | Explicitly prohibited |
 
+## Controlled integration update
+
+The local-verification snapshot above was committed and opened as PR #29:
+
+- Signed checkpoint: `4837041dd2c54881785cf42176d2d86f1b59bff4`, parent exactly `28b28701e6071c9042bc3d28ea2ea098da407d57`.
+- Central Git identity and SSH signing configuration were used. Local `git verify-commit` could not run because `gpg.ssh.allowedSignersFile` is not configured; no signing discovery or configuration change was made. GitHub reports the checkpoint signature `verified=true`, reason `valid`.
+- PR #29: `https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/29`, base `main` at `28b28701e6071c9042bc3d28ea2ea098da407d57`, head `4837041dd2c54881785cf42176d2d86f1b59bff4`.
+- Exact-head Main CI run `50626437587`: `terraform-static` PASS and `installer-plan-tests` PASS.
+- Main protection requires `terraform-static`; required approving review count is zero. PR is OPEN, `MERGEABLE`, `CLEAN`, with no outstanding required check. Merge is not performed; owner merge approval remains the stop gate.
+- PR #25 remains OPEN at unchanged head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+- No AWS, version, runtime, A2/C/D/E, historical-source-content, or PR #25 change occurred.
+
 ## Release impact
 
 - Release classification: `NONE`.
 - Version / tag impact: no version change; `0.1.0-rc.1` remains `UNRELEASED` and `OWNER_PENDING`; no tag.
-- Commit / push / PR / merge impact: none for B2; local worktree only.
+- Commit / push / PR / merge impact: signed checkpoint `4837041dd2c54881785cf42176d2d86f1b59bff4` pushed; PR #29 OPEN; no merge.
 - Deployment and live-acceptance status: no deployment, live test, or AWS operation.
 
 ## Risks and evidence gaps
@@ -104,4 +116,4 @@ Common audit base: `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`.
 
 ## Resume point and next actions
 
-Independent review passed after the scoped corrections. Stop at `LOCAL VERIFIED`; no commit, push, merge, or AWS operation is authorized or performed.
+Independent review passed after the scoped corrections. Controlled integration reached PR #29 with GitHub-verified signature and passing exact-head CI. Stop at `READY FOR OWNER MERGE APPROVAL`; no merge or AWS operation was performed.

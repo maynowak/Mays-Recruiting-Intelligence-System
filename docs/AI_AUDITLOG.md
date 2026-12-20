@@ -20637,3 +20637,28 @@ per-task model provenance wording. The stale count was corrected to 3,345;
 the two files were normalized to repository LF; inherited source substitutions
 were documented without rewriting historical text; and B2 versus B1 commander
 provenance was made explicit. Final independent review returned `PASS`.
+
+## 2026-12-20 - RIS-MI-02B2 controlled integration
+
+After B2 independent review PASS, the exact B2 scope was committed on branch
+`feature/ris-mi-02-b2-historical-evidence` as signed checkpoint
+`4837041dd2c54881785cf42176d2d86f1b59bff4`, parent
+`28b28701e6071c9042bc3d28ea2ea098da407d57`. The central Git identity and SSH
+signing configuration were used. Local signature verification was unavailable
+because `gpg.ssh.allowedSignersFile` is not configured; no signing discovery
+or configuration change was made. GitHub reports the signature
+`verified=true`, reason `valid`.
+
+Pushed the branch and opened PR #29 against `main`:
+https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/29.
+The PR base is exact Main `28b28701e6071c9042bc3d28ea2ea098da407d57` and
+the current head is `4837041dd2c54881785cf42176d2d86f1b59bff4`. Exact-head
+Main CI run `50626437587` passed `terraform-static` and `installer-plan-tests`.
+Main protection requires `terraform-static`; required approving review count
+is zero. PR is OPEN, MERGEABLE, and CLEAN; merge remains unperformed and
+requires owner approval. PR #25 remains OPEN at unchanged head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+No AWS, version, runtime, A2/C/D/E, historical-source-content, or PR #25
+change occurred. Report:
+`docs/reports/RIS-MI-02B2-HISTORICAL-EVIDENCE-EXECUTION_REPORT.md`.
