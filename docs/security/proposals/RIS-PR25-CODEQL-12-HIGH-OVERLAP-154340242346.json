@@ -1,0 +1,241 @@
+{
+  "report_type": "Exact Check-Run 154340242346 HIGH-alert extraction and overlap analysis",
+  "check_run": {
+    "id": 154340242346,
+    "head_sha": "2f5a695a9796dc35b33054c577e56dde1c9b214a",
+    "conclusion": "failure",
+    "title": "147 new alerts including 12 high severity security vulnerabilities",
+    "annotations_count": 100
+  },
+  "source_artifact": {
+    "workflow_run_id": 50063119328,
+    "artifact_id": 17120173306,
+    "artifact_name": "security-codeql",
+    "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+    "job_run_uuid": "a29ddb7e-6797-4006-bb55-515fefac531a",
+    "actions_sarif_sha256": "5e48e5b59227c73133b84e884504ea01412126da08521937e25f5461bec8c731",
+    "python_sarif_sha256": "808d7b3a17a24dca8cc91725f1f8e1d35cd5f51da5f23af2504ad18d52530626"
+  },
+  "summary": {
+    "count": 12,
+    "workflow_cache_poisoning": 7,
+    "python_overly_permissive_test_files": 5,
+    "overlap_with_existing_baseline_findings": 12,
+    "overlap_with_690_baseline_new_low_warning_packet": 0
+  },
+  "alerts": [
+    {
+      "github_alert_id": 7,
+      "codeql_rule": "py/overly-permissive-file",
+      "sarif_security_severity": 7.8,
+      "path": "tests/test_ris_admin_credentials.py",
+      "line": 159,
+      "message": "Overly permissive mask in chmod sets file to world writable.",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "8134a267405d095a:1",
+        "primaryLocationStartColumnFingerprint": "0"
+      },
+      "matching_existing_baseline_finding_id": "1b341bc14ec563a0bc3c-1",
+      "existing_baseline_disposition": "EXPECTED_TEST_BEHAVIOR",
+      "overlapping_existing_bandit_findings": [
+        "c30a71ff5198740b9d08-1"
+      ],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "PRESERVE_EXISTING_EXPECTED_TEST_BEHAVIOR"
+    },
+    {
+      "github_alert_id": 8,
+      "codeql_rule": "py/overly-permissive-file",
+      "sarif_security_severity": 7.8,
+      "path": "tests/test_ris_admin_credentials.py",
+      "line": 273,
+      "message": "Overly permissive mask in open sets file to world writable.",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "cbc9274a38f0fc2d:1",
+        "primaryLocationStartColumnFingerprint": "42"
+      },
+      "matching_existing_baseline_finding_id": "42980553c9b17525907f-1",
+      "existing_baseline_disposition": "EXPECTED_TEST_BEHAVIOR",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "PRESERVE_EXISTING_EXPECTED_TEST_BEHAVIOR"
+    },
+    {
+      "github_alert_id": 9,
+      "codeql_rule": "py/overly-permissive-file",
+      "sarif_security_severity": 7.8,
+      "path": "tests/test_ris_admin_credentials.py",
+      "line": 317,
+      "message": "Overly permissive mask in chmod sets file to world writable.",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "748b5ced350eb957:1",
+        "primaryLocationStartColumnFingerprint": "0"
+      },
+      "matching_existing_baseline_finding_id": "176e9348663226065951-1",
+      "existing_baseline_disposition": "EXPECTED_TEST_BEHAVIOR",
+      "overlapping_existing_bandit_findings": [
+        "85f7ff68b035e6f7d8ad-1"
+      ],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "PRESERVE_EXISTING_EXPECTED_TEST_BEHAVIOR"
+    },
+    {
+      "github_alert_id": 10,
+      "codeql_rule": "py/overly-permissive-file",
+      "sarif_security_severity": 7.8,
+      "path": "tests/test_ris_admin_credentials.py",
+      "line": 330,
+      "message": "Overly permissive mask in chmod sets file to group writable.",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "9580809bde43e410:1",
+        "primaryLocationStartColumnFingerprint": "0"
+      },
+      "matching_existing_baseline_finding_id": "750ab75fbfd24c10831f-1",
+      "existing_baseline_disposition": "EXPECTED_TEST_BEHAVIOR",
+      "overlapping_existing_bandit_findings": [
+        "a93401ab24e4af22e854-1"
+      ],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "PRESERVE_EXISTING_EXPECTED_TEST_BEHAVIOR"
+    },
+    {
+      "github_alert_id": 417,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/mays-compatibility-qa.yml",
+      "line": 470,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "a53ae29f8b1ccbc7:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "bb6cd45b6f15d16d4cde-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 418,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/mays-compatibility-qa.yml",
+      "line": 490,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "45d03e8f9f58ac91:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "9dbf7953d38c9d18f94b-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 419,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/mays-compatibility-qa.yml",
+      "line": 495,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "d91033201c8ab4c4:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "f8606bd6cbe415646405-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 420,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/mays-compatibility-qa.yml",
+      "line": 510,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "4a364c45641bf9:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "5b6ec3f79b18451ff6f6-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 422,
+      "codeql_rule": "py/overly-permissive-file",
+      "sarif_security_severity": 7.8,
+      "path": "tests/test_ris_admin_credentials.py",
+      "line": 176,
+      "message": "Overly permissive mask in chmod sets file to group writable.",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "611962edc53f33cf:1",
+        "primaryLocationStartColumnFingerprint": "0"
+      },
+      "matching_existing_baseline_finding_id": "28b46efd9c79d102d2d9-1",
+      "existing_baseline_disposition": "EXPECTED_TEST_BEHAVIOR",
+      "overlapping_existing_bandit_findings": [
+        "e53751ab9e52515e12e6-1"
+      ],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "PRESERVE_EXISTING_EXPECTED_TEST_BEHAVIOR"
+    },
+    {
+      "github_alert_id": 428,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/candidate-922-mays-module-ubuntu.yml",
+      "line": 61,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e'](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "e3676023ac3a0027:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "b37f6aee4123e1bd362b-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 429,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/candidate-922-mays-module-ubuntu.yml",
+      "line": 74,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e'](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "8852ac4389ac1500:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "93a088b5a233ea39bd77-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    },
+    {
+      "github_alert_id": 430,
+      "codeql_rule": "actions/cache-poisoning/poisonable-step",
+      "sarif_security_severity": 7.5,
+      "path": ".github/workflows/candidate-922-mays-module-ubuntu.yml",
+      "line": 87,
+      "message": "Potential cache poisoning in the context of the default branch due to privilege checkout of untrusted code from [inputs.ris_source_sha || '5a893f3252cc29af54eef655bbe93ae5a6b6d75e'](1). ([workflow_dispatch](2)).",
+      "sarif_fingerprints": {
+        "primaryLocationLineHash": "6a8e3ecdb5bccbd4:1",
+        "primaryLocationStartColumnFingerprint": "2"
+      },
+      "matching_existing_baseline_finding_id": "dd0b86e068f3ec051be9-1",
+      "existing_baseline_disposition": "OPEN",
+      "overlapping_existing_bandit_findings": [],
+      "present_in_690_new_low_warning_packet": false,
+      "local_treatment": "DEFAULT_BRANCH_SOURCE_GUARD_PENDING_RESCAN"
+    }
+  ],
+  "interpretation": "All 12 exact high-severity CodeQL results match existing baseline fingerprints (7 workflow findings OPEN; 5 Python test findings already EXPECTED_TEST_BEHAVIOR). The CodeQL check labels them as new in changed code, but the check output explicitly cautions that existing alerts can appear due to large PR diffs. The seven workflow cases are addressed locally by restricting arbitrary RIS source SHA execution on main; the five permission-mode test findings are intentional negative tests and remain unchanged. No status is changed without owner approval or exact-head rescan."
+}

@@ -1,9 +1,10 @@
 # RIS-MI-02 B1 — Audit/Report Foundation Execution Report
 
-- Status: `LOCAL VERIFIED; REQUESTED COMMANDER MODEL NOT ACTIVE`
+- Status: `INTEGRATED; MAIN CI PASS; REQUESTED COMMANDER MODEL DEVIATION OWNER-ACCEPTED`
 - Date/time and timezone: 2026-12-20, UTC+01:00
 - Repository / branch: Mays Recruiting Intelligence System / `feature/ris-mi-02-b-audit-report-foundation`
 - Baseline commit: `c493d1ae09968439187a22febc6fbdac2e27c5b5`
+- Integrated Main commit: `28b28701e6071c9042bc3d28ea2ea098da407d57`
 - Source commit: PR #25 head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`
 - Commander / model provenance: requested `opencode-go/deepseek-v4.1-flash`; active session `openai/gpt-6-luna`. No session model-switch was available; execution under the requested commander is not claimed.
 - Reviewer / model provenance: `opencode-go/claude-haiku-5-5`; first review `PARTIAL`, corrections applied; follow-up review `PASS`.
@@ -24,11 +25,12 @@
   - `VERSION` and the matching `## [0.1.0-rc.1] - Unreleased` heading are present on Main.
   - PR #25 remains OPEN at exact source head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
   - Independent follow-up review: `PASS`; focused package assertions and `git diff --check`: `PASS`.
+  - PR #28 merged regularly as `28b28701e6071c9042bc3d28ea2ea098da407d57`; Main CI run `50622155464` passed both required checks on that exact merge commit.
 - OPEN:
-  - B2: complete source report index and closure for its 100 source-present paths missing on Main; integrate the 3,344-line source-side audit additions without replacing Main or MI-01/A1 history; preserve five explicitly missing legacy paths as `LEGACY_MISSING_EVIDENCE`.
+  - B2: complete source report index and closure for its 100 source-present paths missing on Main; integrate the 3,345-line source-side audit additions without replacing Main or MI-01/A1 history; preserve five explicitly missing legacy paths as `LEGACY_MISSING_EVIDENCE`.
   - C/D/E and A2 remain dependent on the completed B foundation.
 - BLOCKED:
-  - None for the authorized local checkpoint and PR preparation. The requested commander model `opencode-go/deepseek-v4.1-flash` was not active and was not used; the owner explicitly accepted this documented provenance deviation.
+  - None. The requested commander model `opencode-go/deepseek-v4.1-flash` was not active and was not used; the owner explicitly accepted this documented provenance deviation.
 
 ## Summary and changes
 
@@ -71,7 +73,10 @@ Therefore B1 is limited to the standalone canonical templates and verified MI-01
 | Report-index closure count | PASS | Local Git-tree comparison: 1,243 unique paths; 105 absent from Main; 100 present at source, five source-missing and classified `LEGACY_MISSING_EVIDENCE` |
 | B1 `git diff --check` | PASS | `git diff --check` after corrections; no whitespace errors |
 | Focused B1 structural/reference assertion | PASS | Both templates byte-match PR #25; all MI-01 report lines, audit delta and coverage rows preserved; report fields present; added audit report references resolve; A1 version and exact Main CI evidence retained |
-| Independent review | PASS | `opencode-go/claude-haiku-5-5` follow-up review passed the corrected snapshot; reviewer did not re-query GitHub run IDs/signatures |
+| Independent review | PASS | `opencode-go/claude-haiku-5-5` follow-up review passed the corrected local snapshot; reviewer did not re-query GitHub run IDs/signatures |
+| B1 exact-head CI | PASS | PR #28 head `93ed46dc90a62fd30d35399c94fbd06b3ad1b2b0`: `terraform-static` and `installer-plan-tests` PASS |
+| B1 Main CI | PASS | Run `50622155464`, exact merge commit `28b28701e6071c9042bc3d28ea2ea098da407d57`: both checks PASS |
+| B1 merge graph | PASS | PR #28 regular merge; parents `c493d1ae09968439187a22febc6fbdac2e27c5b5` and `93ed46dc90a62fd30d35399c94fbd06b3ad1b2b0` |
 | AWS | NOT RUN | Explicitly prohibited by owner |
 
 ## Release impact
@@ -92,4 +97,4 @@ Therefore B1 is limited to the standalone canonical templates and verified MI-01
 
 ## Resume point and next actions
 
-B1 is `LOCAL VERIFIED`; owner explicitly accepted the commander deviation and authorized the signed checkpoint, push, and PR creation. Main merge remains separately unauthorized. B2 must reconcile the historical source index/audit and 100-file closure.
+B1 is `INTEGRATED` by PR #28. Main CI run `50622155464` passed on the exact merge commit `28b28701e6071c9042bc3d28ea2ea098da407d57`. The commander deviation was owner-accepted before the signed checkpoint. No release or AWS action occurred.
