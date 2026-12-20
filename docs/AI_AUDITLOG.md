@@ -17094,3 +17094,36 @@ No signing recovery or unsigned fallback was used. The existing scoped diff is
 unchanged; signed checkpoint, push, PR, and exact-head Hosted CI are now being
 performed under the resumed authorization. Main merge remains separately
 approval-gated.
+
+## 2026-12-20 — RIS-MI-02 A1 version anchor
+
+Prepared only the first independently integrable MI-02 slice on branch
+`feature/ris-mi-02-a1-version-anchor`, based on exact Main
+`3ed55efb9b14942b905a9fc5d949217fb138005e`, using the existing OpenCode
+Workspace Manager and global Git/SSH-signing configuration. Source is PR #25
+head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+A1 transfers only the source `VERSION` value `0.1.0-rc.1` and its matching
+`Unreleased` changelog block. Main had no VERSION file or SemVer changelog
+heading, so this is a first proposed source-version declaration, not an
+increase from an existing SemVer. The Main audit history labels this candidate
+owner-pending; the entry remains explicitly unpublished/unreleased, with no
+publication, deployment, or live-acceptance claim. The source's dangling
+`RELEASE_STATUS.md` changelog link was omitted because that file and its
+release-index/report dependencies are deferred.
+
+Focused metadata assertion passed after correcting an over-escaped regex in
+the initial command; `git diff --check` passed. Independent reviewer
+`opencode-go/claude-haiku-5-5` returned `PASS` and confirmed the package is
+standalone, with the owner-pending caveat retained. No AWS operation, hosted
+CI, tag, or release occurred during local preparation. This entry precedes the
+authorized signed checkpoint and controlled push.
+
+Dependency disposition: A2 release index/status/notes require B audit/report
+evidence; C validators/tests require A1/A2 plus B; D workflow invocations
+require C; E is full acceptance. MI-01's post-merge local coverage register,
+report corrections, and audit addenda remain untouched in the MI-01 worktree
+and are assigned to B. The PR #25 audit/report templates and index are absent
+from Main; the prescribed templates are `LEGACY_MISSING_EVIDENCE` on this
+baseline. Report:
+`docs/reports/RIS-MI-02-A1-VERSION-ANCHOR-EXECUTION_REPORT.md`.
