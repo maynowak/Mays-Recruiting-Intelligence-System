@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release candidate proposal for the controlled RIS/main DSGVO consolidation and
 release-governance work. This entry is not evidence of completed acceptance,
-publication, deployment, or live DSGVO acceptance.
+publication, deployment, or live DSGVO acceptance. See
+`docs/releases/RELEASE_STATUS.md`.
 
 ## [G2.8] - 2026-09-13
 

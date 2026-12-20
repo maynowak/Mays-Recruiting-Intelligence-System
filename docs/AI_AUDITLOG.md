@@ -20662,3 +20662,47 @@ requires owner approval. PR #25 remains OPEN at unchanged head
 No AWS, version, runtime, A2/C/D/E, historical-source-content, or PR #25
 change occurred. Report:
 `docs/reports/RIS-MI-02B2-HISTORICAL-EVIDENCE-EXECUTION_REPORT.md`.
+
+## 2026-12-20 - RIS-MI-02B2 Main integration verified
+
+Owner approval was granted for PR #29 with expected head
+`a91c9f9267e11cc7706b928fb029b1323c760ae0` and expected Main
+`28b28701e6071c9042bc3d28ea2ea098da407d57`. Final gates were checked:
+GitHub signature valid; both exact-head checks PASS; required Main status
+check `terraform-static` PASS; PR was CLEAN and MERGEABLE. PR #29 was merged
+regularly as `1a90d6791e77238d5b8ac7c190ca934bfca837f8`, with parents exactly
+the expected Main and PR head.
+
+Main CI run `50627431402` passed `terraform-static` and `installer-plan-tests`
+on the exact merge commit. Read-only verification against the fetched Main
+tree confirmed 100/100 historical closure paths byte-identical to source and
+matching the recorded SHA-256 values and Git blob IDs. Main index integrity
+passed: 1,248 unique rows, 1,235 present reports, five
+`LEGACY_MISSING_EVIDENCE`, and eight existing security references. PR #25
+remains OPEN at unchanged head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. B2 is `INTEGRATED`.
+
+No AWS, release publication, version change, PR #25 change, or A2/C/D/E work
+occurred. Report:
+`docs/reports/RIS-MI-02B2-HISTORICAL-EVIDENCE-EXECUTION_REPORT.md`.
+
+## 2026-12-20 - RIS-MI-02A2 release metadata preparation
+
+Started A2 in isolated Workspace-Manager worktree
+`feature/ris-mi-02-a2-release-metadata` at exact Main
+`1a90d6791e77238d5b8ac7c190ca934bfca837f8`. Confirmed B2 Main CI run
+`50627431402` passed `terraform-static` and `installer-plan-tests` on that
+exact Main commit. PR #25 remains OPEN at unchanged head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+Copied B2's local post-Main audit, report index, and B2 execution report
+byte-for-byte into A2 before A2 edits. Reused the PR #25 release policy,
+release index, release status, candidate notes, and changelog source.
+Restored the A1-deferred `docs/releases/RELEASE_STATUS.md` changelog link
+because the target status file is now present. Version remains
+`0.1.0-rc.1`; release remains `OWNER_PENDING`, changelog `UNRELEASED`,
+candidate publication `UNPUBLISHED`. No release publication, tag, deployment,
+AWS operation, or PR #25 change.
+
+Report:
+`docs/reports/RIS-MI-02A2-RELEASE-METADATA-EXECUTION-REPORT.md`.
