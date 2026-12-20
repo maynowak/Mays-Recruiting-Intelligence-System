@@ -1,6 +1,6 @@
 # RIS-MI-02B2 — Historical Evidence and Report Index Execution Report
 
-- Status: `READY FOR OWNER MERGE APPROVAL`
+- Status: `INTEGRATED; MAIN CI PASS; CLOSURE VERIFIED ON MAIN`
 - Date/time and timezone: 2026-12-20, UTC+01:00
 - Repository / branch: Mays Recruiting Intelligence System / `feature/ris-mi-02-b2-historical-evidence`
 - Baseline commit: `28b28701e6071c9042bc3d28ea2ea098da407d57`
@@ -108,6 +108,16 @@ The local-verification snapshot above was committed and opened as PR #29:
 - Commit / push / PR / merge impact: signed checkpoint `4837041dd2c54881785cf42176d2d86f1b59bff4` pushed; PR #29 OPEN; no merge.
 - Deployment and live-acceptance status: no deployment, live test, or AWS operation.
 
+## Main integration verification
+
+- PR #29 merged regularly at `2026-12-20T12:50:38Z` as merge commit `1a90d6791e77238d5b8ac7c190ca934bfca837f8`.
+- Merge parents are exact Main base `28b28701e6071c9042bc3d28ea2ea098da407d57` and approved PR head `a91c9f9267e11cc7706b928fb029b1323c760ae0`; GitHub reports the merge commit signature verified.
+- Main now points to the exact merge commit. Main CI run `50627431402` on that exact SHA passed `terraform-static` and `installer-plan-tests`.
+- Read-only verification against the fetched Main tree confirmed 100/100 historical closure paths are byte-identical to source and match the closure matrix SHA-256 values and Git blob IDs.
+- Main report index verified: 1,248 unique rows; 1,235 present report files; five `LEGACY_MISSING_EVIDENCE`; eight existing security references.
+- PR #25 remains OPEN at unchanged head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+- B2 is `INTEGRATED`. No AWS operation, release publication, version change, PR #25 change, or A2/C/D/E work occurred.
+
 ## Risks and evidence gaps
 
 - Historical report files are copied as source evidence only; their contents and historical PASS/FAIL/BLOCKED labels are not revalidated as current acceptance.
@@ -116,4 +126,4 @@ The local-verification snapshot above was committed and opened as PR #29:
 
 ## Resume point and next actions
 
-Independent review passed after the scoped corrections. Controlled integration reached PR #29 with GitHub-verified signature and passing exact-head CI. Stop at `READY FOR OWNER MERGE APPROVAL`; no merge or AWS operation was performed.
+Independent review passed after the scoped corrections. PR #29 was regularly merged and Main verification passed; B2 is `INTEGRATED`. Stop after this Main verification. No AWS operation or release publication was performed.

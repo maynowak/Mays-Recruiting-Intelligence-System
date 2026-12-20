@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "source_of_truth": "VERSION",
+  "releases": [
+    {
+      "version": "0.1.0-rc.1",
+      "release_tag": null,
+      "release_commit": null,
+      "merge_commit": null,
+      "pr_references": [],
+      "release_date": null,
+      "release_classification": "release-candidate-proposal",
+      "ci_qa_evidence": {
+        "exact_head_ci": "NOT_RUN",
+        "required_profiles": "NOT_RUN"
+      },
+      "dependency_pins": {
+        "mays_orders_integrated_runtime": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+        "terraform_provider_lock": "terraform/.terraform.lock.hcl"
+      },
+      "open_risks_and_blockers": [
+        "Historical PR #25 release record states DSGVO consolidation semantic review is incomplete",
+        "Historical PR #25 release record states audit-log histories and release/report governance were not fully reconciled; A2 reconciles current references and status but does not claim all historical governance concerns are resolved",
+        "Release-candidate required QA profiles are NOT_RUN; B1/B2 Main CI is integration evidence, not release acceptance",
+        "Release validator and CI binding remain deferred to MI-02 C/D"
+      ],
+      "deployment_status": "NOT_DEPLOYED",
+      "live_acceptance_status": "NOT_PERFORMED",
+      "audit_reference": "docs/AI_AUDITLOG.md",
+      "execution_report_reference": "docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-EXECUTION_REPORT.md",
+      "publication_status": "UNPUBLISHED"
+    }
+  ]
+}
