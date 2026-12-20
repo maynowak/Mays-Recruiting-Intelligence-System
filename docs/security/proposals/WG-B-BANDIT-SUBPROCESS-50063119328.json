@@ -1,0 +1,2730 @@
+{
+  "proposal_type": "WG-B Bandit subprocess per-ID review proposal",
+  "run_id": 50063119328,
+  "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+  "source_summary": "C:\\Users\\DCI-Student\\AppData\\Local\\Temp\\opencode\\ris-pr25-security-run-50063119328\\report\\summary.json",
+  "source_summary_sha256": "b3e43d69d0751122e8c821eb350805a27e27dca85377bf458ddf25b93b5fa221",
+  "packet": "docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.json",
+  "packet_sha256": "c5f6c2f03a4341d024ededbefae138cff60f0fb4e997a5cc0408c1483c99d914",
+  "scope_count": 61,
+  "rule_counts": {
+    "B404": 12,
+    "B603": 26,
+    "B607": 23
+  },
+  "sorted_id_set_sha256": "f019dd754007adfab053de4737d091009867b531a7184dea7cd2db59ccf24a98",
+  "source_fixes": [],
+  "tests": {
+    "commands": [
+      "python -m pytest tests/test_unified_test_orchestrator.py tests/test_upgrade_pipeline_dependency_profile.py tests/test_upgrade_buildspec_shell.py tests/test_build_mays_orders_transport_outputs.py -q",
+      "python -m pytest tests/test_privacy_test_selection.py tests/test_plan_metadata_consolidation.py tests/test_upgrade_acceptance.py -q"
+    ],
+    "result": "50 passed + 24 passed (74 total); no tests edited"
+  },
+  "callsite_groups": {
+    "installer/build_mays_orders_module.py": {
+      "ids": [
+        "cbd841732f5e9edf6ac5-7",
+        "cbd841732f5e9edf6ac5-8",
+        "fbca4b3475f34591169a-2",
+        "fbca4b3475f34591169a-3",
+        "fbca4b3475f34591169a-4",
+        "fbca4b3475f34591169a-5",
+        "fbca4b3475f34591169a-6"
+      ],
+      "shared_execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+      "shared_input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv."
+    },
+    "scripts/unified_tests.py": {
+      "ids": [
+        "38fc4d91db056f2ed634-4",
+        "b5502ff0e509c8087cf7-6"
+      ],
+      "shared_execution_contract": "Test orchestrator uses list argv, shell=False default. Git and pytest/unittest worker process invocations use executable names git / supplied Python interpreter (the parent CLI --ris-python/--mays-python defaults to sys.executable); child worker command runs with job cwd and constructed child env. No shell=True.",
+      "shared_input_and_trust_boundary": "Mays source must match a registered commit and clean Git checkout; module manifest SHA/commit validated. Job args originate from repository-defined profiles/allowlists. Environment strips ambient AWS credentials and cross-repository paths; only deliberate local loopback DynamoDB endpoint survives."
+    },
+    "scripts/upgrade/acceptance_suite.py": {
+      "ids": [
+        "878c1552063668a21e04-1"
+      ],
+      "shared_execution_contract": "B404 is the import; actual callsite _run_group builds [sys.executable, -m scripts.unified_test_process, --pytest, fixed test paths] and passes to injected runner, shell=False. Executable is the active Python interpreter, not PATH lookup.",
+      "shared_input_and_trust_boundary": "Test path tuple is the repository-owned GROUPS allowlist; each path is checked as an existing file. Child env removes AWS_*, MO_ORDERS_*, PYTHONPATH and installs empty AWS config/credential files."
+    },
+    "scripts/upgrade/local_buildspec_acceptance.py": {
+      "ids": [
+        "2b7af2da3735629faa11-1",
+        "73569456370861169f75-1",
+        "7f10f31f4c7e0de2d8a7-1"
+      ],
+      "shared_execution_contract": "Executes [\"bash\", \"-c\", command], shell flag is not set (shell=False at subprocess API; Bash explicitly interprets command text). Bash found from PATH; buildspec text is read from repository upgrade/pipeline/*.yml.",
+      "shared_input_and_trust_boundary": "Buildspec commands are repository-controlled YAML, but run() extracts an archive supplied by CLI; env is copied then AWS_* removed and local fake AWS shim prepended. This is local fixture simulation; untrusted/modified buildspec contents would be executable code."
+    },
+    "scripts/upgrade/package_pipeline_source.py": {
+      "ids": [
+        "39930928d99355dc4f59-1",
+        "39930928d99355dc4f59-2",
+        "39930928d99355dc4f59-3",
+        "422b5e7d1b387cabf28f-1",
+        "60b29532bbc777129810-1",
+        "60b29532bbc777129810-2",
+        "60b29532bbc777129810-3"
+      ],
+      "shared_execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+      "shared_input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects."
+    },
+    "scripts/upgrade/preflight.py": {
+      "ids": [
+        "1ae87821267de716f5e8-1",
+        "1ae87821267de716f5e8-2",
+        "618db8ea1ea11d6c554c-1",
+        "618db8ea1ea11d6c554c-2",
+        "adda67b81ab8186db23a-1"
+      ],
+      "shared_execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+      "shared_input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean."
+    },
+    "tests/test_build_mays_orders_transport_outputs.py": {
+      "ids": [
+        "b54c7daacdf5d7d542c4-4",
+        "b54c7daacdf5d7d542c4-5",
+        "b54c7daacdf5d7d542c4-6"
+      ],
+      "shared_execution_contract": "B404 sites import subprocess; flagged test functions patch subprocess.run and provide CompletedProcess fixtures. The remaining wrapper test calls builder.run with fixed [\"git\", \"status\"] and patched subprocess.run; shell=False.",
+      "shared_input_and_trust_boundary": "Temporary source/manifest/artifact fixtures, fake SHA/origin, and patched subprocess. No external checkout/network process is launched."
+    },
+    "tests/test_plan_metadata_consolidation.py": {
+      "ids": [
+        "5ff229e8706d37a579d7-1",
+        "b700bdf44ea817f4ee00-1"
+      ],
+      "shared_execution_contract": "B404 is the import; one subprocess invocation is [sys.executable, -m installer, --help], shell=False; interpreter is exact active Python executable.",
+      "shared_input_and_trust_boundary": "cwd is repository root and args are fixed; asserts CLI help, no install/apply or AWS action. Plan path tests use temporary fixture files."
+    },
+    "tests/test_privacy_test_selection.py": {
+      "ids": [
+        "fbaeeae641613913f03d-1"
+      ],
+      "shared_execution_contract": "B404 is the import; no subprocess is launched. The subprocess.CompletedProcess is constructed as an in-memory fixture for parser behavior.",
+      "shared_input_and_trust_boundary": "All args are hard-coded pytest selector fixtures passed to validation; this is import-only instrumentation, not an execution sink."
+    },
+    "tests/test_unified_test_orchestrator.py": {
+      "ids": [
+        "8af12992256c974b60eb-1",
+        "8af12992256c974b60eb-10",
+        "8af12992256c974b60eb-11",
+        "8af12992256c974b60eb-2",
+        "8af12992256c974b60eb-3",
+        "8af12992256c974b60eb-4",
+        "8af12992256c974b60eb-5",
+        "8af12992256c974b60eb-6",
+        "8af12992256c974b60eb-7",
+        "8af12992256c974b60eb-8",
+        "8af12992256c974b60eb-9",
+        "a8ccb412225422942ebb-1",
+        "a8ccb412225422942ebb-10",
+        "a8ccb412225422942ebb-11",
+        "a8ccb412225422942ebb-2",
+        "a8ccb412225422942ebb-3",
+        "a8ccb412225422942ebb-4",
+        "a8ccb412225422942ebb-5",
+        "a8ccb412225422942ebb-6",
+        "a8ccb412225422942ebb-7",
+        "a8ccb412225422942ebb-8",
+        "a8ccb412225422942ebb-9"
+      ],
+      "shared_execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+      "shared_input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command."
+    },
+    "tests/test_upgrade_acceptance.py": {
+      "ids": [
+        "0260c75d157ffa94981c-1"
+      ],
+      "shared_execution_contract": "B404 is the import; run_acceptance receives an injected fake_runner in the test. It records argv and returns a synthetic CompletedProcess; no OS subprocess is executed by this test.",
+      "shared_input_and_trust_boundary": "Temporary JSON/ZIP fixtures and a test-owned runner. Test asserts grouped allowlisted test argv, AWS credential and MO_ORDERS_SRC removal, and evidence output."
+    },
+    "tests/test_upgrade_buildspec_shell.py": {
+      "ids": [
+        "05ef7b5aadf525e35c24-1",
+        "05ef7b5aadf525e35c24-2",
+        "be6ec190139cc470f4eb-1"
+      ],
+      "shared_execution_contract": "B404 is import; B603 is explicit [bash, -n] syntax validation and [bash, -c, checked-in buildspec command] execution with API shell=False; bash path comes from shutil.which.",
+      "shared_input_and_trust_boundary": "Checked-in buildspec text is run against temporary source directories and mock AWS executable prepended to PATH; AWS commands are shimmed, test verifies failure/success local fixture behavior."
+    },
+    "tests/test_upgrade_pipeline_dependency_profile.py": {
+      "ids": [
+        "58b1e179500355eb8d75-1",
+        "86a623025a3ef7e06163-1",
+        "86a623025a3ef7e06163-2",
+        "86a623025a3ef7e06163-3"
+      ],
+      "shared_execution_contract": "B404 import; subprocess callsites explicitly invoke bash -c with checked-in buildspec text (shell=False parameter; Bash parses script) and fixed test fixtures. bash is shutil.which; fake Python is placed first on PATH.",
+      "shared_input_and_trust_boundary": "Temporary directories, fixture env values and local fake Python; assertions validate failure status artifacts, disabled plan guard and pipeline buildspec contracts."
+    }
+  },
+  "findings": [
+    {
+      "finding_id": "0260c75d157ffa94981c-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_upgrade_acceptance.py",
+      "line": 5,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_upgrade_acceptance.py",
+        "line": 5
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "4: import json\n5: import subprocess\n6: from pathlib import Path\n7: ",
+        "execution_contract": "B404 is the import; run_acceptance receives an injected fake_runner in the test. It records argv and returns a synthetic CompletedProcess; no OS subprocess is executed by this test.",
+        "input_and_trust_boundary": "Temporary JSON/ZIP fixtures and a test-owned runner. Test asserts grouped allowlisted test argv, AWS credential and MO_ORDERS_SRC removal, and evidence output.",
+        "source_sha256": "ee4f5997284a4100cca9c3a02ec065d5b7f990203da227e9be0435ec84426bdc"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "05ef7b5aadf525e35c24-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_upgrade_buildspec_shell.py",
+      "line": 38,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_upgrade_buildspec_shell.py",
+        "line": 38
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "37:                 result = subprocess.run(\n38:                     [bash, \"-n\"], input=command, text=True, capture_output=True,\n39:                 )\n40:                 assert result.returncode == 0, f\"{path.name}: {result.stderr}\\n{command}\"",
+        "execution_contract": "B404 is import; B603 is explicit [bash, -n] syntax validation and [bash, -c, checked-in buildspec command] execution with API shell=False; bash path comes from shutil.which.",
+        "input_and_trust_boundary": "Checked-in buildspec text is run against temporary source directories and mock AWS executable prepended to PATH; AWS commands are shimmed, test verifies failure/success local fixture behavior.",
+        "source_sha256": "32da19a863eaec5cdac7eb413983275165f00a100eaace654d6ab80439f44d4f"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "05ef7b5aadf525e35c24-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_upgrade_buildspec_shell.py",
+      "line": 119,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_upgrade_buildspec_shell.py",
+        "line": 119
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "118:     return subprocess.run(\n119:         [shutil.which(\"bash\"), \"-c\", command], cwd=source_dir, env=env,\n120:         text=True, capture_output=True, check=False,\n121:     )",
+        "execution_contract": "B404 is import; B603 is explicit [bash, -n] syntax validation and [bash, -c, checked-in buildspec command] execution with API shell=False; bash path comes from shutil.which.",
+        "input_and_trust_boundary": "Checked-in buildspec text is run against temporary source directories and mock AWS executable prepended to PATH; AWS commands are shimmed, test verifies failure/success local fixture behavior.",
+        "source_sha256": "32da19a863eaec5cdac7eb413983275165f00a100eaace654d6ab80439f44d4f"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "1ae87821267de716f5e8-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/preflight.py",
+      "line": 75,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/preflight.py",
+        "line": 75
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "74: def git_revision(directory: Path) -> str:\n75:     result = subprocess.run(\n76:         [\"git\", \"-C\", str(directory), \"rev-parse\", \"HEAD\"],\n77:         check=True, capture_output=True, text=True,",
+        "execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean.",
+        "source_sha256": "ed9503713d439bd3487bf12e58ed2b410da9275ac52187b5748ef5046cdc74f1"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "1ae87821267de716f5e8-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/preflight.py",
+      "line": 92,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/preflight.py",
+        "line": 92
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "91:             raise ValueError(f\"source checkout mismatch: expected {expected}, got {actual}\")\n92:         dirty = subprocess.run(\n93:             [\"git\", \"-C\", str(source_dir), \"status\", \"--porcelain\"],\n94:             check=True, capture_output=True, text=True,",
+        "execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean.",
+        "source_sha256": "ed9503713d439bd3487bf12e58ed2b410da9275ac52187b5748ef5046cdc74f1"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "2b7af2da3735629faa11-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "scripts/upgrade/local_buildspec_acceptance.py",
+      "line": 9,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "scripts/upgrade/local_buildspec_acceptance.py",
+        "line": 9
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "8: import shutil\n9: import subprocess\n10: import sys\n11: import zipfile",
+        "execution_contract": "Executes [\"bash\", \"-c\", command], shell flag is not set (shell=False at subprocess API; Bash explicitly interprets command text). Bash found from PATH; buildspec text is read from repository upgrade/pipeline/*.yml.",
+        "input_and_trust_boundary": "Buildspec commands are repository-controlled YAML, but run() extracts an archive supplied by CLI; env is copied then AWS_* removed and local fake AWS shim prepended. This is local fixture simulation; untrusted/modified buildspec contents would be executable code.",
+        "source_sha256": "3929fcd00afa2cafba12273fc607a180e74a50ce3cb2b5325da9802d074adc81"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "38fc4d91db056f2ed634-4",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/unified_tests.py",
+      "line": 757,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/unified_tests.py",
+        "line": 757
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "756:     if profile != \"LIVE\":\n757:         ris_commit = subprocess.run(\n758:             [\"git\", \"-C\", str(ROOT), \"rev-parse\", \"HEAD\"],\n759:             capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\",",
+        "execution_contract": "Test orchestrator uses list argv, shell=False default. Git and pytest/unittest worker process invocations use executable names git / supplied Python interpreter (the parent CLI --ris-python/--mays-python defaults to sys.executable); child worker command runs with job cwd and constructed child env. No shell=True.",
+        "input_and_trust_boundary": "Mays source must match a registered commit and clean Git checkout; module manifest SHA/commit validated. Job args originate from repository-defined profiles/allowlists. Environment strips ambient AWS credentials and cross-repository paths; only deliberate local loopback DynamoDB endpoint survives.",
+        "source_sha256": "49f9c31cbd4a9f4f0e70b2f7fb8631873be718e12e3376d616b6cce24cdd4e51"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "39930928d99355dc4f59-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 20,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 20
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "19: def git(repo: Path, *args: str) -> str:\n20:     result = subprocess.run(\n21:         [\"git\", \"-C\", str(repo), *args], check=True,\n22:         capture_output=True, text=True,",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "39930928d99355dc4f59-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 79,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 79
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "78:     for repo, bundle in ((runtime_repo, runtime_bundle), (candidate_repo, candidate_bundle)):\n79:         subprocess.run([\"git\", \"-C\", str(repo), \"bundle\", \"create\", str(bundle), \"HEAD\"], check=True)\n80: \n81:     manifest = {",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "39930928d99355dc4f59-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 94,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 94
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "93:     # generated module clones, Terraform state, or untracked workspace files.\n94:     archive = subprocess.run(\n95:         [\"git\", \"-C\", str(ris_repo), \"archive\", \"--format=tar\", ris_commit],\n96:         check=True, capture_output=True,",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "422b5e7d1b387cabf28f-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 7,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 7
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "6: import json\n7: import subprocess\n8: import sys\n9: import zipfile",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "58b1e179500355eb8d75-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+      "line": 8,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+        "line": 8
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "7: import shutil\n8: import subprocess\n9: from pathlib import Path\n10: ",
+        "execution_contract": "B404 import; subprocess callsites explicitly invoke bash -c with checked-in buildspec text (shell=False parameter; Bash parses script) and fixed test fixtures. bash is shutil.which; fake Python is placed first on PATH.",
+        "input_and_trust_boundary": "Temporary directories, fixture env values and local fake Python; assertions validate failure status artifacts, disabled plan guard and pipeline buildspec contracts.",
+        "source_sha256": "ce846bc020fe66deaf705652f69a5ce2eccb04595bc88d11fdf14e98a813d566"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "5ff229e8706d37a579d7-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_plan_metadata_consolidation.py",
+      "line": 24,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_plan_metadata_consolidation.py",
+        "line": 24
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "23:         # exit 0 without doing anything.\n24:         proc = subprocess.run(\n25:             [sys.executable, \"-m\", \"installer\", \"--help\"],\n26:             cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=120,",
+        "execution_contract": "B404 is the import; one subprocess invocation is [sys.executable, -m installer, --help], shell=False; interpreter is exact active Python executable.",
+        "input_and_trust_boundary": "cwd is repository root and args are fixed; asserts CLI help, no install/apply or AWS action. Plan path tests use temporary fixture files.",
+        "source_sha256": "b0e329a41e172225fd4ca2e75f9a8363806f4c0f643f7aabe9b42897159f5237"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "60b29532bbc777129810-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 20,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 20
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "19: def git(repo: Path, *args: str) -> str:\n20:     result = subprocess.run(\n21:         [\"git\", \"-C\", str(repo), *args], check=True,\n22:         capture_output=True, text=True,",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "60b29532bbc777129810-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 79,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 79
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "78:     for repo, bundle in ((runtime_repo, runtime_bundle), (candidate_repo, candidate_bundle)):\n79:         subprocess.run([\"git\", \"-C\", str(repo), \"bundle\", \"create\", str(bundle), \"HEAD\"], check=True)\n80: \n81:     manifest = {",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "60b29532bbc777129810-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/package_pipeline_source.py",
+      "line": 94,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/package_pipeline_source.py",
+        "line": 94
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "93:     # generated module clones, Terraform state, or untracked workspace files.\n94:     archive = subprocess.run(\n95:         [\"git\", \"-C\", str(ris_repo), \"archive\", \"--format=tar\", ris_commit],\n96:         check=True, capture_output=True,",
+        "execution_contract": "Git subprocess calls are fixed list argv (git -C ...), shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Repo directories are CLI arguments; RIS HEAD is captured and verified clean, Mays runtime/candidate must equal source constants and clean checkout. Git archive uses captured validated RIS commit; bundles contain committed repo objects.",
+        "source_sha256": "5e3acda1e847de8a66ecf399c76be8f8caba2a83286f3bc73657a3f987f5e8aa"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "618db8ea1ea11d6c554c-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/preflight.py",
+      "line": 75,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/preflight.py",
+        "line": 75
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "74: def git_revision(directory: Path) -> str:\n75:     result = subprocess.run(\n76:         [\"git\", \"-C\", str(directory), \"rev-parse\", \"HEAD\"],\n77:         check=True, capture_output=True, text=True,",
+        "execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean.",
+        "source_sha256": "ed9503713d439bd3487bf12e58ed2b410da9275ac52187b5748ef5046cdc74f1"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "618db8ea1ea11d6c554c-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/preflight.py",
+      "line": 92,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/preflight.py",
+        "line": 92
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "91:             raise ValueError(f\"source checkout mismatch: expected {expected}, got {actual}\")\n92:         dirty = subprocess.run(\n93:             [\"git\", \"-C\", str(source_dir), \"status\", \"--porcelain\"],\n94:             check=True, capture_output=True, text=True,",
+        "execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean.",
+        "source_sha256": "ed9503713d439bd3487bf12e58ed2b410da9275ac52187b5748ef5046cdc74f1"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "73569456370861169f75-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "scripts/upgrade/local_buildspec_acceptance.py",
+      "line": 34,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "scripts/upgrade/local_buildspec_acceptance.py",
+        "line": 34
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "33:     command = _build_command(buildspec)\n34:     result = subprocess.run(\n35:         [\"bash\", \"-c\", command], cwd=cwd, env=env,\n36:         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,",
+        "execution_contract": "Executes [\"bash\", \"-c\", command], shell flag is not set (shell=False at subprocess API; Bash explicitly interprets command text). Bash found from PATH; buildspec text is read from repository upgrade/pipeline/*.yml.",
+        "input_and_trust_boundary": "Buildspec commands are repository-controlled YAML, but run() extracts an archive supplied by CLI; env is copied then AWS_* removed and local fake AWS shim prepended. This is local fixture simulation; untrusted/modified buildspec contents would be executable code.",
+        "source_sha256": "3929fcd00afa2cafba12273fc607a180e74a50ce3cb2b5325da9802d074adc81"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "7f10f31f4c7e0de2d8a7-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/upgrade/local_buildspec_acceptance.py",
+      "line": 34,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/upgrade/local_buildspec_acceptance.py",
+        "line": 34
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "33:     command = _build_command(buildspec)\n34:     result = subprocess.run(\n35:         [\"bash\", \"-c\", command], cwd=cwd, env=env,\n36:         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,",
+        "execution_contract": "Executes [\"bash\", \"-c\", command], shell flag is not set (shell=False at subprocess API; Bash explicitly interprets command text). Bash found from PATH; buildspec text is read from repository upgrade/pipeline/*.yml.",
+        "input_and_trust_boundary": "Buildspec commands are repository-controlled YAML, but run() extracts an archive supplied by CLI; env is copied then AWS_* removed and local fake AWS shim prepended. This is local fixture simulation; untrusted/modified buildspec contents would be executable code.",
+        "source_sha256": "3929fcd00afa2cafba12273fc607a180e74a50ce3cb2b5325da9802d074adc81"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "86a623025a3ef7e06163-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+      "line": 105,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+        "line": 105
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "104:     })\n105:     result = subprocess.run(\n106:         [bash, \"-c\", command], cwd=ROOT, env=env,\n107:         text=True, capture_output=True, check=False,",
+        "execution_contract": "B404 import; subprocess callsites explicitly invoke bash -c with checked-in buildspec text (shell=False parameter; Bash parses script) and fixed test fixtures. bash is shutil.which; fake Python is placed first on PATH.",
+        "input_and_trust_boundary": "Temporary directories, fixture env values and local fake Python; assertions validate failure status artifacts, disabled plan guard and pipeline buildspec contracts.",
+        "source_sha256": "ce846bc020fe66deaf705652f69a5ce2eccb04595bc88d11fdf14e98a813d566"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "86a623025a3ef7e06163-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+      "line": 143,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+        "line": 143
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "142:     )\n143:     result = subprocess.run(\n144:         [bash, \"-c\", wrapped], cwd=ROOT, env=env,\n145:         text=True, capture_output=True, check=False,",
+        "execution_contract": "B404 import; subprocess callsites explicitly invoke bash -c with checked-in buildspec text (shell=False parameter; Bash parses script) and fixed test fixtures. bash is shutil.which; fake Python is placed first on PATH.",
+        "input_and_trust_boundary": "Temporary directories, fixture env values and local fake Python; assertions validate failure status artifacts, disabled plan guard and pipeline buildspec contracts.",
+        "source_sha256": "ce846bc020fe66deaf705652f69a5ce2eccb04595bc88d11fdf14e98a813d566"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "86a623025a3ef7e06163-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+      "line": 165,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_upgrade_pipeline_dependency_profile.py",
+        "line": 165
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "164:     env.update({\"CODEBUILD_SRC_DIR\": str(tmp_path), \"RIS_RUNTIME_TARGET_ACCESS_ENABLED\": \"false\"})\n165:     result = subprocess.run(\n166:         [bash, \"-c\", command], cwd=ROOT, env=env,\n167:         text=True, capture_output=True, check=False,",
+        "execution_contract": "B404 import; subprocess callsites explicitly invoke bash -c with checked-in buildspec text (shell=False parameter; Bash parses script) and fixed test fixtures. bash is shutil.which; fake Python is placed first on PATH.",
+        "input_and_trust_boundary": "Temporary directories, fixture env values and local fake Python; assertions validate failure status artifacts, disabled plan guard and pipeline buildspec contracts.",
+        "source_sha256": "ce846bc020fe66deaf705652f69a5ce2eccb04595bc88d11fdf14e98a813d566"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "878c1552063668a21e04-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "scripts/upgrade/acceptance_suite.py",
+      "line": 9,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "scripts/upgrade/acceptance_suite.py",
+        "line": 9
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "8: import re\n9: import subprocess\n10: import sys\n11: import tempfile",
+        "execution_contract": "B404 is the import; actual callsite _run_group builds [sys.executable, -m scripts.unified_test_process, --pytest, fixed test paths] and passes to injected runner, shell=False. Executable is the active Python interpreter, not PATH lookup.",
+        "input_and_trust_boundary": "Test path tuple is the repository-owned GROUPS allowlist; each path is checked as an existing file. Child env removes AWS_*, MO_ORDERS_*, PYTHONPATH and installs empty AWS config/credential files.",
+        "source_sha256": "770a8094ee4bc5c6463ca4102d0958b003fa2e9f13ad62a1d5921e2178e0d6f0"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 100,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 100
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "99:             repo = Path(sandbox)\n100:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-10",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 119,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 119
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(\n121:                 [\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"],",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-11",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 120,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 120
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(\n121:                 [\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"],\n122:                 check=True, capture_output=True, text=True,",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 101,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 101
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "100:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 102,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 102
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")\n104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-4",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 104,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 104
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")\n104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n105:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"stale fixture\"], check=True)\n106:             _, errors = unified.verify_provenance(",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-5",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 105,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 105
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n105:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"stale fixture\"], check=True)\n106:             _, errors = unified.verify_provenance(\n107:                 repo, \"upgrade_candidate\", unified.load_versions()",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-6",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 114,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 114
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "113:             repo = Path(sandbox)\n114:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-7",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 115,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 115
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "114:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-8",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 116,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 116
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")\n118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "8af12992256c974b60eb-9",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 118,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 118
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")\n118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 100,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 100
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "99:             repo = Path(sandbox)\n100:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-10",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 119,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 119
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(\n121:                 [\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"],",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-11",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 120,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 120
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(\n121:                 [\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"],\n122:                 check=True, capture_output=True, text=True,",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 101,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 101
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "100:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 102,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 102
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "101:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n102:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")\n104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-4",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 104,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 104
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "103:             (repo / \"source.txt\").write_text(\"deliberately stale source\\n\", encoding=\"utf-8\")\n104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n105:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"stale fixture\"], check=True)\n106:             _, errors = unified.verify_provenance(",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-5",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 105,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 105
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "104:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n105:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"stale fixture\"], check=True)\n106:             _, errors = unified.verify_provenance(\n107:                 repo, \"upgrade_candidate\", unified.load_versions()",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-6",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 114,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 114
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "113:             repo = Path(sandbox)\n114:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-7",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 115,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 115
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "114:             subprocess.run([\"git\", \"init\", \"-q\", str(repo)], check=True)\n115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-8",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 116,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 116
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "115:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@example.invalid\"], check=True)\n116:             subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")\n118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "a8ccb412225422942ebb-9",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "tests/test_unified_test_orchestrator.py",
+      "line": 118,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "tests/test_unified_test_orchestrator.py",
+        "line": 118
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "117:             (repo / \"source.txt\").write_text(\"verified source\\n\", encoding=\"utf-8\")\n118:             subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"source.txt\"], check=True)\n119:             subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-qm\", \"fixture\"], check=True)\n120:             full = subprocess.run(",
+        "execution_contract": "B404 is the import; all B603/B607 sites invoke git via list argv with subprocess.run default shell=False. Commands initialize/configure/add/commit temporary Git fixtures, resolve HEAD or use repository-controlled test fixtures; git is PATH-resolved.",
+        "input_and_trust_boundary": "Only temporary directories and test-authored files/values are passed; no production checkout is modified. Calls validate provenance mismatch, short SHA resolution, or locked LIVE behavior; no untrusted user command.",
+        "source_sha256": "c8140bf1018e173f9d851646d04bdb12d924d483575e14c2ab884e280cb395f2"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "adda67b81ab8186db23a-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "scripts/upgrade/preflight.py",
+      "line": 8,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "scripts/upgrade/preflight.py",
+        "line": 8
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "7: import re\n8: import subprocess\n9: import sys\n10: from pathlib import Path",
+        "execution_contract": "Git revision and status checks use fixed list argv, shell=False; git resolved through PATH.",
+        "input_and_trust_boundary": "Config path and optional source directory are CLI arguments. Config schema, fixed installation identities, full SHA pins, candidate provenance, no-mutation guards and source expected revision are validated; source checkout status must be clean.",
+        "source_sha256": "ed9503713d439bd3487bf12e58ed2b410da9275ac52187b5748ef5046cdc74f1"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "b54c7daacdf5d7d542c4-4",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_build_mays_orders_transport_outputs.py",
+      "line": 279,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_build_mays_orders_transport_outputs.py",
+        "line": 279
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "278:     def test_candidate_artifact_must_match_manifest_sha(self, run):\n279:         from subprocess import CompletedProcess\n280: \n281:         run.side_effect = [",
+        "execution_contract": "B404 sites import subprocess; flagged test functions patch subprocess.run and provide CompletedProcess fixtures. The remaining wrapper test calls builder.run with fixed [\"git\", \"status\"] and patched subprocess.run; shell=False.",
+        "input_and_trust_boundary": "Temporary source/manifest/artifact fixtures, fake SHA/origin, and patched subprocess. No external checkout/network process is launched.",
+        "source_sha256": "6882c2f852440c86955b856dd4c03bfd48d5c2daf076c74e204cc3ed64d9f283"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "b54c7daacdf5d7d542c4-5",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_build_mays_orders_transport_outputs.py",
+      "line": 294,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_build_mays_orders_transport_outputs.py",
+        "line": 294
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "293:     def test_dirty_candidate_fails_closed(self, run):\n294:         from subprocess import CompletedProcess\n295: \n296:         run.side_effect = [",
+        "execution_contract": "B404 sites import subprocess; flagged test functions patch subprocess.run and provide CompletedProcess fixtures. The remaining wrapper test calls builder.run with fixed [\"git\", \"status\"] and patched subprocess.run; shell=False.",
+        "input_and_trust_boundary": "Temporary source/manifest/artifact fixtures, fake SHA/origin, and patched subprocess. No external checkout/network process is launched.",
+        "source_sha256": "6882c2f852440c86955b856dd4c03bfd48d5c2daf076c74e204cc3ed64d9f283"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "b54c7daacdf5d7d542c4-6",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_build_mays_orders_transport_outputs.py",
+      "line": 328,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_build_mays_orders_transport_outputs.py",
+        "line": 328
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "327:     def test_git_commands_use_path_without_windows_executable_rewrite(self, run):\n328:         from subprocess import CompletedProcess\n329: \n330:         run.return_value = CompletedProcess([\"git\", \"status\"], 0, \"\", \"\")",
+        "execution_contract": "B404 sites import subprocess; flagged test functions patch subprocess.run and provide CompletedProcess fixtures. The remaining wrapper test calls builder.run with fixed [\"git\", \"status\"] and patched subprocess.run; shell=False.",
+        "input_and_trust_boundary": "Temporary source/manifest/artifact fixtures, fake SHA/origin, and patched subprocess. No external checkout/network process is launched.",
+        "source_sha256": "6882c2f852440c86955b856dd4c03bfd48d5c2daf076c74e204cc3ed64d9f283"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "b5502ff0e509c8087cf7-6",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "scripts/unified_tests.py",
+      "line": 757,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "scripts/unified_tests.py",
+        "line": 757
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "756:     if profile != \"LIVE\":\n757:         ris_commit = subprocess.run(\n758:             [\"git\", \"-C\", str(ROOT), \"rev-parse\", \"HEAD\"],\n759:             capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\",",
+        "execution_contract": "Test orchestrator uses list argv, shell=False default. Git and pytest/unittest worker process invocations use executable names git / supplied Python interpreter (the parent CLI --ris-python/--mays-python defaults to sys.executable); child worker command runs with job cwd and constructed child env. No shell=True.",
+        "input_and_trust_boundary": "Mays source must match a registered commit and clean Git checkout; module manifest SHA/commit validated. Job args originate from repository-defined profiles/allowlists. Environment strips ambient AWS credentials and cross-repository paths; only deliberate local loopback DynamoDB endpoint survives.",
+        "source_sha256": "49f9c31cbd4a9f4f0e70b2f7fb8631873be718e12e3376d616b6cce24cdd4e51"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "b700bdf44ea817f4ee00-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_plan_metadata_consolidation.py",
+      "line": 8,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_plan_metadata_consolidation.py",
+        "line": 8
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "7: import hashlib\n8: import subprocess\n9: import sys\n10: import tempfile",
+        "execution_contract": "B404 is the import; one subprocess invocation is [sys.executable, -m installer, --help], shell=False; interpreter is exact active Python executable.",
+        "input_and_trust_boundary": "cwd is repository root and args are fixed; asserts CLI help, no install/apply or AWS action. Plan path tests use temporary fixture files.",
+        "source_sha256": "b0e329a41e172225fd4ca2e75f9a8363806f4c0f643f7aabe9b42897159f5237"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "be6ec190139cc470f4eb-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_upgrade_buildspec_shell.py",
+      "line": 9,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_upgrade_buildspec_shell.py",
+        "line": 9
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "8: import shutil\n9: import subprocess\n10: import zipfile\n11: from pathlib import Path",
+        "execution_contract": "B404 is import; B603 is explicit [bash, -n] syntax validation and [bash, -c, checked-in buildspec command] execution with API shell=False; bash path comes from shutil.which.",
+        "input_and_trust_boundary": "Checked-in buildspec text is run against temporary source directories and mock AWS executable prepended to PATH; AWS commands are shimmed, test verifies failure/success local fixture behavior.",
+        "source_sha256": "32da19a863eaec5cdac7eb413983275165f00a100eaace654d6ab80439f44d4f"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "cbd841732f5e9edf6ac5-7",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 663,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 663
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "662:         raise RuntimeError(\"Candidate source is not an exact Git checkout\")\n663:     remote = subprocess.run(\n664:         [\"git\", \"-C\", str(source_root), \"remote\", \"get-url\", \"origin\"],\n665:         capture_output=True, text=True,",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "cbd841732f5e9edf6ac5-8",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B603",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 699,
+      "root_cause": "subprocess call - check for execution of untrusted input.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B603",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 699
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "698:         raise RuntimeError(\"Candidate Lambda artifact SHA does not match its manifest\")\n699:     status = subprocess.run(\n700:         [\"git\", \"-C\", str(source_root), \"status\", \"--porcelain\",\n701:          \"--untracked-files=all\"],",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbaeeae641613913f03d-1",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B404",
+      "path": "tests/test_privacy_test_selection.py",
+      "line": 1,
+      "root_cause": "Consider possible security implications associated with the subprocess module.",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B404",
+        "path": "tests/test_privacy_test_selection.py",
+        "line": 1
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "1: import subprocess\n2: \n3: import pytest",
+        "execution_contract": "B404 is the import; no subprocess is launched. The subprocess.CompletedProcess is constructed as an in-memory fixture for parser behavior.",
+        "input_and_trust_boundary": "All args are hard-coded pytest selector fixtures passed to validation; this is import-only instrumentation, not an execution sink.",
+        "source_sha256": "e9a2b2273424608926102f84e2d1b7d12130189fa379d96044e455be118e7f32"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbca4b3475f34591169a-2",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 590,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 590
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "589:             raise RuntimeError(f\"Provided builder source must be exact pinned commit {BUILDER_PIN}\")\n590:         status = subprocess.run(\n591:             [\"git\", \"-C\", str(source_dir), \"status\", \"--porcelain\"],\n592:             check=True, capture_output=True, text=True,",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbca4b3475f34591169a-3",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 612,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 612
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "611:     try:\n612:         status = subprocess.run(\n613:             [\"git\", \"-C\", str(MAYS_ORDERS_BUILDER_DIR), \"status\", \"--porcelain\"]\n614:         , capture_output=True, text=True)",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbca4b3475f34591169a-4",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 657,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 657
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "656:         )\n657:     head = subprocess.run(\n658:         [\"git\", \"-C\", str(source_root), \"rev-parse\", \"HEAD\"],\n659:         capture_output=True, text=True,",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbca4b3475f34591169a-5",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 663,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 663
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "662:         raise RuntimeError(\"Candidate source is not an exact Git checkout\")\n663:     remote = subprocess.run(\n664:         [\"git\", \"-C\", str(source_root), \"remote\", \"get-url\", \"origin\"],\n665:         capture_output=True, text=True,",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    },
+    {
+      "finding_id": "fbca4b3475f34591169a-6",
+      "severity": "LOW",
+      "tool": "Bandit",
+      "rule": "B607",
+      "path": "installer/build_mays_orders_module.py",
+      "line": 699,
+      "root_cause": "Starting a process with a partial executable path",
+      "current_run_evidence": {
+        "run_id": 50063119328,
+        "candidate_sha": "caf7d6c6d0318ae3d2ec812607ed67664c35f4b7",
+        "source_summary": "%LOCALAPPDATA%/Temp/opencode/ris-pr25-security-run-50063119328/report/summary.json",
+        "source_summary_sha256": "B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221"
+      },
+      "prior_run_evidence": {
+        "run_id": 50013617125,
+        "matching_finding_id": true,
+        "severity": "LOW",
+        "tool": "Bandit",
+        "rule": "B607",
+        "path": "installer/build_mays_orders_module.py",
+        "line": 699
+      },
+      "baseline_evidence": {
+        "finding_id_present": false,
+        "policy": "unreviewed entries default OPEN"
+      },
+      "proposed_classification": "OPEN",
+      "proposed_classification_evidence": null,
+      "status": "OPEN",
+      "owner_decision": null,
+      "evidence": {
+        "callsite_context": "698:         raise RuntimeError(\"Candidate Lambda artifact SHA does not match its manifest\")\n699:     status = subprocess.run(\n700:         [\"git\", \"-C\", str(source_root), \"status\", \"--porcelain\",\n701:          \"--untracked-files=all\"],",
+        "execution_contract": "Builder subprocess calls: module_builder uses sys.executable and list argv; git checks use fixed git argv plus user-selected source directory; terraform is resolved with explicit TERRAFORM_EXE only if file, else shutil.which/PATH. No shell=True.",
+        "input_and_trust_boundary": "Inputs are local CLI paths/source checkout; candidate path is checked against registered candidate ID/version, GitHub origin, exact registered commit, artifact SHA and clean status. Builder checkout must match pinned commit and clean status. Project name is validated before builder argv.",
+        "source_sha256": "0f32215733c8192d6cb24161ee3f16fc418076183359ecfddfd7fe6531518654"
+      },
+      "classification_basis": "Review evidence is not sufficient to assert benign behavior for this individual alert or suppress it. No test-only expected-behavior classification applied without a direct, callsite-specific test assertion.",
+      "old_disposition": "OPEN",
+      "proposed_disposition": "OPEN",
+      "change": "No source change; no classification change proposed."
+    }
+  ],
+  "disposition": "All findings remain OPEN; no source changes justified by available evidence. Proposal only; no suppression/rebaseline."
+}

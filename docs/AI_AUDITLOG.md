@@ -1,3 +1,4 @@
+<!-- Parallel audit append 1: main-side history preserved verbatim. -->
 [RIS-STORAGE-CONSOLIDATION-01 — PLAN REVIEWED / NO APPLY — 2026-12-15]
 Scope: remove unused generic Data storage from root Terraform and independently
 gate Analysis Jobs storage while preserving DEV2 state; Documents and CV data
@@ -141,6 +142,7 @@ three configuration resources, application remains blocked until the
 authorized owner approves these exact four deletions and the saved-plan hash.
 Do not regenerate the plan or execute a pipeline as part of this acceptance.
 [END RIS-STORAGE-CONSOLIDATION — FINAL ACCEPTANCE EVIDENCE]
+
 
 [RIS-DEV2-HEALTH-ACCEPTANCE — LIVE HEALTH PLANE FAIL / NO MUTATION — 2026-12-14]
 On integration/ris-upgrade-candidate-01 at 10813da4, verified account
@@ -1445,6 +1447,893 @@ Recovery plan v2: source commit 53a6a3d6c18d2c0c684942c41fb60c227f1672f2; state 
 No A06 installation verification, A07 smoke test, test writes, A08 fixture preparation, or fixture insertion was performed.
 Resume point: owner review and explicit recovery/retry authorization required; preserve current partial state. No changes to RIS-DEV, V2, or existing protected resources were authorized.
 
+
+<!-- Parallel audit append 1: DSGVO source-side history preserved verbatim; no duplicate heuristic applied. -->
+## 2026-12-05 — RIS-DEV2-EPHEMERAL-LIFECYCLE-ALIGNMENT-01 — installer alignment
+
+- Confirmed base `4e3e1a8c603bb0c16244f099d4346a53242402ba`. Searched installer,
+  tests, reports and documentation for a named Ephemeral-Lifecycle-Policy:
+  none is present. `RIS-AGENT-LIFECYCLE-12` defines a plan-hash-bound shared
+  teardown intent, but is an agent/shared-transport lifecycle contract, not a
+  DEV2 environment lifecycle policy.
+- Concrete integration defects: the `destroy` CLI immediately applied after
+  gates and had no plan-only stop; its shared teardown intent reached only the
+  shared-infrastructure guard, while `is_plan_safe` unconditionally rejected
+  Cognito and CloudFront destroys. The parser also declared the composite
+  Boolean option as the invalid literal `--composite/--no-composite`, so the
+  documented `--no-composite` scope selection could not be used.
+- Added `destroy --plan-only --no-composite`, restricted to project/workspace
+  `ris-dev2`, environment `dev`. It validates AWS account/region, runs the
+  ordinary destroy plan and all existing guards, prints the saved-plan path and
+  digest only after success, and returns before apply. It refuses to imply a
+  separate Orders teardown. The existing Terraform workspace/state remains
+  the ownership boundary.
+- The protected-action exception is only active inside `destroy`, only for
+  exact account `262370457690` / region `eu-central-1` / project and workspace
+  `ris-dev2` / environment `dev`, and only with a non-empty explicit teardown
+  reference. It permits exact deletes of resources in the managed Cognito
+  module and the two allowlisted DEV2 Health CloudFront resources; create,
+  update, replacement, DNS/ACM, other CloudFront addresses, other projects and
+  normal upgrade/apply guards remain protected. The intent remains validated
+  and plan-hash-bound by `shared_infra_guard`.
+- Root Data `aws_s3_bucket.data` safeguard was intentionally not changed.
+  Existing data inventory still lacks sufficient purpose/deployed-consumer
+  disposition; `shared_infra_guard` must refuse even with teardown intent.
+  Therefore a complete valid destroy plan cannot yet pass all gates.
+- Data disposition preparation remains metadata-only: prior read-only
+  inventory found 11,825 active CloudTrail object versions; estimated 29 items
+  across RIS DynamoDB tables and 13 in the Orders table; one estimated DEV2
+  Cognito user; one visible DEV2 DLQ message; two Health Public object
+  versions; Root Data has zero object versions but unresolved purpose/consumer
+  evidence. No usernames, item contents, object keys/bodies, or DLQ body were
+  read. Required owner decisions are itemized in the alignment report.
+- Tests: `python -m pytest tests/test_ris_installer.py
+  tests/test_ris_plan_guard.py tests/test_shared_infra_guard.py -q` — **81
+  passed**. No AWS resource/state/data mutation, no plan apply, Main merge, or
+  pin activation. See
+  `docs/reports/RIS-DEV2-EPHEMERAL-LIFECYCLE-ALIGNMENT-01.md`.
+
+## 2026-12-05 — RIS-ORCHESTRA-DEV2-FULL-LIFECYCLE-01 — Phase A blocked at destroy approval
+
+- Began at exact branch `feature/ris-mo-dsgvo-integration-05`, HEAD
+  `1839258f6bb17916481da3e58eb052625a2c862a` (remote matched). Read the
+  repository instructions, lifecycle guard and existing DEV2 destroy/readiness
+  evidence. AWS read-only identity: profile `default`, account `262370457690`,
+  principal `devnemo`, region `eu-central-1`. No managed-resource change or
+  Terraform state write; the plan used the normal transient backend lock.
+- Installer state list/discovery verified workspace `ris-dev2`, backend
+  `ris-dev2-tf-state-dev` / `env:/ris-dev2/dev/terraform.tfstate`, lock table
+  `ris-dev2-tf-lock`, lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial
+  **79**, 274 managed resources. The current state supersedes old destroy
+  evidence (serial 36); no separate Orders component state was found. The
+  project state includes the embedded Mays-Orders module.
+- Created a read-only Terraform destroy plan through the existing
+  `TerraformRunner.plan(destroy=True)` contract. Saved outside the repository
+  at `%TEMP%\opencode\ris-dev2-destroy-phaseA-20261205.tfplan`; SHA-256
+  `73bad7ec4cdfce25ab4ee67b82313b87664f7ff5eaa8d244eca743eda25a29f2`,
+  256,766 bytes. Shape: **0 add / 0 change / 274 destroy / 0 replace**. This
+  plan is **not approved or applicable**: existing `is_plan_safe` refuses the
+  DEV2 Cognito resource-server deletion (and CloudFront deletion is also in the
+  plan); shared-infrastructure guard refuses `aws_s3_bucket.data` pending a
+  separate purpose/content/deployed-consumer review. No guard was bypassed.
+- Secret-/content-free data inventory: root data bucket has versioning enabled
+  and 0 object versions; Documents and Analysis Jobs each have 0 versions;
+  Health State has 0; Health Public has 2; active CloudTrail bucket has 11,825
+  versions and the trail is logging with a recent successful delivery. The
+  Terraform plan deletes the CloudTrail resources but does not enumerate those
+  object versions. Root Data is wired to IAM/Lambda S3 permissions; object
+  emptiness does not prove its deployed consumer/purpose contract.
+- DynamoDB `ItemCount` estimates (not item reads) found 29 items across the 19
+  RIS DEV2 tables and 13 in the Mays-Orders table; nonzero tables include
+  APIProfiles, entitlements, offers, partner applications, work items, agent
+  catalog, and orders. DEV2 Cognito pool estimate is 1 user; Mays-Orders pool
+  estimate is 0. One message is visible in the DEV2 DLQ; no message body or
+  table/user content was read. Synthetic-only classification and safe disposal
+  of these records are not evidenced. Other DEV2 queues showed zero visible,
+  in-flight, and delayed messages.
+- Required before any destroy apply: data-owner confirmation/disposition for
+  the nonempty DEV2 records, DLQ message, Health Public versions, and 11,825
+  CloudTrail versions (archive to an already-approved destination or explicit
+  deletion authorization); evidence-backed root Data purpose/consumer review;
+  and resolution of the installer's unconditional Cognito/CloudFront safety
+  refusal through an already-approved supported lifecycle path. No new gate,
+  pin change, object/log cleanup, stop-logging, apply, or cleanup occurred.
+  Candidate 922 remains QA-only; active Mays-Orders pin remains unchanged.
+- Phase A is stopped at the requested concrete plan approval/safety gate.
+  Phases B–D, all live tests, candidate activation, and final cleanup remain
+  NOT RUN. `RIS-DEV` was not targeted. See
+  `docs/reports/RIS-ORCHESTRA-DEV2-FULL-LIFECYCLE-01-PHASE-A-PLAN.md`.
+
+## 2026-12-05 — RIS-GITLEAKS-ISSUER-VERIFICATION-01 (GL-12–15)
+
+- Reused exact scanner source `502ba42b7d6ce0e09f8886333fb94f1e719fb81a`
+  and SARIF result location metadata for results 12–15 only; no matched text,
+  candidate value, or fingerprint was read out or recorded. All four ranges
+  point to non-secret APIProfile ID metadata `aprof_6dcfd2a3097b460d`, not a
+  credential field. GL-15 line 224 is `apiProfileId`; adjacent linked
+  `credentialId` metadata is `cred_a3bfb5c470ec416f` on line 223, outside the
+  SARIF range.
+- Existing source/API contract separates APIProfile identifiers from bearer
+  credentials and treats the profile selection hint as untrusted. A 2026-10-21
+  historical report records linked credential metadata ACTIVE with expiry
+  `2027-12-31T23:59:59Z`; this is not current issuer status or revocation
+  evidence. GL-12–15 remain OPEN.
+- No current status query was made: the process has no configured
+  `RIS_ADMIN_AUTHORIZATION_FILE`, API profile/credential store variables, AWS
+  profile/region, or RIS project/environment. The existing CLI requires its
+  pre-authorized principal/tenant trust anchor. No principal, authorization,
+  table, or AWS context was inferred or created. Concrete missing evidence is
+  an existing owner-approved local mapping for the executing principal/tenant
+  and the intended existing RIS store context. No AWS request, credential
+  authentication, secret output, or credential mutation occurred.
+- `git diff --check` passed; this evidence-only update does not alter Trivy or
+  F01.
+
+## 2026-12-05 — RIS-TRIVY-RISK-VALIDITY-01
+
+- Recorded the owner-supplied validity for the seven existing TR-02..TR-08
+  `ACCEPTED_RISK` rows: owner `maynowak`, approval `RIS-ORCHESTRA-TRIVY-CLOSURE-01`,
+  decision date `2026-12-05`, expiry `2027-12-05`. Each row includes early
+  reassessment for relevant data-class, architecture, access-control or
+  public-exposure changes alongside its resource-specific review triggers.
+  TR-01 stays `OPEN`; no scan, architecture, G06, deployment, or AWS change
+  was made.
+- Verified the existing gate validator recognizes all seven decisions as
+  unexpired and reviewed. F01 remains bound to exactly 2,120 IDs with its
+  existing SHA-256. Focused test and direct validator checks passed; see the
+  task commit for the test record.
+
+## 2026-12-05 — TR-01 root data bucket upgrade safeguard (Agent A)
+
+- Began at exact detached base
+  `ba3d366f0af941825427d47a1cee68ffce64ce01`; read `AGENTS.md`, this auditlog,
+  `docs/architecture/SYSTEM-ARCHITECTURE.md`, `RUNTIME-PATH.md`, and
+  `AGENT-DEVELOPMENT-RULES.md`. No AWS/data inventory, state read, plan, apply,
+  or deployment was performed.
+- Reference search at this source: `aws_s3_bucket.data` occurs in root
+  `terraform/main.tf` only as the input to the IAM module and Lambda module
+  (`s3_bucket_arn`) and as the target of its versioning, SSE-S3, and
+  public-access-block controls. IAM Terraform references `var.s3_bucket_arn`
+  in the inline `lambda_policy` and `lambda_s3` role policy; both grant
+  Put/Get/Delete object actions. No bucket name/ARN environment variable,
+  Terraform output, installer dependency, or runtime caller for this root
+  bucket was found. Other named buckets (Documents, Analysis, CloudTrail,
+  Health) are distinct and were not changed. The actual purpose/content/consumer
+  inventory and deployed state remain unknown; no inference of empty bucket or
+  safe deletion is made.
+- Terraform root requires `>= 1.6, < 2.0`; its existing `moved` blocks show no
+  `removed`-resource pattern. Because no deployed-state/data evidence exists,
+  removal (including a Terraform `removed` block) is not safe to prepare here.
+  Existing `shared_infra_guard.evaluate_plan` allowed destructive shared
+  resources when generic teardown intent was supplied. Added an exact-address,
+  fail-closed block for delete or replacement of `aws_s3_bucket.data`, even
+  with teardown intent, with a specific state/data-owner-review reason. The
+  existing plan/apply and saved-plan paths invoke this guard. This is a
+  Terraform-plan upgrade safeguard, not protection from direct AWS/API
+  deletion and not a live-state claim.
+- Regression coverage exercises both delete and delete/create replacement
+  with teardown intent. `python -m pytest tests/test_shared_infra_guard.py -q`
+  and `git diff --check` results are recorded in the task delivery; no
+  security baseline or validator was changed. Cleanup requires separate
+  deployed-state evidence proving Terraform address/workspace ownership,
+  bucket contents/versions and consumers, plus owner authorization and a
+  reviewed migration/retention/disposition plan before changing this block or
+  removing the resource/permissions.
+## 2026-12-05 — RIS-ORCHESTRA-TRIVY-CLOSURE-01
+
+- At exact detached base `ba3d366f0af941825427d47a1cee68ffce64ce01`, recorded
+  maynowak's explicit 2026-12-05 `ACCEPTED_RISK` decision on the seven exact
+  existing Trivy rows TR-02 through TR-08, using approval reference
+  `RIS-ORCHESTRA-TRIVY-CLOSURE-01`. TR-01 remains `OPEN`; no Gitleaks row,
+  scanner row visibility, or F01 2,120-ID set/hash was changed. Each row retains
+  resource, controls, justification/residual risk, evidence references, and its
+  architecture/data/configuration review triggers. Existing SSE-S3/SSE-SQS is
+  preserved; no CMK, WAF, resource, deployment, or live-state assertion.
+- The enforced policy in `RIS-SECURITY-GATE-POLICY-PROPOSAL-V1.md` requires an
+  expiry date for `ACCEPTED_RISK` but defines no validity period or expiry
+  derivation. No expiry was fabricated. The seven owner decisions therefore
+  have no `expires_at`; a narrowly scoped validator change reports
+  `accepted_risk_missing_expiry`, keeps those HIGH rows open/unreviewed, and
+  fails the gate until an expiry policy/date is provided. This is a genuine
+  policy blocker, not a request for another owner approval. No later deployed
+  config/live evidence was treated as a prerequisite to recording the
+  architecture-level decision.
+- Targeted `tests/test_security_qa_report.py`, baseline JSON/hash verification,
+  and `git diff --check` results are recorded with the task commit.
+
+## 2026-12-05 — Gitleaks GL-12–16 owner-evidence follow-up (Agent C)
+
+- Began at exact detached base `3bd9b1b0a93829705e1723e793846be453f53dda`;
+  reused the existing Gitleaks baseline mapping, reconciliation, producer
+  reports, P22 execution log, and Product Admin regression tests. No scan or
+  secret inspection was performed.
+- GL-12–15 remain **OPEN**: existing Jobsearch producer/APIProfile reports
+  do not bind any exact scanner match to a profile, issuer, or fixture. Added
+  an approval-pending request for owner/operator `maynowak` to correlate each
+  row from protected evidence, obtain issuer-only status/rejection evidence,
+  and seek separate approval for owner-performed revocation/rotation if
+  warranted. No contact, issuer lookup, test/authentication, or mutation.
+- GL-16 remains **OPEN**: historical P22 evidence is a negative cross-user
+  profile probe and does not identify the scanner match or prove fixture or
+  issuer status. Documented existing Product Admin architecture (JWT group
+  authorization via existing routes/domain and P23 tests for plain-user,
+  unauthenticated, and role-spoof denial). Evidence supports no Product Admin
+  code change or new admin component. Match-to-issuer/fixture and current
+  status remain unresolved pending owner evidence.
+- GL-18/19 were not changed and remain out of scope. No AWS, deployment, pin,
+  credential, or issuer operation. `python -m pytest
+  tests/test_p23_offer_product_admin.py -q` — **55 passed, 86 subtests passed**;
+  `git diff --check` passed.
+
+## 2026-12-05 — RIS-SECURITY-OWNER-DECISIONS-01
+
+- Began from requested `0caa4b6177374a4a94c93ff69faa5313c5864e4c`. Reused the
+  active baseline, source, tests, and existing reports; no scans were rerun.
+- **A / Trivy:** recorded maynowak's dated TR-01..08 direction, controls,
+  residual risk and review triggers on the exact eight finding rows. Findings
+  remain `OPEN` and visible; no formal risk acceptance or suppression. TR-01:
+  only declared consumer is the Lambda execution-role S3 policy (Put/Get/Delete);
+  targeted runtime-source search finds no caller for this root data bucket, so
+  its concrete application purpose/data class is not evidenced. TR-06:
+  private Health State is distinct from Health Public; source and tests define
+  alarm-derived private fields and verify stripping from the public projection,
+  but deployed contents and identifier sensitivity are unverified.
+- **B / Gitleaks:** added exact GL-01..20 baseline-ID mapping in the existing
+  reconciliation. GL-18 is `FALSE_POSITIVE` and GL-19
+  `EXPECTED_TEST_BEHAVIOR` from their existing exact evidence; all other listed
+  cases remain open. Masked one value-like span on GL-02's current documentation
+  line while retaining context; this does not change credential status. No
+  credential value was printed/tested and no credential action occurred.
+  GL-18/19 are explicitly marked `SEPARATE_DECISION`, outside the existing
+  F01 batch's fixed 2,120-ID set; the validator still checks that exact count
+  and SHA-256 binding. Focused security/health regression tests: 36 passed.
+  Product Admin is explained through existing JWT/role-authorized offer and
+  entitlement routes/tests. GL-17 line 23 is blank and GL-20 line 318 is beyond
+  the 276-line file at the recorded scan source; exact historical source/match
+  provenance is still unresolved, not guessed.
+- **C / upgrade safety:** reused `installer/ris.py` plan safety and
+  `installer/shared_infra_guard.py` fail-closed checks: Cognito changes are
+  refused; shared DynamoDB/S3 bucket delete/replace/forget requires explicit
+  plan-bound teardown intent; saved-plan checks are included. Regression tests:
+  31 shared-infrastructure and 23 plan/saved-plan tests passed. No current
+  Terraform-managed CV objects exist; user profiles/applications/owner bindings
+  are data within guarded tables, not individually inspected plan resources.
+  No proven code gap; direct API/AWS deletion and uninspected live data remain
+  outside this read-only review.
+- No AWS/Credential mutation, pin activation, deployment, or Main merge.
+
+## 2026-12-05 — RIS-TRIVY-OWNER-DECISION-RECONCILIATION-02
+
+- Reused the eight exact Trivy HIGH rows and maynowak's TR-01..08 decisions;
+  no scanner or AWS operation. TR-01 implementation review confirms the root
+  `aws_s3_bucket.data` is passed to the Lambda role policy, which grants only
+  object Put/Get/Delete (`terraform/modules/iam/main.tf:32-43`). A targeted
+  runtime-source search found no caller for this bucket. Its actual purpose,
+  consumers, content classes, and retention are not evidenced; the report's
+  former shorthand “General RIS data bucket” is corrected. Owner must provide
+  those details and deployed access/encryption evidence.
+- TR-06 contract from `agents/health/writer.py:14-50`: `componentId` equals
+  incoming CloudWatch `alarmName` (not constrained to a non-identifying
+  vocabulary); `componentType=cloudwatch_alarm`; `status` is mapped to
+  `ALIVE`/`DOWN`/`UNKNOWN`; `observedAt` and five-minute `validUntil` are
+  timestamps; `source=eventbridge`. Tests verify publisher omission of private
+  identifiers/source from public projection. Acceptability of alarm-name
+  identifiers requires health/data-owner evidence that actual names do not
+  embed personal or tenant-linked identifiers and confirmation of version
+  retention/deployed contents; neither is inferred from tests.
+- Other six baseline rows remain `OPEN`: TR-02 `389e58fb46a71bb0b786-1`
+  needs actual Analysis payload-class/protection and failure/retry/version
+  cleanup evidence; TR-03 `b962d4ae37e422c8752b-1` needs delivered CloudTrail
+  identifier classes, retention/deletion and deployed delivery/integrity
+  evidence; TR-04 `59d69d893c1a94a9d0b0-1` needs deployed delivery/bucket
+  policy/encryption plus event retention/deletion evidence; TR-05
+  `ff9071c7dee0faff80a2-1` needs content-class, bytes/key/read-path protection,
+  and version-aware retention/deletion evidence; TR-07
+  `7bf32f50ef7064d6f059-1` needs deployed public-content non-PII and OAC-only
+  verification; TR-08 `2e62d7a8c2889a71dc29-1` needs owner confirmation of
+  non-PII static content and exposure boundary plus abuse/cost monitoring
+  evidence. Source-backed controls and a no-CMK/no-WAF direction are not the
+  schema's formal `ACCEPTED_RISK` (which requires approval reference and expiry)
+  and do not justify `FIXED`/`FALSE_POSITIVE`. All eight remain visible/open;
+  no suppression, gate change, or F01 approval-set/hash change.
+- Preserved SSE-S3/SSE-SQS. No CMKs, WAF, resources, architecture, or deployed
+  data claims added. Focused baseline/security tests and commit details follow
+  in the task report; no credential action or Main merge.
+
+## 2026-12-05 — Installer/Upgrader protection review (Task C)
+
+- Reviewed installer plan/apply and saved-plan paths without AWS calls or
+  state/pin/deployment changes. No code change: existing guards cover the
+  in-scope Terraform-level destructive actions. `installer/ris.py:is_plan_safe`
+  refuses every action to Cognito pools/clients/domains/providers/groups and
+  resource servers (and DNS/ACM); it also rejects deletion/replacement of
+  resources whose prior values or Terraform address match the configured
+  production prefixes. `installer/shared_infra_guard.py:evaluate_plan` fails
+  closed on malformed/incomplete plans and requires explicit
+  `teardown_intent` for destructive/forget actions on shared resources,
+  including DynamoDB tables and S3 buckets, including replacements; the
+  installer plan/apply and saved-plan apply paths invoke these guards before
+  apply. The plan digest is recorded with teardown intent. Owner bindings,
+  profiles, and applications are application data in DynamoDB, not separate
+  Terraform resources protected by owner-record inspection. CV objects are not
+  enumerated by the installer plan; bucket deletion is guarded, but an
+  explicitly-managed `aws_s3_object` delete is not classified as shared by
+  default (the existing test treats an unrelated object delete as safe).
+- Reused regression evidence: `python -m pytest
+  tests/test_shared_infra_guard.py -q` — **31 passed** (including shared table
+  delete, shared queue replacement, create-before-destroy replacement,
+  malformed-plan refusal, missing teardown intent, and apply blocked before
+  invocation); `python -m pytest tests/test_ris_plan_guard.py
+  tests/test_ris_saved_plan_apply.py -q` — **23 passed** (including strict
+  Cognito action refusal, production-plan guards, saved-plan checks).
+- Remaining concern/limit: this is plan-level protection for installer-managed
+  infrastructure. It does not prevent direct AWS/API data deletion, inspect
+  individual CV objects, or prove that application-level owner/profile/
+  application records remain intact. Although a generic Terraform S3-object
+  delete is not explicitly treated as shared, no in-scope user CV object is
+  represented as such by the installer configuration examined.
+  `teardown_intent` is an explicit operator-provided rationale, not an
+  independently verified approval. No live production state was inspected.
+
+## 2026-12-05 — RIS-ORCHESTRA-FINAL-BLOCKER-RESOLUTION-01 — BLOCKED
+
+- Began at requested `9570bc4`; no completed DSGVO/G06, Candidate 922, Git,
+  baseline/gate, F01/F02/F03, or branch-protection work was reopened. A/B/D/E
+  evidence is recorded in the existing security review, privacy status, and
+  exact 89-node skip map. No credential, AWS, pin, deployment, or Main action.
+- **A:** reused source-bound Gitleaks evidence. All 20 historic alerts stay
+  OPEN/HIGH; no safe per-alert issuer/fixture mapping was proven. Grouped
+  owner evidence and conditional, owner-authorized rotation/revocation requests
+  are prepared; no secrets were exposed or used.
+- **B:** all eight Trivy HIGHs remain OPEN. Existing source/data-bound evidence
+  and owner attestations are recorded. SSE-S3/SSE-SQS remain; no CMK, public
+  health WAF, paid resource, or risk acceptance.
+- **C:** downloaded and reused artifacts for run `47506908855`, exact scanned
+  source `5567c718397006d7425117d4a7177b4a7cb45028`. It contains 2,688 rows;
+  the 24 new IDs are all LOW Bandit B101 assertions in the security QA test
+  module. Added only these exact rows to the existing V1 baseline as
+  evidence-backed `BACKLOG`; no baseline recreation and no change to the
+  F01-approved 2,120-ID set/hash. Stored comparator re-evaluation now returns
+  0 new, 0 changed, 20 no-longer-present, 544 open/unreviewed. Gitleaks reported
+  `CLEAN_NO_SARIF_EMITTED` for this scan, which does not resolve the historic 20
+  owner-mapping cases. Gate remains **FAIL** for
+  `unresolved_high_or_critical_findings`; eight Trivy HIGH remain open.
+- **D:** reused the existing retention proposals; only outstanding per-class
+  RIS product/privacy/legal, Mays-Orders provider, data/audit and platform
+  approvals are listed. Existing technical TTL/lifecycle and transport behavior
+  remain unchanged.
+- **E:** exact 89 skip IDs/reasons were mapped to intended profiles. Existing
+  XRepo result files prove exact node-ID PASS for 39/39 E2E and 16/16 Contract
+  nodes (55 distinct) at source `41a2ae4`; those remain Native skips because the
+  profiles/source differ. The retained MAYS_MODULE report has 0/9 exact overlap
+  with RIS generated-module artifact skip IDs; those nine remain NOT PROVEN.
+  Parser and saved-plan evidence remains unproven; eight AWS checks are LIVE-only
+  / NOT RUN. Skips are not PASS and Native is not cleared.
+- No runtime/product code changed, so no unchanged full scanners or broad QA
+  were repeated. Focused security comparator regression tests: **21 passed**;
+  stored run 47506908855 remains the latest security evidence (its source is
+  earlier than the documentation/baseline-only candidate updates). No exact-head
+  combined final Native/security PASS exists. Main-merge readiness: **NO-GO**
+  pending owner decisions and Native/profile evidence; stop before Main merge.
+
+## 2026-12-05 — RIS-MAIN-PROTECTION-01 — applied and verified
+
+- Starting feature HEAD was the authorized
+  `9fa62c06c6c79d2aee992b017a71d09a7bc8a85b`, clean and equal to origin. Before
+  applying protection, `main` had no branch-protection object and no active
+  rulesets. Verified reliable PR execution of `terraform-static`: successful
+  `pull_request` runs `46576135289` and `46575293451`, each reporting that job
+  successful; the latest observed `main` check-run for `terraform-static` was
+  also successful (`46305857241`).
+- Applied GitHub branch protection directly to `main`: PR required through the
+  review-protection object with **0 required approvals**; CODEOWNER review off;
+  required status context only `terraform-static` (`strict=false`); admin
+  enforcement on; force pushes and branch deletion off. Existing merge strategy
+  and up-to-date behavior unchanged. `Security baseline gate` is not a required
+  context; no ruleset was created.
+- Read-only GET verification confirmed the exact configuration, including
+  `required_status_checks.contexts=["terraform-static"]`,
+  `required_approving_review_count=0`, `require_code_owner_reviews=false`,
+  `enforce_admins=true`, `allow_force_pushes=false`, and `allow_deletions=false`.
+  `main` remains at `f4e08edabfca38f5c86a72647a18dd963555f1a4`; no Main merge,
+  AWS mutation, or security analysis was performed. Audit entry committed and
+  pushed only to the feature branch.
+
+## 2026-12-05 — RIS-SECURITY-GOVERNANCE-ALIGNMENT-01
+
+- Starting HEAD `bedd83d87bcc49f156f3c35b3a1aae7c143acac7` was clean and equal
+  to origin. Reused the existing baseline and F01 approval record; no fixture
+  re-analysis or baseline recreation.
+- The baseline's existing 2,120 fixture classifications now carry one
+  machine-readable owner-approval envelope: reviewer `maynowak`, baseline
+  version `1.0.0`, count and SHA-256 of the sorted exact Finding-ID set,
+  reference `RIS-SECURITY-GATE-ACTIVATION-03`, date, and approval-record commit
+  `e774b023f1d031d60c67c9797fbcc4171b6b40e1`. This commit contains the exact-set
+  approval record; CI checks it exists, is ancestral to the candidate, and has
+  the audit entry. No PR review or additional identity is claimed.
+- F02 artifact handling is unchanged. Open findings and all blocking rules
+  remain unchanged. Prepared a proportionate `main` protection proposal:
+  require PRs, enforce for admins, prohibit force-push/deletion, require the
+  currently observed `terraform-static` check; add `Security baseline gate`
+  after that workflow is on `main` and observable. Zero mandatory approvals and
+  no mandatory CODEOWNER review avoid single-owner deadlock. Independent review
+  is documented as a later team-growth extension. No ruleset/protection setting
+  was activated.
+- Added negative tests for approval binding to baseline version, exact finding
+  set, named owner and approval-record commit. Existing security findings remain
+  visible and block under policy. No AWS mutation, Main merge, or gate bypass.
+- Full Security CI run
+  [47506908855](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47506908855)
+  completed on exact code commit `5567c718397006d7425117d4a7177b4a7cb45028`;
+  evidence was complete and the F01 reviewer-approval blocker cleared. Gate
+  result remains **FAIL** for `new` findings and
+  `unresolved_high_or_critical_findings`, as required by policy. No Security
+  PASS is claimed.
+
+## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-03 — F01/F02 approved; F03 pending
+
+- Received bundled owner approval for F01 and F02. F01 covers exactly the
+  2,120 previously evidence-classified fixture IDs with SHA-256
+  `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`
+  (sorted Finding IDs, UTF-8, newline-delimited, no trailing newline); no
+  re-analysis or per-finding review was performed. F02 approves the existing
+  safe handling: no raw Gitleaks SARIF in the public repository, redacted report
+  retained 30 days, and the 157 historical public Gitleaks SARIF artifacts
+  removed. Neither approval accepts findings or changes the 20 Gitleaks / eight
+  Trivy HIGH dispositions.
+- The gate's existing approval validator requires a protected GitHub PR URL in
+  the baseline `reviewer_approval` envelope. No such PR review exists on this
+  feature branch; the owner instruction is recorded here but is not represented
+  as a fabricated PR approval, and the baseline JSON/code remain unchanged.
+  Therefore F01 is approved by owner but not yet machine-valid to the current
+  gate. No gate or baseline development/recreation was done.
+- F03 was reviewed against the concrete proposal and remains unapplied. The
+  sole CODEOWNER is `@maynowak`; requiring CODEOWNER approval plus a non-author
+  review deadlocks for owner-authored security changes unless a second
+  authorized security reviewer/team is named and added as CODEOWNER. `main`
+  remains unprotected; no rulesets were changed. Updated the single approval
+  packet with this specific blocker and the approved F01/F02 decisions.
+
+## 2026-12-05 — RIS-SECURITY-GATE-ACTIVATION-02 — enforced gate, approvals pending
+
+- Starting HEAD was exactly `bb9c70c96b42ef27578b1189759fffa9ebf7ac7c`, clean
+  and equal to origin. Integrated the existing baseline comparator into
+  `security.yml`; the report now emits a separate enforced gate result. New or
+  changed IDs, severity changes/increases, expired/reopened decisions, unknown
+  severity, incomplete scanner evidence, and unresolved HIGH/CRITICAL findings
+  fail. The 2,120 classified fixture findings require one pending, exact-set
+  batch reviewer approval; unchanged low-severity maintenance backlog does not
+  itself block. No finding was suppressed or accepted.
+- Added negative regression coverage for absent fixture approval, open HIGH,
+  unknown severity and incomplete evidence; added a passing test for approved
+  fixtures plus low backlog. `python -m pytest tests/test_security_qa_report.py
+  -q`: **19 passed**; `git diff --check` passed.
+- Added `.github/CODEOWNERS` assigning the security workflow, evaluator, tests,
+  baseline, policy and approval packet to `@maynowak`. No GitHub ruleset or
+  branch-protection setting was changed. Minimal `main` protection proposal
+  and pending independent-reviewer requirement are in
+  `docs/security/RIS-SECURITY-GATE-ACTIVATION-02-APPROVAL.md`.
+- Verified repository visibility is **PUBLIC**; Actions are enabled and
+  `allowed_actions=all`. GitHub artifact downloads require repository read
+  access, so public visibility does not protect secret-bearing artifacts.
+  Removed the 157 non-expired artifacts named exactly
+  `gitleaks-results.sarif`; verified none remain. Workflow raw Gitleaks SARIF
+  artifact upload is disabled; it retains the redacted consolidated report for
+  30 days. No other artifact was deleted. Private retention of raw Gitleaks
+  evidence remains a pending owner decision; the workflow must fail closed if
+  required evidence is unavailable.
+- **Technical gate activation is not a Security PASS.** Full Security CI run
+  [47501387631](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47501387631)
+  completed on exact implementation commit
+  `0cca773ae4fbac9bd6f956c0c977a179178018bb`: scanner evidence was complete;
+  the required **Security baseline gate correctly FAILED** with blockers
+  `classified_findings_missing_valid_batch_reviewer_approval`, `new`, and
+  `unresolved_high_or_critical_findings`. No PASS is claimed. The 20 Gitleaks
+  and eight Trivy HIGH findings remain open under baseline policy. Pending
+  approvals are consolidated in the activation packet. No Main merge, ruleset
+  activation, AWS/credential mutation, deployment or pin activation.
+
+## 2026-12-05 — RIS-REMOTE-BRANCH-CLEANUP-02 — approved cleanup executed
+
+- Executed only the 15 refs explicitly authorized in the approval packet at
+  `205648b5d810c6b5f7addc9f0553aa8aa5045be8`. Immediately before deletion,
+  each live remote HEAD matched its approved SHA; each was an ancestor of the
+  integration HEAD with zero commits unique to the candidate; none had an open
+  PR, registered worktree, branch protection/ruleset, or deployment record.
+  Each deletion used
+  `git push --force-with-lease=<full-ref>:<approved-SHA> origin :<full-ref>`.
+- **Deleted and verified absent from origin:**
+  `docs/ris-consent-release-05` (`72e5a3e`), `feature/integration`
+  (`a3bae15`), `feature/mays-xrepo-orchestration-01` (`afc8103`),
+  `feature/mays-xrepo-shared-state-reconciliation-02` (`0e59f67`),
+  `feature/mo-module-installer-ris-dev2-2026` (`73965e3`),
+  `feature/ris-agent-analysis-orchestration-04` (`b05d78a`),
+  `feature/ris-analysis-integration-07` (`09a6a50`),
+  `feature/ris-application-persistence-v1` (`b001cbd`),
+  `feature/ris-consent-deployment-unblock-03` (`d3b4de8`),
+  `feature/ris-dev2-ats-agent-pinned-core-01` (`cae9b36`),
+  `feature/ris-jm-agent-standardization-01` (`ca40749`),
+  `feature/ris-jobsearch-application-ext-01` (`d27f0c3`),
+  `feature/ris-mo-addition-agent-e2e-01` (`ff24281`),
+  `feature/ris-privacy-r08-gate-b-orchestration-01` (`8124b6a`), and
+  `feature/xrepo-ris-consent-recovery-01` (`e215da5`). **Skipped: none.**
+- Verified retained: `main`, active integration refs, open PR heads #21/#19/#14/#11,
+  all local branches and registered worktrees. In particular, the newer local
+  `feature/ris-dev2-ats-agent-pinned-core-01` remains at
+  `e35fc282d55664ecdf8959d9fc624f99722e40e6`. No unapproved remote ref was
+  targeted. Worktree is clean and local integration HEAD matched origin at
+  `205648b` during verification.
+- No content was force-pushed, no history was rewritten, and no local files or
+  refs were deleted. No AWS mutation, gate/pin activation, deployment, or Main
+  merge was performed. Stop after this cleanup and auditlog push.
+
+## 2026-12-04 — Final delivery reconciliation at `83eeee3` — BLOCKED / NO-GO
+
+- Confirmed integration `feature/ris-mo-dsgvo-integration-05` at
+  `83eeee3202678509ef079f4b040087a2eb9772ab`, clean before these documentation
+  edits and tracking its origin ref. `origin/main` is `f4e08edabfca38f5c86a72647a18dd963555f1a4`,
+  an ancestor: integration is 332 commits ahead / 0 behind. The existing
+  integration history is fast-forwardable, but this is not merge authorization.
+  PR #19's head is included; PR #21 and the other currently open PRs target Main
+  independently and are not inputs to this integration.
+- Related remote task heads were classified, not merged: Orders integration,
+  owner-subject, and DSGVO-compliance refs are ancestors/already included.
+  Divergent G03/G04/G06 and Linux-builder refs contain older snapshots,
+  superseded evidence or changes outside the accepted scope; no unique change
+  was shown to be a required missing product fix. In particular, do not transplant
+  historical workflow/gate rewrites or IAM deltas. No branch was deleted.
+- Existing hosted evidence remains scoped: Candidate 922 `MAYS_MODULE` PASS
+  (`47402108902`, RIS `5a893f3`); XRepo Contract 140 + 4 subtests and E2E 39/39
+  at their recorded source; G06 focused 72 PASS; Native prior run
+  `47381458342` at `adac2c5` is 3,472 PASS / 0 FAIL / 89 SKIP and BLOCKED.
+  Exact-head Native-only run `47412350223` at `83eeee3` completed BLOCKED:
+  Candidate provenance VERIFIED, RIS_NATIVE 3,475 PASS / 0 FAIL / 89 SKIP /
+  459 subtests / 0 collection errors. The isolated run skipped the other QA and
+  security jobs by design. Skips remain skips. The exact-source security run
+  `47396407961` is at `9d8b8a0`, not this
+  HEAD, and failed overall: CodeQL completed with 346 non-security-severity
+  alerts; Bandit reported 2,311 findings (two HIGH `B103` intentional negative
+  test-fixture cases); pip-audit had no advisories; Gitleaks reported 20 matches;
+  Trivy reported eight HIGHs. No production defect warranting code changes was
+  established by the reviewed CodeQL/Bandit alerts. No exact-`83eeee3` full
+  security scan exists.
+- Gitleaks owner evidence still closes 0/17 original cases. The additional
+  current-scan metadata location at
+  `docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md:318` is a worksheet
+  hit, not issuer/fixture evidence; it closes no case. No matched values were
+  opened, copied, tested, rotated or revoked. All eight Trivy HIGHs remain open
+  under the binding no-CMK/no-WAF/no-new-paid direction; this is not scanner
+  clearance or formal residual-risk acceptance.
+- Corrected the contradictory Candidate 922 sentence in the existing DSGVO
+  master. Pending decisions remain: class-specific privacy/legal retention and
+  data classification; Mays-Orders provider retention/subject-rights coverage;
+  owner/issuer/fixture dispositions for 17 Gitleaks cases; formal residual-risk
+  and class evidence for Trivy; and any separately authorized live acceptance.
+  No AWS mutation, pin activation, deployment, paid resource, credential action,
+  branch deletion, or Main merge.
+
+## 2026-12-04 — RIS-ORCHESTRA-EXECUTION-02 CodeQL hygiene fix
+
+- Starting at exact integration base `8b455646f686d67669d750051fd5490d068a4a05`,
+  removed confirmed unused imports only from nine production modules:
+  `agents/agent_body/{context,executor,invocation,monitor}.py`,
+  `agents/orders/development.py`, `agents/reference_agent/service.py`,
+  `installer/state_mirror.py`, `jobsearch/reference_actor.py`, and
+  `lambda/pre_sign_up.py`. No test, API, runtime behavior, dependency, or gate
+  was changed. Integrated as commit `6445778`.
+- Focused verification on the integrated tree:
+  `python -m pytest tests/test_agent_body.py tests/test_reference_agent.py tests/test_state_mirror.py -q`
+  — **72 passed**; targeted `compileall` of all nine changed modules and
+  `git diff --check` passed. No CodeQL rerun was performed; retained SARIF is
+  still bound to source `9d8b8a0`, so the residual alert count at this commit is
+  unverified. No alert suppression or broad test run.
+
+## 2026-12-04 — RIS-ORCHESTRA-EXECUTION-02 Bandit adjudication
+
+- Reviewed `AGENTS.md` and this auditlog first. Worktree is isolated at base
+  `8b455646f686d67669d750051fd5490d068a4a05`, on `agent/exec02-bandit`.
+  Used only the supplied Bandit artifact from run `47396407961` (source
+  `9d8b8a0`); the referenced `summary.json` was not present. The JSON reports
+  2,311 findings: 2 HIGH and 2 MEDIUM `B103` on intentional permission-mode
+  test fixtures, and 2,307 LOW findings.
+- Grouped the LOW results by root cause: assertion-based tests (`B101`); test
+  fixtures and non-production examples; and production-code categories
+  including weak-randomness heuristic (`B311`), literal/identifier heuristic
+  (`B105`), broad exception handling (`B110`/`B112`), and subprocess use
+  (`B404`/`B603`/`B607`). Review of the production instances found no
+  demonstrated security defect with a behavior-preserving remediation: random
+  values are retry jitter, development simulation, or transaction jitter;
+  flagged literals are a credential prefix/contract key or sentinel; reviewed
+  subprocess invocations are argument-list tooling calls; and broad exception
+  handlers implement best-effort or fail-closed behavior. These are not
+  represented as scanner clearance.
+- No production source finding qualified for an actual safe fix in this scope.
+  Preserved all negative security fixtures, including `B103`; changed no tests,
+  gates, scanner configuration, or suppressions. No production code changed,
+  so no focused test or changed-file Bandit run applies. All supplied findings
+  remain unresolved; the artifact is historical to `9d8b8a0`, not this base.
+  No broad scan, AWS operation, credential/secret action, or push.
+
+## 2026-12-04 — Candidate 922 MAYS_MODULE Ubuntu completion
+
+- At requested RIS base `5a893f3252cc29af54eef655bbe93ae5a6b6d75e`, Ubuntu
+  workflow [`47402108902`](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47402108902)
+  executed only the registered `MAYS_MODULE` profile using Python 3.14.10 and
+  exact detached Candidate 922 `922e7e9873550b4e2a08e847230a57d94c03f4e7`.
+- Provenance VERIFIED, worker bundle hash matched baseline; **profile PASS, no
+  failures or skips**: Mays Lambda 600/600, module builder 149/149, installer
+  81/81, seed tools 28/28, Cognito backup 2/2. The module-builder suite
+  includes and passed the symlink-rejection case. No test/code workaround.
+- Machine-readable report retained in CI artifact
+  `candidate-922-mays-module-5a893f3252cc29af54eef655bbe93ae5a6b6d75e`
+  (30-day retention). An initial Ubuntu attempt was blocked by omitted runner
+  prerequisites (Terraform CLI and generated RIS bundle); after provisioning
+  Terraform 1.17.0 and building the declared bundle, the unchanged profile
+  passed. The earlier Windows symlink permission failure is thereby resolved
+  as platform-only; no candidate source was changed.
+- Updated the existing DSGVO master only. No other profiles, security scans,
+  AWS operations, pin activation, deployment, or Main merge were performed.
+
+## 2026-12-04 — R01–R06 final delivery at base `5c920ec`
+
+- R01: created a clean detached exact Candidate 922 checkout and ran the
+  registered `MAYS_MODULE` profile from RIS source `5c920ec`. Provenance
+  VERIFIED; Lambda 600/600, installer 81/81, seed tools 28/28, Cognito backup
+  2/2 pass. Module builder 148/149: sole `TestApply.test_symlink_rejected`
+  failed before assertion because Windows denied symlink creation (`WinError
+  1314`). Report retained outside Git at `%TEMP%\opencode\mays-module-922-r01.json`.
+  The profile stays BLOCKED pending Ubuntu execution; no candidate code defect
+  or edit is inferred. Existing wrapper/Terraform, XRepo Contract 140 + 4
+  subtests, XRepo E2E 39/39, and Native 3,472/0/89 remain separately stated.
+- R02: reconciled existing per-row owner/issuer worksheet; lifecycle evidence
+  maps none of IDs 1–17 to an issuer record or fixture (0/17 closed). No secret
+  inspected/tested and no credential action. R03: preserved all eight Trivy
+  HIGH findings as open and listed class-specific evidence gaps against the
+  binding no-CMK/no-WAF/no-new-paid decision.
+- R04: added concise, store-specific proposed periods/actions to the existing
+  master for product/privacy/legal decision only. No proposal is represented as
+  approved, deployed, or implemented; Orders remain a separate owner boundary.
+- R05 requires the existing full security workflow on the final exact commit;
+  run `47396407961` scanned exact source `9d8b8a0e85864b89b68c83a06699db19bdd9bc0d`
+  and completed **FAIL**: CodeQL succeeded; Gitleaks, Trivy Terraform, and
+  Bandit/dependency-audit failed. Gitleaks reported matches in `.github`; no
+  values were copied. Findings remain open and scanner artifacts are the source
+  of detail. No runtime source changed after this exact-source scan. R06
+  preserves Native skips and live-only checks, identifies the Ubuntu profile
+  prerequisite, owner/legal decisions and DEV2-prep evidence. No AWS mutation,
+  pin activation, deployment, or Main merge.
+
+## 2026-12-04 — Final acceptance-scope reconciliation at `e76b181`
+
+- Reconciled the current master status to the existing service-role trust
+  boundary. Source and 72 focused tests show verified owner context, durable
+  operation/freeze, per-action fence, CVDocument reference scoping, and
+  cross-owner rejection. No concrete cross-owner bypass was identified under
+  this model; per-owner IAM credentials/tags remain optional defense-in-depth,
+  not a current architecture or acceptance requirement.
+- Joined the recorded G03 evidence: Native run `47381458342` (3,472 pass / 0
+  fail / 89 skip; BLOCKED profile), Candidate 922 XRepo Contract (140 + 4
+  subtests) and E2E (39/39) VERIFIED, plus existing local module-wrapper
+  contract/terraform validation. Skips remain skips and live tests remain open.
+- Reused POSIX evidence from hosted `47343966045` at `49b2aa3`: 52/52 admin
+  authorization tests passed on Ubuntu. The trust-anchor source is unchanged
+  in the later base, so POSIX is no longer listed as an open blocker.
+- G04 remains unresolved only where evidence/decisions actually remain: no
+  full security scan is recorded for exact `e76b181` (latest `47343921662` is
+  at `49b2aa3`); 17 Gitleaks owner dispositions and eight Trivy HIGH findings
+  remain open. No match is assumed valid/invalid; no scanner result is
+  suppressed or cleared. No new source-level flaw was found.
+- Existing privacy inventory remains the source for pending legal/data-owner
+  retention approvals and provider-side Orders/result handling. No global
+  Orders/WorkItem deletion, architecture change, AWS mutation, pin activation,
+  deployment, or Main merge.
+
+## 2026-12-04 — Final C1A/C1B scope and owner authorization consolidation
+
+- At requested base `5382555`, reviewed existing C1A/C1B-v2 owner criteria,
+  G03 Native/XRepo evidence, G04 closure blockers, source retention inventory,
+  and the G06 owner-bound document deletion path. No new architecture/resource,
+  broad Orders/WorkItem erasure, pin change, deployment, or AWS operation.
+- Owner authorization evidence: existing C1B foreign execution-context test
+  now covers mismatched user, tenant, partner application, and issuer; each
+  proves no metadata mutation or S3 call. Existing adapter tests reject a
+  foreign prefix before an S3 request and stale fences before inventory/delete;
+  C1B rejects unreferenced document keys and delays metadata deletion until
+  version/delete-marker reinventory is empty. Focused selection: **72 passed**.
+  These are synthetic application-path tests, not IAM-independent owner
+  isolation or deployed permission evidence; the shared role remains a stated
+  boundary.
+- G03 jointly assessed under C1A/C1B-v2: hosted Native run `47381458342` at
+  exact `adac2c5` passed 3,472 / failed 0 / skipped 89; profile remains BLOCKED.
+  Candidate 922 provenance VERIFIED; exact XRepo Contract 140 + 4 subtests and
+  E2E 39/39 pass. Focused erasure checks pass locally; skipped Native nodes stay
+  skips, not PASS.
+- G04 remains BLOCKED: 0/17 original Gitleaks owner cases closed; eight Trivy
+  HIGH findings remain open under no-CMK/no-WAF/no-new-paid direction; POSIX
+  checks, owner dispositions and a fresh exact-head security scan remain open.
+  Retention remains REVIEW REQUIRED by data class; the inventory/master now
+  state that Mays-Orders owns Orders/results retrieval, WorkItems can contain
+  opaque personal payload/result data and retain terminal rows for duplicate
+  suppression, and the 30-day TTL is operational only. No blanket deletion.
+- No changes to tests/gates/skip policy, G03/G04 findings, or C1A/C1B-v2
+  criteria beyond the owner-binding negative-test matrix. No AWS mutation,
+  pin activation, deployment, Main merge, or live erasure verification.
+
+## 2026-12-04 — G06 architecture/scope correction
+
+- Withdrew the earlier Identity Pool recommendation. Preserved the existing
+  Mays-Orders ownership boundary, Agent ResultContracts, RIS WorkItem lifecycle,
+  durable erasure operation/freeze, and C1A/C1B-v2 owner-scoped `CVDocument`
+  selection; no second registry, order state machine, worker, or agent added.
+- Narrowed `terraform/modules/lambda/main.tf` version-list permission by the
+  `tenant/*/users/*/documents/*` prefix condition and version deletion by the
+  matching object ARN. The change is source-only; no AWS-backed Terraform
+  command, plan, apply, deployment, pin activation, or Main merge was run.
+- Updated the G06 review and privacy inventory to distinguish provider-owned
+  Orders/results from RIS WorkItem input/result payloads and referenced document
+  bytes. Existing 30-day WorkItem TTL is operational only; no legal retention
+  approval is inferred.
+- Local checks: focused C1B/S3/secure-document/G06 tests **55 passed**;
+  `terraform fmt -check -recursive` passed; `git diff --check` passed.
+  No live S3 deletion or deployed IAM verification is claimed.
+
+## 2026-12-04 — Controlled Orders reintegration Phase 2
+
+### Hosted Ubuntu Native QA — exact `BASE_HEAD=adac2c5`
+
+- Dispatched existing read-only workflow `RIS Mays Compatibility QA (read-only)` as run `47381458342`, `native_only=true`, on exact RIS commit `adac2c583615b388ee382c46c76bb39937da1ba5`. Candidate 922 provenance is **VERIFIED** at `922e7e9873550b4e2a08e847230a57d94c03f4e7`; Native subprocess `MO_ORDERS_SRC` remains empty. Candidate source was fetched only for provenance, not integrated.
+- Hosted Ubuntu/Python 3.14.10 result: **3,472 passed / 0 failed / 89 skipped / 459 subtests**. Bundle SHA `9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba` matched expected. Profile remains **BLOCKED** by the unchanged skip gate. Skip reasons: 40 `MO_ORDERS_SRC not set`; 11 parser CLI/node not configured; 9 `MO_ORDERS_MODULE not set`; 8 consumer tests require `MO_ORDERS_SRC`; 6 live AWS-contract credentials absent; 5 real-MO-validator tests require `MO_ORDERS_SRC`; 2 mayaws credentials absent; 2 Jobsearch parser CLI unavailable; 2 captured real plan absent; and 4 one-off skips (isolated XRepo profile, cross-repository source out of Native scope, saved plan absent twice).
+- Complete machine-readable workflow report committed at `docs/reports/RIS-NATIVE-HOSTED-47381458342.json`; CI artifact `ris-native-skip-evidence-adac2c583615b388ee382c46c76bb39937da1ba5` retained upstream. No failures or skips were waived. Existing C1A/C1B-v2 criteria and Candidate 922 registration were not modified; no Orders reintegration, AWS mutation, pin activation, deployment, or Main merge.
+
+### Native bundle and WorkItem TTL correction (2026-12-04)
+
+- Compared hosted Native failure run `47365002293` with the previous passing local baseline: G04 runtime/Lambda edits changed the worker ZIP while the unified runner digest and active package evidence still referenced the old artifact. This invalidated privacy eligibility and cascaded into Addition, worker entitlement, order-result, and manifest-digest failures. Candidate 922 provenance remained verified; Native test processes continue to receive empty `MO_ORDERS_SRC`.
+- Updated worker bundle digest to `9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba`; regenerated current evidence for all nine active synthetic packages. Each package's declared privacy suite passed. No evidence gates or skips were weakened.
+- WorkItem writers now store DynamoDB TTL epoch seconds while preserving the 30-day duration. Runtime accepts legacy ISO timestamps and normalizes them in memory; no table scan or live data migration. New `tests/test_work_item_ttl.py`: 10 passed. Focused TTL/G03 regressions: **196 passed** with the required local synthetic privacy environment.
+- Unified local `RIS_NATIVE` after refresh: provenance **VERIFIED**, 3,419 passed / 0 failed / 142 skipped / 459 subtests; profile remains **BLOCKED** by the unchanged skip gate. Hosted run `47365002293` is historical pre-correction evidence; a new hosted run has not yet verified the current pushed commit. No failure/skip is waived.
+- G06 preferred Identity Pool plan is summarized in `RIS-DSGVO-G06-OWNER-IAM-REVIEW-01.md` as a decision request only. Identity Pool implementation, `s3:ListBucketVersions`, AWS mutation, pin activation, deployment, and Main merge remain prohibited pending owner approval.
+- Security disposition is unchanged: all eight Trivy HIGH findings remain open under no-CMK/no-WAF/no-new-paid-resource direction; Gitleaks cases 1–17 still lack issuer/owner evidence. No credential tests/contact, scanner suppression, or AWS operation.
+
+### G03/G04/G06 bounded continuation (2026-12-04; base `2a893444`)
+
+- Commander/implementer: GPT-6 Luna (`openai/gpt-6-luna`). No delegated agents; no other model IDs apply. Existing Candidate 922 remains exact and clean.
+- G03 commit `b4bfb69` adds exact registered Candidate 922 fetch/clean-HEAD verification to Native-only Ubuntu provenance while keeping `MO_ORDERS_SRC` empty for Native test processes. Local run: provenance VERIFIED; 3,408 passed / 0 failed / 142 skipped; profile BLOCKED by unchanged skip gate. Workflow/result regression tests 16/16 pass; published Ubuntu verification remains required.
+- Hosted Native-only run `47365002293` on published workflow source `62f03b7` verified Candidate 922 provenance, but RIS_NATIVE returned **3,441 passed / 21 failed / 89 skipped / 459 subtests**. Failures cover Addition/agent-body/package-evidence, worker profile/entitlement, order-result forwarding, and the bundle-manifest digest check; complete skip/result evidence is in the hosted artifact, not committed. This supersedes any implication that the hosted rerun passed or that prior 142 skips were the only Native blocker. No failure/skip was waived; these regressions require a scoped source diagnosis before any rerun.
+- G04 remediation in progress: JUnit parsing hardened with `defusedxml` and entity-expansion coverage; legacy document erasure now fails closed before S3 because it cannot prove tenant-scoped all-version deletion. Focused relevant tests 57/57 pass. Bandit 1.9.4 on changed XML parser/test files: 52 LOW, 0 MEDIUM/HIGH; B314 absent; scanner exit remains nonzero on LOW findings. No suppression.
+- G04 docs reconcile source retention facts, including WorkItem ISO `expiresAt` versus DynamoDB epoch TTL, and document concrete data-class/retention approval gaps. The G06 report now compares retaining fail-closed behavior, Cognito Identity Pool-issued owner-tagged sessions, and a server-side credential broker; Option B is a recommendation for owner evaluation only, not implementation approval. Keep `s3:ListBucketVersions` denied.
+- The 17 Gitleaks owner cases and eight Trivy HIGH findings remain open. No credential/issuer operation or AWS action. Overall status stays NOT READY / NO-GO. Changes are being committed separately from G03; pushes only after focused verification. No deployment, pin activation, paid resource, Main merge, or gate/skip policy change.
+
+### G04 exact-base continuation — `3905052977f807871a65a7fe2d049519251c7cca`
+
+- Reviewed AGENTS guidance, DSGVO master, G04 closure report, all 17 stable Gitleaks worksheet rows, existing credential lifecycle evidence, Trivy/security triage, and the implemented RIS trust-anchor path. No candidate values were emitted. Existing lifecycle records correlate zero of the 17 findings; all remain owner-only and unresolved, including ID 17 provenance and IDs 12–15 Jobsearch issuer checks. No credential was tested, queried, contacted, rotated, or revoked; no Jobsearch admin was added.
+- Reconciled all eight Trivy HIGH rows individually: six S3 `AWS-0132` paths (root, Analysis, CloudTrail bucket, Documents, Health State, Health Public), CloudTrail `AWS-0015`, and Health Public `AWS-0011`. All remain open under no-CMK/no-WAF/no-new-paid direction. Source evidence distinguishes transport/storage/access/integrity from application-side encryption; none is inferred. Data-class and retention/deletion attestations remain owner decisions; no deployed state or retention completion is claimed.
+- Trust-anchor focused Windows test: `python -m pytest tests/test_ris_admin_credentials.py -q` — 36 passed / 16 skipped. WSL reports no installed Linux distribution; no Docker, Gitleaks, or Trivy executable is available. The POSIX regression cases are therefore unverified, not PASS.
+- Attempted only the existing authorized security workflow, dispatching `security.yml` for exact branch `agent/dsgvo-g04-final-3905052`; GitHub returned HTTP 422 `No ref found`. No fresh exact-source scan exists; historical scan evidence was not relabeled. No push, alternate scanner, or raw match output. Minimal request: authorized maintainer make this exact SHA available to the existing workflow and provide POSIX CI execution. G04/security/DSGVO remains BLOCKED/NO-GO; no code change or AWS/credential operation.
+
+- **Preflight:** target branch `feature/ris-mo-dsgvo-integration-05` was clean at local and remote `8e87289883e232b64bd1a9df9ee81b47c10d58b0`; integration branch and remote were both `81acac15e2fd1db59bd87477ec61615125935597`; target was an ancestor. Backup local/remote ref remained `dae1d9c309c14e6e23a30c93c799fd4e5420dd5f`. All gates matched before mutation.
+- Executed only `git merge --ff-only 81acac15e2fd1db59bd87477ec61615125935597`; target now points at `81acac1` before this documentation checkpoint. Backup ref was neither changed nor merged. No conflict resolution, cherry-pick, reset, or manual module change.
+- Candidate checkout `922e7e9873550b4e2a08e847230a57d94c03f4e7` was clean; ID/version `mo-ris-dsgvo-integration-05` / `0.1.0-alpha.2`; primary Lambda ZIP SHA-256 `26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d` matches `provider-candidate.json`. QA map targets 922; active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Before rebuilding, local ignored generated-module manifest was at historical source `ae70aaf`; regenerated it through `installer.build_mays_orders_module` with the exact candidate source/id (base project name `ris-dev2`, wrapper derives component `ris-dev2-mays-orders`). Result manifest source is 922 and manifest SHA-256 `73f6198b6a67eb7475572c303241376e12dc620e210bbdb160e890d88f710b39`; bundled Lambda SHA matches candidate. Candidate wrapper `--check` passed: 16 inputs, 26 outputs, IAM SQS contract; builder fmt, backend-free init and validate passed. A first invocation with already-suffixed project name was rejected before build and made no changes; corrected invocation used the required base project name.
+- Built local RIS bundles with the supported command; worker SHA matches recorded baseline `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f`. Exact resulting-RIS-head profiles passed: `XREPO_CONTRACT` **140/0/0 + 4 subtests**, `XREPO_E2E` **39/0/0**, candidate provenance VERIFIED. Reports `dsgvo-xrepo-contract-922-phase2.json` and `dsgvo-xrepo-e2e-922-phase2.json` record RIS SHA `81acac1` and candidate SHA 922.
+- Candidate-specific prior `0709a7e` owner_assertion contract failure is superseded for candidate 922 only: candidate source includes `owner_assertion.py` and the exact XRepo contract test passes. Active runtime pin remains db4f; no activation/deployment is implied.
+- Master status remains **NOT READY / NO-GO** for separate G04/G06, Native, live and owner-evidence blockers. C1A/C1B criteria v2 remain unchanged; ATS/Analysis remain inactive. No AWS mutation, paid resources, Jobsearch administration, runtime pin change, deployment, erasure, or Main merge.
+
+## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 continuation
+
+### Isolated Orders candidate 922e7e9 — final local XRepo checkpoint (2026-12-04)
+
+- Verified exact candidate HEAD `922e7e9873550b4e2a08e847230a57d94c03f4e7`, manifest identity/version and primary Lambda artifact SHA `26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d`. QA-only candidate mapping is at RIS commit `173044fea94bf2116b4b48b0e4b93a450ff2398c`; active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Preserved the pre-registration provenance blocker byte-for-byte. The first XRepo executions after registration had VERIFIED provenance but failed on Windows because ignored RIS test bundles had not been built and the hash-bound addition-agent test report was materialized with CRLF. Prepared bundles using the supported `python lambda/build_zip.py --bundle all`; worker bundle matched its recorded SHA. Restored the report's tracked LF bytes for the verifier. These were local test-environment preparations, not RIS source/test/policy changes.
+- Official exact-candidate reruns passed: Contract **140/0/0 plus 4 subtests** (`dsgvo-xrepo-contract-922-results-retry.json`); E2E **39/0/0** (`dsgvo-xrepo-e2e-922-results-retry.json`). Initial failing JSON reports remain retained separately and are not represented as passes.
+- Result is scoped to XRepo technical gates. No live/AWS validation, candidate deployment, runtime pin change, test relaxation, or Main merge. Controlled reintegration may now be prepared, not executed.
+
+### RIS-DSGVO-FINAL-BLOCKER-RESOLUTION checkpoint
+
+- Verified branch/expected start `feature/ris-mo-dsgvo-integration-05` / `100fba5a1a8a635d3a50593df692b9bfeda16f51`; fully read `AGENTS.md` and this auditlog. No AWS operation, provider pin change or deployment.
+- Gitleaks `47104599201` SARIF locations/ranges were reviewed without emitting matched text. Finding 18 is ordinary prose in the execution log, introduced in `13ac7eb`, not a credential; prose reworded. Finding 19 is a fixed `idempotencyKey` test marker in the fake/local lifecycle test, introduced in `fc0dea4`; focused test passes 1/1. Original 17 remain unresolved; worksheet now gives owner-specific validation and conditional rotate/revoke actions. Raw findings remain preserved and no suppressions added.
+- Reconciled encryption layers: transport source/historical synthetic evidence is HTTPS for document API/S3 presigns (`lambda/documents.py`, GATE-14); storage is configured SSE-S3 across six Trivy buckets and analysis writes; no tracked application-side PII/CV encryption/decryption routine found. No claim inferred from credential hashing. Existing inventory does not map routines to payload classes. Exact evidence request is now recorded in owner packet; no architecture/resource change.
+- Hosted run `47106180744` on exact `100fba5` established DDB Local **39/39 PASS**; integrated `RIS_NATIVE` **3,441/0/89**; candidate gate **3,402/0/128**. Candidate exact XRepo **135/0**, E2E **39/0**, module groups passed. Found the candidate step omitted the local loopback endpoint; corrected only that workflow env and pushed `72b73ab3fd2c5c4356390f9d6ae4a37051b13209`.
+- Follow-up hosted run `47107311920` on exact `72b73ab`: candidate `RIS_NATIVE` **3,441 passed / 0 failed / 89 skipped**, BLOCKED (39 skips resolved by endpoint forwarding); exact-candidate XRepo **135/0 + 4 subtests**, XRepo E2E **39/0**, other module/build groups pass. Separate integrated active-pin XRepo baseline remains **134/1**. Remaining 89 are not waived: dedicated XRepo/module groups passed where scoped; parser artifact absent at the pinned Jobsearch SHA, live AWS checks lack credentials (not provided), and optional captured-plan artifact is absent; the remaining context-bound profile cases require a QA owner decision to preserve mandatory coverage without counting duplicate skips. No AWS credentials, mutation or gate weakening.
+- Same hosted run's Security QA: 2,605 alert rows; Bandit 2,235 (2H/1M/2,232L; exit 1), CodeQL 343/job passed, Trivy 8 HIGH, Gitleaks 19, pip-audit 53/0; mandatory gate FAIL. Rewording did not remove the Gitleaks line-8 prose match because the later run-summary sentence on the same line was also flagged. It is rephrased in the latest working revision; that revision needs a fresh exact-head security scan. Gitleaks line 182 remains verified synthetic test-only. B103-adjacent local test file: **36 passed / 13 platform skips**; scanner findings retained. Latest documentation rephrase and worksheet update are not yet in a hosted scan.
+- Local checks after edits: public lifecycle synthetic test + planned privacy cases **11 passed / 4 subtests**; runner environment regressions **10 passed**; workflow YAML parse and `git diff --check` PASS. Read-only checkout of existing pinned Jobsearch source `29d8b73` confirmed parser CLI/Lambda files required by the declared artifact builder are absent; no fake parser supplied. Remaining live/AWS, actual privacy gaps and owner evidence remain blockers; no gate or scanner policy weakened.
+
+### Owner correction: no WAF / no CMKs / no added paid resources
+
+- Re-read full `AGENTS.md` and `docs/AI_AUDITLOG.md`; initial repo state was clean at `13ac7ebc343ff241efce2e34e86bdc9b8fcc1302` on `feature/ris-mo-dsgvo-integration-05`.
+- Applied the binding `RIS-DSGVO-OWNER-SECURITY-DECISION — CORRECTION`: no additional WAF, no additional customer-managed KMS keys, no new paid AWS resources. Previous four-CMK/$4-per-environment plan and WAF pricing option are withdrawn as historical only. Incremental AWS resource cost is $0/month; existing CloudFront/S3 usage remains.
+- Mapped all 8 current Trivy rows to source-backed controls: six S3 SSE-S3/PAB/versioning and respective tenant-scoped access/presigned/lifecycle/audit/health controls, CloudTrail SSE-S3 + restricted delivery + multi-region integrity validation, and Health Public static HTTPS/OAC/distribution-scoped GET/HEAD. Findings remain HIGH/open; no finding was suppressed or marked PASS. Existing policy/report `docs/security/RIS-GH-SECURITY-FINDINGS-TRIAGE-01.md` remains the basis for contextual risk records.
+- Scoped remaining data-class proof gaps only: Documents routine-to-bytes/key/read-path and version retention; Root Data categories/consumers/routine mapping; Analysis Jobs whether PII is copied, protection coverage and failed/retry-version cleanup; CloudTrail identifiers and retention/deletion. Health State component/source values and deployed public output remain owner/content verification; public code projection omits private component IDs/source. No deployed AWS state inferred.
+- Dispatched existing Security QA only (no AWS operation, no upgrade workflow): run `47104599201` at exact source `13ac7eb...`; consolidated reports complete, 2,605 alert rows. Bandit 2,235 (2 HIGH, 1 MEDIUM, 2,232 LOW; B103 2H+1M), CodeQL 343 (job success), Trivy 8 HIGH (6 `AWS-0132`, 1 `AWS-0015`, 1 `AWS-0011`), Gitleaks 19, pip-audit 53 dependencies / 0 advisories. Bandit/Gitleaks/Trivy and mandatory security gate failed. Gitleaks retains original 17 plus two new locations (execution-log line 8 and public-erasure test line 182); neither gets auto-cleared, all 19 unresolved. No matched strings copied into reports.
+- Formal B103 class applied from existing security triage: intentionally permissive adversarial tests under private temporary directories with rejection assertions and mode restoration; no production permission flaw demonstrated. Keep tests and all scanner hits; policy does not permit suppression/exclusion and requires POSIX CI coverage. Bandit exit remains FAIL.
+- No full Mays compatibility workflow dispatched: its existing dispatch runs integrated profiles and exact `UPGRADE_GATE` together. The targeted hosted loopback/native verification is still not established; security QA is not evidence for it. No test suite rerun locally, Terraform check, KMS/WAF change, AWS mutation, deployment, pin movement, erasure activation or Main merge.
+- Updated owner decision report, existing Gitleaks worksheet, DSGVO master and auditlog. Status remains BLOCKED for DSGVO/provider acceptance; scanner evidence unchanged and transparent, no PASS fabricated.
+
+### Owner decisions, security classification and cost proposal (`3fb5dd7`)
+
+- Read the full `AGENTS.md` and `docs/AI_AUDITLOG.md`. Confirmed clean branch `feature/ris-mo-dsgvo-integration-05` at exact `3fb5dd794dadbe3ba84c6ffdb47518eb801071b1` before documentation updates.
+- Recorded RIS release/provider authorization for controlled review of the existing alpha.2 candidate. This is not acceptance, a gate override or pin authorization. Old integrated pin owner-scope defect remains separately FAIL.
+- Exact-SHA hosted verification is not available in retained evidence: latest hosted run is `47086422459` at `a320006`; no `3fb5dd7` run. Existing `workflow_dispatch` has no target-only mode and triggers the full gate. No dispatch/full `UPGRADE_GATE` was run because residual skips and security owner decisions are open. Focused local test result remains prior evidence (10 passed), not rerun.
+- Added evidence-only per-ID disposition rationale for Gitleaks 1–17. The source inventory/context does not prove any finding synthetic/non-auth or expired/revoked; all 17 remain unresolved pending named owners. No secret value emitted or rotated.
+- Proposed four domain-separated CMKs per environment with controlled same-domain reuse and S3 Bucket Keys; at published $1/key-month, fixed fee is $4/env, $8 across DEV+DEV2, plus request charges after the shared 20k free request tier and possible transition costs. Key boundaries, IAM, object migration and runtime consequences are recorded. Health State/Public proposed for 90-day conditional acceptance only after non-personal aggregate-content attestation; otherwise no acceptance.
+- Public health distribution is source-configured for static status, OAC-only S3, GET/HEAD only. Prepared 90-day WAF risk acceptance option and managed Core Rule Set + rate-limit alternative at ~$7/env + $0.60/million requests under pre-Feb-2027 pricing; note pricing change effective 2027-02-01. No WAF/KMS action performed.
+- Reused run `47086422459` Bandit artifact: 2,235 results (2 HIGH, 1 MEDIUM, 2,232 LOW); B103's three mode-setting regression fixtures retained unchanged. Formal test-only classification is proposed but awaits Security QA policy owner; remaining low categories are documented without blanket suppression/dismissal. Existing pip-audit PASS (53 dependencies, 0 vulns) retained.
+- Updated owner packet, execution log and DSGVO master. No test rerun, AWS operation, Terraform Apply, credential rotation, erasure activation, active pin movement, Orders source edit or Main merge. Current status ORANGE/BLOCKED pending hosted targeted verification and owner decisions.
+
+### Blocker-resolution continuation from `a320006`
+
+- Reused the existing FINAL-07 skip classification, exact-head candidate reports and run `47086422459` scanner artifacts. No additional security scan/discovery was run. Existing exact candidate/Bundle success is retained; candidate gate still has 128 unexpected RIS_NATIVE skips and an active integrated-pin XRepo Contract 134/1 failure, separate from candidate XRepo Contract 135/0.
+- Found an existing CI prerequisite propagation gap: the existing workflow configures ephemeral DynamoDB Local only for the standalone 39-test step; the unified runner strips `RIS_TEST_DYNAMODB_ENDPOINT` for all child jobs. Corrected the runner to restore only a validated HTTP loopback endpoint for RIS child processes and added an explicit endpoint to the existing integrated-baseline workflow step. Added positive/negative environment-isolation regression tests. Focused test: **10 passed**; diff check PASS. No AWS credentials or live access; hosted confirmation is pending. This change does not add skip exceptions or treat separate-profile passes as RIS_NATIVE passes.
+- Read and applied existing candidate-upgrade contract: the pinned baseline `db4f9e7` owner-scope failure remains reported as FAIL; it is not evidence against the exact alpha.2 candidate test, nor does the candidate pass authorize active-pin movement. Prepared a concrete release/provider owner choice in the new owner-approval packet.
+- Existing Security QA only: `pip-audit` PASS (53 dependencies, 0 vulns); Bandit exit 1 due to B103 at the three pre-existing permission-fixture lines; Gitleaks and Trivy fail. The approval packet maps Gitleaks IDs to the existing 17-row decision sheet and enumerates 6 S3 CMK + 1 CloudTrail KMS finding and the WAF finding, with impact and approval request. No secret values, suppression, AWS/IaC change or runtime fix was made.
+- No full `UPGRADE_GATE` rerun: pending hosted validation of the targeted runner fix and explicit credential/KMS/WAF/upgrade-owner decisions. No Mays Orders edit, new provider candidate, pin change, AWS mutation, erasure activation or Main merge.
+
+- Orders alpha.2 documentation/provenance commit `5ce3922cc1fde6d9d65198145f0354deb4699a77` was pushed to its existing feature branch; the three Builder code commits remain in its ancestry. The two pre-existing foreign Orders lockfile modifications were not staged or changed.
+- RIS QA-only `upgrade_candidate` now targets that exact Orders HEAD. Active integrated/runtime pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` is unchanged.
+- Using a clean detached checkout, final-source `XREPO_CONTRACT`: **135 passed, 0 failed/skipped, 4 subtests**, provenance VERIFIED. `XREPO_E2E`: **39 passed, 0 failed/skipped**, provenance VERIFIED. A first attempt using the Orders main checkout was correctly blocked because unrelated lockfile edits made it dirty; no tests ran in that attempt.
+- Candidate Orders module generated in temp and passed `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate`; Lambda ZIP rebuilt unchanged at 66,089 bytes / SHA-256 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+- Existing Ubuntu compatibility workflow is extended to fetch the exact QA-registered source, build/validate the candidate module in runner temp, and run `UPGRADE_GATE --mays-version upgrade_candidate` with the module artifact. Dispatch/result pending. Local Windows UPGRADE_GATE did not complete in its 120-second command window; it is NOT PASS evidence.
+- Overall candidate acceptance remains BLOCKED pending supported Ubuntu `UPGRADE_GATE`. No AWS/terraform backend operation, deployment, activation, active pin change, or Main merge.
+- Execution evidence: `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
+- Hosted run `47070462092` verified candidate HEAD `5ce3922…` but stopped at module build because the workflow unnecessarily rebuilt a tracked Lambda ZIP in the supposedly immutable source checkout; corrected by removing that rebuild. The checked-in candidate ZIP was independently verified current (`19 modules`). Candidate `UPGRADE_GATE` is still pending a rerun. Integrated baseline in the same run remained BLOCKED (RIS_NATIVE 3,400 passed/0 failed/128 skipped; XREPO_CONTRACT 134 passed/1 failed); neither condition was bypassed.
+- Follow-up hosted run `47071575797` proved the Orders archive itself encoded Windows CRLF bytes and failed Linux integrity validation. Orders fixed ZIP generation and integrity comparison with LF normalization, added regressions, regenerated ZIP (65,631 bytes; SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`), and pushed final source `7bf0ad29142b4d6768e232df4aac26b4e17e74bd` (artifact commit `54828b1`, evidence commit `7bf0ad2`). The QA-only source map now targets that SHA; candidate Ubuntu gate pending another run. Active pin unchanged.
+- Hosted run `47074575579` then confirmed candidate module provenance/build and Terraform validation, but candidate Module Builder was 132/134 because Cognito-backup ZIP generation had the same CRLF portability defect; both failures traced to one rebuild/hash mismatch. Orders normalized that archive too, added a regression, refreshed the ZIP, and pushed `900c3de`, followed by evidence-only `c8fc5bb`. RIS QA map now targets exact Orders HEAD `c8fc5bbb4a2b657f5ece7ef4df8ad2c55679449a`. Next supported Ubuntu candidate gate pending. This run also had RIS_NATIVE BLOCKED (3,400/0/128 skipped) plus independent security scanner failures (Gitleaks, Trivy, Bandit/pip-audit); no bypass or acceptance claim. Active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Run `47076436562` revealed host zlib DEFLATE streams still differed despite LF-normalized source. Orders changed Cognito-backup ZIP entries to `ZIP_STORED`, regenerated artifact SHA-256 `785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`, and verified local Module Builder **99/99**, Lambda **593/593**, artifact-integrity **9/9**. Exact final Orders HEAD is `c93755036d2cd877bf89e7f062b0a638a9330be6`; QA registration advanced to it. Hosted candidate rerun pending; no acceptance claim, active pin unchanged.
+- Hosted run `47078520646` narrowed the remaining generated Cognito ZIP mismatch to `ZipInfo.create_system` (DOS vs Unix host metadata). Orders pinned the field to DOS/0, added a regression, and verified clean-source Module Builder **99/99**, Lambda **593/593**, ZIP **7/7**, and artifact-integrity **9/9**. Final pushed Orders HEAD `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9` is now the QA-only candidate source. Hosted candidate rerun pending; no gate bypass or acceptance claim, active RIS pin unchanged. Run 47078520646 also had RIS_NATIVE BLOCKED (3,400/0/128 skips) and independent Gitleaks/Trivy/Bandit-pip-audit failures.
+- Final exact-source run `47079866991` verified Orders candidate provenance and generated module artifact for `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`. Hosted groups: Lambda 593/593, Module Builder 134/134, installer 81/81, seed tools 28/28, Cognito backup 2/2, XRepo Contract 135/135 + 4 subtests, XRepo E2E 39/39, RIS builder contract 60/60, generated artifact 9/9 — all PASS. Overall gate remains BLOCKED by RIS_NATIVE 3,400/0/128 unexpected skips and worker bundle hash mismatch (`4704cb5b…` vs expected `f78745f8…`); required Gitleaks, Trivy, Bandit/pip-audit and integrated-baseline workflow jobs also fail. Full JSON evidence is under `%TEMP%\opencode\acceptance11-ci-artifact-0709`. Candidate acceptance is NOT granted; active pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged. No AWS/deployment/activation/Main operation.
+
+[RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01]
+Current status: LOCAL SYNTHETIC PASS / PRODUCTION BLOCKED. Baseline d43b5d6; code checkpoint fc0dea4; branch feature/ris-mo-dsgvo-integration-05.
+Route changes: /me/erasure preview inventories supported, identity-scoped profile/CV metadata, UserProfile, and ApplicationV1 categories; incomplete reads are UNKNOWN, unsupported categories are enumerated, and inventoryComplete remains false. execute/resume/inspect modes accept only idempotencyKey or operationId and derive subject identity from verified RIS JWT plus active partner/tenant binding.
+Durability/integration: local synthetic public-route flow Preview → Execute → simulated process interruption after C1A checkpoint → reconstructed operation repository/service → Resume through existing C1A/C1B → final Inspect. S3 fake proves versions and delete markers are removed before CV metadata. Overall status stays PARTIAL while other categories remain pending. Foreign inspect, body identity override, idempotent replay, parallel same-subject execute (active freeze excludes second operation), and explicit incomplete deletion are tested.
+CRUD receipts: atomic create/update/delete puts and receipt-condition rollback behavior tested for each. Existing receipt feature gate remains false; no legal/retention decision inferred.
+Verification: focused selection 256 passed, 326 subtests passed, 0 failures, 0 skips; includes the existing 228 privacy/profile cases and additional public lifecycle/CRUD/API regressions. git diff --check passes.
+Production boundary: _build_public_erasure_lifecycle fails closed because current fenced S3 adapter is local/test-only. Operation/freeze/S3/quiescence/upload/receipt flags are not enabled. No AWS/DEV2 mutation, Jobsearch federation, RIS-DEV change, provider pin change, or credential action. Existing DynamoDB Local evidence is unchanged. Mays provider request and Gitleaks owner decisions remain separate.
+Report: docs/reports/RIS-DSGVO-DEV2-PUBLIC-LIFECYCLE-01.md; DSGVO Master updated.
+
+[RIS-DSGVO-DEV2-PREACCEPTANCE-03]
+Current status: PARTIAL / BLOCKED — public erasure wiring and owner decisions remain open; Mays provider owner request and prioritized Gitleaks review prepared. No live DEV2 approval or run.
+Date: 2026-12-01. Starting baseline: 9ff9ea43738467c4aba4b2bb5b8357b821c9ac76. Tested code commits: 8705665 (preview), 644791a (C1A/C1B synthetic tests), 771e329 (atomic CRUD receipt emission). Branch: feature/ris-mo-dsgvo-integration-05.
+G01: affected local synthetic privacy/profile suites: 228 passed, 0 skipped, 4 subtests, 0 failures. Public /me/erasure preview returns an explicit inventory-incomplete plan and the regression asserts zero store access. Existing C1A/C1B local synthetic resume/hierarchy/version tests are executable but do not prove public route wiring. Profile CRUD receipt puts are included in the same DynamoDB transaction as create/update/delete (including parent delete finalization); synthetic create transaction shape and disabled production gate are tested. Legal basis/retention references remain REVIEW_REQUIRED; production receipt flag stays false. Public durable operation/checkpoint resume and public all-category partner-profile/S3-version erasure integration remain open. No live erasure or flag activation.
+G02: prepared docs/reports/RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01.md. Exact active provider pin db4f9e7 unchanged; provider owner asked to scope inspect/export/erase by authenticated consumer and add symmetric cross-consumer fixture tests. No provider source changes. Hosted 46604216263 evidence: XREPO_CONTRACT 134/1 fail; XREPO_E2E 39 pass.
+G03: triage matrix for all 17 Gitleaks generic-api-key findings prepared in report. Row-by-row no-secret owner decision sheet: docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md. All decisions pending. P1 credential/test-artifact candidates require named owner verification/revocation if valid; probable opaque IDs/digests and idempotency fixtures require owner confirmation; one stale SARIF source location requires scan-owner mapping. No secret values printed, mass redaction, suppression or allowlist. Security gate remains FAIL pending owner dispositions and fresh scan.
+G04: preserved, did not rerun unaffected hosted evidence 46604216263: DynamoDB Local 39/39, XREPO_E2E 39/39, bundle reproducibility, OAC test file 10/10. No live DEV2 acceptance: current deploy is not verified, no named operator/data-owner approval; report prepares read-only synthetic gates. Jobsearch identity/owner separate RIS-DEV STOP. No AWS mutation, activation, RIS-DEV change, Main merge, provider upgrade, ATS/Analysis activation or test weakening.
+Report: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-03.md; provider handoff: docs/reports/RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01.md; DSGVO Master updated. Focused suites include privacy receipt journal, public erasure, C1A/C1B, profile transaction/write-freeze/idempotency and profile API tests; no AWS endpoint or real data.
+
+[RIS-DSGVO-DEV2-PREACCEPTANCE-02]
+Current status: PARTIAL / BLOCKED — G01 DynamoDB Local evidence complete; G02 two stale markers corrected and four genuine integration gaps retained; pinned XRepo and Security gates remain blocked. DEV2 live acceptance/RIS-DEV handoff not authorized.
+Date: 2026-12-01
+Starting baseline: cf3050b. Checkpoints pushed: 1673d3b (CI DynamoDB Local), ae7d496 (privacy assertions), 99e8693 (worker digest), 7edfd51 (retain CRUD receipt-emission gap). Final CI source SHA: 7edfd5106cc9dc3d8019f71595cbe59bed6701af.
+G01: existing Ubuntu compatibility QA workflow run 46604216263 added ephemeral amazon/dynamodb-local:2.5.4. Existing test module ran all 39 original tests: 39 passed, 0 failed/errors/skips. Endpoint http://127.0.0.1:8000, dummy local key, namespaced disposable test tables, no AWS endpoint overrides. JUnit XML, JSON totals and complete console output are in artifact ris-mays-compatibility-qa-7edfd5106cc9dc3d8019f71595cbe59bed6701af, downloaded under %TEMP%\opencode\RIS-DSGVO-DEV2-PREACCEPTANCE-02-final-evidence-7edfd51.
+G02: two stale cases now executable: four-dimension inspect/read-projection scope and machine-readable metadata-export/minimization. Repository append-only/idempotent semantics remain covered by separate passing tests, but planned CRUD receipt emission remains a genuine gap because R08-A2 is not wired. Three further genuine gaps: preview-only public erasure, wired durable idempotency/checkpoint resume, and full partner-profile/S3-version erasure. Focused local result after reconciliation: 58 passed, 4 skipped, 4 subtests. No architecture created.
+G03: exact Mays source provenance verified at db4f9e79980443de1cd3d5b688a33c0cf0eb771f. XREPO_CONTRACT 134 passed/1 failed/4 subtests: pinned inspect_subject queries by subject and counts two same-subject rows with distinct consumers; expected owner count is one. Provider pin/test not changed. Bundle builds reproducible in two clean Ubuntu clones and local Windows; refreshed only stale expected worker digest to f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862. All three bundle pairs match.
+Security: gate FAIL, 2,512 findings: Bandit 2,148 (2 HIGH + 1 MEDIUM B103 on temporary test permission fixtures; 2,145 LOW, mostly test assertions), CodeQL 339 (including four mode alerts all in that test file), Trivy 8 HIGH (six SSE-S3 vs CMK plus CloudTrail log encryption and public health CloudFront WAF), Gitleaks 17 generic API key detections in historical docs/reports/evidence, pip-audit 53 dependencies/0 vulnerabilities. Classification by DEV2/privacy relevance and disposition is in report; none suppressed/dismissed. OAC remains implemented and tested (10/10 test file).
+CI profile results: RIS_NATIVE BLOCKED (3,364 passed/0 failed/132 skipped/459 subtests); MAYS_MODULE and MODULE_BUILD PASS; XREPO_E2E 39 PASS; XREPO_CONTRACT FAIL; FULL BLOCKED. RIS_NATIVE still shows runner-isolated skips; the separately-run original 39-test DynamoDB Local module is PASS.
+G04: prior synthetic reports/packages consolidated; current DEV2 live deployment/state NOT VERIFIED. Approval and test matrix prepared only; Jobsearch-to-RIS issuer/owner contract remains a separate RIS-DEV STOP. No live run.
+Evidence/report: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-02.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md; hosted workflow 46604216263.
+Safety: nine active package evidence sets preserved, ATS/Analysis INACTIVE, provider pin db4f9e7 unchanged. No AWS/DEV2 mutation, activation, auth/Cognito change, RIS-DEV change, Main merge, provider upgrade, test exclusion, or gate weakening.
+
+[RIS-DSGVO-DEV2-PREACCEPTANCE-01]
+Current status: BLOCKED — technical pre-acceptance incomplete; no RIS-DEV handoff or live authorization.
+Audit date: 2026-12-01
+Branch / baseline: feature/ris-mo-dsgvo-integration-05 @ fe0ba39d5f7310cf8ae1f19a8bc3dcd86a8fd067; OAC assertion correction and report updates are this checkpoint's changes.
+Scope: G01 alternative local/hosted evidence, G02 DEV2 evidence freshness/privacy coverage, G03 RIS-DEV handoff gates. Existing runner, workflow, installer/upgrade process, FINAL-07 inventory, nine active packages and provider pin reused.
+Results: RIS_PRIVACY Unified Runner PASS (12 groups, no skips); focused privacy/consent/export/erasure run 121 passed / 45 skipped. The 45 skips are 39 required DynamoDB Local integration tests and six unresolved planned capability cases. DynamoDB Local could not start because Docker, Java and WSL are unavailable. OAC test corrected to inspect Terraform modules/health_public; targeted 1/1 and full test_health_security.py 10/10 pass.
+Hosted evidence: existing Ubuntu workflow run 46599048389 on fe0ba39; POSIX checks executed; MAYS_MODULE, MODULE_BUILD and XREPO_E2E passed. RIS_NATIVE BLOCKED (3,360 passed / 135 skipped / 455 passing subtests), XREPO_CONTRACT failed (134 passed / 1 failed), FULL failed. Reproducible worker bundle check mismatched expected baseline. Security mandatory scanner gate failed; report evidence lists 2,506 findings and 17 Gitleaks detections. This run predates OAC correction.
+XRepo root cause: at exact provider pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f, inspect_subject queries by subject GSI key and counts two same-subject rows with distinct consumerIds, while contract requires only the authenticated consumer's row (affectedRecords == 1). Provider owner-scope resolution and exact-pin rerun required; no test/pin weakening.
+G02: historical reports do not establish current deployed state. No fresh AWS read or live check was performed. Synthetic partner authorization, DEV2 evidence and Jobsearch owner binding remain unapproved/unverified; erasure STOP.
+G03: no release candidate/handoff. Named identity, data/privacy and operator approvals, complete canonical owner mapping, local/CI integration evidence, passing hosted gates and fresh artifact/deployment verification are prerequisites.
+Evidence: docs/reports/RIS-DSGVO-DEV2-PREACCEPTANCE-01.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md; hosted artifacts under %TEMP%\opencode\RIS-DSGVO-DEV2-PREACCEPTANCE-01-evidence; local RIS_PRIVACY JSON under %TEMP%\opencode\RIS-DSGVO-DEV2-PREACCEPTANCE-01-RIS_PRIVACY.json.
+Safety: nine active evidence packages retained; ATS/Analysis INACTIVE; pin db4f9e7 unchanged. No AWS mutation, activation, DEV2 change, credential/auth configuration change, Main merge, or live test.
+
+<!-- End parallel audit append 1. -->
+
+[RIS-PR25-SECURITY-CUT-RECONCILIATION-01]
+Date: 2026-12-16. Starting PR source HEAD: fcbacfd26134396e9d592e99d246e56c4a861e57; Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 3,324 / 2,677 present / 647 new cut is historical run 49744925189 (baseline total 2,708; 31 absent), not exact-head evidence. Retained exact-tree run 49795842066 checked out merge SHA 94b8eb6ee5abc969089d9a8b5c4c22204b8dec47, parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and PR head fcbacfd26134396e9d592e99d246e56c4a861e57, tree 275f70c3784ff0f88b39324bebdb5fa508ebda22; 3,344 findings, 2,678 baseline-present, 666 new, 30 absent. reports_complete=false; gate FAIL: mandatory scanner evidence incomplete, new findings, unresolved HIGH/CRITICAL.
+
+Triage: two exact-tree NEW Trivy HIGH AWS-0135 SQS findings remain OPEN. They concern the KMS fallback already on Main and differ from the DSGVO parent; no customer-managed KMS/cost-bearing change approved. Six other Trivy HIGHs retain baseline dispositions. Sensitive logging was removed by 0c4ea6b4 and absent from exact-tree Python SARIF. Pinned hashicorp/setup-terraform in .github/workflows/ci-cd.yml to existing SHA b9cd54a3c349d3f38e8881555d616ced269862dd; this remains CORRECTED_PENDING_RESCAN. Nine CodeQL workflow trust warnings remain OPEN pending owner confirmation. Preserve B101/B103 tests; Linux/POSIX evidence for B103 remains required. Gitleaks log reports 30 commits/no leaks, but recorded range coverage and exact checkout/tree provenance remain unverified; no clean gate inferred. Persistent lifecycle/status register: docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json; execution report updated.
+
+No AWS identity/resource query or mutation was performed. Temporary environment status, outstanding resources/costs, live-test window, cleanup owner/deadline, and last read-only AWS check remain UNKNOWN/NOT CHECKED. No resources created, provider pin activated, functional rediscovery, blanket suppression, Main merge, or release. PR remains draft; exact-head CI, complete security evidence, and exact Candidate-922 UPGRADE_GATE remain blocking. No security PASS claimed.
+
 [JM-GOOGLE-LOGIN-READINESS-01]
 Current status: COMPLETE / RED (NOT READY, read-only Audit)
 Audit date/time: 2026-10-31 21:48–21:52 UTC
@@ -1767,6 +2656,12 @@ CHECKPOINT: YYYY-MM-DD HH:MM UTC â€” [THEMA] (Branch: [branch], HEAD: [sha]
 
 Current Branch: integration/ris-upgrade-candidate-01
 Latest HEAD: b05b554 (baseline before this documentation reconciliation)
+
+Historical source-parent audit index (preserved verbatim; source snapshot):
+
+Current Branch: main
+Latest HEAD: a846288
+
 
 Alle Audits/Reports liegen in `docs/reports/`. Bei inhaltlicher Doppelung mit einem Root-Dokument gehÃ¶rt der Report nach `docs/reports/`; das Root-Dokument bleibt Evidence-Kopie bzw. wird nach Absprache entfernt.
 
@@ -16190,6 +17085,7 @@ Evidence: RIS PR #17 merged at 8b9a706; accepted synthetic Addition result 19 + 
 Privacy: Synthetic technical acceptance is not approval for real personal data. Existing privacy findings remain open. Protected local 19F2 results JSON in the other checkout was not accessed or modified.
 Files: docs/integration/RIS-MAYS-ORDERS-INTEGRATION-DOSSIER.md; docs/reports/RIS-MAYS-ORDERS-INTEGRATION-STATUS.md; README.md; docs/AI_AUDITLOG.md.
 Cross-repository reference: Mays-Orders PR #3 https://github.com/maynowak/mays-order-aws/pull/3. RIS documentation PR #18 https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/18. Neither merge is authorized.
+<!-- Parallel audit append 2: main-side history preserved verbatim. -->
 
 ## RIS-DEV2-PROVENANCE-APPLY-55E66DB — G02 Exact-Plan Approval boundary — 2026-12-12
 
@@ -17017,6 +17913,2455 @@ is superseded by this passing run. This packet/audit refresh is documentation
 only; the resulting final documentation head needs a new exact-head CI run
 before PR merge approval.
 
+<!-- Parallel audit append 2: DSGVO source-side history preserved verbatim; no duplicate heuristic applied. -->
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 1 DISCOVERY]
+Status: COMPLETE (source/documentation discovery; no remediation or live approval)
+Date: 2026-11-28
+Branch/base: feature/ris-dsgvo-compliance-01 / 073fb5f5384736b6b6d8f0d1a0b987e4e9ceb070
+Evidence pins: Mays-Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Mays-Jobsearch origin/main c298d223e38407781b4f63426be9f9228ccb4467.
+Scope: Read-only source, test, Terraform declaration, report and branch-history inventory across RIS and the specified sister-repository source pins. Required integration dossier and Privacy Release Gate 02 reconciled. No tests rerun; no sister-repository changes.
+Findings: RIS inspect/export and bounded G5/profile erasure are partial; full cross-domain DSAR, all-version S3 purge, backup/restore reconciliation and legal retention remain open. Orders internal privacy endpoints exist at the pin, but RIS-originated AgentOrders lack gsi2pk subject linkage and embedded agentOrder anonymization is incomplete. Current Jobsearch Main contains purpose-specific consent interfaces; this does not establish legal approval, complete rights fulfillment or deployed behavior.
+Safety: No runtime changes, Mays-Orders pin change, AWS/Terraform action, deployment, queue redrive, Main merge or real-data approval. Synthetic data boundary retained.
+Evidence: docs/reports/RIS-DSGVO-COMPLIANCE-01-PHASE-1-DISCOVERY.md. Phase 1 checkpoint committed/pushed before Phase 2.
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 2 DOCUMENTATION]
+Status: COMPLETE (review package; legal determinations remain open)
+Date: 2026-11-28
+Branch: feature/ris-dsgvo-compliance-01; Phase 1 checkpoint fc73408.
+Scope: Added central docs/privacy index, working ROPA/legal/TOM/DPIA register, proposed cross-repository privacy contract, and explicit human acceptance gate. Existing inventory, capability contract, notice/consent drafts, receipt/backup contracts and historical gate reports are linked rather than duplicated.
+Classification: Source-level evidence and candidate legal bases only; not a signed ROPA, DPIA, legal opinion, deployed-state assertion, or real-data approval. Status labels are bounded to cited evidence.
+Evidence: docs/privacy/README.md, DSGVO-REVIEW-REGISTER.md, XREPO-PRIVACY-CONTRACT.md, PRIVACY-ACCEPTANCE-GATE.md. Phase 2 checkpoint committed/pushed before Phase 3.
+
+[RIS-DSGVO-COMPLIANCE-01 — PHASE 3 / FINAL]
+Status: DSGVO DISCOVERY COMPLETE / DOCUMENTATION READY FOR REVIEW
+Date: 2026-11-28
+Branch: feature/ris-dsgvo-compliance-01; starting baseline 073fb5f5384736b6b6d8f0d1a0b987e4e9ceb070.
+Scope: Documented repository ownership, dependencies, remediation order, existing original tests and proposed additional synthetic privacy tests; prepared a CI/CD blocking gate that explicitly cannot grant legal/live approval. Published final execution report.
+Evidence: docs/privacy/PRIVACY-REMEDIATION-PLAN.md; docs/reports/RIS-DSGVO-COMPLIANCE-01-EXECUTION-REPORT.md; docs/privacy/README.md.
+Test status: No tests rerun in this documentation-only task. No test result is claimed as newly passing.
+Final decision: Documentation ready for human privacy/legal/service-owner review only. Real personal data LIVE APPROVAL = NO; Terraform/AWS/deployment/redrive/Main merge = NOT PERFORMED; runtime remediation = STOPPED pending separate authorization. Mays-Orders pin unchanged. Synthetic-only boundary retained.
+
+[RIS-DSGVO-MASTER-ORCHESTRATION-01 — STEP 1]
+Status: COMPLETE — dependency graph, ownership split and versioned status established; DSGVO-02 active.
+Date: 2026-11-28
+Baseline: feature/ris-dsgvo-compliance-01 @ e25e900667a18f9123a89a2ea7fdc0ca96e7b553; Orders pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged.
+Scope: Documentation-only orchestration setup; independent preparation paths identified for Orders, RIS policy/retention and CI gate design; execution dependencies and stop gates documented.
+Evidence: docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md and docs/privacy/README.md.
+Safety: No runtime/infrastructure changes, sister-repository changes, AWS/Terraform/deployment/redrive/Main merge or real-data processing.
+Next: DSGVO-02 decision package and proposed XRepo subject-identity contract; stop at owner/legal contract gate.
+
+[RIS-DSGVO-MASTER-ORCHESTRATION-01 — STEP 2 / DSGVO-02]
+Status: COMPLETE AS DOCUMENTATION; CONTRACT/DECISION APPROVAL OPEN; STOP.
+Date: 2026-11-28
+Baseline: feature/ris-dsgvo-compliance-01 @ 49818ed (orchestration checkpoint); Orders source pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged.
+Scope: Prepared purpose/legal/operator decision register; draft versioned XRepo subject identity contract; repository-owned follow-up work orders DSGVO-03 through DSGVO-07; compatibility and read-only migration strategy; RED/GREEN contract and original/additional test plan. No technical work executed.
+Key boundary: Proposed keyed subjectRef and mapping flow are unapproved. Separate Jobsearch/RIS principals must not be equated by email or client values. No test execution or migration/read was performed.
+Evidence: docs/privacy/DSGVO-02-DECISIONS-AND-CONTRACT.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md v1.1.
+Safety: No runtime/schema/generated-module/pin changes; no AWS/Terraform/deployment/redrive/Main merge or real data.
+Current resume/stop point: named owners must decide D02-01…D02-10 and approve/version the identity contract before DSGVO-03 implementation. Master orchestration is prepared; STOP at Contract and Decision Gate.
+
+[RIS-DSGVO-02A — PACKAGE A: IDENTITY ARCHITECTURE]
+Status: COMPLETE — read-only technical review; recommendation for owner decision documented.
+Date: 2026-11-28
+Baseline: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212; Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Jobsearch Main c298d223e38407781b4f63426be9f9228ccb4467.
+Findings: Native identities are issuer+subject scoped; Orders owner_key is an unkeyed SHA256 ownership key and distinct from GSI2 privacy subjectId; Jobsearch uses a separate verified issuer/subject boundary. HMAC does not establish account linking. A protected persistent opaque mapping is recommended for decision, with HMAC retained as an alternative; neither is approved.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §A.
+No source/tests/AWS/Terraform changed or run. Step A checkpoint; remaining B/C/D are still in progress.
+
+[RIS-DSGVO-02A — PACKAGE B: MAYS-ORDERS PRIVACY]
+Status: COMPLETE — exact-pin source review; proposed changes/tests documented only.
+Date: 2026-11-28
+Orders pin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f; RIS baseline 77e215282a661b5c1ce7dcb66d703e1eb4432212.
+Findings: Retail/AgentOrder create and status/dispatch/result/worker/import paths do not establish gsi2pk subject linkage. GSI2 privacy functions exist but cannot discover unindexed rows. Anonymize path leaves nested agentOrder, processing.result and owner identity fields. RIS E2E test deliberately asserts absent GSI2, so contract change needs coordinated test revision.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §B; source and tests listed there.
+No source/tests/AWS/Terraform changed or run; Orders pin unchanged. Step B checkpoint; C/D remain in progress.
+
+[RIS-DSGVO-02A — PACKAGE C: RIS PRIVACY]
+Status: COMPLETE — read-only capability/coverage review; minimal extension plan documented.
+Date: 2026-11-28
+Baseline: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212.
+Findings: RIS has reusable ordered G5 and resumable operation/checkpoint foundations plus profile/document/Application/S3 executors. No demonstrated Orders or Jobsearch DSAR adapters exist in the RIS coordinator. Terminal WorkItems, logs/DLQ, backups and retained data need explicit per-domain outcomes; missing adapters must block overall completion.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §C.
+No source/tests/AWS/Terraform changed or run. Step C checkpoint; D remains in progress.
+
+[RIS-DSGVO-02A — PACKAGE D: UNIFIED PRIVACY QA]
+Status: COMPLETE — original test/CI inventory and synthetic gate proposal documented; no tests executed.
+Date: 2026-11-28
+Source pins: RIS 77e215282a661b5c1ce7dcb66d703e1eb4432212; Orders db4f9e79980443de1cd3d5b688a33c0cf0eb771f; Jobsearch origin/main c298d223e38407781b4f63426be9f9228ccb4467.
+Findings: Existing native suites can be reused; RIS has a pinned/isolated compatibility QA pattern; Orders CI validate buildspec documents unit-test skip; Jobsearch API tests require explicit coverage because npm/Vitest excludes api/**. Defined synthetic catalog, isolated per-repo jobs and immutable SHA evidence manifest; no new test framework proposed.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md §D.
+No source/tests/AWS/Terraform changed or run. Step D checkpoint; consolidation of recommended contract and DSGVO-03…07 work orders remains.
+
+[RIS-DSGVO-02A — CONSOLIDATION / FINAL]
+Status: DSGVO TECHNICAL CONTRACT READY FOR DECISION — STOP BEFORE IMPLEMENTATION.
+Date: 2026-11-28
+Requested baseline: feature/ris-dsgvo-compliance-01 @ 77e215282a661b5c1ce7dcb66d703e1eb4432212. Orders pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f unchanged; Jobsearch reviewed Main c298d223e38407781b4f63426be9f9228ccb4467.
+Scope complete: Four independent read-only investigations A identity, B Orders writes/privacy, C RIS capabilities/adapters, D original tests/CI were consolidated. DSGVO-03…07 work orders were updated with specific source paths, tests, dependencies, acceptance and owner gates.
+Recommendation: persistent random opaque subjectRef with protected, tenant-bound mapping and explicit dual-account proof is preferred over using an HMAC-derived index as default; HMAC remains an alternative requiring key lifecycle and migration decisions. Not approved; legal/operator/security decisions remain open.
+Evidence: docs/privacy/DSGVO-02A-TECHNICAL-CONTRACT-REVIEW.md; docs/privacy/DSGVO-02-DECISIONS-AND-CONTRACT.md; docs/privacy/DSGVO-MASTER-ORCHESTRATION-STATUS.md v2.0.
+Validation: No tests run; documentation diff/link QA only. No runtime/schema/generated module changes, pin upgrades, AWS/Terraform, deployment, redrive, Main merge, migration, or real personal data.
+Current stop point: named human decision on identity resolver, lawful purpose/retention, data-field policy and operational gates. Status is READY FOR DECISION, not READY FOR IMPLEMENTATION.
+
+[RIS-DSGVO-02B — PROVIDER PRIVACY INTEGRATION ALIGNMENT]
+Status: RIS PRIVACY PROVIDER INTEGRATION READY FOR REVIEW — STOP BEFORE IMPLEMENTATION.
+Date: 2026-11-28
+RIS baseline: d8a7fffb112fc39ad839aef4a87e5722b521db1f. Integrated Mays-Orders pin: db4f9e79980443de1cd3d5b688a33c0cf0eb771f. Current provider Main reviewed read-only: 716a16590673cdb649df414c08fc0bf7814caac7.
+Findings: Mays-Orders owns inspect/export/erase and internal direct-Lambda dispatch; RIS has no demonstrated subjectRef delegation on create, internal invoke/IAM+secret configuration, or response/timeout reconciliation adapter. Provider `COMPLETED`/partial/blocked semantics and PREVIEW/EXECUTE are specified in the integration review. Historical synthetic provider acceptance is not current deployment proof.
+Orchestration: DSGVO-03 provider contract compliance; 04 RIS adapter; 05 XRepo integration tests; 06 unified QA; 07 evidence review. Reuse provider reports/original tests; no duplicate provider engine or redundant report. Provider CR-01 (trusted subject delegation) and CR-02 (agentOrder anonymization coverage) are drafts and not submitted.
+Evidence: docs/privacy/DSGVO-02B-PROVIDER-INTEGRATION-REVIEW.md; provider report/source references therein.
+Validation: documentation-only. No tests, provider changes, RIS runtime changes, pin upgrades, AWS/Terraform, deployment, live call, legal/productive approval, or real personal data. Working tree/commit/push status will be recorded at checkpoint.
+
+[RIS-DSGVO-02C — ORDER DATA BOUNDARY & LIFECYCLE ALIGNMENT]
+Status: `PARTIAL` — ORDER PRIVACY BOUNDARY NOT VERIFIED.
+Date: 2026-11-28. RIS source baseline `18f2128d6d60993b2cbe2296ac2a3f190617f289`; integrated Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged; provider Main `716a16590673cdb649df414c08fc0bf7814caac7` treated as a separate comparison only.
+Findings: AgentOrder `input.data` is an opaque domain payload stored within `orderDescription` and internal `agentOrder`, dispatched into WorkItems, and not classified against personal/CV data. RIS persists complete WorkItem results and result transport can send them to Orders. The `cvId` PDF path reads tenant/user-scoped RIS S3 and does not copy PDF bytes to WorkItems; inline structured CV input and CV-derived results remain separate and can carry personal data. Existing RIS inspect/export/erasure flows are reused; no AgentOrder is created for privacy requests. Terminal WorkItem results and provider-side linkage/retention remain gaps. Broad provider CR-01 is narrowed to conditional verified-subject linkage need; CR-02 is conditional on actual personal payload and provider ANONYMIZE policy.
+Report: `docs/privacy/DSGVO-02C-ORDER-DATA-BOUNDARY-AND-LIFECYCLE.md`; API and privacy index/master/02B documentation updated.
+Validation: source/documentation review only; no tests run, no runtime, pin, AWS/Terraform, deployment or legal changes. `ORDER PRIVACY BOUNDARY VERIFIED` is not claimed.
+
+[RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01 — V2]
+Status: `RIS ECOSYSTEM PRIVACY CONTRACT & UNIFIED QA READY FOR IMPLEMENTATION REVIEW` — STOP before implementation.
+Baseline: RIS `a1837f5169b0c40c354daef4de84d3a25caa3967`; integrated Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, unchanged. DSGVO-02C remains `PARTIAL`.
+Findings/design: no typed capability privacy contract/evidence gate exists in AgentDescriptor/Eligibility; installer manifests and original agent tests/builds provide an extension point but no privacy evidence binding; existing Unified Testsuite is process-isolated and pin-aware but has no RIS_PRIVACY profile. Orders JWT source currently has work-item/payload/environment fallbacks and requires identity verification before any provider delegation request. Proposed A-F design preserves current contracts, reuses existing resolvers/fences/privacy routes/provider capabilities, and narrows provider CRs to proven need.
+Report: `docs/privacy/RIS-DSGVO-ECOSYSTEM-ORCHESTRATION-01.md`; master orchestration updated to v2.3.
+Validation: documentation/source review; no tests run, no runtime/Provider/pin/build/CI/AWS/Terraform/deployment changes and no legal/operational approval. Implementation remains unauthorized.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01 — Checkpoint A]
+Status: PARTIAL overall; A implemented, B–F pending. Branch `feature/ris-dsgvo-compliance-01`, baseline `db2e09419931fc64e9377aed8fdd35c720023045`; Orders pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged.
+Changes: versioned typed capability privacy declaration/evidence validator; additive `AgentDescriptor` fields; fail-closed Eligibility and direct AgentExecutor gate; synthetic tests in `tests/test_ecosystem_privacy_contract.py`.
+Evidence: A-specific tests 7 passed. Existing status/selection/authorization regressions demonstrate the expected block where active descriptors have no owner-approved privacy declaration/evidence; details and counts in `docs/privacy/RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-01-EXECUTION.md`. Do not fabricate evidence to make legacy execution fixtures green.
+Remaining: B build/install provenance and invalidation; C payload/result boundaries; D stale result/fence lifecycle; E JWT subject and provider-original verification; F ten-group RIS_PRIVACY. DSGVO-02C remains PARTIAL.
+Safety: no Provider/pin/AWS/Terraform/deployment/install/merge changes; no real personal data, retention policy, or legal/operational approval.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — A/B source checkpoint]
+Status: A remains implemented; B installer/build evidence pipeline and Addition synthetic capability integration implemented; evidence must be regenerated against the committed source checkpoint before B is marked complete. Orders pin unchanged.
+Changes: `installer/agent_install.py` now parses capability privacy contracts, fingerprints stage inputs (including referenced source/test files), invalidates stale PASSED stages, runs declared original tests, writes a hashed test report and privacy evidence bound to source digest/commit, contract digest, selected tests and artifact SHA. Addition manifest declares its numeric-only `math.add` contract; local descriptor loading verifies source/test-report/artifact bytes before publishing evidence to Eligibility. The full original Addition suite was exercised with an initial matching artifact/evidence: 29 passed; after subsequent contract/test-source edits that evidence is stale and is intentionally not counted as final.
+Validation before source checkpoint: installer tests 10 passed; A+installer tests 17 passed; Addition privacy contract tests 2 passed; manifest validation passed. Final clean-source build/evidence/original suite remains the next action.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — B evidence complete]
+Source/tool commit `d4d802ab082c3fd559aea0cb15973aaac70195ed`; installer built `terraform/lambda.zip` locally and generated Addition evidence from its declared original/privacy selector. Source SHA-256 `0e2052c60f2db7de6c4c0f4521f9b1b0107aed602baf104ee0ae68806344be73`; contract SHA-256 `342eec88ae32cf84531771fcd0d5b5485f82e9b9baff14dc635578c6059b2fe5`; test-report SHA-256 `4ed9a92355a4bc6cb488de70fa9e795377336563dc284198a18f8287d7f03e06`; artifact SHA-256 `d039a5e82b3ed4a6484714ae3c25f9386140145d5c6215696dfdabbfe5487067`. Evidence selector: 29 passed, 2 deselected, 0 skipped; full Addition original suite 29 passed; installer/A/privacy tests 19 passed. Manifest→build→evidence→registry→eligibility→AgentBody execution verified synthetically; result 42. Evidence remains local build provenance and grants no install/deploy authorization.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — C typed boundary checkpoint]
+Commit `ee6055acd1856e9fdaf09fe09c7a30a698a0da58`; Addition evidence regenerated after C code/contracts/tests. Source SHA-256 `20b488916e770dae84594c714663ee582104aae5b125505235f1c2b189924f53`; contract SHA-256 `b6ab1d98ab2659bc2fa25eea82f751ae536d7c908850d64d0c428b87cb9fbeb4`; selected report SHA-256 `5dd8caddac2f95ad14c2745bde2186f66bf9cfd22b093349c97e4f68d8b38937`; artifact SHA-256 `7f082ccf7b47195e712d968eecac81ca785f9030211da8d77b5e639aaa50478f`. Evidence selector 32 passed, 2 deselected, 0 skipped; full Addition suite 29 passed; installer/contract/boundary tests 23 passed. C rejects unexpected/mistyped input before work admission, invalid results before completion persistence, and disallowed ORDER_RESULT fields. Addition's local evidence and runtime smoke gave 42. Broader ATS execution remains blocked by absent owner-reviewed ATS policy/evidence. No install/deploy/AWS/provider/pin action.
+
+[RIS-DSGVO-ECOSYSTEM-IMPLEMENTATION-02 — E/F partial]
+Added offline RIS-side signed synthetic JWT claim/priority tests and `RIS_PRIVACY`. Profile groups: 42 capability/addition, 76 privacy/application/lifecycle, and 2 synthetic JWT passed; Provider originals and JWT verifier explicitly BLOCKED because `installer/projects/mays_order_builder` is absent; overall profile BLOCKED. Existing profiles unchanged. Runner/JWT tests 10 passed. `test_ats_result_link.py`: 26 passed, 5 fail before result-link assertions due to missing ATS Eligibility policy/evidence. Synthetic JWT tests establish only RIS token selection, not Provider verification. No install/deploy/AWS/provider/pin action.
+
+`RIS_PRIVACY` also runs existing subject-fence/erasure security/repository/application erasure checks: 34 passed. D behavior was not changed because retention/stale-result policy remains unresolved.
+
+Final profile executions at `3bc59ef202ba4ced2665af561f898a827bb9f2ec`: `RIS_PRIVACY` local groups 42 + 76 + 34 + 2 passed, with both Provider groups BLOCKED; FULL, XREPO_CONTRACT and XREPO_E2E BLOCKED at missing pinned checkout `installer/projects/mays_order_builder` (expected `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`). Local bundle SHA-256 `7f082ccf7b47195e712d968eecac81ca785f9030211da8d77b5e639aaa50478f` differs from existing expected review hash `507bc17db9f2ee0932e42de039a508ab3f01e3bb2b5510ea79f2e54f95b3a58d`; baseline was not altered. `LIVE` remains locked/unrun.
+
+[MO-RIS-DSGVO-IMPLEMENTATION-03 — Package A]
+Status: IMPLEMENTED; focused synthetic cross-repository contract TESTED; no overall privacy closure claimed. Date: 2026-11-30. Branch `feature/ris-mo-dsgvo-owner-subject-03`, starting HEAD `ed17bf6b712ff58c8722eb92f11fa79bb839c764`.
+Scope: Versioned `MOPrivacyOwnerV1` additive fields on the two authenticated direct RIS `POST /orders` writes. Subject derives only from API Gateway verified JWT `sub`; consumer matches Mays `derive_consumer_id`; GSI2 subject keys added; RIS owner/actor/GSI3 unchanged. No body/profile/agent identity trust, legacy backfill, Mays source/pin change, generated module edit, AWS/Terraform, deployment, merge or real-data use.
+Evidence: `docs/privacy/MO-PRIVACY-OWNER-V1.md`; focused suite **41 passed** including `tests/test_mo_privacy_owner_contract.py` in an isolated child process against actual Mays `OrderService` at `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`: synthetic RIS create → inspect/export/PREVIEW/EXECUTE ERASE; foreign consumer and subject isolation. Mays table/erasure ledger are local fakes; no AWS credentials/network. Implementation commit `0b19ff4`.
+Negative coverage: valid fields and immutable RIS owner/GSI3 checks on retail/AgentOrder paths; body spoof (retail ignored, AgentOrder rejected), verified client mismatch, and existing `tests/test_orders_reader.py::test_legacy_unbound_order_returns_404`. Existing broader AgentOrder E2E suite has two import/layout failures against this Mays comparison checkout (`result_envelope`, `dispatch` missing); see Package A report. Terraform tests not run. Overall status YELLOW due to scope/legacy/deployment/legal gaps, not cross-repo E2E failure.
+Evidence/report: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-A.md`. Mays integrated pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged. No Main merge/deployment.
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — BASELINE
+
+- RIS baseline `0d77dfa1a216aa2ccfa861a1386a9b23e33a5c0e`; separate clean Jobsearch `main` / `origin/main` checkout at exact SHA `9c5b3b8ae47220d1b3aa340492b8c850044361c5`.
+- Existing `jobsearch_api_contract.py check` returned `DRIFT` (manifest SHA `8456910a9ae64f51ec4a33ea1e9e82068f82bfff` vs checkout HEAD); three hashed API files/markers match. Installer source pin `29d8b730bb0660d48d1ba774c773e88d9aa7142e` not changed.
+- Jobsearch synthetic/mock tests: API 103/103, storage-consent/CV/ApplicationV1 client 52/52, API syntax PASS. No live RIS calls, credentials, AWS, deployment, or user data.
+- Concrete blockers: Jobsearch account-erasure BFF targets `/v1/partner/me/erasure`, absent from current published RIS routes (P0); CV list BFF allows 100 while RIS contract max is 50 (P1); no Jobsearch BFF/UI for account-wide privacy inspection/export (P1). Exact evidence/change requests in `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
+- RIS consent enforcement Terraform wiring is being corrected separately with all rollout switches default OFF; no apply or activation. No AI/data-flow change in this baseline step.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — ENFORCEMENT WIRING
+
+- Fixed a RIS IaC/runtime configuration gap: Terraform now passes `CV_STORAGE_CONSENT_ENFORCED`, `SEARCH_PROFILE_STORAGE_CONSENT_ENFORCED`, and `CONSENT_NOTICE_STATE_ENFORCED` through root and Lambda module variables. All new switches default `false`; existing ApplicationV1 consent enforcement remains default `false`. ATS/Analysis, partner activation, consent rollout and erasure flags were not enabled.
+- Verification: consent enforcement wiring + ApplicationV1/CV/search-profile/notice lifecycle suites **60 passed**; Terraform format and diff checks PASS. `terraform init -backend=false` cannot validate the configuration because the local generated Mays-Orders module is absent/stale and rejects existing erasure-ledger arguments; no workaround, provider adoption, plan, or apply.
+- Data-flow assessment: no AI code/provider, stored data, or runtime behavior changes at defaults. The variables only make existing fail-closed/consent controls configurable for a separately approved deployment. No AWS operation or Main merge.
+- Report: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — CONTRACT SNAPSHOT
+
+- Reviewed the current clean Jobsearch source at `9c5b3b8ae47220d1b3aa340492b8c850044361c5`; refreshed the existing ATS API-only snapshot manifest to that SHA and the three current file hashes. Contract markers are present; check now reports `UP_TO_DATE`, 3 files checked.
+- This updates only the RIS API contract snapshot, not `installer/mays-jobsearch-clone.pinned.json` or the Jobsearch checkout. No source code, AI behavior, AWS, or deployment changed.
+- Evidence and distinction between the contract manifest SHA and installer source pin: `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`.
+
+## 2026-11-30 — RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02 — JOBSEARCH LOCAL REGRESSION GATES
+
+- On the same clean Jobsearch SHA `9c5b3b8ae47220d1b3aa340492b8c850044361c5`: full frontend suite **2191 passed / 11 skipped** (203 files passed, 4 skipped); `npm run build` and TypeScript PASS. Focused explicit API suite **103 passed**, consent/CV/ApplicationV1 client suite **52 passed**, API syntax PASS.
+- Tests use synthetic JWTs/mock RIS only; no live request, account, credentials, AWS, deployment or user data. The standard frontend suite excludes `api/**`; explicit API test execution is separately recorded.
+- Concrete Jobsearch-side change requests and remaining route authorization decision remain in `docs/reports/RIS-JOBSEARCH-DSGVO-ACCEPTANCE-02-BASELINE.md`. No Jobsearch source change or Main merge.
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-03
+
+- Added current per-purpose consent state to the existing partner privacy inspection/export and full paginated consent history to export. Consent storage errors are explicitly unavailable/partial. Aggregate export status is partial when ready CV file content is not embedded.
+- Added tests for consent history pagination, consent-store unavailability, CV-file partial export, and foreign tenant rejection before erasure. Focused privacy/erasure suite: 53 passed; expanded partner-binding, consent, CV-storage, ApplicationV1 and privacy selection: 149 passed.
+- Recorded the required approval contract for the absent `/v1/partner/me/erasure`, plus Jobsearch change orders for data-derived preview/confirmation/error handling, CV max-50 pagination, and full account export. Jobsearch source was not modified.
+- Existing Mays builder checked out exact active pin `db4f9e7` and failed its contract validator for missing `erasure_ledger_enabled` and `erasure_ledger_hmac_secret_arn`; generated target preserved. Unified `RIS_NATIVE` remains blocked: 3,333 passed, 17 failed, 144 skipped; generated source manifest remains `c0b39d4` and does not match pin.
+- No AWS access or mutation, live acceptance, activation, enforcement-flag change, pin/provider change, or Main merge.
+
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-04
+
+- Approved local-only reuse of existing kernel-auth `POST /me/erasure` and `PrivacyErasure`; verified JWT `sub`/`iss`, server-side owner binding, no request owner IDs. Jobsearch's dedicated Cognito issuer does not match the RIS authorizer; integration STOP, no auth change or new route.
+- Traced ledger inputs to candidate commit `7df829a`; active provider pin `db4f9e7` lacks them. Split builder validation into active 23-output transport contract and candidate 27-output ledger contract; removed candidate-only inputs from active root module wiring. Active/candidate builds and backend-free Terraform validation passed.
+- Refreshed Addition evidence with existing verifier: PASS, source commit `7b4260f`, artifact SHA `f78745f8…`. Worker lifecycle fixture tests use process-local synthetic evidence only; no Reference package evidence was created.
+- Re-ran `RIS_NATIVE` after fail-closed test corrections: BLOCKED, 3,326 passed / 26 failed / 144 skipped / 455 passing subtests. Remaining groups: ATS negative-routing, Health Plane, Multi-Agent, worker entitlement recheck, and preserved reader artifact/source drift; details are in `RIS-JOBSEARCH-DSGVO-CLOSURE-04.md`. Results JSON refreshed.
+- Jobsearch handoff prioritizes deletion preview/confirmation (STOP pending token contract), CV pagination capped at 50, and complete/partial account export. ATS/Analysis remain INACTIVE; enforcement OFF. No AWS mutation, activation, pin change, Jobsearch edit, provider implementation in RIS, or Main merge.
+
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-05
+
+- Reviewed the existing Jobsearch BFF/OIDC, RIS partner and kernel authorizers/routes, `/me/erasure`, and owner-scoped lifecycle. Jobsearch issuer/client is accepted by the partner edge but not the kernel erasure authorizer; partner edge has no erasure route. Existing credential/profile revocation uses raw `sub`/owner ID without issuer scoping. Integration remains STOP; no synthetic success, auth weakening, route, or Jobsearch code change.
+- Renewed all nine active synthetic package evidence/report pairs through the existing installer, committing/pushing each before the next stage. All load through the regular verifier; shared artifact SHA-256 `f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862`. ATS/Analysis evidence and INACTIVE state unchanged.
+- Affected worker entitlement, Health Plane, Multi-Agent, ATS routing, and package-material tests: 48 passed. Focused consent/CV-storage/ApplicationV1/privacy inspect-export/erasure suites: 146 passed. Jobsearch BFF syntax passed and existing RIS repository contract test passed (11).
+- Preserved Reader artifact check separately remains 1 pass / 1 fail on `orders_reader.py`; historical ZIP preserved. Closure-04 aggregate (3,326/26/144) was not rerun or presented as a Closure-05 aggregate. Builder/Terraform evidence preserved; no AWS/Terraform execution.
+- Controlled live acceptance plan recorded but not executed pending explicit live-operation authorization and safe verified-token/issuer-scoped owner-binding proof. ATS/Analysis remain INACTIVE; pin `db4f9e7` unchanged; no AWS mutation, activation, enforcement change, Jobsearch edit, provider change, or Main merge. Full report: `docs/reports/RIS-JOBSEARCH-DSGVO-CLOSURE-05.md`.
+
+# 2026-11-30 — RIS-JOBSEARCH-DSGVO-CLOSURE-06 — final blockers
+
+- Auth decision: the Jobsearch Cognito JWT is only accepted by the partner edge, which has no erasure route; kernel `POST /me/erasure` requires the RIS pool issuer/audience. Existing `PrivacyErasure` uses raw owner IDs for credentials/profiles without issuer scoping. Concrete safe reuse path requires approved account-link/federation producing an RIS-issued JWT plus verified mapping from Jobsearch `(iss,sub)` to the canonical RIS owner IDs (including historical rows). No such provider/link or mapping is configured. Keep STOP; no new route, token substitution, Cognito change, or weakened auth. Explicit auth/data-owner decision required.
+- Reader drift forensics: the preserved ZIP member hashes match source snapshot `f08dfff36b8d4727ebdbbe92b641fb60a4da88fd`, not all current source; current `lambda/orders_reader.py` is intentionally newer. Updated preservation metadata/test to pin archived member hashes and updated the historical builder to read pinned Git blobs. Reproduction retained archive SHA-256 `610004f6…`; before/after hash identical; focused tests 2 passed.
+- AI/privacy/data-flow: no application or AI data flow changed; changes affect only frozen artifact evidence/reproduction and documentation. No live calls, credentials, AWS, provider, installer, auth, or route changes.
+- Nine active evidence packages retained; ATS/Analysis INACTIVE; Mays pin `db4f9e7` unchanged. The one post-correction `RIS_NATIVE` run is pending; do not count earlier runs as Closure-06. Live approval packet and limits are in `docs/reports/RIS-JOBSEARCH-DSGVO-CLOSURE-06.md`.
+- Final corrected-source `RIS_NATIVE` at `70eb15c`: BLOCKED, 3,350 passed / 1 failed / 144 skipped / 455 passing subtests; Mays provenance VERIFIED; artifact SHA `f78745f8…` differs from recorded `507bc17…` baseline. Sole failure `TestGenerationDigest.test_secret_opaque_random` checks short substrings in a random base64url token; its isolated rerun passed 1/1. No further full run. Earlier diagnostic run (before stale Reference evidence assertions were isolated) was 3,348/3/144; the three focused corrections passed 3/3. Reader-preservation plus package material tests passed 5/5. Full counts and decisions in Closure-06 report and machine JSON.
+
+# 2026-12-01 — RIS-JOBSEARCH-DSGVO-FINAL-07
+
+- Stabilized `TestGenerationDigest.test_secret_opaque_random` using two fixed, distinct 32-byte test CSPRNG returns. Retained valid-format, prefix, inequality and non-leak assertions; explicitly asserts production requests `SECRET_RANDOM_BYTES` twice. Targeted regression: 1 passed. No secret generation behavior changed.
+- Reviewed existing `RIS_NATIVE` evidence (`70eb15c`): 3,350 passed / 1 failed / 144 skipped. Persisted stdout is only the last 5,000 characters. Visible 63 skips: 37 Mays/XRepo scope, 7 AWS/mayaws credentials, 6 explicitly planned privacy gaps, 13 Windows filesystem limits. Remaining 81 cannot be classified from retained evidence; runner marks all 144 unexpected. No blanket acceptance or rerun.
+- Presented `RIS-JOBSEARCH-OWNER-BINDING/1`: RIS-issued JWT via approved federation/linking; canonical owner is verified RIS `sub`; exact `(Jobsearch iss, sub, tenant, partner)` binding; category-complete issuer/partner-aware owner inventory; ambiguous/unlinked data fails closed. RIS/Jobsearch identity, data and privacy approvals are unassigned/not granted. Existing DOSSIER §§8/11 live workflow reused; all live fields NOT AUTHORIZED/NOT RUN.
+- No AWS mutation, activation, auth config, live API, provider adoption, installer work, or Main merge. Nine active evidence packages preserved; ATS/Analysis INACTIVE; pin `db4f9e7` unchanged. Report: `docs/reports/RIS-JOBSEARCH-DSGVO-FINAL-07.md`.
+
+# 2026-12-01 — RIS-JOBSEARCH-DSGVO-FINAL-07 — complete skip inventory
+
+- Follow-up to the initial persisted-tail limitation: reran the same isolated `RIS_NATIVE` selection in verbose diagnostic mode, without AWS credentials or XRepo source/module injection. Pytest terminal summary: 3,351 passed / 0 failed / 144 skipped / 455 passing subtests. This is diagnostic inventory, not a regenerated official runner JSON; the earlier official result remains 3,350/1/144.
+- Enumerated every skipped test node in `docs/reports/RIS-JOBSEARCH-DSGVO-FINAL-07.md` §5. Reconciled categories: local DynamoDB 39; Mays/XRepo 55; parser CLI 11; generated module 9; AWS credentials 8; Windows filesystem 13; planned privacy 6; absent real-plan fixtures 2; OAC finding 1. Total 144.
+- Assessment: 39 local-DynamoDB integration tests remain required evidence and unexecuted; 96 are environment/profile/host omissions; 6 are confirmed privacy capability gaps, 2 fixture gaps and 1 security gap. Every skip remains unexpected to runner policy; `RIS_NATIVE` remains BLOCKED. No AWS/live operation. ATS/Analysis INACTIVE; nine active evidence packages and pin `db4f9e7` preserved.
+
+## RIS-DSGVO-FINAL-ACCEPTANCE-06A — 2026-12-02
+
+Status: **STOP — DSGVO LIVE EXECUTION APPROVAL REQUIRED**. Documentation-only
+execution-gate preparation based on `849f9a4`; see
+`docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md` and the updated DSGVO master.
+
+- Reused the existing DEV2 live preflight/readiness and canary/recovery reports;
+  no broad discovery. Target account is `262370457690`, region `eu-central-1`,
+  project/workspace `ris-dev2`, expected state serial 79 / existing lineage.
+- Targeted read-only WorkItem status scan: 11 COMPLETED, 2 DEAD_LETTER, 1 RUNNING,
+  1 status-less; work/dispatch queues 0 visible/in-flight; `ris-dev2-dev-dlq`
+  approximately 1 visible message. No queue message was received. Three rows
+  match prior synthetic evidence (`work-eb1185ecc14c889a`,
+  `work-2c26e835ee8fee7c`, `work-lc11-direct`); `e2e-ats-3af7ce08bd99` has no
+  report match, and the current DLQ message is unbound. Not proven that all
+  outstanding state is exclusively historical synthetic. No retry, redrive,
+  repair, or cleanup.
+- Fresh targeted state: `ats-agent` INACTIVE, `analysis-agent` ACTIVE; Analysis
+  Lambda Active; `ANALYSIS_SYNTHETIC_MODE=true`, configured expiry
+  `2026-11-26T17:40:28Z`. Erasure flags remain off. Existing runtime readiness
+  says public builder fails closed and the S3/fence/quiescence path is not a
+  production-ready adapter. Enabling flags alone is insufficient.
+- Prepared a bundled owner-approval request; it is NOT GRANTED and not yet
+  execution-ready (source/artifact SHA, UTC window, exact live suite/fixture
+  allowlist, and any needed entitlement scope are unresolved). The current
+  foundation entitlement mechanism is broader than profile/one-use scope and
+  has no DynamoDB TTL; approval must accept that scope and require removal or
+  reject it. Analysis use/entitlement conflicts with Analysis-INACTIVE and
+  must not be inferred.
+- Preserved 261 passed / 326 subtests as offline historical evidence; no tests
+  rerun. No AWS mutation, Lambda invocation, queue receive, Terraform, data or
+  entitlement write, flag change, `ris-dev` action, cleanup, or Main merge.
+  Sequence remains: resolve open-item gate → separately approved DSGVO live
+  acceptance → separately approved `ris-dev2` teardown → prepare protected
+  `ris-dev` upgrade.
+
+## RIS-DSGVO-FINAL-IMPLEMENTATION-06B — 2026-12-02
+
+Status: **BLOCKED — NOT READY FOR DSGVO LIVE ACCEPTANCE APPROVAL**. Reused
+branch `feature/ris-mo-dsgvo-integration-05`, expected HEAD `f175e30`,
+`AGENTS.md`, this auditlog, DSGVO master, and 06A report. Details and approval
+scope are recorded in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Production lifecycle wiring was not fabricated: `FencedS3VersionedAdapter`
+  remains explicitly local-only and the only quiescence lease provider found
+  is in-memory. Existing operation/freeze/phase/upload/cutover contracts do not
+  provide a durable production quiescence lease + S3 attempt fence. Enabling
+  the route with boto3 and an in-process callback would weaken the existing
+  safety contract; no source architecture or production flags changed.
+- Updated `test_privacy_lifecycle_evidence.py` so the OpenAPI assertion matches
+  the already implemented execute/resume request bodies while continuing to
+  prohibit subject identity overrides. Focused public lifecycle/S3/C1A/C1B /
+  cutover/upload suite: 45 passed. Broader privacy/R08/profile/API selection:
+  246 passed, 2 failed, 326 subtests passed. The two failures are existing
+  package-material evidence tests for declarations absent in this checkout;
+  neither was suppressed or modified. Exact historical 261-test selection is
+  not recorded in the existing report and was not claimed as reproduced.
+- `python lambda/build_zip.py --bundle all` run twice with identical complete
+  artifacts. SHA-256: agent `terraform/lambda.zip` =
+  `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`;
+  analysis `terraform/analysis-lambda.zip` =
+  `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`;
+  reader `lambda/dist/orders-reader.zip` =
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  Artifacts are ignored local outputs; no deployment provenance inferred.
+- Exact local route gate and prospective preview→execute→resume→inspect live
+  sequence, fixture shape, no-entitlement scope, and runtime values are written
+  in the 06A report. No real fixture IDs/operator/approvers/window/rollback
+  owner or deployment mapping were supplied, so the bundled form is explicitly
+  not executable and is not an approval request ready for signature.
+- `e2e-ats-3af7ce08bd99` and the unbound DLQ remain a separate ownership gate;
+  no receive, retry, redrive, correction, or cleanup. No AWS operation,
+  activation, Terraform plan/apply/destroy, `ris-dev` change, or Main merge.
+  No new architecture or Mays-Orders pin change.
+
+## RIS-DSGVO-PRODUCTION-WIRING-06C — 2026-12-02
+
+Status: **BLOCKED — production lifecycle wiring not implemented; do not
+request live approval**. Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05`
+/ `6e5c74d`; required `AGENTS.md`, this auditlog, DSGVO master and 06B report
+were reused. Full disposition: `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Exact technical prerequisites established from the current contracts/schema:
+  `upload_ticket_ledger` has only the `resourceId` partition key and no
+  owner-scoped query/index; `UploadTicketLedgerRepository` has no owner-list
+  method. Direct presigned S3 PUT tickets are recorded before signing and only
+  become COMPLETED after separate upload-completion; no durable in-flight PUT
+  registration, abort/wait protocol, or bounded completion proof prevents a
+  PUT that started before URL expiry from landing after final inventory.
+  `WriteFreezeRepository` blocks new ticket registration but cannot observe or
+  stop that already-authorized transfer. `UploadCutoverRepository` currently
+  has `save` but no consistent read/get and runtime cutover ID. The
+  `active_actions` value required by `S3QuiescenceAssessment` has no live
+  provider. A DynamoDB erasure-worker lease alone cannot prove these upload
+  conditions. No table index, upload protocol, or parallel architecture was
+  added to guess around these missing contracts.
+- Refreshed stale package-bound build/test evidence using the existing
+  `installer.agent_install --stage privacy-evidence --force` routine for
+  `addition-agent`, `dummy-a-agent`, `dummy-b-agent`, `cv-parser-agent`,
+  `job-parser-agent`, all three Orders packages and `reference-agent`. Each
+  routine passed; `tests/test_privacy_package_material.py`: 3 passed. Focused
+  erasure/S3/C1A/C1B/cutover/upload/Botocore tests: 45 passed. Broad local
+  privacy/R08/profile/API selection: 248 passed / 326 subtests / 0 failures.
+  This is the exact executed broad selection, not a claim that the historical
+  261-test selection was reproduced.
+- Complete local bundles reproduced with final SHA-256: agent
+  `A1CE676AC6EB908B0DC7BD28C99F0F2F35F279E429A271CD6046821E6429248D`,
+  analysis `9B0D9BED3EF3E97AA95C9A60F896DD73795B17A7DB74107A03050B99A2F7B925`,
+  reader `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+  These are local-only; no deployed artifact mapping established.
+- The exact synthetic live route sequence is documented but not runnable until
+  the active-upload/quiescence and cutover-read prerequisites are met. Erasure
+  itself needs no agent entitlement. Keep flags disabled. `e2e-ats-3af7ce08bd99`
+  and unbound DLQ remain separate ownership gates; no queue receive/retry/
+  redrive/correction/cleanup. No AWS mutation, activation, Terraform,
+  `ris-dev`, destroy, provider-pin change, or Main merge.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — A/B checkpoint — 2026-12-02
+
+Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `4a35d6a`.
+Status: A/B completed and locally tested; C/D remain in progress. Continuation
+is in `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md`.
+
+- Added `UploadTicketLedgerRepository.list_by_owner`: requires the operation's
+  matching ACTIVE freeze, strongly scans/paginates the existing table, applies
+  exact user+tenant+partner+issuer filters, rechecks returned row ownership,
+  skips idempotency markers, sorts by ticket ID, and fails closed at a work
+  bound. Strongly consistent base scan is used rather than an eventually
+  consistent GSI. Added `dynamodb:Scan` to the existing table-only Lambda IAM
+  statement; no cross-table or wildcard grant.
+- Added consistent `UploadCutoverRepository.get()` and strict configured
+  `UPLOAD_CUTOVER_ID` validation; persisted evidence decodes after constructing
+  a new repository instance. `save()` rejects a configured-ID mismatch.
+- Verification: `tests/test_r08_c0f_2c_upload_ticket.py` — 6 passed;
+  `tests/test_r08_c0f_2d_cutover.py` — 5 passed;
+  `terraform fmt -check -recursive` passed. No AWS call/mutation.
+- This checkpoint does not yet claim presigned upload quiescence, multipart
+  cancellation, production lease/fencing, builder wiring, or live readiness.
+  Keep flags disabled; ownership gates e2e-ats-3af7ce08bd99 and the unbound DLQ
+  remain untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — C checkpoint — 2026-12-02
+
+Continuation start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` /
+`b49e864`; A/B reused. C implementation and verification are recorded in the
+06A consolidated report.
+
+- Partner CV upload keeps the established response DTO and PUT client flow;
+  when the durable ledger gate is enabled, the server creates an MPU, stores
+  its private ID in the ticket before returning an `UploadPart` presigned PUT,
+  then authenticated completion atomically transitions to `COMPLETING`, commits
+  only S3's single observed part ETag, and transitions to `COMPLETED`. Replay
+  after a completed-but-unacknowledged MPU is idempotent by S3 HEAD.
+- Added bounded abort/re-list helper and fail-closed quiescence evaluation:
+  ticket expiry alone is not proof; issued/completing tickets and direct-PUT-era
+  tickets without controlled MPU evidence remain blocked. Completed/revoked
+  controlled MPU sessions do not rely on URL expiry.
+- Generic `/me/documents` legacy contract was not changed; CV API migration notes
+  retain current Jobsearch consumer flow. Terraform adds object-scoped multipart
+  abort/list-parts, bucket-scoped list-MPU permission, and a one-day MPU cleanup
+  safety net, which is not treated as evidence. Execution flags remain false.
+- Verification: secure documents + ledger + quiescence + partner CV suites,
+  **78 passed**; recursive Terraform fmt check passed; no AWS call/mutation.
+- This checkpoint does not claim end-to-end reconciliation, production builder
+  wiring, or STOP-ready status. `e2e-ats-3af7ce08bd99` and the unbound DLQ remain
+  untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D — D checkpoint — 2026-12-02
+
+Continuation base: branch `feature/ris-mo-dsgvo-integration-05`, HEAD
+`a85dd42` (C pushed); A/B were reused. Final detail is in the 06A consolidated
+report.
+
+- Added persistent conditional DynamoDB quiescence lease on the existing S3
+  phase table, 960s takeover horizon (> Lambda 900s hard timeout), and tests for
+  restart, exclusivity, stale owner and takeover. Durable lease is acquired
+  before upload reconciliation to serialize competing erasure workers.
+- Added production S3 version adapter requiring the operation/freeze/phase
+  verifier before every S3 inventory/delete. `_build_public_erasure_lifecycle`
+  now builds existing operation, freeze, profile, ticket, cutover, S3 phase,
+  adapter, orchestrator and quiescence components only when every required
+  runtime flag is explicitly true and every required table/ID is configured.
+  Terraform opt-in flags default false. A no-network composition test verifies both
+  fail-closed defaults and wired components.
+- Added full owner-prefix multipart inventory and bounded repeated
+  abort/re-list for ticketed and orphan MPUs; durable ticket terminal state is
+  written only against the matching active freeze. Evidence is reloaded after
+  S3's final inventory. Legacy direct PUTs, unresolved/completing tickets,
+  unknown results and missing cutover evidence block; URL expiry alone never
+  grants quiescence.
+- Added validated blank-by-default Terraform `upload_cutover_id`, scoped
+  `ListBucketMultipartUploads`, and lease Put/Delete permissions. Verification:
+  focused integration **118 passed**; local Terraform init-backend-false,
+  validate, fmt passed. Bundles rebuilt twice identically (agent
+  `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`, analysis
+  `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`, reader
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`).
+- Full suite cannot pass in the available environment: Python 3.15 lacks `moto`
+  and `requests` (collection errors); excluding those modules on the latest
+  rerun yields 3,235 passed / 60 failed / 176 skipped / 459 subtests. Failures
+  include unrelated agent/consent/worker/profile tests and package-bound
+  evidence, whose local refresh stopped at `dummy-a-agent` because its existing
+  evidence has no verified HEAD/backup baseline. Python 3.14 is installed but
+  lacks pytest. Consequently STOP-ready status is **not claimed**; rerun full
+  suite in supported Python 3.14 with project requirements. No AWS operation,
+  activation, `ris-dev`, provider-pin change, or Main merge; ATS WorkItem and
+  unbound DLQ ownership gates remain untouched.
+
+## RIS-DSGVO-UPLOAD-CONTRACT-CLOSURE-06D-QA — regression remediation — 2026-12-02
+
+QA branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `0db896b`.
+Implementation A–D reused. Detailed evidence is appended to the 06A report.
+
+- Installed dependencies from the existing `requirements.txt`; no dependency
+  file change. `moto` and `requests` are available in Python 3.15, and the
+  isolated supported Python 3.14 environment already contains both. The
+  initial collection failures for those modules are resolved.
+- Ran the existing evidence-generation/verification routine with `--force` for
+  all nine active package evidence sets (Addition, dummy-a/b, CV/job parser,
+  Orders create/cancel/status, reference). All stages passed. Evidence,
+  report SHA bindings and PASS integrity were rechecked for all nine against
+  the final worker bundle hash. Sequential runs used the installer's backup-
+  manifest protection; no test requirement was disabled.
+- The prior Python 3.15 run had 60 failures. Classification: 57 were
+  runtime/environment-specific and disappeared under Python 3.14; two were
+  stale package evidence and passed after the verified refresh; one is the
+  pre-existing repository-import assertion from ancestor commit `771e329`.
+  No direct C/D regression surfaced. The exact failures are detailed in the
+  06A QA section.
+- Process-isolated Python 3.14 native result: **3,390 passed, 1 failed, 137
+  skipped, 459 subtests**, no collection errors. Remaining failure is
+  `test_partner_profile_contract_reconciliation...test_repository_module_has_no_agent_or_model_import`; the file was changed
+  in pre-existing `771e329` and not by this A–D continuation.
+- Pinned Mays Python 3.14 `XREPO_CONTRACT`: **134 passed, 1 failed, 4 subtests**;
+  provenance verified. Remaining `test_mo_privacy_owner_contract...` expects
+  one completed record from pinned Mays `OrderService.inspect_subject`; that
+  pinned source was not modified and is outside A–D.
+- Focused C/D + package-material selection: **121 passed**. Deterministic
+  bundle build repeated twice with identical final SHA-256 values: worker
+  `E47DA9D3ADA021B93A18770EC6035293CE9E1E07FB2B682B5737E302529568F1`, analysis
+  `37C20EAECEBE3BCDD5519D28C1768826E43DC01ABD8E1ED0B693BCBBC3B98F0F`, reader
+  `86C0DCC75D0330B9D667D9DEFA4D2F57D6FA2AE8DA374C75A444869171AF8097`.
+- STOP-ready is not claimed while those two out-of-scope/pre-existing failures
+  remain. Flags remain false. No AWS operation, activation, Mays source change,
+  provider-pin change, `ris-dev`, or Main merge.
+
+## RIS-DSGVO-REPOSITORY-BOUNDARY-FIX-01 — receipt adapter boundary — 2026-12-02
+
+- Start branch/HEAD: `feature/ris-mo-dsgvo-integration-05` / `98e1850`.
+- Moved the repository's direct lazy imports and receipt construction into
+  `jobsearch/privacy_receipt_adapter.py`. The repository now receives adapter
+  transaction metadata and still includes the receipt `Put` in the same
+  DynamoDB transaction as the profile mutation; replay verification,
+  fail-closed enablement and DSGVO behavior are preserved.
+- Focused boundary + receipt transaction/journal tests: **55 passed**. Full
+  Python 3.14 `RIS_NATIVE` test process: **3,391 passed, 0 failed, 137 skipped,
+  459 subtests**, no collection errors. The requested repository import-boundary
+  test passes.
+- `unified_tests.py RIS_NATIVE` currently reports **BLOCKED** despite zero test
+  failures: the group classifies 137 environment-scoped skips as unexpected,
+  and the worker bundle SHA is `e47da9d…` vs the runner baseline
+  `f78745f…`. Neither skip policy nor test expectation was relaxed. STOP —
+  RIS_NATIVE VERIFIED is not claimed until the existing QA gates are reconciled.
+- Final deterministic `--bundle all` result and final artifact hashes recorded
+  in the 06A acceptance report. No AWS mutation, activation, provider-pin
+  change, or Main merge.
+- After the final worker bundle, the existing installer evidence routine was
+  rerun for all nine active packages. Every evidence/report binding validates
+  against worker hash `4704cb5…`; all nine report integrity statuses are PASS.
+  Latest native rerun is 3,391 passed / 0 failed / 137 Windows-conditional
+  skips / 459 subtests. The unified wrapper still blocks on those skips and its
+  independent `f78745f…` worker-baseline mismatch; neither guard was altered.
+# 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11
+
+## 2026-12-03 — G03 Native skip evidence, G04 owner actions, G06 packet continuation
+
+- RIS feature branch continued from `064a6d4246c0935038220d09335f378aff2cfc1b`; integrated commits: G06 preflight packet `f22eb82`; G04 owner evidence matrix `48cff1a`; G03 Native evidence runner/workflow `02bdda8`, `e3b1323`, `db95b9e`. Current branch head is `db95b9e7b9e746e896a86d88aaac3c08fbccb937`; branch is pushed and clean.
+- **G03 targeted run:** dedicated workflow input `native_only=true` at exact source `ae836744f8a48c3541ea157efd5bedace742eef2`; run `47117925471`. Security QA, monolithic integrated profiles and candidate `UPGRADE_GATE` were skipped; only isolated `RIS_NATIVE` ran with Python 3.14.10, empty AWS config/credentials, no `MO_ORDERS_SRC`, and loopback DynamoDB Local. The artifact `ris-native-skip-evidence-ae836744f8a48c3541ea157efd5bedace742eef2` contains `results/RIS_NATIVE.json` with complete 89-entry JUnit-derived node/test ID, reason and count. The 2,000-character `stdout_tail` remains truncated but is no longer the sole evidence. Focused runner/workflow tests: 9 passed; `git diff --check` passed.
+- Native totals: **3,444 passed / 0 failed / 89 skipped / 459 subtests**. `profile_status=BLOCKED`, `unexpected_skipped=89`; no gate or skip policy changed. Complete inventory classification: 64 optional/profile-scoped XRepo/Mays/module prerequisites, 13 parser-tool prerequisites, 8 AWS credential/live-only tests (not executed), 4 missing saved-plan fixtures. Zero rows remain unclassified; that does not make any skip gate-allowed. Building the declared RIS bundles before Native fixed one local artifact prerequisite and raised pass count by 3. Existing candidate groups were not rerun. Native-only report's Mays provenance field is not evidence that any Mays profile ran or passed.
+- **Parser owner dependency:** parser-related skips still need the exact approved Jobsearch parser source/version, license, and reproducible CLI artifact/hash; pinned Jobsearch `29d8b730bb0660d48d1ba774c773e88d9aa7142e` lacks the CLI and parser sources required by the existing builder. No substitute parser supplied. Live-only cases remain not run; saved-plan fixture absence is explicit. Integrated active-pin XRepo remains 134/1, separately from candidate XRepo PASS.
+- **G04 owner actions:** worksheet `docs/reports/RIS-GITLEAKS-CREDENTIAL-OWNER-DECISIONS-17.md` now maps stable IDs 1–17 to exact run SARIF path/line/result, source-introducing revision, accountable owner, manual question and acceptable evidence. It does not expose matched values; subtype stays `generic-api-key / subtype not inferable`. IDs 18–19 keep contextual dispositions and raw hits. Data-class table maps Documents/CV, Root Data, Analysis, CloudTrail and Health to source controls and historic reports; no application-side payload encryption is claimed. Gitleaks issuer/fixture decisions and class-specific data/retention/public-health attestations remain owner-pending; no-CMK/no-WAF remains binding, all Trivy findings open. Report work was documentation-only; no scan/credential operation.
+- **G06:** existing `RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md` now contains the bounded proposed scope, source/artifact and identity/inventory gates, per-action authorization boundaries, rollback/cleanup stops, and seven missing owner approvals. NO-GO; dated live evidence is not current; no query, plan, invoke, deployment, erasure, or cleanup occurred.
+- **Next gate:** G05 remains NOT STARTED. Native evidence is complete, but `RIS_NATIVE` remains BLOCKED; parser artifact/owner decision, plan fixture disposition, live-test separation, active-pin XRepo failure, Gitleaks owner proof and data-class owner decisions remain open. No AWS mutation, credential rotation, pin activation, erasure activation, deployment, Main merge, skip allowance, or gate weakening.
+
+## 2026-12-03 — FINAL COMPLETION ORCHESTRATOR G01/G03/G04 checkpoint
+
+- RIS source base `502ba42b7d6ce0e09f8886333fb94f1e719fb81a`; all tracks use the recorded exact-run evidence. G04 report commit `bbd71ef` was cherry-picked onto the existing RIS feature branch as `14dfbb3`; no shared feature checkout changes were overwritten.
+- **G01 PASS (source/test parity, not ancestry):** GitHub API resolved Builder merge `94b2b39284ee5c80c6d4678b62fc26104e957947` as PR #25, “consolidate verified B5+B4 wiring fixes.” Exact source comparison against candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9` confirms the relevant B5 privacy/out-of-contract filtering, fail-closed wiring/variable audit, and B4 parity/self-contained tests. Candidate tree evolved; compare reported diverged history, so no ancestry claim. Existing exact-hosted candidate run `47110572690`: Lambda 593, Builder 134, Installer 81, XRepo Contract 135/0, XRepo E2E 39/0 and generated module artifact/build checks pass. No Orders changes or new candidate were needed. The candidate remains non-active and tests grant no upgrade authorization.
+- **G03 BLOCKED:** exact candidate `UPGRADE_GATE` source-bound report records RIS_NATIVE 3,441 passed / 0 failed / 89 unexpected skipped; exact XRepo Contract 135/0 and E2E 39/0 pass. Artifact and hosted job log include only a truncated 2,000-character `stdout_tail`, not complete per-node skip output. Historical FINAL-07 skip inventory is not substituted for current exact run. Therefore no exact classification or safely targeted technical fix is evidenced; no skip exception, fake parser, credential use, or live-AWS proof. No source edits/tests/commit from G03. Next prerequisite is full exact-run node/skip output with the established QA runner, then classify by existing optional/profile/live boundaries.
+- **G04 reconciled, NOT cleared:** run `47110572690` at `502ba42` has 2,605 complete findings/artifacts (Bandit 2,235; CodeQL 343; Trivy 8 HIGH; Gitleaks 19; pip-audit 53/0 advisories). Report [`docs/reports/RIS-G04-SECURITY-CLOSURE-01.md`](reports/RIS-G04-SECURITY-CLOSURE-01.md), first committed on isolated branch as `bbd71ef`, then integrated here as `14dfbb3`. Raw artifacts unchanged; Gitleaks worksheet IDs 1–17 remain owner-pending, #18 prose and #19 local synthetic marker retain contextual classifications but raw alerts remain; all eight Trivy rows stay open under binding no-CMK/no-WAF direction. B103 adversarial tests retained; no safe broad source fix established and no new scan run. Targeted public-erasure lifecycle test 1 passed; report-only diff check passed on task branch.
+- **Gate:** G05 is NOT STARTED because Native QA remains blocked and mandatory security/owner evidence is open. No AWS mutation, credential rotation, pin change, erasure activation, deployment, Main merge, suppression, or gate weakening. Candidate results are not a live/upgrade authorization.
+
+- Registered exact candidate `6531206cdd4d6566e7926cf29cd1a5ec663985c7` as
+  QA `upgrade_candidate` alpha.2; retained historical alpha.1 references and
+  active integrated pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unchanged.
+- Initial exact-candidate contract selection: 134 passed / 1 failed / 4
+  subtests. Sole failure was a RIS-owned hardcoded alpha.1 manifest expectation.
+  Updated that expected version to alpha.2, preserving the assertion.
+- Final existing-runner exact-candidate XREPO_CONTRACT: **135 passed, 0 failed,
+  4 subtests**; XREPO_E2E: **39 passed, 0 failed**. Candidate provenance
+  VERIFIED in both profiles.
+- Still BLOCKED for candidate generated-module validation: the generated module
+  remains sourced from active pin by design. Worker bundle SHA
+  `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` differs
+  from historical baseline `f78745f8a27701ed6f5747498e12743a718ba255f4b9f07f023c237394101862`.
+  No FULL/UPGRADE_GATE/readiness claim.
+- Mandatory 16-field execution log:
+  `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-RIS-EXECUTION_LOG.md`.
+- No Orders source/provider behavior, active pin, AWS/Terraform/deployment,
+  activation, CI workflow, real-data or Main changes.
+
+## 2026-12-03 — Coordinated completion continuation at RIS `d13835e`
+
+- Starting feature branch was clean at `d13835e274290e37ad4b66a48c305a36486c0369`; root `AGENTS.md` and full audit history were applied. G01 remains complete; no Mays-Orders edits. Documentation-only commits integrated and pushed to `feature/ris-mo-dsgvo-integration-05`: G04 `0cdcc20`; G03-B `42e1c64`; G06 `4cca572`; G03-A `befb54a`. G03-C evidence and central status/task matrix are included in this continuation. No Main merge.
+- **G03-A:** Native-only inventory run `47117925471` at `ae836744f8a48c3541ea157efd5bedace742eef2` has 64 profile-scoped nodeids and 8 LIVE-only nodeids. Intended existing mapping: 9 generated-module artifact cases → `MODULE_BUILD`; 16 contract cases → `XREPO_CONTRACT`; 39 E2E cases → `XREPO_E2E`; `MAYS_MODULE` is only assigned where its explicit selector includes these RIS tests. The retained candidate evidence does not provide exact per-node outcomes for the 64, so **all 64 are NOT PROVEN**, not profile PASS. Candidate artifact at RIS `58818064981a26802c806d69cbad19873692f145` is a different source and cannot close them. Exact eight AWS-only nodeids are listed in Acceptance-11, **NOT RUN / NOT PROVEN**, and belong only to separately authorized `LIVE` acceptance. QA owner must provide per-node selected/outcome evidence with exact RIS source SHA and artifact link or retain each ID as unresolved; no test/profile/skip selection changed. No gate rerun.
+- **G03-B:** At pinned Jobsearch `29d8b730bb0660d48d1ba774c773e88d9aa7142e`, parser CLI/library and parser Lambda handler are absent; package metadata is `2.0.0` without a declared license, and no tracked license file was found. Later local history provides implementation (`8f88962`, `c40bf78`, `e77ee94`), but not owner approval. Later metadata is `2.2.0`, `AGPL-3.0-only`; parser CLI declares `1.0.0`. Two deterministic Windows-host builds at exact `c40bf78` reproduced 413 files/20,579,708 bytes and SHA-256 `7166cfb85caf6445c852b75f06f66ea1b60cd6f3c4cb647edcb7f7742c20db88`; this is not Linux ARM64 deployment evidence. Jobsearch owner must approve exact release/source and licensing/distribution, then provide/approve reproducible Linux ARM64 artifact SHA and builder inputs. No pin change, parser implementation, QA gate rerun, or AWS operation.
+- **G03-C:** Four exact skipped plan contracts were compared against existing 16C1, Analysis canary 10B, installer and lifecycle evidence, including tracked `terraform/g6-plan.out`/`g7-plan.out`. No artifact was established as an approved, sanitized, test-compatible saved-plan fixture with verifiable source/provenance/SHA. Historical plan/apply records and manifests are not plan bytes. QA/fixture owners must provide per-contract immutable path, source revision, SHA-256, sanitization basis, compatibility, and use approval—or explicitly retain the gap/out-of-profile. No plan or Terraform operation; no fixture fabricated.
+- **G04:** Worksheet now groups IDs 1–17 only by evidence-supported responsible system/issuer boundary and maps retained lifecycle/revocation/fixture reports. Those records prove some unrelated controlled test revocations/fixtures but correlate **zero** redacted SARIF matches; all 17 remain unresolved pending per-owner mapping and issuer/fixture proof. No secrets emitted, credential tests, or rotation. Encryption evidence maps Documents/CV, Root Data, Analysis, CloudTrail, Health State and Health Public to TLS/SSE-S3/OAC/integrity controls, not app-side PII encryption. All eight Trivy findings remain open; binding no-CMK/no-WAF/no-new-paid decision unchanged.
+- **G06:** Existing DEV2 packet reconciles current tracked implementation at `d13835e`: public builder composition, durable quiescence lease/fence, owner upload ledger, cutover read validation and production S3 adapter are source/test-backed (focused offline selection **56 passed**) but not live/deployed proof. Upload race remains partial for legacy direct-PUT/unknown outcomes. Source review found cutover `GetItem` but only `PutItem` permission in `lambda_upload_cutover`, and bucket-wide `ListBucketVersions`; these require security/runtime and artifact/infrastructure resolution before activation. All seven owner approvals remain missing, and packet stays NO-GO. Historical Analysis ACTIVE/expiry mismatch, incomplete inventory, missing deployed hash binding and WorkItem/DLQ ownership remain hard stops; no fresh live status inferred.
+- **Overall:** Existing Native result remains 3,444 passed / 0 failed / 89 skipped / 459 subtests, BLOCKED; exact-ID coverage is unresolved. G05 remains NOT STARTED. Documentation checks (`git diff --check`) passed for integrated report commits; no broad QA rerun. No AWS/STS/Terraform operation, credential rotation, pin activation, deployment, erasure, gate weakening, or Main merge.
+## 2026-12-03 — MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11 final-QA continuation
+
+- Reproduced all three RIS bundles with the existing `lambda/build_zip.py --bundle all` routine in two independent clean clones at starting HEAD `6ac3a1efa01dfbd0e173cd963969e51c62e91a3b`, Python 3.14.10. Worker, analysis and reader hashes matched across both builds; worker SHA-256 `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` also matches independent hosted Linux builds in run `47079866991`. Updated only the Unified Runner's stale expected worker digest to that evidenced value.
+- Rebuilt all bundles and ran `tests/test_ats_built_bundle.py`, `tests/test_reference_agent.py`, `tests/test_parser_agents.py`, and `tests/test_analysis_canary_matrix.py` with the existing local parser CLI: **59 passed**. Full isolated `RIS_NATIVE` rerun on Windows: **3,391 passed / 0 failed / 137 skipped / 459 subtests**, status BLOCKED; this is not Linux gate evidence. Docker is unavailable locally, so required DynamoDB Local tests remain unexecuted here. No skips or gates were weakened.
+- Existing FINAL-07 per-node skip classification and existing security classifications/owner sheet were reused. No security findings were suppressed, no AWS/architecture/credential owner decision was invented, no Mays Orders or active pin was changed, and no AWS mutation or erasure activation occurred. Exact-final-HEAD hosted `UPGRADE_GATE` remains pending; acceptance is not granted.
+- Exact-head run `47085170052` on `dea2fab20ad0bdc299a9a06e9a184c41f824f019`: worker actual/expected digest matched; two-clean-clone bundle reproducibility PASS; DynamoDB Local 39/39 PASS. Candidate gate's remaining groups PASS, but RIS_NATIVE remains BLOCKED (3,400 passed / 0 failed / 128 unexpected skips / 459 subtests). Integrated baseline separately fails active-pin XRepo Contract 134/1 at the owner-scoped affected-record assertion; exact candidate XRepo Contract passes. CodeQL PASS; Bandit/dependency-audit, Gitleaks and Trivy jobs FAIL. No acceptance, suppressions or AWS operation. See the acceptance-11 execution log for detailed evidence and residual owner blockers.
+
+## 2026-12-03 — Lean product-acceptance continuation at RIS `c4e09bb`
+
+- G03-A exact-node hosted evidence tested RIS source `c4e09bb3e2194730a66692930e6b7ff4b5791f80` with registered Mays candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`: MODULE_BUILD run `47141313931` 9/9 PASS (artifact `15745351737`); XREPO_E2E run `47141313994` 39/39 PASS (artifact `15743582127`); XREPO_CONTRACT run `47142007854` 15 PASS / 1 ERROR / 0 SKIP (artifact `15744612677`). The contract error is `ModuleNotFoundError: No module named 'owner_assertion'` for `tests.test_ris_mo_owner_contract::test_ris_assertion_is_accepted_by_mays_verifier_and_request_bound`. Exact candidate source and its tracked lambda ZIP lack that module; `MO_ORDERS_SRC`/`PYTHONPATH` correctly target candidate `lambda/src`, so this is a genuine missing candidate prerequisite, not a harness path issue. Candidate ZIP SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`. Owner must decide whether the verifier is required; if required, its owner supplies approved source, otherwise the binding acceptance criterion requires explicit QA/provider-owner approval to change. No stub, skip, test omission, or new Orders version. Eight LIVE nodes remain NOT RUN.
+- G03-B/C release relevance: proposed (NOT APPROVED) C1A/C1B scope excludes parser, ATS/Analysis, and four `if_present` saved-plan fixtures while ATS/Analysis remain inactive. Their Native skips remain visible; aggregate gate remains BLOCKED pending a separate owner-approved profile/gate disposition. Parser prerequisites are P1 for a future ATS/Analysis release; plan fixtures are P1 only for separately approved plan/apply/deployment acceptance, which still requires fresh plan/hash review. No fixture or plan created; no acceptance criteria or gate changed.
+- G06 commit `987f962` is integrated: `dynamodb:GetItem` is restricted to the upload-cutover table ARN; shared-role `s3:ListBucketVersions` was removed because dynamic owner-prefix isolation cannot be safely enforced from the shared role. Versioned erasure remains fail-closed. Fourteen focused IAM tests and format checks passed; `terraform init -backend=false` passed; root `terraform validate` is blocked by absent generated Mays-Orders output `iam_handler_role_name` at `terraform/main.tf:287`. No AWS mutation or generated module edit.
+- Existing DEV2 preflight and owner report now record exact results, the genuine contract blocker, and three organizational approval packages A (Testbereitstellung), B (DSGVO Live-Abnahme), C (Cleanup und Upgrade). Packages are proposals only; all seven approvals remain missing and each mutating/destructive action needs separate approval. Gitleaks IDs 1–17 remain uncorrelated/open; all eight Trivy findings remain open; no application-side PII encryption is evidenced; no-CMK/no-WAF/no-new-paid remains binding. DEV2 NO-GO; G05 NOT STARTED.
+- Only existing acceptance, preflight, master-status and audit-log documents were updated. `git diff --check` passed after all edits. No AWS/STS/Terraform live operation, credentials, pin activation, deployment, erasure, gate weakening, or Main merge.
+
+## 2026-12-03 — G03 proposed C1A/C1B scope disposition
+
+- At exact RIS base `1684f99bc21a65af24011d658cbfef5afff59ee6`, reviewed the existing Acceptance-11 parser/plan evidence and master status. No functional or security dependency was identified between current C1A/C1B erasure and parser/ATS/Analysis (provided ATS/Analysis stay inactive) or the four `if_present` saved-plan fixtures. This is a proposed owner scope decision, not an enacted change; if contrary dependency evidence is produced, approval must account for it.
+- Updated only the existing Acceptance-11 owner report and DSGVO master/task status plus this audit entry. The proposal keeps parser skips and all four plan-fixture skips visible, preserves the aggregate Native BLOCKED status and all tests/gates, and requires fresh plan/hash review for any later deployment. No PASS, waiver, skip-policy change, or approval is claimed.
+- Documentation-only; no tests/build/discovery, parser or plan/fixture operation, AWS/Terraform/live operation, pin change, activation, deployment, or erasure. `git diff --check` passed. Commit/push records the proposal only.
+
+## 2026-12-03 — G04 exact-head scope-triage follow-up
+
+- At exact RIS base `1684f99bc21a65af24011d658cbfef5afff59ee6`, updated only the existing Gitleaks owner worksheet. It makes explicit that C1A/C1B does not require blanket security certification, speculative application-encryption proof, CMK/WAF adoption, or paid resources absent explicit owner-approved scope change. This does not close or weaken findings: Gitleaks IDs 1–17 remain uncorrelated owner evidence issues and all eight Trivy HIGH findings remain open under no-CMK/no-WAF/no-new-paid direction.
+- Kept actionable follow-up to the existing per-row issuer/fixture correlation and data-class attestations; recorded G06 owner-prefix version-list fail-closed and missing `owner_assertion` contract as separate privacy/integrity blockers. No G03 report edits, scan, credential testing/rotation, owner contact, AWS action, or security-control implementation.
+- Documentation diff check passed. No claim of application-side payload encryption or scanner clearance.
+
+## 2026-12-03 — G06 generated-module validation follow-up
+
+- On the updated feature branch, confirmed the exact pinned builder checkout exists at `installer/projects/mays_order_builder` / `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; its tracked `terraform/outputs.tf` defines `iam_handler_role_name` and `iam_handler_role_arn`. The ignored generated RIS module was stale and lacked that required output. It was refreshed using the documented builder for the existing project identity `ris-dev2`; no output or generated module file was hand-edited.
+- Builder `--check` passed, and `tests/test_build_mays_orders_transport_outputs.py` plus `tests/test_terraform_consent_deployment_unblock.py` passed (**24 passed**). Root Terraform `fmt -check -recursive`, `init -backend=false`, and `validate` passed; validate emitted deprecation warnings only. The builder `--force` invocation itself exited during temporary-directory `terraform fmt` with `WinError 2`; do not claim a successful full builder invocation. The generated module now passes contract check and root validate in this checkout.
+- This resolves the local generated-output validation blocker, not the runtime IAM/version-erasure blocker: shared-role `s3:ListBucketVersions` remains absent and C1B stays fail-closed pending safe owner-bound scope. No AWS/STS/backend/state operation, pin activation, deployment, or erasure. No tracked code change was required for this generated artifact refresh.
+## 2026-12-03 — C1A/C1B acceptance criteria v2 owner approval
+
+- Explicit owner instruction at requested RIS baseline `d0f6b7b` approved excluding parser/ATS/Analysis prerequisites (only while ATS/Analysis remain inactive) and four historical `if_present` saved-plan fixtures from current C1A/C1B erasure acceptance, conditional on no mandatory dependency. Existing source/acceptance evidence shows no such functional or security dependency.
+- Versioned the existing Acceptance-11 criteria as **v2**: those items are out of current C1A/C1B scope and remain P1 for future ATS/Analysis or separately approved plan/apply/deployment acceptance. All underlying tests are retained; skipped/unrun results remain skips/NOT RUN, never PASS. Native aggregate gate and skip policy are unchanged and remain BLOCKED. Future deployment requires fresh reviewed plan/hash. This approval does not authorize live tests, AWS mutations, deployment, erasure, or any CI/profile gate change.
+- Documentation only; `git diff --check` passed. No parser/plan build, fixture fabrication, test removal, or infrastructure operation.
+
+## 2026-12-03 — RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01
+
+**Status: PASS — hosted Linux module build and Terraform validation.**
+
+- Isolated task branch `task/ris-mays-orders-linux-builder-qa-20261203`, based
+  on exact requested RIS baseline `d0f6b7b0cccf66bcd899f32a91bbb6ac7a63b938`.
+- Made the RIS wrapper's Git/Terraform executable lookup PATH-based on all
+  platforms; focused regression: 18 passed.
+- Hosted GitHub Actions run `47154717356` passed on task commit
+  `3ede06e3c7c068fc78e598a2d24f6f45d002420d` (Ubuntu 26.04, `linux_amd64`,
+  Python 3.14.10, Terraform 1.17.0). Command:
+  `python -m installer.build_mays_orders_module --project-name ris-dev2 --force`.
+- Upstream checkout HEAD verified exactly as pinned:
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Generated component:
+  `ris-dev2-mays-orders`; patch-free MO contract detected.
+- Builder Terraform output: `fmt -recursive: OK`; `fmt -check: OK`;
+  `init -backend=false -input=false -no-color: OK` (successfully initialized);
+  `validate -no-color: OK` (“Success! The configuration is valid.”).
+- Upstream clone status after build: only ` M lambda/dist/lambda.zip`, expected
+  generated archive output; source HEAD unchanged. Full hosted log is preserved
+  at `docs/reports/evidence/RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01-run-47154717356.log`;
+  execution details are in
+  `docs/reports/RIS-MAYS-ORDERS-LINUX-BUILDER-QA-01-EXECUTION_LOG.md`.
+- No AWS operations, plan/apply/deployment, pin change, generated-module hand
+  edit, or Main merge. Workflow job is task-branch-gated; existing defaults are
+  preserved.
+- Auditlog read note: the full 13,598-line file was traversed in line-range
+  reads, including ranges skipped in the earlier checkpoint. The tool
+  truncated some returned displays; no attempt is made to claim semantic review
+  of every historical entry beyond that complete traversal.
+## 2026-12-03 — RIS runtime erasure upload-race regression checkpoint
+
+- Continued only in `C:\Users\DCI-Student\AppData\Local\Temp\opencode\ris-runtime-erasure-safety`, branch `feature/ris-runtime-erasure-safety`, verified clean starting baseline `d0f6b7b0cccf66bcd899f32a91bbb6ac7a63b938`. Read `AGENTS.md` in full and `docs/AI_AUDITLOG.md` through EOF (line 15409); reviewed `docs/architecture/RUNTIME-PATH.md` and the ticket, document-upload, public-erasure and focused-test paths.
+- No runtime change was warranted: source handling leaves legacy/no-MPU `ISSUED` tickets unresolved, leaves `COMPLETING` unresolved, and propagates unknown MPU outcomes; owner MPU reconciliation and delayed-part tests already exercise bounded retry/re-list behavior. Added synthetic regression assertions only for legacy direct-PUT and `COMPLETING` ticket quiescence evidence, unknown controlled-MPU result, and unknown owner-inventory result.
+- Exact command: `python -m pytest tests/test_secure_documents.py tests/test_r08_c0f_2c_upload_ticket.py tests/test_r08_c0f_2d_cutover.py tests/test_public_erasure_lifecycle.py -q` — **42 passed**. Relevant nodes include `test_legacy_direct_put_and_completing_tickets_never_prove_quiescence`, `test_unknown_mpu_reconciliation_outcome_fails_closed`, `test_unknown_owner_mpu_inventory_fails_closed`, `test_delayed_part_is_retried_after_abort_before_quiescence`, and `test_owner_reconciliation_finds_orphan_mpu_and_preserves_other_owner`.
+- Existing DEV2 matrix `docs/reports/RIS-DSGVO-FINAL-ACCEPTANCE-06A.md` updated with exact nodes, command and disposition. This is local source/test evidence only: legacy direct-PUT, `COMPLETING`, unknown results, missing live owner-bound version-list IAM, and other listed gates keep live/deployed erasure **NO-GO**; no expiry-only proof. No AWS/live operation, deployment, flag activation, Main merge, or provider-pin change.
+
+## 2026-12-03 — G02 owner-approved provider candidate and final shared acceptance
+
+- Owner supplied exact G02 decisions: RS256 trusted-key/issuer/audience/time/claim/request binding; consumer equals authenticated RIS service principal under the existing `cognito:{normalized issuer}#{client_id}` mapping; ownerId comes only from RIS-authenticated/authorized context in signed assertion; existing orders must match both; new order and idempotency binding are atomically persisted in the existing Orders table. Exact retries within assertion validity return the original order; conflicts reject. Owner explicitly approved minimal existing-table idempotency extension, no new table/resource, no user JWT forwarding, no replay store, no new architecture, and no pin activation/deployment.
+- Provider task commit `f7fd7b09cbabf1b230ffa0feb366028a931d61d7` on `task/owner-assertion-verifier-20261203`, parent exact provider source `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, implements that contract. It passed 11 focused assertion tests, all 251 Lambda tests, the exact RIS contract node (1 passed), Terraform fmt and isolated init/validate. The route is Cognito JWT protected; missing trust env values fail closed. Branch remains unintegrated/unactivated; registered candidate `0709a7e...` still records the original missing-module ERROR. No provider pin was changed.
+- Linux builder full-run evidence: hosted run `47154717356` on Ubuntu 26.04/Python 3.14.10/Terraform 1.17.0, task source `3ede06e3c7c068fc78e598a2d24f6f45d002420d`, exact builder pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, project `ris-dev2`; module generation, fmt, `init -backend=false`, validate passed. Eighteen focused wrapper tests passed. Workflow uses empty AWS config/credentials and no deployment.
+- Runtime task commit `65227e20bad9d7272c67c7401707f8bed26417b4` adds only regressions: legacy direct-PUT/ISSUED and COMPLETING tickets do not prove quiescence; unknown multipart and inventory results remain fail-closed. Four focused runtime test files: **42 passed**. No behavior changes.
+- Final integrated RIS verification at the then-current code HEAD: seven focused files **70 passed**; root Terraform `fmt -check -recursive`, `init -backend=false`, and `validate` passed with deprecation warnings. No AWS/STS/backend/state operation.
+- C1A/C1B criteria v2 is explicitly owner-approved and versioned: parser/ATS/Analysis while inactive and four saved-plan fixtures are excluded only from current erasure acceptance; tests remain, skipped/unrun results are not PASS, Native gate/skip policy remain unchanged and BLOCKED. Future deployment requires fresh reviewed plan/hash.
+- G04 is not closed: Gitleaks IDs 1–17 remain uncorrelated (0 closed), all eight Trivy HIGH findings remain open, and data-class attestations/owner issuer status remain pending. G06 version-list permission remains absent to preserve fail-closed owner isolation. Therefore final disposition is **NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO**; G02 branch is not activated, seven DEV2 approvals are missing, and no live test/credential operation/AWS mutation/plan/apply/deployment/erasure/Main merge was performed.
+
+## 2026-12-03 — Final orchestrator recheck at RIS `665bf8a`
+
+- Re-attempted controlled G02 candidate integration using exact provider objects. Registered candidate `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9` and tested fix `f7fd7b09cbabf1b230ffa0feb366028a931d61d7` (parent `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`) diverge at merge base `9627eb2f43087ab07dd7cc98a21febca142cb3b6`. Both have overlapping order-service changes, including candidate privacy and erasure-ledger behavior. No transplant/reimplementation/candidate SHA was made; preserve candidate contract. Registered candidate remains 15 PASS / 1 ERROR; fix-branch tests are not attributed to it.
+- G06 task commit `56dee6845f6e155028af35b3b18d9b318802607c`: shared role cannot IAM-bind the app-derived dynamic owner prefix; permission remains denied. `tests/test_g06_iam_scope.py` 2 passed. No safe policy widening under existing architecture; keep version erasure fail-closed absent separate authorized security/architecture decision.
+- G04 task commit `15c1dd1625e13c63680976688d6987f2ef33cce1`: exact original Gitleaks IDs 1–17 **0 closed**; direct issuer/fixture evidence needs are grouped by responsible owners in the existing worksheet. Required data-class/retention attestations remain open; all eight Trivy HIGH findings remain open. No scanner rerun, credential operation, owner contact, or secret exposure. No-CMK/no-WAF/no-new-paid preserved.
+- C1A/C1B criteria v2 applied without altering tests, Native profile, aggregate gate, or skip policy. Parser/ATS/Analysis (while inactive) and four saved-plan fixtures are out of current erasure scope; tests retained and skipped/unrun outcomes are not PASS. Native remains BLOCKED.
+- One-time common source-only acceptance after G04/G06 task commits: seven focused test files **70 passed**; Terraform `fmt -check -recursive`, `init -backend=false`, `validate` passed with deprecation warnings. `git diff --check` passed. No backend/state/AWS operation.
+- Final disposition **NOT READY FOR CONTROLLED DEV2 ACCEPTANCE / NO-GO**: G02 candidate integration/error, G06 per-owner version-list authorization, G04 direct issuer/fixture and data-class evidence, and separate DEV2 approval/current live-state evidence remain mandatory blockers. No active pin change, AWS mutation, deployment, erasure, credential operation, or Main merge.
+
+## 2026-12-03 — G04 secret-free containment approval queue
+
+- Preserved existing raw evidence bytes and provenance in place; no values were redacted, copied, exported, or reproduced. User directed no redaction and no new vault/storage. Redaction remains non-substitute for issuer status or revocation.
+- Updated the existing Gitleaks worksheet with an approval-ready, system-grouped containment/revocation queue for IDs 1–17, exact secret-free evidence required for closure, and escalation if an owner cannot promptly rule out credential validity. Every unresolved ID is treated as potentially valid for triage, not asserted live. No credential tests, issuer contact, rotation, or revocation occurred; all changes require explicit system-owner approval.
+- Existing source evidence remains TLS, S3 SSE-S3, IAM/access controls, and CloudTrail integrity; it does not prove app-layer PII encryption or owner data-class/retention attestations. No-CMK/no-WAF/no-new-paid remains binding; all eight Trivy HIGH findings remain open. No new scanner or certification work.
+- Documentation-only change; `git diff --check` and secret-free diff review performed. Gitleaks closures remain 0/17.
+- Prioritized IDs 12–15 for immediate Jobsearch owner issuer-status verification because retained historical APIProfile material records an `ACTIVE` credential for its documented profile. This is not a match-to-credential correlation or current-validity claim. If a finding is mapped to usable material, containment/revocation or rotation requires explicit Jobsearch owner approval. No test or credential action was performed.
+
+## 2026-12-03 — G06 owner-bound S3 access follow-up
+
+- Owner authorized preparation of minimal IAM/interface extensions but no broad grant/AWS mutation. Review of the existing Lambda execution path found no IAM-authenticated per-request owner identity. A prefix passed by application code, or a session tag self-asserted by the same shared role, does not independently bind authorization to the owner. Therefore no safe `s3:ListBucketVersions` change was made; versioned listing/erasure remains fail-closed.
+- Prepared exact future contract in `RIS-DSGVO-DEV2-LIVE-PREFLIGHT-01.md`: independently trusted owner-bound execution identity; exact owner documents-prefix `s3:ListBucketVersions`; matching owner-prefix `s3:DeleteObjectVersion`; mandatory VersionId and durable fence; fail closed for absent/invalid/foreign owner, broad prefix, or missing version. Requires allow/deny IAM and adapter regressions before enabling. No new role/resource, policy grant, Terraform plan, AWS call, or feature activation.
+- Remote isolated G06 task commit `21f2f258d63edd1da93049af5b0406850dd902a0` adds the fail-closed implementation plan and strengthens offline scope tests; branch result: 19 focused tests passed. No changes were imported from its older report snapshots that would remove later G04 evidence. Source task remains `task/g06-listbucketversions`.
+
+## 2026-12-03 — G06 shared-role owner-bound ListBucketVersions determination
+
+- Fresh isolated task worktree started at requested RIS HEAD `665bf8a3fa9a707c87c0c07babe9b81c99b7f34f`, branch `task/g06-listbucketversions`. Read `AGENTS.md` in full, the full auditlog through EOF, existing `tests/test_g06_iam_scope.py`, S3 key-generation/listing, the Lambda IAM policy, and DEV2 acceptance/preflight records.
+- Exact result: **the existing shared Lambda role cannot derive or enforce the request's dynamic tenant/user owner prefix in IAM**. Runtime constructs `tenant/{current.tenant_id}/users/{current.user_id}/documents/` and passes it as `Prefix` to `ListObjectVersions`; the execution principal stays the same shared role, and no existing owner-specific IAM context is present. `s3:ListBucketVersions` is absent from that role. A bucket-wide grant or tenant/user wildcard does not provide exact owner isolation. No policy widening is safe within this task's constraints.
+- Strengthened the offline G06 test to assert both tenant/user key-prefix construction and fail-closed absence of `s3:ListBucketVersions`, while retaining the legacy `ListBucket` and constrained multipart-list checks. Updated the existing DEV2 matrix/preflight and DSGVO master: version enumeration stays blocked; the least-change disposition is retain deny unless an already-supported owner-bound IAM identity is available. If not, require a separately authorized security/architecture decision before adding a mechanism.
+- Exact focused command `python -m pytest tests/test_g06_iam_scope.py -q`: **2 passed**. `git diff --check` passed. Four tracked files changed: this auditlog, DEV2 live-preflight matrix, DSGVO master status, and G06 IAM regression test. Classification: **RED / NO-GO for versioned erasure** because owner-bound IAM listing is not supported by the current role context; the source remains fail-closed. No Terraform command, AWS/live operation, deployment, permission grant, or flag activation. Commit and push are the remaining task steps.
+
+## 2026-12-03 — G04 Jobsearch issuer-status request prepared
+
+- Isolated Jobsearch workstream prepared and pushed a not-sent, secret-free, targeted read-only issuer-status request for Gitleaks IDs 12–15 at task commit `6e7372d` (`task/g04-jobsearch-issuer-status-20261203`). It uses existing non-secret APIProfile metadata to map finding locations/revisions; historical `ACTIVE` metadata is explicitly not treated as a match correlation or current status.
+- If repository metadata cannot establish each row's status, the worksheet specifies the minimum issuer fields and requires separate credential-owner and Security approval before a read-only live lookup. No owner contact, issuer query, credential use/test/change, AWS operation, or evidence copy occurred. Raw evidence remains unchanged. IDs 12–15 remain unresolved pending per-ID correlation and owner-backed current status/expiry/revocation with an as-of timestamp; no rotation approval is implied.
+- Documentation-only review and `git diff --check` passed in the task worktree. No closure recorded.
+
+## 2026-12-03 — G06 implementation authorization recheck
+
+- Owner authorized a minimal local IAM/execution-contract extension, prioritizing existing roles/resources and forbidding AWS mutation or broad `ListBucketVersions`. The isolated review confirmed that the shared Lambda role has no trusted per-request owner principal context; an application prefix or self-assigned session tag is not an IAM owner boundary. The workstream made no code/policy change and did not add the action; positive IAM-enforced same-owner access therefore remains unproven and erasure stays fail-closed.
+- Exact remaining decision: either retain the deny, or separately authorize a trusted owner-bound IAM identity mechanism (and its infrastructure/security scope). Do not describe adapter-only checks as IAM isolation. No tests/terraform were run in that workstream; do not treat the earlier 19/24 focused tests as proof of owner-bound IAM enforcement.
+## 2026-12-04 — G04 existing RIS credential trust-anchor path hardening
+
+- Read the G04 closure report, security triage, owner decision sheet, DSGVO
+  master and existing audit history before source work. Source review found
+  `resolve_admin_authorization` checked trust-anchor file owner/mode but not
+  ancestor directories; a writable directory could permit replacement of the
+  mapped file. Hardened only the existing RIS credential-management path to
+  reject symlink/non-directory ancestors and group/other-writable ancestor
+  directories, except sticky shared directories. Added regressions for unsafe
+  parents; no Jobsearch admin component was created.
+- `python -m pytest tests/test_ris_admin_credentials.py -q`: **36 passed, 16
+  skipped** on Windows. The POSIX-only parent permission/symlink tests were
+  skipped by platform and require POSIX verification. No scanner was run, so no
+  alert delta or scanner clearance is claimed. All 17 Gitleaks candidates and
+  eight Trivy HIGH findings remain open; owner/data-class attestations remain
+  blockers. No secrets emitted, credential action/rotation, AWS or Terraform
+  operation, paid resource, pin/deploy/Main action, suppression or allowlist.
+
+## 2026-12-04 — G03 Native QA continuation on candidate 922
+
+- Read `AGENTS.md`, the full audit history, master orchestration status and approved C1A/C1B criteria v2. Reused Orders candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7` XRepo evidence: Contract 140/0/0 + 4 subtests and E2E 39/0/0, provenance VERIFIED. Active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Native diagnostic on Python 3.15/Windows: **3,381 passed / 22 failed / 142 skipped / 459 subtests**, BLOCKED; report JSON retained locally. Pinned Mays checkout absent, provenance BLOCKED. Failures: 2 built-bundle prerequisite, 2 missing package evidence/material, 18 Addition routing/eligibility fixture failures. Built all supported bundles; worker SHA `4704cb5ba658e0d0a88c303503634ae4fbe7038472a94c6d634b0e4e8520b83f` matches recorded baseline. No genuine source fix justified; no test/policy edits.
+- Re-ran RIS Native after bundle build: **3,386 passed / 20 failed / 139 skipped / 459 subtests**, still BLOCKED and without Mays provenance. Archived JSON `docs/reports/dsgvo-ris-native-7fcca5b-diagnostic.json`, exact runner source `7fcca5bb2164ccf0123016318f38011cfcfc08d7` (docs-only delta from base `79fe394`, no runtime/test source delta). Missing bundle errors cleared; focused reproduction confirmed stale/missing Addition evidence is rejected by the existing fail-closed privacy gate, causing Addition and dependent worker/order failures. Existing security audit records the evidence-producer/runtime-test cycle; no approved independent trust boundary exists. No provisional evidence or eligibility bypass was introduced.
+- C1A/C1B/public lifecycle focused tests: **22 passed / 0 failed / 0 skipped**. Native skips remain skips, including local DynamoDB unavailable, Mays/XRepo isolated, parser/plan context absent, live AWS credentials absent, and Windows-only capabilities. Criteria v2 excludes parser/ATS/Analysis only while inactive and four saved-plan fixtures from current erasure acceptance; no aggregate gate or skip policy change.
+- No AWS, deployments, active pin changes, architecture, or Main work. Exact checkpoint details and per-category blockers: `docs/reports/RIS-DSGVO-G03-NATIVE-QA-CHECKPOINT-2026-12-04.md`. Overall remains BLOCKED; supported Python 3.14/Linux loopback run and root-cause resolution of 18 local failures remain required.
+
+## 2026-12-04 — G05 shared local acceptance precheck
+
+- Root `terraform fmt -check -recursive` and `terraform validate` pass locally on the integrated branch; validate emits existing provider deprecation warnings. No plan, backend/state operation or AWS call. G06 focused review/tests (19 pass) confirm current source remains fail-closed, not that owner-bound version listing works. Candidate 922 XRepo evidence is reused unchanged.
+- G05 result is **NOT READY**: G03 Native has 20 failures / 139 skips after prerequisites, and provenance is blocked; G06 has no trusted owner-bound IAM identity and the `e0f57a1` self-assumed session tags are supplied by the same shared application role, so they do not prove IAM isolation from that role; G04 still awaits POSIX verification, exact-source scanner rerun and owner dispositions. No gate/skip policy was relaxed.
+## 2026-12-04 — G03 producer-backed Native follow-up
+
+- Confirmed all 20 failures in the retained `7fcca5b` diagnostic share a package-evidence admission root: 2 evidence assertions plus 18 dependent body/worker/Order/profile execution failures. The Additions' failures are not independent runtime defects; fail-closed eligibility rejects stale/missing package evidence. Retained exact diagnostic JSON; did not alter assertions, skip policy, or runtime eligibility.
+- Ran only the already-approved isolated Addition evidence producer: `python -m installer.agent_install --agent addition-agent --stage privacy-evidence --artifact terraform/lambda.zip`. It passed its full bound selection, 102/102 with zero skips/deselects/xfails/xpasses, and generated evidence bound to artifact SHA `4704cb5b…`, source SHA `2fef7fd2…`, report SHA `bd583e73…`. The two Addition body failures and dependent routing/worker failures cleared. No evidence was fabricated or pre-authorized.
+- Focused execution tests then showed remaining failures from missing unrelated package evidence; fresh `RIS_NATIVE` on exact HEAD `3905052977f807871a65a7fe2d049519251c7cca`: **3,405 passed / 1 failed / 142 skipped / 459 subtests**, BLOCKED. Sole failure is `tests.test_privacy_package_material::test_refreshed_active_synthetic_packages_have_current_evidence` (`dummy-a-agent`). Exact report: `docs/reports/RIS-MAYS-ORDERS-UNIFIED-TESTSUITE-19F2.results.json`. Do not borrow Addition material; its owning package must run its own authorized existing producer contract.
+- Reused exact Candidate 922 XRepo evidence from the existing master and audit (Contract 140/0 + 4 subtests; E2E 39/0, verified). Active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. Native provenance is still BLOCKED: pinned integrated Mays checkout absent; this Windows/Python 3.15 run also retains 142 context/platform/live skips. Next gate needs package-owner producer for dummy-a if authorized, then supported Python 3.14/Linux, loopback DynamoDB Local, and isolated exact-pin runner. No G04/G06 change, Orders integration/pin change, AWS, deployment, or Main action.
+- Plain pytest outside `unified_test_process.py` was also tried as a dependent-test diagnostic: **140 passed / 33 failed** because the isolated one-run bootstrap permit is deliberately unavailable in that process and Dummy-A evidence is absent. This is not a canonical Native result or justification to weaken isolation; the unified runner is canonical and its Addition-selected tests pass under its trusted child contract.
+
+## 2026-12-04 — Integrated G03/G04/G06 and final local acceptance recheck
+
+- Commander: GPT-6 Luna (`openai/gpt-6-luna`). Three isolated `general` workgroups were used for G03, G04 and G06; their exact model IDs were not exposed in the delegation results, so no model IDs are inferred. Reviewed and cherry-picked their distinct commits onto the exact branch: G03 `f90b134`, G04 `e16a8b9`, G06 `41a2ae4`. No implementation was accepted that weakens evidence gates, skip policy, IAM, or security findings. The G03 producer generated Addition evidence under its approved source contract. Windows `core.autocrlf` had materialized those hash-bound JSON files as modified despite matching Git blob object IDs; `.gitattributes` now requires LF for both exact evidence files. Hash validation passed after LF restoration, and focused dependent routing/worker tests passed **173/173**.
+- Fresh profiles on integrated source `41a2ae484c3c8b76f4fc6059f5d96087c12efc09`: `RIS_NATIVE` **3,406 passed / 0 failed / 142 skipped / 459 subtests**, provenance VERIFIED but profile BLOCKED; skip evidence COMPLETE. Counts are categorized in its JSON: local DynamoDB endpoint unavailable, Mays/XRepo context, parser/plan artifacts, live credentials, and Windows POSIX/symlink capability. `XREPO_CONTRACT` **140 passed / 0 failed / 0 skipped + 4 subtests** and `XREPO_E2E` **39 passed / 0 failed / 0 skipped**, both with exact Candidate 922 provenance VERIFIED. Reports: `docs/reports/dsgvo-ris-native-final-remediation.json`, `docs/reports/dsgvo-xrepo-contract-922-final-remediation.json`, `docs/reports/dsgvo-xrepo-e2e-922-final-remediation.json`. No report binds a source later than `41a2ae4`.
+- G03 therefore remains blocked: passing XRepo is preserved, but 142 Native skips remain and no full local acceptance is asserted. G04 remains blocked: no POSIX result or exact-source scan; **0/17** Gitleaks and **0/8** Trivy HIGH findings closed, no owner-backed data-class/retention evidence. G06 remains blocked: no existing IAM-independent owner identity; retain deny for `s3:ListBucketVersions`. The exact minimal owner/architecture choices are recorded in `docs/reports/RIS-DSGVO-G06-OWNER-IAM-REVIEW-01.md`. Overall G05/C1A/C1B-v2 is **NOT READY / NO-GO**.
+- No AWS mutation, credential use/change, deployment, pin change, paid resource, CMK/WAF, Main merge, or gate/skip policy change. Exact candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7`, backup `dae1d9c309c14e6e23a30c93c799fd4e5420dd5f`, and active pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` remain unchanged. Reports and this checkpoint are committed separately from the workgroup commits.
+
+## 2026-12-04 — Published exact-source POSIX and security workflow recheck
+
+- Pushed the separate G03/G04/G06 commits plus final local reports to the existing feature branch; remote HEAD verified at `49b2aa37e082f1bf4c95650785f29a395ee1d315`. Backup refs remain `dae1d9c309c14e6e23a30c93c799fd4e5420dd5f`; active Mays pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- Existing read-only compatibility QA run [47343966045](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47343966045) checked out exact source `49b2aa3` on Ubuntu/Python 3.14.10 and ran loopback DynamoDB Local. `RIS_NATIVE`: **3,459 passed / 0 failed / 89 skipped / 459 subtests**, skip evidence COMPLETE, but profile BLOCKED because integrated Mays checkout/provenance is absent in that workflow job and 89 context/platform skips remain. All **52** `tests/test_ris_admin_credentials.py` nodes passed, including the POSIX trust-anchor ancestor/symlink regressions. Hosted evidence is attached to the run; it does not turn the Native profile into acceptance.
+- Existing `security.yml` exact-source run [47343921662](https://github.com/maynowak/Mays-Recruiting-Intelligence-System/actions/runs/47343921662) completed on the same SHA. CodeQL passed and pip-audit found **0** vulnerabilities; Bandit reported **2,301** findings, Gitleaks emitted **20** SARIF alerts, and Trivy reported **8 HIGH** findings, so the mandatory security gate failed. The complete redacted summary is in the hosted run artifact; no matched secret values were copied here. These counts do not close any of the 17 original owner-tracked Gitleaks rows or any Trivy HIGH item. All owner/credential lifecycle and data-class/retention actions remain open.
+- No scanner suppressions, candidate-value inspection, credential operation, AWS mutation, pin/deployment/Main action, paid resource, or gate/skip-policy change. G05/C1A/C1B v2 remain **NOT READY / NO-GO**; G06 still retains fail-closed denial pending an IAM-independent owner identity.
+
+## 2026-12-05 — Security findings baseline consolidation v1 — PROPOSED / NOT ACTIVE
+
+- Exact source baseline: `0e8d2262bb1e637da1ab9617b41796c3dffb299e`, Security QA run `47414424714`; normalized all 2,684 findings with hosted artifact IDs retained in `docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json`. Stable IDs omit line numbers; CodeQL uses SARIF partial fingerprints; Gitleaks is identified only by redacted scanner/rule/path/cause anchors. No matched values are stored.
+- 2,112 findings are `EXPECTED_TEST_BEHAVIOR`: 2,103 Bandit B101 assertions under tests, four Bandit B103 findings and five CodeQL overly-permissive-file findings in `tests/test_ris_admin_credentials.py`, based on retained triage/test evidence. Remaining 572 are `OPEN`; this includes all 20 Gitleaks findings (HIGH, no wholesale acceptance) and all eight Trivy HIGH findings. No `ACCEPTED_RISK` decisions were created.
+- Added optional stable-ID comparison to `scripts/security_qa_report.py`; baseline parsing rejects invalid/unsupported decisions, missing evidence, duplicate identities and incomplete accepted-risk metadata. Comparison reports new, changed, severity-worsened and expired decisions, and is explicitly not used by the active workflow gate. The existing strict zero-findings gate is unchanged.
+- Gate policy is documented as `PROPOSED / NOT ACTIVE` in `docs/security/RIS-SECURITY-GATE-POLICY-PROPOSAL-V1.md`; owner approval is required before activation. Focused report tests: **14 passed**. No AWS/Credential mutation, pin activation, or Main merge.
+
+## 2026-12-05 — Orchestra Git consolidation inventory 02 — STOP / no eligible code import
+
+- Verified exact integration base and remote: `feature/ris-mo-dsgvo-integration-05` at `d2b2acc161672aa9b7eaa658a614011d86e711ac`, clean before the inventory. Snapshot: 48 local branches, 93 remote-tracking refs, 49 worktrees (5 Git-marked prunable), and 4 open PRs, all drafts. No branches/worktrees/PRs were deleted or changed.
+- Classified exact ancestry and patch differences. The Agent Factory local tip `e35fc28` is already an ancestor despite being 37 commits ahead of its remote-tracking branch. Mays-Orders integration tips (`feature/ris-mo-dsgvo-orders-integration-06`, `feature/ris-mo-dsgvo-owner-subject-03`, `integration/ris-mays-orders-consolidation-01`) are ancestors. CodeQL/Bandit changes and most G03/G04/G06 QA/evidence commits are already represented by ancestors or patch-equivalent changes. The Linux builder has a registered current CI job from later `d04a456`/`2f2a337` changes; do not transplant its older task-branch workflow snapshot.
+- The only open PRs are #21 (installer plan metadata; draft/no merge), #19 (DSGVO evidence; draft), #14 and #11 (consent documentation; drafts). PR #21 contains unique installer `plans_dir`/entry-point changes but has no merge approval; leave it for the PR owner. The standalone partner-erasure-route commit and consent/P0 development branches are distinct product/API or policy work, not authorized by this consolidation scope. G06 self-assumed owner-session work does not resolve the existing IAM-independence blocker. No code cherry-pick or merge is justified.
+- Four existing worktrees contain user/uncommitted material (partner-profile branch; DSGVO compliance generated privacy evidence; G03 diagnostic report; Adoption-09A generated module/report). They were not edited. Five stale worktree registrations remain marked prunable; no cleanup was attempted. Existing security baseline V1 and proposed/not-active gate policy are unchanged.
+- Targeted current-branch regression tests (`test_build_mays_orders_transport_outputs.py`, `test_g06_iam_scope.py`, `test_security_qa_report.py`) passed **34/34**; `git diff --check` passed. No feature source change was introduced; current integration remains at its base pending owner decisions. No AWS, deployment, pin activation, branch deletion, gate activation, or Main merge.
+
+## 2026-12-05 — Orchestra Git cleanup review 03 — approval packet only
+
+- Reused the prior inventory and verified `feature/ris-mo-dsgvo-integration-05` at exact `BASE_HEAD=56b3b5361453daf1971555ed173b4994ac34c488`, clean and equal to origin. No code change or destructive cleanup.
+- PR #21 is still a draft, explicitly says not to merge without review, and has no merge/owner decision. Its commit `320072b` is independent of the DSGVO product scope; its plans-dir durability and `python -m installer` entry changes may be useful installer maintenance, but cannot be imported as authorized DSGVO work. Leave PR/branch intact pending its review.
+- `db5ba54` addresses a real Jobsearch BFF route mismatch and reuses the established erasure lifecycle, but it adds an externally reachable partner-authenticated API route and Terraform/OpenAPI surface. The current capability contract still names `POST /me/erasure` as the sole implemented path; the baseline requires explicit RIS and Jobsearch owner approval for the partner auth/route boundary. Required owner decisions are absent, so not integrated.
+- Consent rollout wiring from `2cf7591` is already an ancestor and defaults remain off. The remaining `2dd89be` strict invalid-value fail-closed parsing / additional tests are not integrated; the current DSGVO acceptance scope does not establish that they are required, and no separate scope/compatibility authorization was found. P0 security-gate changes likewise remain outside this task; no gate activation.
+- The five previously identified prunable registrations remain: `ci-clean-check2` (75d62c1), `ci-sim-final` (75d62c1), `ris-application-persistence-v1` (394d290; branch `deploy/ris-agent-test-2026-11-12`), `ris-dev2-mo-rc4-upgrade-e2e-01` (6655502; branch `feature/ris-dev2-mo-rc4-upgrade-e2e-01`), and `ris-mo-addition-e2e` (09a6a50; branch `feature/ris-analysis-integration-07`). Prunable means stale registration only, not permission to remove any surviving directory or branch; inspect/reconcile each individually after approval.
+- Protected dirty worktrees remain untouched: `C:/Users/DCI-Student/projekte/Mays-Recruiting-Intelligence-System` (`feature/ris-partner-profile-persistence-v1`), `.../ris-dsgvo-compliance-01`, `.../ris-dsgvo-g03`, and `.../ris-mo-dsgvo-adoption-09a-build` (detached). Do not remove these worktrees or their branches until their owners preserve/reconcile local changes.
+- No destructive cleanup approval was executed. Candidate list and explicit approval request are provided in the task response; no branch deletion, worktree removal, history rewrite, AWS mutation, deployment, pin/gate activation, or Main merge.
+
+## 2026-12-05 — RIS Git cleanup 04 — prunable registrations only
+
+- Confirmed clean integration branch and exact requested base `9120dfe885920b2e9cb7ddc74c7363538e645a61`, equal to origin. `git worktree prune --dry-run --verbose` listed exactly the five approved stale registrations, each with a missing Git-dir target. Inspected all five paths before cleanup: four were absent; `ris-mo-addition-e2e` existed with nine immediate entries and no `.git` entry.
+- Ran `git worktree prune --verbose`; it removed only Git administrative registrations `ci-clean-check2`, `ci-sim-final`, `ris-application-persistence-v1`, `ris-dev2-mo-rc4-upgrade-e2e-01`, and `ris-mo-addition-e2e`. The surviving `ris-mo-addition-e2e` directory was not removed or modified. A subsequent prune dry-run reported no further stale registrations.
+- Verified the four protected dirty worktrees are unchanged and still present. No branches or PRs were deleted; the related branches `deploy/ris-agent-test-2026-11-12`, `feature/ris-dev2-mo-rc4-upgrade-e2e-01`, and `feature/ris-analysis-integration-07` remain. PR #21 and the partner-erasure and consent/P0 work remain separate and untouched. No product files changed; no AWS mutation or Main merge.
+
+## 2026-12-05 — Orchestra security gate final 01 — review only / not activated
+
+- Starting branch was clean at exact `896bc58b27756a9b7a817ce0e933c09ed78ed46d`, equal to origin. Reused baseline V1 and gate-policy proposal; no Git cleanup/consolidation reopened and no workflow activation, AWS/credential/pin mutation, deployment, or Main merge.
+- Verified exact Security QA run `47414424714` at source `0e8d2262bb1e637da1ab9617b41796c3dffb299e`; full consolidated report and all five raw scanner artifacts were available/unexpired. The report is complete: 2,684 rows (Bandit 2,311; CodeQL 345; Gitleaks 20; Trivy 8), pip-audit 53 dependencies/0 advisories. Required strict gate failed on reported findings. Full raw artifact IDs and safe-retention limitation are recorded in `docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md`; no Gitleaks matched values were printed or committed.
+- Adopted the existing 2,112 evidence-backed test-fixture dispositions. Reviewed the remaining eight Bandit B101 rows in the Addition privacy pytest module; classified only these as `EXPECTED_TEST_BEHAVIOR` with test-file/report evidence. Baseline remains 2,684 rows: 2,120 expected test behavior, 564 open. All 20 Gitleaks and eight Trivy HIGH findings remain open. No other findings were bulk-dismissed or accepted.
+- Classified the remaining 564 by scanner/rule/cause in the security review. No confirmed exploitable runtime defect was established from the remaining pattern hits; the Actions workflow input-driven exact-source execution remains an open CI trust-boundary review, subprocess/error-path heuristics remain contextual, and configured Trivy risks remain pending owner decisions. Existing no-CMK/no-additional-WAF architecture is preserved without representing pending residual-risk approval as closed.
+- Replayed the existing normalizer/comparator over the original raw artifacts with the exact source SHA: 2,684 findings, complete reports, zero new/changed/severity-worsened/expired/reopened/missing IDs, 564 open/unreviewed IDs. The archived consolidated SARIF severity for Gitleaks was WARNING; current normalization and baseline conservatively treat all 20 as HIGH. Raw evidence is unchanged.
+- Hardened comparison-only checker: duplicate/missing current finding IDs now fail closed; unresolved HIGH/CRITICAL or UNKNOWN `BACKLOG` items remain blockers. Added regressions. Updated policy to require named reviewer identity for reviewed dispositions and access-controlled raw-artifact retention. Active `security.yml` and branch protection are unchanged; reviewer/owner approval and a fresh exact-HEAD full scan remain prerequisites, so activation is not ready.
+- Focused tests: `tests/test_security_qa_report.py` **16 passed**; Addition privacy test module **2 passed**; `git diff --check` passed. No source runtime vulnerability correction was evidenced/needed in this review; technical changes are gate-comparison correctness and evidence-backed baseline classification only. Stop before activation.
+
+## 2026-12-05 — Orchestra remote branch cleanup 01 — approval packet only
+
+- Reused the completed consolidation inventory. Verified exact `BASE_HEAD=9572913289662c06a24f700c6979ae7b1141c94d`, clean and equal to origin. Queried only the previously identified integrated candidate refs and verified each current GitHub remote SHA against its tracking ref; no full inventory refresh, remote deletion, or code consolidation.
+- The following 15 remote tips are exact ancestors of BASE_HEAD (zero commits in `BASE_HEAD..remote-tip`), not current open-PR heads, and not checked out in a registered worktree. These are **approval candidates only**; full branch HEADs are in the table for exact review.
+
+| Remote branch | Remote HEAD | Proof |
+|---|---|---|
+| `docs/ris-consent-release-05` | `72e5a3efdfd463b5698e6d2310b69c4a2827cf3c` | ancestor; 0 unique commits |
+| `feature/integration` | `a3bae15b822e3d6e196c0f7acd667954d883d213` | ancestor; 0 unique commits |
+| `feature/mays-xrepo-orchestration-01` | `afc81039c426e581636ceaa13c77b151a22c8f40` | ancestor; 0 unique commits |
+| `feature/mays-xrepo-shared-state-reconciliation-02` | `0e59f67ddcce400dff92cd4dcf63756b98f09e2d` | ancestor; 0 unique commits |
+| `feature/mo-module-installer-ris-dev2-2026` | `73965e3964ec86fe265a0cce5670e58bf77ceacf` | ancestor; 0 unique commits |
+| `feature/ris-agent-analysis-orchestration-04` | `b05d78a609cab0c1ddc842bc920c4f9718e016be` | ancestor; 0 unique commits |
+| `feature/ris-analysis-integration-07` | `09a6a502d8b0b810d4e97aafb96241411f592a33` | ancestor; 0 unique commits |
+| `feature/ris-application-persistence-v1` | `b001cbd68ee491244ed792eb2a3ae248d2425cbc` | ancestor; 0 unique commits |
+| `feature/ris-consent-deployment-unblock-03` | `d3b4de818648467409a9838ec7ea450329a242f5` | ancestor; 0 unique commits |
+| `feature/ris-dev2-ats-agent-pinned-core-01` | `cae9b3647fcf90032fee576a6ac3c2a0544fd48b` | ancestor; 0 unique commits; newer local ref retained |
+| `feature/ris-jm-agent-standardization-01` | `ca407494fe829ea8407866a91fcb7b45b913e3ca` | ancestor; 0 unique commits |
+| `feature/ris-jobsearch-application-ext-01` | `d27f0c3f1740bfd34eaecc169db63f3c7d3afa7d` | ancestor; 0 unique commits |
+| `feature/ris-mo-addition-agent-e2e-01` | `ff242810ee3945789f62cc16e4ed06075399d0b1` | ancestor; 0 unique commits |
+| `feature/ris-privacy-r08-gate-b-orchestration-01` | `8124b6abc7b0553cbcebc44b1634ded5450bf46c` | ancestor; 0 unique commits |
+| `feature/xrepo-ris-consent-recovery-01` | `e215da5fb83c9600f67871d55e82ea4dc9cf8a3f` | ancestor; 0 unique commits |
+
+- Other exact-ancestor remotes are integrated but **not deletion candidates** because they remain checked out in registered worktrees or are active/protected:
+
+| Remote branch | Remote HEAD | Retention reason |
+|---|---|---|
+| `feature/ris-partner-profile-persistence-v1` | `ef5d884fd7502112b3b25f848c6b0f454bd2bff5` | protected dirty worktree |
+| `docs/ris-mays-orders-integration-dossier-01` | `cd6a88b0805aa24cbf69307dd1f5870d8de0d5c2` | registered worktree |
+| `feature/ris-dsgvo-compliance-01` | `ed17bf6b712ff58c8722eb92f11fa79bb839c764` | protected dirty worktree; open PR #19 |
+| `integration/ris-mays-orders-consolidation-01` | `047144e3555f176ad6d29aba0793d67586146cf9` | registered integration worktree |
+| `feature/ris-mo-dsgvo-integration-05` | `9572913289662c06a24f700c6979ae7b1141c94d` | active integration branch/worktree |
+| `feature/ris-mo-dsgvo-orders-integration-06` | `81acac15e2fd1db59bd87477ec61615125935597` | active integration worktree |
+| `feature/ris-mo-dsgvo-owner-subject-03` | `dbf8c3410c9860694b6d98e12d43abb638fa1052` | active integration worktree |
+
+- **Patch-equivalent/superseded but not deletion candidates:** divergent G03/G04/G06 evidence/security refs, CodeQL/Bandit QA refs, and the older Linux module-builder task ref remain outside the ancestry-proven candidate set. Prior audit classifies relevant portions as represented by newer implementation or as stale/blocked evidence, but those refs still contain non-ancestor commits and/or are checked out in worktrees; preserve until a separate per-ref unique-commit/owner review.
+- **Explicitly retained:** `main`; active integration refs `feature/ris-mo-dsgvo-integration-05`, `feature/ris-mo-dsgvo-orders-integration-06`, `feature/ris-mo-dsgvo-owner-subject-03`, and `integration/ris-mays-orders-consolidation-01`; all current open-PR heads (#21, #19, #14, #11); every branch checked out in a registered worktree, including the four protected dirty worktrees. The pre-existing directory `ris-mo-addition-e2e` remains untouched even though its stale worktree registration was pruned earlier.
+- No branch was deleted. A bundled remote-delete approval must explicitly authorize the 15 names above; retain their local refs (including the newer local `feature/ris-dev2-ats-agent-pinned-core-01`) and all local commits. No force-delete/history rewrite, Main merge, gate activation, or AWS operation.
+## 2026-12-05 — Orchestra Task A: Gitleaks evidence reuse at `9570bc4`
+
+- Starting HEAD was the requested exact base
+  `9570bc466f0827dbfcf6cc5576baef6b5b01ebfd`, clean on the task worktree.
+  Reused the complete retained 20-hit Gitleaks evidence for exact source
+  `0e8d2262bb1e637da1ab9617b41796c3dffb299e` / run `47414424714`; no scanner,
+  secret inspection, or approved-fixture re-analysis was performed.
+- Updated the existing security review with cautious producer/issuer/fixture
+  groupings and concrete owner evidence/action requests. Existing 17-case owner
+  worksheet and contextual evidence do not establish safe exact-match mapping
+  to these 20 alerts; its documentation location is not issuer proof. All 20
+  remain individually OPEN/HIGH. No valid/synthetic/revoked claim, risk
+  acceptance, suppression, or credential action is made.
+- Outstanding approvals: per-alert producer/issuer or direct fixture-rejection
+  evidence from RIS machine-credential/P17/R08/DEV2/ATS/P22 owners; Mays-Orders
+  producer/issuer mapping; separate Jobsearch issuer/profile status; and
+  security evidence-provenance mapping for the stale worksheet location. If
+  any mapped credential is usable, its authorized owner must approve and
+  complete rotation/revocation. No source/code change was justified; no tests
+  were applicable. Existing 2,120 fixture classifications were left untouched.
+
+## 2026-12-05 — Orchestra Task B: Trivy HIGH evidence reuse at `9570bc4`
+
+- Reused exactly the eight Trivy HIGH rows and raw-artifact provenance already
+  recorded in Security QA run `47414424714` / source
+  `0e8d2262bb1e637da1ab9617b41796c3dffb299e`; no scanner rerun or new finding
+  was introduced. Reviewed the referenced Terraform source and existing
+  security review only.
+- Added a grouped owner decision packet in
+  `docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md`, correlating all eight
+  IDs with their resource, actual/design data class, evidenced protections,
+  and required owner attestation: root data, analysis job artifacts, CloudTrail
+  log bucket/trail, user documents, private health state, and public static
+  health presentation/distribution. Explicit SSE-S3 is already configured on
+  the six buckets; CloudTrail has no configured customer key. Documents are
+  treated as potentially sensitive; health projection is described as coarse
+  operational status with code-level payload/PII exclusions. Source alone
+  does not prove live account configuration, every stored object's class, or
+  app-layer encryption.
+- No technical fix was evidenced as warranted: preserve SSE-S3/SSE-SQS; no
+  CMK, additional WAF for the static non-PII health projection, new paid
+  resource, suppression, risk acceptance, or status closure. All eight remain
+  visible OPEN/HIGH; baseline and inactive gate policy are unchanged.
+- Pending approvals are explicit per-owner attestations on actual data class,
+  retention/access boundary and deployed controls, plus residual-risk
+  decisions for SSE-S3/CloudTrail managed encryption and the public health
+  exposure. If an owner rejects the profile, separate scoped approval is
+  required before technical/cost/architecture changes. Documentation-only;
+  no tests applicable, no AWS/Terraform operation, no deploy or Main merge.
+## 2026-12-05 — RIS-MO-DSGVO-INTEGRATION-05 Task D — retention decision bundle
+
+- Reused the existing R04 retention proposals and source-based inventory; did
+  not invent periods or characterize existing operational TTLs as legal
+  retention approvals. Narrowed the open items to actual missing decisions:
+  RIS class/purpose/basis/period/exception/deletion-owner approval and payload/
+  TTL coverage attestations; provider-owned Mays-Orders/results retention and
+  subject-rights evidence; CloudTrail identifier/retention classification; and
+  backup/PITR/state bounds plus restore reconciliation.
+- Explicitly distinguished existing operational controls (cursor/idempotency,
+  WorkItem, Analysis, queue and log periods) from ungoverned legal schedules.
+  Preserved TMP-S3, technical lifecycle, WorkItem/idempotency behavior, transport
+  deadlines and all lifecycle flags. No code, architecture, flags, AWS state,
+  provider data or retention configuration changed. No product/legal decision
+  was made on behalf of an owner.
+- Documentation-only review; no focused test applies. `git diff --check` passed.
+  No AWS/provider operation, lifecycle change, Main merge, or gate change.
+## 2026-12-05 — Task E: map the 89 RIS_NATIVE skips
+
+- Reused the complete `skipped_tests` inventory from hosted report
+  `docs/reports/RIS-NATIVE-HOSTED-47381458342.json`; added a node-ID-level map
+  at `docs/reports/RIS-NATIVE-89-SKIP-TEST-MAP.md`. Exactly 89 unique nodes are
+  classified: 55 XRepo-context nodes, 9 Mays module-artifact nodes, 13 parser
+  prerequisite nodes, 8 credential-gated live checks, and 4 absent optional
+  plan-fixture nodes. Every ID retains its recorded skip reason.
+- Reused existing Candidate 922 evidence without rerunning broad suites:
+  MAYS_MODULE Ubuntu run `47402108902` (builder 149/149; provenance VERIFIED),
+  XREPO_CONTRACT (140 + 4 subtests; provenance VERIFIED), and XREPO_E2E 39/39.
+  The map warns that aggregate profile counts do not prove per-node coverage;
+  exact node-ID overlap and source binding must be checked before saying any
+  skipped node is evidenced. No contextual profile result is relabeled as
+  Native PASS. Native remains 3,472/0/89 and BLOCKED.
+- Parser/plan prerequisites remain unproven; eight AWS nodes remain LIVE-only
+  and NOT RUN. No credentials, AWS operation, broad scan, test rerun, or shared
+  final QA was performed. Commander coordinates the exact combined run.
+
+## 2026-12-05 — Orchestra Task A follow-up: GL-01–GL-20 exact baseline mapping
+
+- Reused baseline V1, the existing 17-row owner worksheet, historical owner
+  evidence, and existing contextual evidence for the two later findings.
+  Added `docs/security/RIS-GITLEAKS-OWNER-RECONCILIATION-01.md`, mapping each
+  GL-ID to its exact baseline finding ID by path/line (not ordinal assumption),
+  producer/fixture boundary, unresolved owner action, and a separate approval
+  request for any required owner-performed revocation/rotation.
+- GL-01–17 and GL-20 remain visible OPEN/HIGH. Existing producer/lifecycle
+  context does not bind those rows to an issuer, exact fixture, or current
+  credential status. Jobsearch GL-12–15 remain with the separate Jobsearch
+  owner/operator `maynowak`; no new admin system was introduced. GL-17/20
+  historical locations remain unresolved pending source/path provenance.
+- Formalized only evidence-supported context: GL-18 documentation prose as
+  `FALSE_POSITIVE`; GL-19 fake-backed local test marker as
+  `EXPECTED_TEST_BEHAVIOR`. Raw finding rows remain in baseline. No accepted
+  risk or fixture approval set was added/changed.
+- GL-02's current documentation line is already masked with `[REDACTED]` at
+  this worktree's BASE_HEAD. This follow-up made no further masking edit because
+  the checked-in evidence does not establish a distinct remaining span.
+  Credential status remains separately OPEN; masking itself does not establish
+  expiry, revocation, or non-authentication.
+- No scan rerun, secret-value inspection/output, credential test/contact,
+  issuer lookup, credential mutation, or AWS operation. No tests apply to these
+  documentation/baseline evidence edits. `compare_baseline([], baseline)`
+  accepted the updated schema/dispositions; all 20 Gitleaks rows remain present
+  (18 OPEN, one FALSE_POSITIVE, one EXPECTED_TEST_BEHAVIOR). `git diff --check`
+  passed.
+## 2026-12-05 — Orchestra Task A: GL-02/17/20 evidence-only follow-up
+
+- Confirmed GL-02's current documentation line is masked in the checked-in
+  source. No additional redaction was supportable from the retained evidence;
+  no value or match was inspected or emitted.
+- Reused the checked-in baseline and reconciliation only. They bind GL-17 and
+  GL-20 to historical path/line metadata, but the available source-bound record
+  does not recover the exact historical match or establish whether either
+  finding is non-authenticating documentation. Both remain visible OPEN/HIGH;
+  no issuer, fixture, or credential-status claim is made.
+- GL-18/19 are CLOSED separately and were not reopened or edited. No scan,
+  credential test, credential mutation, or AWS operation was performed. No
+  focused test applies to this audit-only clarification; `git diff --check`
+  passed.
+## 2026-12-05 — Agent B: Gitleaks GL-01, GL-03–11 evidence review
+
+- Reused the retained exact-source Gitleaks/owner evidence and existing
+  producer/issuer worksheet; no scanner rerun, credential authentication,
+  secret-value handling, owner contact, or AWS operation was performed.
+- Reviewed exact baseline mappings and per-case producer context in
+  `docs/security/RIS-GITLEAKS-OWNER-RECONCILIATION-01.md`, the owner decision
+  sheet, and `docs/security/RIS-SECURITY-GATE-FINAL-01-REVIEW.md`. Producer
+  reports describe synthetic R08 records, canary/readiness fixtures, controlled
+  lifecycle actions, and transport setup, but retained evidence does not
+  correlate any specific matched row to an exact fixture or issuer record.
+  Synthetic context and unrelated cleanup/revocation therefore do not establish
+  that a match is non-authenticating or revoked.
+- GL-01 and GL-03–11 remain individually OPEN/HIGH. No implementation defect or
+  safe code remediation is evidenced. Owner blockers remain per-row match-to-
+  producer/issuer mapping followed by direct fixture rejection or issuer-side
+  status; any rotation/revocation is for the authorized credential owner.
+  Existing upgrade safeguard evidence was not repeated or re-reviewed.
+## 2026-12-05 — RIS-DEV2-TEARDOWN-PREPARATION-02 — blocked review
+
+- Preparation/review reference only; not Destroy or data-deletion approval.
+  Reverified base HEAD `4495925aef82fb5b58963db233ddcc8cc7194b5a`, account
+  `262370457690`, region `eu-central-1`, workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79.
+- Ran the existing installer `destroy --plan-only --no-composite` path with
+  the explicit reference. Plan shape 0 add / 0 change / 274 delete / 0 replace;
+  SHA-256 `3fe1db02b8e3b901848cd427975b038e4de3f5f9b597fde7d505d60eb6aaee73`.
+  Plan-only stopped at `is_plan_safe` on the embedded Mays-Orders Cognito user
+  group delete; no shared guard pass or approval-ready plan is claimed.
+- Targeted read-only metadata review: 42 DynamoDB rows; 13 Orders rows (11
+  PENDING, 2 CONFIRMED; three post-Nov-18 rows lack the historical
+  synthetic-only coverage); one enabled/confirmed DEV2 Cognito user; one
+  visible DLQ message; two Health Public versions; 11,853 DEV2 CloudTrail
+  versions. Proposed interim CloudTrail disposition is preserve in place with
+  no expiry/deletion until owner decision. Root Data remains empty but its
+  IAM wiring and unconditional guard remain; no external/shared dependency was
+  found in reviewed configuration.
+- No AWS resource/data mutation, plan apply, pin activation, or Main merge.
+  Exact evidence, delete-scope counts, and genuinely missing dispositions are
+  in `docs/reports/RIS-DEV2-TEARDOWN-PREPARATION-02.md`.
+## 2026-12-05 — RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03 — guarded lifecycle
+
+- Completed the DEV2-only destroy lifecycle contract in the existing installer;
+  no blanket delete permission or bypass. Exact account/region/project/workspace,
+  explicit overall/data/CloudTrail references, existing workspace, state
+  lineage/serial/address stability, and plan-address membership in that state
+  are required. Nested generated Mays-Orders Cognito pure deletes are now
+  covered only in the same DEV2 destroy scope. Root Data is allowed only for a
+  pure delete of exact bucket `ris-dev2-dev-data` when all lifecycle references
+  are present; ordinary upgrades and other projects remain protected.
+- One post-correction plan-only run verified account `262370457690`, region
+  `eu-central-1`, workspace `ris-dev2`, state lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79 before/after, 291 state
+  addresses, and all 274 planned deletes as state-owned. Shape 0/0/274/0;
+  SHA-256 `8007c801c5ab5c66fab9371c088ead8e2ae0afe3c508d17d4a228d8cc55311ae`.
+  It is diagnostic only and BLOCKED: current-data owner reference and explicit
+  CloudTrail disposition/source-empty evidence are absent. CloudTrail history
+  remains protected. All guards reported together; no Apply/Destroy.
+- Tests: focused installer/plan/shared guards **88 passed**. No AWS resource or
+  data mutation, no pin activation and no Main merge. Consolidated remaining
+  data decisions and exact guard semantics:
+  `docs/reports/RIS-DEV2-TEARDOWN-CONTRACT-CLOSURE-03.md`.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-04 — approval package pending
+
+- Resumed from exact `BASE_HEAD=9d006d721a09a3e75aa340cbb9bc05ea6e176ca7`; branch
+  `feature/ris-mo-dsgvo-integration-05` matched origin and was clean. Reused
+  closure evidence: 88 targeted tests, 274-delete prior review, current data
+  counts and serial/lineage. No duplicate AWS discovery or tests run.
+- Prepared one owner approval package for 29 RIS DynamoDB rows, 13 Orders rows,
+  one current Cognito user, one current DLQ message, two Health Public versions,
+  and exact empty Root Data bucket. Owner-confirmation gaps remain for the
+  tenantless WorkItem, Offer/catalog seeds, three later Orders entries,
+  current Cognito identity, DLQ message, and exact Health versions.
+- Targeted archive-path check found `archived-evidence/cloudtrail-v1` has 374
+  tracked files / 577,793 local bytes and is historically tied to a separate
+  Mays E2E test account (`240571105849`); it is not assumed to be a safe DEV2
+  destination. Existing `ris-agent-cloudtrail` is active/shared and not assumed
+  to be an archive target. CloudTrail disposition remains unselected; no copy,
+  stop-logging, lifecycle change, or delete occurred.
+- Approval package:
+  `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. No AWS
+  mutation, Terraform plan/apply, pin activation, or Main merge. Waiting at the
+  combined data/Audit Owner mutation approval gate.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-05 — partial data cleanup; S3/CloudTrail gated
+
+- Confirmed clean branch at `f25bda618a9e3a80f976405f4fb38fccd7a61c30`, AWS
+  account `262370457690`, principal `devnemo`, region `eu-central-1`, reported
+  workspace name `ris-dev2`.
+- Owner explicitly approved 29 RIS DynamoDB test items, 13 Orders test items,
+  the confirmed DEV2 Cognito test identity, one DEV2 DLQ test message, and both
+  DEV2 Health Public versions. Root Data approval is conditional on exclusive
+  DEV2 ownership, non-use and empty state. CloudTrail source deletion requires
+  successful archive verification and a separate explicit approval.
+- Executed only the approved DynamoDB deletes (29 + 13), exact Cognito user
+  delete (1), and DEV2 DLQ purge (preflight visible=1 / not-visible=0). Strongly
+  consistent post-scans verified all seven tables empty; Cognito list verified
+  0 users and DLQ approximate counts were 0/0. No identifiers or record values
+  were added to Git.
+- S3 preflight differed from historical evidence: Health Public has two current
+  null-version objects plus one delete marker; Root Data has one null-version
+  object plus one delete marker (not empty). No S3 version/marker mutation.
+  Direct Terraform state commands from repo root had no local state; the
+  prescribed installer state pull with documented backend parameters then
+  verified lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79, 288
+  resource blocks, and exact DEV2 state addresses for both buckets. Root Data
+  fails its required empty-state condition; no Destroy plan created.
+- Updated the existing approval package with execution evidence, blockers and
+  same-account private S3 Standard CloudTrail archive proposal, integrity and
+  recovery procedure, retention decision and explicitly rough cost assumptions.
+  No CloudTrail destination created, no source changes, no paid resources, no
+  tests rerun, no pin activation and no Main merge.
+- Report: `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`.
+  Lifecycle remains gated on resolving unexpected S3 contents and approving the archive target,
+  retention, costs, and subsequent CloudTrail source disposition.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-06 — Health cleaned; final archive approval pending
+
+- Resumed from exact `BASE_HEAD=25ae6abc41b7a188a93c895a727544be1707b077`,
+  clean branch/remote. Reused the verified installer state (AWS account
+  `262370457690`, workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79); no installer changes or
+  tests rerun.
+- Targeted S3 preflight verified Health Public bucket DEV2 tags and same-state
+  CloudFront ownership. The previously observed Delete Marker was already
+  absent; the two approved Null versions (`health.html`, `public-status.json`)
+  were deleted and verified absent (0 versions / 0 markers).
+- Root Data recheck: 0 versions / 0 markers and DEV2 tags/state ownership.
+  No external bucket policy, replication, notifications, access logging or S3
+  access points found; source search found no runtime reference to this exact
+  bucket. A DEV2 Lambda IAM S3 permission remains, and the active trail selector
+  has `DataResources=[]`, so runtime non-use is not conclusively auditable.
+  No Root Data mutation; conditional deletion remains unproven/gated.
+- Updated report with a same-account private archive proposal bounded to the
+  requested 90-day event retention, candidate bucket name
+  `ris-dev2-cloudtrail-archive-262370457690`, integrity/recovery process and
+  estimated $0.102 cap (pricing assumption, not live verified). No archive
+  resource, Trail change, CloudTrail copy/delete, Destroy/Apply, or Main merge.
+- Added post-Apply synthetic DEV2 upgrade and partner-data migration checks to
+  the future live acceptance scope; no production partner pages are in scope.
+- Report: `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`.
+  Waiting for final archive creation/Trail-stop approval, the Root Data
+  non-use evidence/owner acceptance, and the later separate CloudTrail source
+  delete approval before fresh Destroy planning.
+## 2026-12-05 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — archive verified; source cleanup approval pending
+
+- Resumed from exact `BASE_HEAD=011639c01611b5cf369869f90d8eed0dd47d1297`;
+  branch was clean and matched origin. Verified AWS account `262370457690`,
+  principal `devnemo`, region `eu-central-1`, installer workspace/state lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / serial 79.
+- Confirmed `ris-dev2-trail` is the state-owned, non-organization DEV2 trail
+  writing to `ris-dev2-cloudtrail-262370457690`; shared `ris-agent-trail` was
+  not modified. Before stop: 11,913 versions / 23,887,387 bytes / 0 markers.
+- Following owner approval `RIS-DEV2-LIFECYCLE-EXECUTION-07`, created
+  `ris-dev2-cloudtrail-archive-262370457690` in the same account/region and
+  verified SSE-S3, Block Public Access all enabled, Bucket Owner Enforced,
+  account-bound and TLS-only bucket policy. No versioning, lifecycle,
+  scheduler, monitoring resource, Git copy or cross-account transfer.
+- Stopped only `ris-dev2-trail`; management event time `2026-12-05T18:22:23Z`;
+  `IsLogging=false`. First post-stop inventory: 11,914 versions /
+  23,891,260 bytes / 0 markers; waiting for late final log/digest delivery.
+- Final stable source inventory: **11,950 versions, 0 markers, 23,921,424
+  bytes**. All versions copied at version-specific keys; every source/archive
+  byte stream matched SHA-256. Archive prefix count/bytes matched source.
+  Seventeen active-region digest intervals cover the stop time (latest end
+  `2026-12-05T19:18:50Z`). Trail remains stopped.
+- Stored manifest and SHA sidecar readback verified; manifest SHA-256
+  `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`.
+  Restored one log and one digest sample outside Git and verified their hashes.
+  11,948 entries use event/digest time for 90-day expiry; the two flagged
+  LastModified fallbacks are empty 0-byte directory placeholders.
+- Manifest cost field `$0.070971` omits destination HEAD and repeated final
+  LIST/digest polling requests. Conservative post-run request reconciliation
+  (11,950 copies, source GETs, destination HEAD+GET, control/restore and final
+  polling) is approximately `$0.083` including 90-day storage, below owner cap
+  `$0.102` using the same assumed unit rates; not an invoice. No
+  monitoring/scheduler infrastructure. No source versions or
+  markers deleted. No Destroy/Apply plan, production/shared-trail changes.
+- Report:
+  `docs/reports/RIS-DEV2-LIFECYCLE-EXECUTION-04-APPROVAL-PACKAGE.md`. Asking
+  separate owner approval to permanently delete the exact 11,950 source
+  versions from `ris-dev2-cloudtrail-262370457690`; after approval verify
+  source-empty, then create fresh plan-only Destroy and retain its separate
+  execution approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — source archive-cleanup approved and executed
+
+- The user separately approved permanent deletion of exactly 11,950 source
+  object versions (including two empty 0-byte prefix placeholders), with 0
+  delete markers, from `ris-dev2-cloudtrail-262370457690`. Approval was
+  obtained after archive verification; the DEV2 trail remains stopped.
+- Immediately before deletion, account, stopped trail, archive security,
+  manifest SHA-256 `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`,
+  source key/version set, count (11,950), and bytes (23,921,424) matched the
+  verified archive manifest. Deleted only those exact key/version pairs in
+  batches. Postcheck: **0 versions / 0 delete markers**; archive retained.
+- Reconfirmed AWS account `262370457690`, principal `devnemo`, region
+  `eu-central-1`, installer workspace `ris-dev2`, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 79. Owner accepted the Root
+  Data evidence limitation and authorized the empty exclusive DEV2 bucket's
+  inclusion in the guarded teardown; no extra instrumentation added.
+- Fresh installer `destroy --plan-only --no-composite` is running with explicit
+  shared-teardown, data-disposition, and `archive-and-source-emptied` references.
+  No plan apply/Destroy execution. Plan hash/scope will be recorded after the
+  read-only plan guard completes and presented for separate approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-07 — Health Public exact version disposition
+
+- During teardown preflight, `public-status.json` in
+  `ris-dev2-dev-health-public` reappeared as a 139-byte untagged null version.
+  The earlier `exec07` plan (`185bbb8e...`) was not applied and is review-only.
+- Owner authorized deletion of the exact current object. Immediate pre-delete
+  check found `LastModified` had changed from reported `06:48:29Z` to
+  `06:53:29Z`; mutation correctly stopped. Owner then separately confirmed
+  deletion of the currently observed version.
+- Rechecked account `262370457690`, exact key, null VersionId, 139 bytes,
+  `LastModified=2026-12-06T06:53:29Z`, and no tags; deleted only that version.
+  Read-only postcheck: 0 versions / 0 markers for this key. No other Health
+  Public objects changed.
+- Fresh guarded installer `destroy --plan-only --no-composite` (`exec08`)
+  completed with explicit DEV2 disposition references. Plan SHA-256
+  `6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`; JSON
+  summary 0 add / 0 change / 269 delete / 0 replace. RIS `ris-dev2` workspace
+  including embedded `module.mays_orders[0]`; no separate Orders state; archive
+  bucket absent from changes. No Apply/Destroy.
+- Boundary conflict found: plan includes
+  `module.dynamodb.aws_dynamodb_table.jobsearches` delete. Live DescribeTable
+  for `ris-dev2-dev-jobsearches` returned ACTIVE, deletion protection false,
+  ItemCount 0 and TableSizeBytes 0. ItemCount is approximate; no scan/data
+  access was done. Since Jobsearch data must remain untouched, plan is not
+  eligible for apply approval until owner disposition clarifies whether this
+  exact DEV2 table may be deleted as empty or must be retained. No bypass or
+  target plan was created.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — exec08 final review
+
+- Owner `RIS-DEV2-LIFECYCLE-EXECUTION-09` authorized only the specific
+  `module.dynamodb.aws_dynamodb_table.jobsearches` delete, conditional on
+  exclusive DEV2 ownership and no productive partner dependencies. Verified
+  exact account/region/workspace/state lineage+serial; state/plan ID and ARN
+  are `ris-dev2-dev-jobsearches` and its `262370457690/eu-central-1` table ARN,
+  tag `Project=ris-dev2`; live tags also say `Environment=dev`. The separate
+  `ris-agent-dev-jobsearches` table is tagged `Project=ris-agent` and is not in
+  exec08.
+- Wiring and live IAM review: Terraform passes this table only to the current
+  project Lambda; live function and role are `ris-dev2-dev-agent`. The
+  `ris-dev2-dev-lambda-dynamodb-jobsearch` inline policy on that role is the
+  only found IAM reference to the exact table ARN. DynamoDB has no resource-
+  based policy. Within checked account/state/IAM scope, no productive partner
+  dependency identified. ItemCount/size zero were treated as approximate only.
+- Revalidated unchanged exec08 SHA-256
+  `6c05aabf18d12907c91c09be44c204d2dce78b9b2433604ed1ac68e001309758`;
+  JSON shape 0 add / 0 change / 269 delete / 0 replace. Installer safety and
+  explicit teardown gates pass. Exact approved Jobsearch table is the only
+  jobsearch-table deletion. Embedded Mays-Orders module is in RIS state; no
+  separate Orders component state.
+- Archive absent from plan; archive SSE-S3/BPA and manifest hash reconfirmed.
+  Shared `ris-agent-trail` remains logging, separate `ris-agent` table and
+  installation not in plan. Plan-listed Lambda permissions/Orders dispatch
+  policy reference DEV2 roles/functions/queue only. No Apply/Destroy performed.
+  Unchanged exec08 is ready for its separate final Destroy execution approval.
+- After the owner approved the exact exec08 plan, immediate pre-apply S3 check
+  found `public-status.json` had been recreated (null version, 139 bytes,
+  untagged, `LastModified=2026-12-06T07:33:28Z`). The plan was not applied; its
+  approved hash cannot be reused after state drift.
+- Owner separately approved disabling only EventBridge rule
+  `ris-dev2-dev-health-publisher-schedule` in account `262370457690` /
+  `eu-central-1` to stop recurring writes. Verified exact ARN and prior state
+  ENABLED / `rate(5 minutes)` before the mutation; disabled it and confirmed
+  State=DISABLED. Did not delete the new object version. Wait for stable empty
+  bucket, obtain separate object disposition, then create and reapprove a fresh
+  plan. Shared trail/archive untouched.
+
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — Health Public stabilized; exec10 planned
+
+- The user conditionally approved deletion only if the current
+  `public-status.json` null version (139 bytes, `LastModified=2026-12-06T07:33:28Z`)
+  remained unchanged and the publisher rule remained disabled after a 6-minute
+  stability window. All 12 checks passed; exact version/size/time/tags and
+  disabled rule were rechecked immediately before deletion.
+- Deleted only that version ID `null`; full bucket inventory then showed 0
+  versions / 0 delete markers. The DEV2 publisher schedule remains disabled.
+  No shared or production scheduler/object changed.
+- Started a fresh guarded installer `destroy --plan-only --no-composite` as
+  `exec10` with `RIS-DEV2-LIFECYCLE-EXECUTION-09` references. No Apply/Destroy.
+  `exec08` approval is not transferable; exec10 hash, scope and shape must be
+  validated and separately presented for final Destroy approval.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — exec10 final plan review
+
+- Confirmed after the approved 6-minute stabilization and exact Health Public
+  version deletion: full Health Public inventory 0 versions / 0 markers. Rule
+  `ris-dev2-dev-health-publisher-schedule` remains DISABLED.
+- Fresh installer plan exec10 SHA-256
+  `a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`;
+  Terraform JSON 0 add / 0 change / 269 delete / 0 replace; installer
+  destruction and shared-infrastructure gates pass. State lineage and serial
+  remain `a0bd361d-5cd1-a207-a8c0-e6888f0be082` / 79, workspace `ris-dev2`.
+- Reconfirmed account, Health Public/Root Data/CloudTrail-source buckets empty,
+  DEV2 trail stopped, shared `ris-agent-trail` logging, and archive SSE-S3/BPA
+  intact. Archive and separate `ris-agent` table/install are absent from plan.
+  Approved exact DEV2 Jobsearch table is included. Health publisher schedule
+  deletion is included and rule remains disabled pending teardown.
+- Presenting only exec10 hash for separate final Destroy execution approval;
+  prior exec08 approval is not carried forward. No Apply/Destroy executed.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — approved exec10 Destroy completed
+
+- Owner separately approved exact saved plan exec10 SHA-256
+  `a8a505337a560829135e0a8c3b888b0fe2eb8c072cd12cd6a6650e711ee0518a`.
+  Immediate prechecks passed for account, region, workspace, state lineage/serial,
+  exact plan hash/shape, empty six S3 targets, and archive/shared-trail baseline.
+  Applied saved plan without recomputing: Terraform `0 added, 0 changed,
+  269 destroyed`.
+- Postcheck: workspace `ris-dev2` has 0 managed addresses, lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88. DEV2 CloudTrail source,
+  Health Public, Root Data, analysis jobs, documents, health-state buckets and
+  Health publisher rule are absent. Archive remains SSE-S3/private with all BPA
+  flags and manifest hash `b49d93a40195093dc4c583d9884ecf3c6bc7663b2ae4252fc9ce3f00dc3ec2aa`;
+  11,950 objects / 23,921,424 bytes. Shared `ris-agent-trail` remains logging;
+  separate `ris-agent` stack and jobsearch table are active/preserved.
+- No apply/recreate phase or live tests in this step. Next generate and review a
+  fresh read-only RIS-DEV2 APPLY plan; require separate Apply approval before
+  any resource creation.
+## 2026-12-06 — RIS-DEV2-LIFECYCLE-EXECUTION-09 — APPLY exec11 blocked at review
+
+- Built deterministic Lambda bundles per repository workflow and verified the
+  existing generated Mays-Orders module contract with `--check` (no module or
+  installer code changes). Ran installer `plan --no-composite`; no apply.
+- Saved plan exec11 SHA-256
+  `72a046644169ecb04464f7ca54117c4848609a90e3642f7a6c5602fb48a3fed8`;
+  shape 263 creates / 0 updates / 0 deletes / 0 replacements + 6 data-source
+  reads. Workspace ris-dev2, lineage unchanged, serial 88. No AWS resources
+  created.
+- Applying `is_plan_safe` to the saved plan rejects 15 Cognito creates: DEV2
+  user pool/groups/clients/domain/resource server and embedded Mays-Orders
+  Cognito pool/group/client resources. The plan command's shared-infrastructure
+  gate only reports no shared deletes/replacements; it is not Apply approval.
+- Found plan CORS for `module.documents...cors_configuration.documents` allows
+  `https://www.mays-job-matcher.app` on the DEV2 documents bucket, inherited
+  from module default `terraform/modules/documents/variables.tf`. No production
+  AWS resource is directly targeted, but this is production-origin-to-DEV2
+  cross-environment wiring. No Apply, guard bypass, Terraform direct apply, or
+  installer development. Apply and upgrade/synthetic partner migration tests
+  remain blocked pending safe Owner disposition; do not request apply approval
+  for exec11.
+## 2026-12-06 — RIS-ORCHESTRA-EPHEMERAL-ROUTINE-AND-INSTALLATION-01 — local guard/CORS correction
+
+- Extended the existing `AGENTS.md` lifecycle workflow (no parallel policy):
+  record temporary-environment status at task start; local/CI first; named live
+  test window, purpose, and cleanup owner/deadline; controlled cleanup after
+  pass/fail only with exact-plan approval; daily read-only resource/cost review
+  without paid monitoring; and infrastructure/cleanup handoff status. Existing
+  classifications unchanged: RIS-DEV KEEP, RIS-DEV2 EPHEMERAL, RIS-Agent
+  separate, Shared PROTECTED, archive under approved retention.
+- Implemented the DEV2 initial Cognito-create guard in `installer/ris.py`:
+  the exception activates only for `ris-dev2/dev`, after selected workspace
+  `state list` succeeds and is empty, with a plan containing only create actions
+  (plus no-op/read entries) and at least one Cognito create. It admits only
+  creates under RIS Cognito or embedded Mays-Orders Cognito module addresses.
+  Nonempty/unreadable workspace, mixed actions, updates, replacements, deletes,
+  other identities/addresses stay blocked. Regular safety and shared-infra
+  guards still execute; teardown remains separately gated.
+- DEV2 Documents CORS is routed from dedicated `dev2_documents_test_origins`
+  (default `[]`); Terraform validation rejects wildcard, invalid origin syntax,
+  and origins ending in `mays-job-matcher.app`. Non-DEV2 origin behavior is
+  preserved. No production config/resource was changed.
+- Focused guard/installer/Terraform-wiring/entitlement tests: **159 passed**;
+  Terraform fmt check, Python compile, and `git diff --check` passed. Full suite:
+  **3,420 passed / 142 skipped / 38 failed**; remaining failures are in
+  agent/worker eligibility behavior and bundle/privacy-manifest consistency,
+  outside modified paths. These were not broadened into unrelated code changes.
+- The empty DEV2 workspace was verified read-only at lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88. In a plan-only guard
+  evaluation, the initial Cognito create mode returned safe for DEV2 and
+  refused for RIS-DEV. The first unmodified-cost plan `exec13` was not final;
+  final review will use monitoring/dashboard disabled to avoid new paid alarms
+  and dashboards. No Apply, AWS resource mutation, pin change, or Main merge.
+
+## 2026-12-06 — RIS-DEV2-MODULE-RECOVERY-BLOCKER-01 — generated contract mismatch
+
+- Start-of-task read-only identity: account `262370457690`, principal `devnemo`,
+  region `eu-central-1`, workspace `ris-dev2`. With the workspace's existing
+  `TF_DATA_DIR`, state pull/list returned lineage
+  `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, **0 managed resources**.
+  A first state-read attempt without that data directory failed closed with
+  Terraform's backend-initialization message; no init/migration was run for it.
+- The approved active integrated source remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+  A Builder `--force` generated its 23-output upstream contract, while the RIS
+  active contract requires 25 outputs including `erasure_ledger_table_name`
+  and `erasure_ledger_table_arn`. Neither ledger output nor backing ledger
+  module exists in this source. The QA-only `upgrade_candidate` is not accepted;
+  candidate activation/pin changes were not made.
+- The force-build replaced the tracked generated `terraform/modules/mays_orders/variables.tf`;
+  that specific tracked file was restored to HEAD. Other tracked files in that
+  directory remain unchanged. The ignored generated artifact still fails
+  `python -m installer.build_mays_orders_module --project-name ris-dev2 --check`
+  and must not be used as approved provenance for an apply plan.
+- `exec17` was created after force generation against the inconsistent module;
+  it is **stale/unusable**, not a final plan. No saved-plan apply was attempted.
+- Added deterministic optional-log-group output compatibility (`try(..., "")`)
+  to the Builder and focused tests, but because the source fails the active
+  contract this patch is not yet end-to-end validated. Focused regression tests
+  remain **179 passed**; Terraform format and `git diff --check` pass. The full
+  suite remains **3,420 passed / 142 skipped / 38 failed** from the earlier run.
+- Handoff: DEV2 state empty; no managed AWS resources/cost drivers created by
+  this work. Live-test window is unconfirmed; cleanup owner/deadline unassigned
+  while the workspace is empty. Daily cost read-only check not performed in
+  this recovery step. Upgrade baseline and synthetic dataset unavailable.
+  Blocked on owner/provider disposition and a source that matches the active
+  module contract. No Apply, pin activation, or Main merge.
+## 2026-12-06 — RIS-DEV2-HISTORICAL-BASELINE-PLAN-01
+
+- Rechecked DEV2 read-only with profile `default` in account `262370457690`,
+  region `eu-central-1`: state key `env:/ris-dev2/dev/terraform.tfstate`,
+  lineage `a0bd361d-5cd1-a207-a8c0-e6888f0be082`, serial 88, zero resources;
+  no Orders component state, RIS-DEV2 Lambda functions, or RIS-DEV2
+  CloudFormation stacks. Shared `ris-agent-dev-*` DynamoDB tables and
+  `ris-agent-*`/DEV2 state and CloudTrail buckets remain; no data contents read.
+- `mayaws` for RIS-DEV account `240571105849` remains unavailable. Therefore
+  historical RIS `00363977ede1417c4992933b2639ac442a70a4b0` and Mays Builder
+  pin `122ec65ac7ab5a044d2b2576ae6b7e4c325246b8` remain provisional—not
+  verified as the currently deployed RIS-DEV versions.
+- In isolated detached worktree
+  `C:\Users\DCI-Student\.ris-workdirs\ris-dev2-baseline-ris-dev-20261117`,
+  generated the pinned module; `--check` passed. Historical RIS Lambda bundle
+  build completed (agent ZIP SHA-256
+  `90619888e2a9d9c9a79a9e1fc63c3093813df59833485253d154f90181787a25`, reader
+  ZIP SHA-256
+  `a26c19025eeafa6f08b499d55ba51a1538d298b4356e2d8efe9b334ecc291a56`).
+  Manifest module Lambda ZIP SHA-256 is
+  `1801e9fbe0d8d7dd70f8cc46699ff2eae6d44c2c590c5472804e022854ead222`; the
+  historical release records an `orders-module` hash but no artifact path, so
+  byte-for-byte equivalence is not established. Builder altered the tracked
+  generated `terraform/modules/mays_orders/variables.tf` in that detached
+  worktree; it was not copied into the feature branch.
+- Current ephemeral lifecycle evidence has no approved test window, named
+  test owner, cleanup owner, or deadline; account-level estimated Cost Explorer
+  data is not attributable to DEV2. A fresh DEV2 Terraform plan was not run.
+  No AWS/state/data mutation, Main merge, pin activation, or test suppression.
+- Plan and gates recorded in
+  `docs/reports/RIS-DEV2-HISTORICAL-BASELINE-PLAN-01.md`. Next: obtain
+  read-only RIS-DEV deployment evidence, document lifecycle owners/window,
+  resolve exact historical Mays artifact mapping and generated optional-output
+  safety, then review a new DEV2-only plan. No Apply without separate approval.
+<!-- End parallel audit append 2. -->
+
+## 2026-12-15 — PR #23 source consolidation verified
+
+Owner authorized a regular merge only for expected PR head
+`b5e440bcd24c4dfaa33ef50320265730819383f0` onto expected base
+`f4e08edabfca38f5c86a72647a18dd963555f1a4`. Immediately before merge, PR #23
+was open, non-draft, mergeable, and its required `terraform-static` and
+`installer-plan-tests` checks were green (run `49567993229`); main protection
+required `terraform-static`, and no repository rulesets were returned.
+
+Merged PR #23 with the regular merge method. Merge commit
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` has exactly the expected parents:
+base `f4e08edabfca38f5c86a72647a18dd963555f1a4`, then PR head
+`b5e440bcd24c4dfaa33ef50320265730819383f0`. After fetching, `origin/main`
+resolved to that merge commit. Main CI run `49569731311` completed
+successfully: `terraform-static` and `installer-plan-tests` both passed.
+
+Prepared candidate release notes at `docs/releases/0.1.0-rc.1.md` and updated
+the consolidation packet. No tag, GitHub Release, AWS target/pipeline change,
+or deployment was performed. The prior DEV2 pipeline execution stopped at
+Plan without a saved plan; no live-upgrade or production acceptance is claimed.
+The release tag remains subject to separate explicit approval.
+
+[RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01 - PARTIAL / BLOCKED - 2026-12-15]
+Task ID/title: RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01.
+Repository/branch: maynowak/Mays-Recruiting-Intelligence-System;
+integration/ris-dsgvo-main-consolidation-01.
+Baseline/source: origin/main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9;
+origin/feature/ris-mo-dsgvo-integration-05
+8b69ad34cf28e59e79ee2f89631e5371014652ad.
+Commander/model provenance: OpenCode openai/gpt-6-luna. Requested
+opencode-go/deepseek-v4.1-flash was not used. Reviewer provenance: unavailable.
+Scope: controlled source consolidation and release/audit/report governance.
+Owner authorization: code consolidation authorized; no AWS mutation, production
+activation, main merge, or release publication authorized absent acceptance.
+
+DID: Verified baselines, active merge state (348 staged paths, no unmerged
+entries), PR #24 docs-only scope and green reported checks; closed PR #24
+without merge. Added audit/report templates, report index, validator and CI
+invocation; added VERSION 0.1.0-rc.1, release index/status/policy/changelog and
+read-only release validator. Five unavailable historical report references are
+classified LEGACY_MISSING_EVIDENCE, without reconstruction.
+DONE: Audit/report and release validators pass; four focused validator tests
+passed; git diff --check passed.
+OPEN: Review merge semantics, reconcile both audit histories, complete B03
+main-tracking status, classify 90 branches and remaining PRs, and run exact-head
+CI and required QA/Terraform checks.
+BLOCKED: No complete semantic review or full required QA is available; no
+commit, push, consolidation PR, main merge, tag, or release was made.
+
+Evidence: docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-EXECUTION_REPORT.md;
+docs/releases/RELEASE_INDEX.json; docs/reports/REPORT_INDEX.md.
+Checks: python scripts/validate_audit_reports.py PASS;
+python -m pytest tests/test_audit_report_validator.py -q PASS (2);
+python scripts/validate_release.py PASS;
+python -m pytest tests/test_release_validator.py tests/test_audit_report_validator.py -q PASS (4);
+git diff --check PASS. Terraform checks and full QA NOT RUN.
+Files changed: report governance, release-governance files, and this entry;
+348-path source merge remains staged. Runtime safety, installer, upgrader,
+provider pins, and AWS resources were not verified unchanged.
+Git/release impact: PR #24 closed without merge; candidate VERSION 0.1.0-rc.1
+remains UNPUBLISHED; no commit/push/tag/deployment.
+Risks/resume: reconcile both audit histories; verify temporary AWS environment
+status and remaining resources/costs without mutation; complete branch/PR
+review and required QA before commit/push or any main/release action.
+[END RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01]
+
+[RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01 ? CONTINUATION / BLOCKED ? 2026-12-15]
+Scope: continued local semantic and release-gate checks; no AWS mutation, commit,
+push, main merge, tag, or release publication.
+
+DID: Reconciled the two audit-log parent histories with a three-way merge. The
+two insertion-only conflicts had empty common-base sections; both sides were
+retained without duplicate pruning. Added sensitive, default-empty
+consent_pilot_allowlist Terraform input, validation, module/Lambda wiring, and
+installer overlay exclusion; allowed three default-off enforcement switches in
+project overlays. Added a 90-row remote-branch inventory, explicitly noting most
+dispositions are unassessed. AWS STS read-only identity: account 262370457690,
+user devnemo, region eu-central-1; no DEV2 resource inventory or cost check.
+
+CHECKS: 42 focused consent, audit, and release tests passed. Release validator
+passed. Audit/report validator initially identified the new CSV as unindexed;
+the report index was updated and validator must be rerun. Terraform fmt was
+applied after check failure; backend-free init completed, then the lockfile
+worktree mutation was restored from the existing index. Terraform validate
+fails on generated Mays-Orders module output iam_handler_role_name; builder
+--check fails because that ignored generated module is absent. Orders transport
+regression remains failing: direct Addition execution is denied for missing
+privacy evidence. A test-only environment-variable change did not resolve it
+and was discarded; no runtime gate was weakened.
+
+BLOCKED: Full semantic review, required profiles, exact-head CI, complete branch
+and PR disposition, temporary-resource/lifecycle verification, and release
+gates remain incomplete. No commit/push/main merge/tag/release. RC remains
+UNPUBLISHED.
+
+Evidence/report: docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-EXECUTION_REPORT.md;
+docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-BRANCH-DISPOSITION.csv.
+
+[RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01 ? RESUME 02 / PARTIAL / BLOCKED ? 2026-12-15]
+Commander/model: OpenCode execution; requested opencode-go/deepseek-v4.1-flash
+unavailable in this session. Reviewer model unverified. No extra billing,
+production activation, AWS mutation, CI/pipeline execution, commit, push, main
+merge, tag, or release publication.
+
+WG-A: Active builder pin verified as db4f9e79980443de1cd3d5b688a33c0cf0eb771f.
+Generated module from exact clean local checkout with the existing builder; ran
+builder --check. Generated outputs include iam_handler_role_name and
+iam_handler_role_arn; no fabricated outputs or manual generated-file edits.
+Merged source-parent builder contract changes and retained the exact-pin local
+--source path. Builder contract tests: 21 passed. Root terraform fmt check,
+init -backend=false, and validate passed; validate shows existing provider
+Deprecation warnings. No plan or AWS backend operation.
+
+WG-B: Reproduced the direct Addition denial. Existing privacy-evidence stage
+builds the candidate artifact but stops at its intended committed-input guard;
+no evidence was manufactured and no gate bypassed. Positive direct Addition
+execution therefore remains blocked until exact candidate inputs can enter the
+committed evidence workflow. Negative fail-closed behavior remains. RIS_NATIVE
+is blocked at collection because tests/test_unified_test_result.py imports
+pytest_skip_evidence, which is absent from the active runner. RIS_PRIVACY is not
+an accepted profile. Direct package-material tests: 19 passed, 2 failed for
+stale Addition and dummy-a evidence. XREPO_CONTRACT: 131 passed, 3 failed;
+XREPO_E2E: 24 passed, 15 failed; failures include missing Addition eligibility
+evidence. MAYS_MODULE: Lambda 240 pass, builder 88 pass/12 fail, installer
+69 pass/11 fail/1 skip, seed 28 pass, Cognito backup 2 pass. The focused combined
+builder/validator/consent suite passed 63 tests. Audit/report and release
+validators pass.
+
+WG-C: Verified every HEAD audit-log line (17,018) and MERGE_HEAD line (16,974)
+appears in order in the combined log. Preserved the two source-side historical
+index values and exact PR #24 audit entry. PR #24 remains CLOSED/UNMERGED; its
+three documentation changes (RC notes, consolidation packet, audit append) are
+retained from exact PR head edfce1bca162ef32b87bb7bba7eca58d0fbb684d. Classified
+all 90 remote branches with ancestry and patch comparison against both merge
+parents: 18 parent ancestors, 12 patch-equivalent to a parent, 3 open-PR heads,
+and 57 other heads with unique patches requiring review. PRs #19/#14/#11 remain
+open drafts; #19 has failed security checks. These are not dispositions to
+merge those PRs.
+
+Temporary AWS status: read-only STS identity is account 262370457690, user
+devnemo, region eu-central-1. Read-only CloudFormation name-filter and
+project_name=ris-dev2 tag queries returned no matches; neither is an exhaustive
+inventory. DEV2 resources, costs, approved test window, cleanup owner/deadline,
+and cleanup decision remain UNKNOWN. No AWS mutation was performed.
+
+Release impact: VERSION remains 0.1.0-rc.1 and RELEASE_INDEX remains
+UNPUBLISHED. Exact-head CI, required local QA, complete unique-branch review,
+and Addition evidence refresh remain unresolved. No commit/push/consolidation
+PR/main merge/tag/release. Do not advance to integration until the recorded
+blockers are resolved and gates pass.
+
+Evidence/report: docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-EXECUTION_REPORT.md;
+docs/reports/RIS-MAIN-DSGVO-RELEASE-CONSOLIDATION-01-BRANCH-DISPOSITION.csv;
+external QA JSON under C:/Users/DCI-Student/AppData/Local/Temp/opencode/.
+
+## 2026-12-16 — Mays-Orders provider version reconciliation — MATRIX VERIFIED
+
+- Baseline: RIS `maynowak/Mays-Recruiting-Intelligence-System`, `origin/main`,
+  commit `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` (2026-12-15). Active merge
+  source: `feature/ris-mo-dsgvo-integration-05`,
+  `8b69ad34cf28e59e79ee2f89631e5371014652ad` (2026-12-07). Existing 348-path
+  staged merge retained. DSGVO runtime commit
+  `89dd45b13a0a89b0fe3be1f16d3c809cb3fd8f68` (2026-12-07) remains in handoff
+  ancestry; no runtime reimplementation or pin activation.
+- Reconciled `installer/mays-orders-test-versions.json` without changing the
+  active pin. Exact matrix: active historical pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`
+  (Mays repository, `feature/mo-ris-order-description-compat-01`, 2026-11-25);
+  upgrader candidate `452993aed2f9a1ad313194182de6c79f501dd79c` (Mays repository,
+  `main`, 2026-12-04); DSGVO candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7`
+  (Mays repository, `feature/mo-dsgvo-builder-integration-06`, 2026-12-04,
+  `mo-ris-dsgvo-integration-05` / `0.1.0-alpha.2`); remediated upgrader QA
+  candidate `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4` (Mays repository,
+  `feature/mo-upgrade-candidate-remediation-02`, 2026-12-08). Candidate-922
+  workflow now selects only `dsgvo_candidate`.
+- Reproduced the existing 922 candidate wrapper in a temporary isolated target:
+  provenance verified, 16 inputs, 26 outputs, `fmt -check`, backend-free init,
+  and validate passed. No active generated module was overwritten and no AWS
+  operation was performed. Evidence:
+  `docs/reports/evidence/RIS-MAYS-ORDERS-PROVIDER-RECONCILIATION-01/candidate-wrapper-922.json`.
+- Fresh local `MAYS_MODULE` run against exact Mays source
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7`, RIS source
+  `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`, is BLOCKED, not PASS: Lambda
+  600/600; builder 147/149 (WinError 1314 symlink permission and Terraform test
+  S3-backend credential resolution); installer 80 passed/1 skipped; seed 28;
+  Cognito backup 2. Existing generated module remains pinned to
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`, so candidate artifact provenance
+  is also blocked. Full JSON retained at
+  `docs/reports/evidence/RIS-MAYS-ORDERS-PROVIDER-RECONCILIATION-01/MAYS_MODULE-dsgvo_candidate-current.json`.
+- Historical exact-source acceptance remains distinct: RIS
+  `81acac15e2fd1db59bd87477ec61615125935597` (2026-12-04,
+  `feature/ris-mo-dsgvo-orders-integration-06`) with Mays
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7` yielded 140/0/0 XREPO_CONTRACT
+  and 39/0/0 XREPO_E2E. RIS
+  `82cfee9987293fe33aa596ddc31cae26f2b6d095` (2026-12-08,
+  `integration/ris-upgrade-candidate-01`) with Mays
+  `6a52bb3c263c5bc5626be1ce9f7b7cf0e9f509c4` passed the 10-group Ubuntu
+  UPGRADE_GATE. Current consolidation failure totals 131/3 and 24/15 do not
+  have exact-run JSON binding a Mays source SHA; they remain unattributed.
+- Exact provider diff confirms 6a drops 922 DSGVO `erasure_ledger.py`,
+  `owner_assertion.py`, related tests and Terraform wiring. Conversely, 922 has
+  no exact-source UPGRADE_GATE acceptance for the later 6a line. No existing
+  exact SHA is accepted as satisfying both complete contracts; a shared provider
+  candidate, if approved by the provider owner, must carry forward both without
+  changing RIS tests or weakening privacy gates.
+- Addition evidence diagnostics: existing evidence artifact SHA
+  `9f941d016211cfb60eab52e90db50dd6682dcda9b240c6433a422430e6aca8ba` and
+  contract SHA `d6133e76b81d4624872c3399e06b369b05022dca8935c7d192a7a38a39b6256d`
+  differ from current artifact `7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e`
+  and current contract `18bed071d4d8e04b55a9b89829a37fbc6556856aafd323d196bb002129e59608`
+  (LF-normalized `624fd6ca8ca0de006c56bd9c8fd7ab9c66be2e3c226ad5e3416f32296a2d27fa`).
+  The test-report binding is intact and LF-only; package inputs are not committed
+  at required exact source. Producer guard remains untouched.
+- Focused version-matrix tests: `python -m pytest
+  tests/test_provider_version_matrix.py -q` — 3 passed. Release remains
+  `0.1.0-rc.1` unpublished. AWS status remains UNKNOWN; no AWS/live/pipeline
+  operation, commit, push, PR, tag, or Main merge. Commit/push are held because
+  the current active merge index has 348 unreviewed staged paths.
+- Execution report:
+  `docs/reports/RIS-MAYS-ORDERS-PROVIDER-VERSION-RECONCILIATION-01.md`.
+[
+  RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01]
+  Current status: PARTIAL / BLOCKED (exact-candidate XRepo recovery passed; full staged-tree review and checkpoint remain open)
+  Audit date: 2026-12-16 (time/timezone not independently verified)
+  Run ID: RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01
+  Repository / branch: maynowak/Mays-Recruiting-Intelligence-System / integration/ris-dsgvo-main-consolidation-01
+  Baseline and source: main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; DSGVO source 8b69ad34cf28e59e79ee2f89631e5371014652ad; code/test staged-tree snapshot before this report/audit update 83fac83bd63f5bd739b16113df68e7188d69ab8d
+  Commander / model provenance: OpenCode, openai/gpt-6-luna
+  Reviewer / model provenance: unavailable
+  Scope and boundaries: Local exact-Candidate-922 QA recovery. No AWS mutation, deployment, active pin change, privacy-gate bypass, release publication, or main merge.
+  Work performed:
+    - Fixed shared pytest result parsing so testIntegrity.tests_run reflects reported outcomes; added regression coverage.
+    - Scoped synthetic-only privacy opt-in to isolated XRepo child jobs and cleared inherited values from other test jobs.
+    - Built the candidate Lambda artifact and invoked the standard Addition privacy-evidence producer in a disposable exact-index worktree.
+    - Re-ran XREPO_CONTRACT and XREPO_E2E with Mays candidate 922 provenance verified.
+  Verified findings:
+    - XREPO_CONTRACT: 134 passed, 0 failed, 4 subtests passed.
+    - XREPO_E2E: 39 passed, 0 failed.
+    - Focused regression tests: 14 passed.
+    - Addition evidence producer passed in disposable worktree; final source-commit binding remains pending actual commit.
+    - Audit/report validator passed; audit validator unit tests 2 passed.
+    - `git diff --cached --check` reported historical trailing whitespace in staged Markdown/log evidence; source evidence was not normalized.
+  Evidence:
+    - docs/reports/RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01-EXECUTION_REPORT.md
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-CONTRACT-exact-index-recovery-3.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-E2E-exact-index-recovery-3.json
+    - scripts/unified_tests.py
+    - tests/test_privacy_test_selection.py
+  Git impact: No commit or push. Active merge remains uncommitted; 356 staged paths; unstaged and untracked work intentionally not included.
+  Release / runtime / AWS impact: Release unpublished; no deployment or live acceptance; no AWS operations. Temporary-environment and cleanup status not rechecked.
+  Risks / next action: Finish semantic review and required exact-tree checks; commit only reviewed intended paths; regenerate Addition evidence after commit with normal producer; rerun validators/QA before any push.
+  Execution report: docs/reports/RIS-MAIN-DSGVO-CANDIDATE-922-RECOVERY-01-EXECUTION_REPORT.md
+[
+  RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01]
+  Current status: PARTIAL / BLOCKED (integration and evidence commits created; XRepo exact-922 gates pass; native/privacy/provider gates remain blocked)
+  Audit date: 2026-12-16 (timezone not independently verified)
+  Run ID: RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01
+  Repository / branch: maynowak/Mays-Recruiting-Intelligence-System / integration/ris-dsgvo-main-consolidation-01
+  Main baseline: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (origin/main, 2026-12-15)
+  DSGVO source: 8b69ad34cf28e59e79ee2f89631e5371014652ad (2026-12-07)
+  Integration merge: 6c28d541ac379ddefc60c3552a2dd550f4c61ca0 (2026-12-16), parents Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 and DSGVO 8b69ad34cf28e59e79ee2f89631e5371014652ad
+  Addition evidence commit: 69b75394814e7764e73a5f508bd03e46709f19e4 (2026-12-16), parent integration merge 6c28d541ac379ddefc60c3552a2dd550f4c61ca0
+  Provider references: active Mays pin db4f9e79980443de1cd3d5b688a33c0cf0eb771f (2026-11-25, unchanged); DSGVO candidate 922e7e9873550b4e2a08e847230a57d94c03f4e7 (2026-12-04, QA-only); upgrader candidate 452993aed2f9a1ad313194182de6c79f501dd79c (2026-12-04, QA-only)
+  Commander / model provenance: OpenCode, openai/gpt-6-luna
+  Reviewer / model provenance: Three read-only workgroup reviews; reviewer identity unavailable
+  Scope: Existing merge review, exact QA recovery, normal Addition evidence refresh, commit, and release/Main impact; no AWS mutation or pin activation.
+  Work performed:
+    - Reviewed staged content by runtime/privacy, installer/QA/provider/Terraform, and docs/API/security/tests groups; left independent unstaged and untracked changes untouched.
+    - Preserved all Main provider matrix registrations and retained the 922 DSGVO candidate under a distinct QA-only key. Active pin remains db4f9e79980443de1cd3d5b688a33c0cf0eb771f.
+    - Explained the historical 140/current 134 delta: six tests omitted by current XREPO_CONTRACT selection (one test in tests/test_mo_privacy_owner_contract.py, five in tests/test_ris_mo_owner_contract.py). Restored both test files to the profile; current exact Contract is 140/140 with four subtests.
+    - Fixed QA test-result accounting and source runner/workflow integration; repaired the scanner completion gate to fail when any mandatory scanner job fails even with existing reports; reconciled OpenAPI ErasurePreview wording.
+    - Created merge commit 6c28d541ac379ddefc60c3552a2dd550f4c61ca0, then invoked the normal Addition privacy-evidence producer against that committed input and committed its evidence separately as 69b75394814e7764e73a5f508bd03e46709f19e4.
+  Verified QA:
+    - Exact Candidate 922 XREPO_CONTRACT: 140 passed, four subtests, no skips; provenance verified.
+    - Exact Candidate 922 XREPO_E2E: 39 passed, no skips; provenance verified.
+    - Addition evidence: producer PASS; 102 required tests PASS; source SHA-256 25eb5680a9cb5ed71d3d74fe52fdd0b5d1a6c31f7fdd9287c0a2f7afb8f70c75; artifact SHA-256 7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e; test-report SHA-256 a12b8a8d777b78d6f55667f6341a408fcbd07f044958f0a125a67699c63c7855.
+    - RIS_NATIVE blocked: 3,623 passed, 25 failed, 142 skipped.
+    - RIS_PRIVACY blocked: two failing test groups and one unavailable Candidate-922 provider verifier test path.
+    - MAYS_MODULE blocked at exact 922: Builder 147 passed/2 Windows failures; Installer 80 passed/1 skip; Lambda 600, seed 28, backup 2 passed.
+    - UPGRADE_GATE blocked at exact 452 (2026-12-04); exact source provenance verified, but builder, installer, contract/E2E, RIS builder contract, and generated artifact gates did not pass.
+  Evidence paths:
+    - docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-CONTRACT-postcommit.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-XREPO-E2E-postcommit.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-NATIVE-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\RIS-PRIVACY-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\MAYS-MODULE-checkpoint-final.json
+    - C:\Users\DCI-Student\AppData\Local\Temp\opencode\UPGRADE-GATE-checkpoint-final.json
+  Release/Main impact: Release remains UNRELEASED/BLOCKED; no Main merge, tag, release, or deployment. Main baseline verified at b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (2026-12-15). Exact-HEAD CI not run yet; requires push.
+  Git impact: Local merge and separate evidence commits created. Push and draft PR remain to be completed. Unstaged/untracked work intentionally excluded.
+  Runtime/AWS impact: Active provider pin unchanged; no AWS command or mutation. Temporary environment status, costs, test window, and cleanup ownership not rechecked.
+  Next action: Index report, validate audit/release gates, push branch and create draft PR. Do not merge Main or publish release while required gates are blocked.
+  Execution report: docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-CHECKPOINT-CLOSURE-01-EXECUTION_REPORT.md
+
+## RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01 — CURRENT HANDOFF SNAPSHOT
+
+- Date: 2026-12-18 (time/timezone not verified). Repository branch:
+  `integration/ris-dsgvo-main-consolidation-01`.
+- Scope: Consolidate existing DSGVO release/QA reports and current worktree
+  status only. No source/security development, AWS, branch integration,
+  commit, push, merge, tag, or release.
+- Local HEAD: `9c282e8ee85d6652d22c76f20cd9f4f41fb568ba`. The locally recorded
+  `origin/integration/ris-dsgvo-main-consolidation-01` ref is
+  `ba67effba38d4b891a03694e21c2b934ca200447`; local branch status reports
+  0 ahead / 24 behind. No fresh fetch was performed.
+- Existing work preserved: 13 modified tracked paths, 12 untracked paths,
+  none staged. Seven dirty paths also change in the upstream commit range:
+  `.github/workflows/ci-cd.yml`, `installer/build_mays_orders_module.py`,
+  `installer/ris.py`, `terraform/main.tf`,
+  `terraform/modules/lambda/main.tf`,
+  `terraform/modules/lambda/variables.tf`, and
+  `terraform/modules/mays_orders/variables.tf`.
+- The separate `pr25-ci-recovery` checkout still has five modified tracked
+  paths and 25 untracked evidence paths. Those five edited paths occur in the
+  upstream commit-range diff, but none matches the integration worktree's
+  current dirty path list. No provisional changes were copied or integrated.
+- Prior DSGVO QA and closure evidence remains source-bound to the commits
+  stated in the existing reports; it is not asserted as exact-head verification
+  for `9c282e8` or `ba67eff`. Current release remains `UNRELEASED / BLOCKED`
+  per existing records. No tests, validators, Terraform, or AWS operations
+  were run in this documentation-only task.
+- Report index updated; `git diff --check` after edits completed with no
+  whitespace errors. Existing changes remain untouched.
+- Resume: review seven overlapping paths, independently review five provisional
+  edits, then run checks on one reconciled tree. Stop before push.
+- Execution report: `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md`.
+[RIS-PR25-CI-RECOVERY-01 — LOCAL FIXES / GATES BLOCKED — 2026-12-16]
+Task identity and provenance:
+  Repository/source: maynowak/Mays-Recruiting-Intelligence-System,
+  detached recovery worktree at 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba.
+  Main baseline: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9, verified by
+  `git ls-remote origin refs/heads/main`.
+  Commander/model: OpenCode, openai/gpt-6-luna. Reviewer unavailable.
+  Scope: PR #25 local CI recovery. No provider/architecture/pin change, AWS
+  mutation, security waiver, merge, tag, or release publication.
+  Status: PARTIAL / BLOCKED.
+
+Execution record:
+  Added exact DEV2 plan-only destroy workflow and protections in
+  `installer/ris.py` and `installer/shared_infra_guard.py`; formatted
+  `terraform/main.tf` and `terraform/modules/lambda/main.tf`; changed the local
+  Lambda smoke output to emit only status metadata; hardened exact profile
+  resolution in `scripts/unified_tests.py`. No fail-closed guard was relaxed.
+  Focused tests passed: 113. Python py_compile/compileall, recursive Terraform
+  fmt check, and `git diff --check` passed.
+  `RIS_NATIVE` returned BLOCKED: 3,608 passed / 37 failed / 145 skipped.
+  Its Mays provenance was blocked because the exact integrated checkout is
+  absent; the complete run is preserved at
+  `docs/reports/RIS-PR25-CI-RECOVERY-01-RIS-NATIVE.results.json`. The tracked
+  default unified-test report was restored to its source-HEAD contents.
+  PR checks at source HEAD remain failed for Installer, Terraform Static,
+  Bandit/pip-audit job, Trivy, Security baseline gate, and CodeQL. The prior
+  security baseline summary reports 528 OPEN findings and incomplete scanner
+  evidence; no scanner finding was suppressed. `pip-audit` reported no known
+  vulnerabilities.
+  Files changed: installer/ris.py, installer/shared_infra_guard.py,
+  lambda/handler.py, scripts/unified_tests.py, terraform/main.tf,
+  terraform/modules/lambda/main.tf, report and audit entry.
+  The report/audit template files were absent at exact source HEAD. Their field
+  structures were followed from the separate primary worktree; those files and
+  unrelated primary-worktree changes were not modified.
+  AWS/live checks: NOT RUN. Temporary environment status, cost drivers,
+  scheduled test window, cleanup owner/deadline, and latest read-only check are
+  UNKNOWN. No AWS resources or Terraform state were changed.
+
+Impact and follow-up:
+  No fix commit or push; PR #25 remains OPEN/DRAFT at expected source HEAD.
+  No Main merge, release candidate publication, deployment, or live acceptance.
+  Resume by reviewing changed paths and security evidence; execute isolated QA
+  with exact Mays sources/artifacts; rerun exact-head CI after reviewed fixes.
+  Do not merge or publish until required gates pass and existing authorization
+  is verified.
+  Execution report:
+  docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — BLOCKED / CLASSIFIED EVIDENCE — 2026-12-16]
+Correction to the immediately preceding recovery entry: it describes the
+pre-push state and its statements “No fix commit or push” / “expected source
+HEAD” became stale after commit f46a234dd7329215d9ad7e52d66df7ad8a38ac0e was
+pushed to the PR branch. The current review target is that pushed HEAD; no
+additional implementation commit is made here.
+
+Read-only review of PR #25 expected head f46a234dd7329215d9ad7e52d66df7ad8a38ac0e.
+Main/upgrader baseline b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 was confirmed
+by `git ls-remote`; DSGVO parent is 8b69ad34cf28e59e79ee2f89631e5371014652ad.
+Provider lock reviewed: hashicorp/aws 6.67.0, constraint ~> 6.0.
+
+Functional evidence: preserved RIS_NATIVE source 9c282e8ee85d6652d22c76f20cd9f4f41fb568ba
+reports 3,608 PASS / 37 FAIL / 145 SKIP. Separate direct focused run at f46a234
+plus then-uncommitted changes reports 33 failures; 18 same test IDs, 19
+Native-only, 15 direct-only. Matrix records each run-specific exact node ID,
+test file, expectation/assertion line, observed failure, flags, parent static
+presence, shared cause and classification:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json.
+Parent test execution was NOT performed. Static comparison confirmed the
+privacy consent helper and Mays builder contract helpers existed in DSGVO
+parent but were absent after merge. Direct pytest did not explicitly set
+synthetic privacy flags; no permission verdict is inferred, and negative tests
+did not reach authorization. Root Data guard failure is classified
+EXPECTED_FAIL_CLOSED; no guard edit was performed during this review.
+
+Security run 49744925189 is on exact workflow head f46a234. Installer,
+Terraform Static, Gitleaks and CodeQL workflow job passed; pip-audit found no
+known vulnerabilities. Bandit and Trivy failed; separate CodeQL check
+153243229201 failed. Downloaded evidence reports 3,324 normalized rows
+(Bandit 2,961, CodeQL 355, Trivy 8), but consolidated report completeness is
+false: Gitleaks emitted no SARIF and baseline gate failed. Consolidated artifact
+candidate SHA 612c623ee99b0ac647b5e43c541c9449b1129fdb is not resolvable in the
+local repository and differs from workflow head, so its baseline comparison
+is not accepted as exact-source provenance. Redacted rows:
+docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-SECURITY-FINDINGS.json.
+Raw scan artifacts were inspected locally and are excluded from the docs-only
+handoff commit. Historical 2026-12-03 aggregate findings remain open; no
+suppression, blanket risk acceptance, secret value, or PII is added.
+
+The existing local shared_infra_guard.py change remains dirty and unapproved;
+it broadens the non-DEV2 deletion exception relative to PR source and is not
+accepted. It was not altered or staged. The local consent helper restoration
+was not altered in this read-only review. All implementation changes remain
+unstaged/uncommitted.
+
+AWS/live status: NOT CHECKED. No AWS CLI/API or Terraform backend command,
+resource mutation, or resource creation was performed. Temporary environment
+status, outstanding resources/costs, live-test window, cleanup owner/deadline,
+and last read-only inventory remain UNKNOWN.
+
+Release impact: UNRELEASED / BLOCKED. No Main merge, tag, release, deployment,
+or live acceptance. Reviewer not established; requested commander/reviewer
+models were unavailable to this session. This review is NOT DONE for acceptance:
+parent runtime comparisons, exact row-level historical first-seen mapping,
+and complete direct-run JUnit evidence remain unavailable. Commit/push, if
+performed, must include only redacted audit/report evidence, never runtime/guard
+changes.
+Report: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT — 2026-12-16]
+Committed the redacted review, exact Native JSON report, 70-row run-specific
+failure matrix, and sanitized scanner finding inventory in
+8621e933c363b702deb0646e180239c7a53076d9 (`docs: record PR25 failure evidence
+review`, commit date 2026-12-16). This commit contains documentation/evidence
+only. `installer/shared_infra_guard.py`, `lambda/handler.py`,
+`scripts/unified_tests.py`, and `tests/test_shared_infra_guard.py` remain
+uncommitted and unstaged. Raw downloaded scanner artifacts and the earlier
+execution report remain untracked and were excluded. Push status is pending.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — EVIDENCE COMMIT]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED — 2026-12-16]
+Documentation-only evidence commits 8621e933c363b702deb0646e180239c7a53076d9
+and 5a090be9c30b003df737559c211a9c79c9ca04f3 were pushed successfully to
+integration/ris-dsgvo-main-consolidation-01. Read-only remote check returned
+5a090be9c30b003df737559c211a9c79c9ca04f3 for the PR branch and
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 for Main. New CI triggered; Gitleaks
+passed, all other queried checks were pending. Existing dirty implementation
+paths and raw scanner artifacts remain excluded. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PUSH VERIFIED]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD / CI PENDING — 2026-12-16]
+Final report/audit status update was committed as
+f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a and pushed to the PR branch.
+Read-only remote refs: PR branch f0db146c0b422e2a5bd6bb8b089375dcdbd44d2a;
+Main b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Latest check query for f0db
+reported Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static all pending. Do not infer completion. No implementation path
+was staged; dirty runtime/guard files and untracked raw evidence remain
+excluded. Merge/release remain blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST DOCS HEAD]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE — 2026-12-16]
+Correction/addendum: isolated parent worktrees were created and tested under
+the network guard, with command-scoped synthetic flags and empty AWS config/
+credential files. A node-selector conversion error caused the first invocation
+to run each entire parent suite rather than just the requested nodes. Main:
+4,220 collected / 14 failed / 148 skipped. DSGVO: 4,202 collected / 35 failed /
+145 skipped. These broad observations are disclosed, not treated as focused
+regression proof. The subsequent focused DSGVO selection resolved seven
+requested nodes: five passed and two privacy-package-material tests failed
+because declarations were None. Main focused selection failed to resolve four
+node IDs and ran no tests. Per-row status was added to the matrix, with this
+caveat. JUnit/captures remain local and untracked; no generated file in either
+parent worktree is tracked or modified. Exact focused execution of all 37
+Native failure nodes against both parents remains incomplete; acceptance
+remains blocked. No AWS CLI/API or Terraform backend operation was run.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — PARENT EXECUTION SCOPE]
+
+[RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS — 2026-12-16]
+Parent execution scope addendum 410b19dc75f79f75b54774eedfdb1d71d543b3a1 was
+pushed to the PR branch. `gh pr checks 25` then reported all six checks
+pending: Bandit/pip-audit, CodeQL, Gitleaks, Trivy, installer-plan-tests, and
+terraform-static (runs 49752178491 and 49752178303). This is not a CI pass.
+The temporary parent worktrees created for comparison were removed after
+confirming they had no tracked changes. Temporary AWS environment status,
+resource/cost inventory, live-test window and cleanup owner remain unknown;
+no AWS query was made. Release remains blocked.
+[END RIS-PR25-FAILURE-EVIDENCE-REVIEW-01 — LATEST CHECKS]
+
+
+[RIS-PR25-CI-RECOVERY-01 ? CHECKPOINT PUSHED / RELEASE BLOCKED ? 2026-12-16]
+Correction/addendum to the pre-push entry above: reviewed source commits
+8c1038e0 and 4a9b5474 were pushed to PR #25 branch
+integration/ris-dsgvo-main-consolidation-01. Exact remote/PR head is
+4a9b5474b8106acd3f961bd08c7788c5d8b87e62. PR #25 is OPEN and DRAFT; verified
+Main/base remains b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. The 8c1038e0 commit
+contains reviewed checkpoint test corrections; 4a9b5474 selects the existing
+Mays ownership/verifier test contract against the exact integrated and 922
+checkouts, fails closed if required files are absent, and retains the index test.
+Candidate 922 remains QA-only; no active pin/provider activation or privacy-gate
+weakening occurred.
+
+Verification: focused suite 33 passed. Integrated RIS_PRIVACY PASS (12 groups);
+Candidate 922 RIS_PRIVACY PASS (12 groups, 600 provider-original, 64 verifier,
+16 verifier subtests); worker/agent suite 150 passed plus 5 subtests. RIS_NATIVE
+reported 3,654 passed, 0 failed, 142 skipped, 459 subtests and remains BLOCKED
+because skips are prerequisites/platform limitations. All 37 historical Native
+failure nodes were individually repeated and passed; matrix rows mark these
+RESOLVED while keeping direct-only observations distinct. Nine active synthetic
+package privacy evidence/report pairs were force-refreshed and hash-verified;
+their actual package-input source commit 6c28d541ac379ddefc60c3552a2dd550f4c61ca0
+is recorded faithfully. analysis-agent and ats-agent are inactive/no evidence.
+
+Hosted exact-source Candidate-922 Ubuntu MAYS_MODULE run 49794418904 completed
+SUCCESS on RIS head 4a9b5474... / Mays 922e7e9873550b4e2a08e847230a57d94c03f4e7:
+600 lambda, 149 module-builder, 81 installer, 28 seed, 2 Cognito tests passed;
+no skips. Includes Linux symlink rejection and Terraform fmt/init/validate.
+Exact report: docs/reports/evidence-review-01/linux-candidate-922/...
+/MAYS_MODULE-candidate-922.json. Windows local module failure is superseded by
+this Linux acceptance and retained historically.
+
+Exact-head PR CI is still BLOCKED/FAIL: Bandit/pip-audit job, Trivy Terraform,
+separate CodeQL check, and Security baseline gate failed; Actions+Python CodeQL,
+consolidated scanner evidence, Gitleaks, installer-plan-tests and terraform-static
+passed. Security inventory remains 3,324; parent fingerprint reconciliation is
+OPEN; no rediscovery, suppression, or risk waiver. The security workflow is
+49794409943 at exact source head. Execution report and failure matrix were
+updated; raw scanner captures remain local and are excluded from commits.
+
+No AWS operation, merge, release, deployment, or live acceptance occurred.
+Temporary AWS resources/costs, test window, cleanup owner/deadline and last
+read-only check remain UNKNOWN; do not infer cleanup authorization. Release
+impact: UNRELEASED/BLOCKED. Keep PR draft; resolve security and required CI gates
+with reviewed evidence before any merge/release.
+Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md
+Failure/security review: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01.md
+Machine matrix: docs/reports/RIS-PR25-FAILURE-EVIDENCE-REVIEW-01-MATRIX.json
+
+[RIS-PR25-SECURITY-EXACT-HEAD-RESCAN-2026-12-16]
+Date: 2026-12-16. Reviewed exact run 49808194221 from workflow_dispatch at PR
+commit 94d8ab5ada56c01c67ee2f1f9338684e8b2e9308 (same as run headSha and
+consolidated candidate_sha). Exact Bandit report contains 2,978 findings:
+B108=0, B103=4, B101=2,717. Thus the six fixed test-path B108 rows are absent
+at the pushed HEAD. Focused tests remain 51/51 PASS. No B101 assertions or B103
+negative tests were removed.
+
+Consolidated scan contains 3,337 findings (2,678 baseline-present, 659 new,
+30 absent), down six from pre-fix run 49801623711 (3,343/2,678/665/30).
+This matches the six B108 findings only. Security gate remains FAIL and
+reports_complete=false: Bandit exit 1 with report, Trivy failed with report,
+CodeQL passed with report, Gitleaks failed with report missing, pip-audit exit
+0. No PASS inferred. Report and persistent register updated.
+
+Next severity/root cause: the two SQS queue/DLQ AWS-0135 HIGHs remain OPEN.
+No safe authorized remediation exists without state/deployed-configuration
+evidence or a separately approved cost-bearing change; no AWS operation or
+resource change performed. No blanket suppression or further discovery.
+Main verified at b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains
+OPEN/DRAFT; merge/release BLOCKED. Temporary AWS status, resources/costs,
+live-test window, cleanup responsibility/deadline and last read-only AWS
+check remain UNKNOWN / NOT CHECKED.
+
+[RIS-PR25-SECURITY-REMEDIATION-CONTINUE-2026-12-16]
+Date: 2026-12-16. PR #25 was OPEN/DRAFT at
+ebcc6c24012d266844d9df7a79877a4d57637387; verified Main was
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (`git ls-remote origin
+refs/heads/main`, read-only). Independently reviewed the six pending Bandit
+B108 test-fixture edits in tests/test_composite_lifecycle.py and
+tests/test_plan_metadata_consolidation.py. All fixed temporary paths now use
+tempfile.gettempdir(); the absolute-path case now tests a platform-absolute
+path. No test/assertion was removed, and B101 assertions and B103 negative
+tests remain unchanged.
+
+Regression evidence: `python -m pytest tests/test_composite_lifecycle.py
+tests/test_plan_metadata_consolidation.py -q` = 51 passed. A post-edit local
+Bandit JSON run on those files reports 0 B108 and 43 other findings; Bandit
+exit remains 1. This is not exact-HEAD evidence. Prior exact-source run
+49801623711 scanned PR head ebcc6c24012d266844d9df7a79877a4d57637387 via
+synthetic merge candidate d28b30a45b43859b88e5ca3fbd810ce9fef6fba8:
+3,343 total, 2,678 baseline-present, 665 new, 30 absent. Full report was
+incomplete and gate FAIL. Register and execution report updated; B108 remains
+pending until the pushed exact-HEAD Bandit artifact is checked.
+
+Next severity/root-cause group reviewed from that run: two Trivy HIGH
+AWS-0135 findings for SQS queue and DLQ encryption. Kept OPEN because no
+AWS operation, state evidence, CMK/cost-bearing change, or safe state-preserving
+correction is authorized. No source suppression/change. Current Security run
+49801623711 remains FAIL; CodeQL/Gitleaks/terraform-static/consolidation and
+installer-plan-tests passed; Bandit/pip-audit job, Trivy, separate CodeQL and
+security baseline gate failed. Exact report coverage: Bandit and Trivy
+failure:REPORT_FOUND; CodeQL success:REPORT_FOUND; Gitleaks
+success:CLEAN_NO_SARIF_EMITTED; pip-audit exit 0.
+
+No AWS identity/resource query or operation occurred; temporary-environment
+status, resources/costs, live-test window, cleanup owner/deadline and last
+read-only AWS check remain UNKNOWN/NOT CHECKED. No rediscovery, blanket
+suppression, Main merge, or release. Main merge and release remain BLOCKED.
+
+[RIS-PR25-SECURITY-REMEDIATION-ABC — EXACT-HEAD CLOSEOUT — 2026-12-16]
+Final PR HEAD `ac30a8ecfb03abf94d2faa6878b99f47708db408` was pushed to
+integration/ris-dsgvo-main-consolidation-01. Exact PR Security run
+49888823083 identifies that head and consolidated candidate
+bf67beae8c633992dada047a2ba678a11803dc66; Ground Zero run 49888823114 on the
+same head succeeded.
+
+Group A reviewed exact-run Bandit B105/B106/B107 (66/7/3). The production
+matches are credential-format prefixes, omitted secret values, JWT claim
+values, or Terraform output references; other matches are test fixtures.
+No unsafe credential exposure was established, so no production edit or
+suppression was made.
+
+Group B reviewed 15 B110 results and retained intentional best-effort,
+optional-metadata, fail-closed, and test-cleanup behavior. Corrected B112 in
+agents/analysis/job_store.py: cleanup_expired now propagates head_object
+metadata-read failures instead of silently skipping the object. Exact-head
+Bandit B112=0. Focused test added; B101 assertions and B103 negative tests
+were preserved.
+
+Group C separated report artifact completeness from scanner execution
+outcomes. A structured report remains evidence when a finding causes nonzero
+exit, but scanner failures independently block the security gate. Successful
+Gitleaks execution is accepted as the configured clean signal because the
+workflow disables SARIF/artifact output and enables the action summary.
+Focused tests: `python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q` = 29 passed, 11 skipped.
+
+Exact-head Bandit: 2,977 total (B101=2,717, B103=4, B105=66, B106=7,
+B107=3, B108=0, B110=15, B112=0). Consolidated scan: 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent. `reports_complete=true` now
+describes available required artifacts, not successful scanner completion or
+a PASS. The exact-head gate remains FAIL: Bandit exit 1, Trivy failed to load
+a Terraform module (`main.tf:265-283`, missing directory), and Python security
+job failed; CodeQL/Gitleaks succeeded and pip-audit exit was 0. Blockers:
+new findings, scanner execution failure, and unresolved HIGH/CRITICAL findings.
+
+The two SQS AWS-0135 HIGHs remain separately OPEN/BLOCKED. No AWS read or
+mutation, paid-resource change, or suppression occurred. Temporary AWS
+environment/resource/cost status, live-test window, cleanup owner/deadline,
+and last read-only AWS check remain UNKNOWN / NOT CHECKED. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9 (read-only verified); PR remains
+OPEN/DRAFT, Main merge/release BLOCKED, and Candidate-922 exact UPGRADE_GATE
+acceptance outstanding.
+[END RIS-PR25-SECURITY-REMEDIATION-ABC]
+
+[RIS-PR25-SECURITY-REMEDIATION-BATCH-03 — 2026-12-17]
+Expected source HEAD `a80e4c240c8378c27e71851e63f54631ea15d503` verified against
+PR #25. Exact-head Security run 49890033656 binds to that `headSha`; consolidated
+candidate `ce62f2846144a4397923741e94382f79db71c86b`. Run reports 3,336 findings,
+2,677 baseline-present, 659 new, 31 absent, and reports_complete=true. Scanner
+execution failures remain distinct: Bandit exit 1, Python security job failure,
+Trivy failure. CodeQL/Gitleaks succeeded; pip-audit exit 0. Gate FAIL with new,
+scanner_execution_failed, unresolved_high_or_critical_findings. Trivy log again
+shows Terraform module load failure at main.tf:265-283 (referenced directory
+missing).
+
+Group A reviewed all exact-head B110=15 (10 source, 5 test). Cleanup and
+diagnostic paths remain best effort without converting errors to security
+success; security-relevant privacy/S3/multipart flows rethrow or fail closed.
+Optional git/package metadata and expired-cursor cleanup do not suppress a
+security boundary. No additional risky control-flow flaw was established;
+no behavior-only or logging-only change was made to chase the heuristic.
+
+Group B reviewed exact-head B105/B106/B107=66/7/3. Production hits are
+credential-format prefix, deliberate secret omission for idempotent duplicate
+results, and a generated Terraform output identifier. Other matches are
+synthetic test/example values. No runtime credential exposure established and
+no source fix or suppression justified. B101 assertions, B103 negative
+contracts, the four B103 rows, B108=0, and B112=0 were preserved. The 37 original
+Native regression dispositions remain CLOSED.
+
+Group C exact focused tests:
+`python -m pytest tests/test_security_qa_report.py
+tests/test_analysis_canary_matrix.py -q -rs` = 29 passed, 11 skipped. All 11
+skips are parser-dependent tests in test_analysis_canary_matrix.py because
+RIS_PARSER_CLI/RIS_PARSER_NODE were not configured. Classified as unavailable
+optional parser prerequisites; no skip is reported as a pass and no dependency
+was installed.
+
+No AWS operation, billing-bearing resource/dependency change, or live test.
+Temporary AWS environment/resource/cost status, live-test window, cleanup
+owner/deadline, last read-only AWS check, and cleanup decision remain UNKNOWN /
+NOT CHECKED. The two SQS AWS-0135 HIGHs remain independently OPEN/BLOCKED.
+Main read-only verified 2026-12-17 at
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9; PR #25 remains OPEN/DRAFT. No merge,
+tag, deployment, or release. Security gate, Main merge, and release remain
+BLOCKED. Full execution evidence and release impact are in
+docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md, Batch 03 addendum.
+[END RIS-PR25-SECURITY-REMEDIATION-BATCH-03]
+
+[RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION — 2026-12-17]
+
+Expected PR #25 HEAD verified as
+3912fc504f6cdebd42521ea9a45cdb876bd1de4e; PR remains OPEN/DRAFT. Main remains
+b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. Exact-head Security run 50013617125
+has candidate beb1c3acbf4f7149e5cba1cf5f003648523de404, 3,336 findings, 659
+new, 31 no longer present, structurally complete reports, and gate FAIL.
+Bandit exit 1 / Python-security job failure and Trivy failure are recorded;
+CodeQL and Gitleaks succeeded and pip-audit exit 0.
+
+Comparison of all reported HIGHs with the reviewed baseline found exactly two
+unresolved HIGHs and no CRITICALs: separate SQS AWS-0135 IDs
+937ac5a0b65fdabe31f2-1 at modules/sqs/main.tf:130 and
+937ac5a0b65fdabe31f2-2 at :144. Two B103 test HIGHs remain
+EXPECTED_TEST_BEHAVIOR; six other Trivy HIGHs retain ACCEPTED_RISK. The 659
+new rows are grouped in the current findings register; 582 are B101 test
+assertions and are preserved. No heuristic-only source fix or disposition
+change was made.
+
+Locally hardened scanner semantics and regressions: valid finding-signaling
+exits are not execution failures; scanner operational errors, failed jobs,
+missing/malformed reports and conflicting duplicate artifacts fail closed;
+findings independently block as applicable; CLI exits nonzero on enforced
+gate FAIL. Trivy findings use consolidated gate policy rather than making a
+finding result synonymous with scanner execution failure. Focused security
+report suite: 33 passed. Combined parser canary/report suite: 38 passed, 11
+skipped; skips require the RIS_PARSER_CLI and a usable Node executable. Node is
+on PATH, but no RIS parser CLI was configured or found in the repository
+locations checked.
+No install or hosted scan was performed; these code changes await exact-head
+CI verification.
+
+Candidate-922 run 49794418904 is MAYS_MODULE only. No exact UPGRADE_GATE PASS
+was found; candidate acceptance remains BLOCKED. B108 and B112 remain CLOSED;
+the 37 original Native regression dispositions remain CLOSED; 142 Native
+skips remain a separate unresolved acceptance condition.
+
+No AWS/API operation, cost-bearing resource, live test, deployment, merge,
+tag or release. Temporary AWS status, outstanding resources/costs, test
+window, cleanup owner/deadline, last read-only check and blocked cleanup
+decision remain UNKNOWN / NOT CHECKED. PR, Main merge and release remain
+BLOCKED. Current report and register contain this dated evidence.
+[END RIS-PR25-SECURITY-GATE-SEMANTICS-AND-EXACT-HEAD-RECONCILIATION]
+
+[RIS-SECURITY-BASELINE-RECONCILIATION-03 — FINAL EVIDENCE]
+Date: 2026-12-17. Worktree: C:\Users\DCI-Student\AppData\Local\Temp\opencode\pr25-ci-recovery. PR #25 source HEAD and remote branch: 2f5a695a9796dc35b33054c577e56dde1c9b214a; origin/Main: b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9. PR remains OPEN/DRAFT. Current code-test source HEAD is 2f5a695a; docs/register/index edits are uncommitted and have no checkpoint SHA. Prior comparison HEAD 3912fc504f6cdebd42521ea9a45cdb876bd1de4e; no source changes beyond the security QA semantics/test/workflow commit are conflated with the current report edits.
+
+Security baseline reconciliation: run 50063119328 artifact candidate caf7d6c6d0318ae3d2ec812607ed67664c35f4b7, summary SHA256 B3E43D69D0751122E8C821EB350805A27E27DCA85377BF458DDF25B93B5FA221; compared to exact-prior run 50013617125 candidate beb1c3acbf4f7149e5cba1cf5f003648523de404, summary SHA256 2F079808D97BFD4E4816E4AE3C7BA601336AC725F959670384BC9675D988939C. Approved baseline SHA256 4B9589E7B19DAE1A65B1D43A8539FCAD55A67EFACF7225F292C556819102B1FE is unchanged across compared source heads; its exact gate-selection algorithm reproduces the approval hash for 2,120 reviewed IDs. Current totals: 3,369 findings / 2,677 baseline-present / 692 baseline-new / 31 absent; prior: 3,336 / 2,677 / 659 / 31. The 18 aggregate groups in the execution report and machine-readable register account for all 692 by rule/component; the register does not embed a 692-ID list. Per-ID set intersection was checked directly against the retained current/prior summary JSONs: 659 carry forward unchanged, and 33 run-delta IDs are Bandit B101 LOW in tests/test_security_qa_report.py (B101 count 9 to 42). Their occurrence-ordinal line mapping is ambiguous, so keep OPEN. No scanner pin/scope drift, duplicate IDs, or shared rule/severity/tool/path/root-cause changes identified. Distribution: 676 LOW, 14 WARNING, 2 HIGH, zero MEDIUM/CRITICAL. Do not suppress/rebaseline.
+
+Current security gate remains FAIL with `new` and `unresolved_high_or_critical_findings`; reports_complete=true and scanner_failures=[] are not a PASS. The only unresolved HIGH/CRITICAL rows are the paired Trivy AWS-0135 SQS queue/DLQ fingerprints 937ac5a0b65fdabe31f2-1/-2 at terraform/modules/sqs/main.tf:130,144. They indicate lack of CMK control for the AWS-managed alias/aws/sqs configuration, not proof of no at-rest encryption. Keep OPEN/BLOCKED; no AWS query/mutation, CMK, paid resource, or suppression.
+
+Parser/upgrade: RIS requires an exact owner-approved Jobsearch CLI/artifact pin; current records conflict among 29d8b73, aaa260c, e77ee94 and artifact source c40bf78. The documented Linux ARM64 artifact is absent. Do not configure unpinned local e77ee94 for parser acceptance; 11 canaries remain SKIPPED. Historical Native report at source 4a9b5474 records two distinct CLI integration tests passed, but the run does not capture whether their hard-coded e77ee94 fallback or explicit CLI env was used; neither proves pinned acceptance. The 11 are within the 142 historical Native skips; 37 closed Native regressions individually match PASS; this is not a new exact-2f5 Native run. Exact registered provider `upgrade_candidate` 452993a UPGRADE_GATE remains BLOCKED; the separate pipeline v5 key has a runner-contract mismatch. Candidate-922 run 49794418904 is MAYS_MODULE only with module artifact BLOCKED, not UPGRADE_GATE evidence.
+
+Signing: commit 2f5a695a is unsigned and GitHub-unverified. GPG unavailable. Local ED25519 fingerprint IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0 is the GitHub CLI authentication key, not a signing key. Public listing shows the registered `signkey` signer fingerprint Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs; corresponding private key is unavailable locally. No signed follow-up, amend, force-push, or push.
+
+QA: `python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs` — 38 passed, 11 skipped (parser prerequisite); register and retained report JSON parse; `git diff --check` passes. Prior gate-semantics review (`opencode-go/claude-haiku-5-5`, session ses_d7b8ac5e8ffeFY4P3OrDTUYLG0) found no false-PASS path but did not cover the 692-row reconciliation. Final reconciliation review (`opencode-go/claude-haiku-5-5`, session ses_d7b810cd7ffeCcwx8tGBjmUiqJ) accepted the corrected aggregate accounting, test-contract disposition, parser qualification, checkpoint provenance, and report/register/index/audit consistency. It did not rerun pytest or signing/public-key checks; earlier results remain the recorded evidence. Actual commander runtime was openai/gpt-6-luna (session ses_e313f9deeffeN15SpIEpqpS2ai), not requested opencode-go/deepseek-v4.1-flash. Workgroups used opencode-go/deepseek-v4.1-flash sessions ses_d7b8abc03ffeyOc37kUnyHsaJz, ses_d7b8abbf7ffecov789Y6xW5tv8, ses_d7b8abbecffej4fjc828aknk0Y. Work was limited to the configured OpenCode Go Plus environment; no external paid service or billing action was initiated.
+
+No AWS operation, merge, release, tag, deployment, provider promotion, encryption change, suppression, or baseline reset. Temporary AWS status, outstanding resources/costs, live-test window, cleanup owner/deadline, last read-only check, and cleanup decision remain UNKNOWN / NOT CHECKED. Execution report: docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md. Findings register: docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json. Report index updated. Main merge/release remain BLOCKED.
+
+[RIS-SECURITY-BASELINE-RECONCILIATION-03 — INDEPENDENT REVIEW ACCEPTANCE]
+Date: 2026-12-17. Independent reviewer `opencode-go/claude-haiku-5-5`, session `ses_d7b810cd7ffeCcwx8tGBjmUiqJ`, accepted the documentation and accounting reconciliation after the final wording/provenance corrections. Review covered the 692 aggregate table and 659/33 comparison, baseline approval hash, test-contract disposition, parser qualification, documentation checkpoint state, untracked evidence preservation, and consistency of the report/register/index/audit. This is **not** a security PASS and does not change run 50063119328's FAIL status. Reviewer did not rerun pytest or signing/public-key checks. All 692 remain baseline-new and unsuppressed; two AWS-0135 HIGHs remain OPEN/BLOCKED; the 33 B101 delta IDs remain OPEN. Documentation changes remain local/uncommitted; signed checkpoint remains BLOCKED. PR #25 remains OPEN/DRAFT, with Main merge/release BLOCKED.
+
+[RIS-RELEASE-R01 — LOCAL EXECUTION; OWNER DECISIONS PENDING]
+Date: 2026-12-17. Scope is local-only PR #25 release preparation at code/test head `2f5a695a9796dc35b33054c577e56dde1c9b214a`, Main `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`; integrated provider db4f9e7 unchanged. WG-A created `docs/security/RIS-PR25-OWNER-APPROVAL-50063119328.md` and `.json` for exactly 690 baseline-new LOW/WARNING findings (676 LOW, 14 WARNING), sorted-ID SHA-256 `0d1e8d32cfd241d506e14d3d4049f1fa3e56288491e7f3640f1f712422eba19c` (UTF-8 IDs, lexically sorted, LF-delimited, final LF included). Exact membership was checked against retained current summary; all 690 have per-ID evidence, no supported classification from an exact approved-baseline record, and remain OPEN. Owner fields are pending/null; historical approval for 2,120 distinct IDs does not cover this set.
+
+WG-B reviewed Terraform only: `terraform/modules/sqs/main.tf` configures SSE-SQS in the managed path and AWS-managed `alias/aws/sqs` in the KMS fallback. The two AWS-0135 HIGHs identify absent CMK control, not absent at-rest encryption. Existing security triage infers no blanket CMK mandate and approves no change. Proposed owner evidence template: `docs/security/proposals/AWS-0135-OWNER-DECISION-TEMPLATE-01.md`; findings remain OPEN. No AWS calls or encryption changes.
+
+WG-C found the separate GitHub `CodeQL` check FAIL is not explained by available exact-head evidence, while the CodeQL scanner job is recorded PASS. Scanner failure, SARIF processing/upload, aggregation, and required-check causes are not distinguished; local SARIF is not bound to that check-run. Root cause UNPROVEN; no speculative source fix or tests. Require exact check-run metadata and matching analysis/upload logs/SARIF. Independent review of the final R01 artifacts is pending. No source code, baseline, or policy change; no owner approval, commit, push, merge, or release. Security gate remains FAIL. Temporary AWS status/resources/costs/window/cleanup ownership remain UNKNOWN / NOT CHECKED. Execution report: `docs/reports/RIS-RELEASE-R01-EXECUTION_REPORT.md`; Failure Register: `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`.
+
+R01 QA addendum: targeted existing regressions rerun after packet creation: `python -m pytest tests/test_security_qa_report.py tests/test_analysis_canary_matrix.py -q -rs` — **38 passed, 11 skipped**; every skip requires parser CLI/node prerequisites. Machine-readable packet membership was independently recomputed against the retained current summary: exact 690-ID set, unique and sorted, 676 LOW / 14 WARNING, LF-final sorted-ID SHA-256 `0d1e8d32cfd241d506e14d3d4049f1fa3e56288491e7f3640f1f712422eba19c`; all remain OPEN with null owner decisions/classifications. JSON parsing and `git diff --check` passed. Attempted reference to `scripts/validate_audit_reports.py` found that script absent in this checkout; its validator is NOT RUN. No source-code change.
+
+R01 independent-review acceptance: reviewer `opencode-go/claude-haiku-5-5`, session `ses_d7b54a2b2ffeUUXFpKI9WV5M4W`, accepted the final packet after read-only review. It confirmed the exact 690 IDs and LF-final hash, all OPEN/unapproved dispositions, no unauthorized AWS-0135 CMK change, the separate CodeQL root cause remains UNPROVEN, and consistency across report/register/index/audit. Reviewer did not run tests, CI, or AWS operations. This is documentation/evidence acceptance only, not owner approval, security PASS, or release authorization.
+
+[RIS-RELEASE-R01 — FINDINGS DISPOSITION EXECUTION ADDENDUM]
+Date: 2026-12-17. This addendum supersedes the earlier R01 audit statements that no classification proposal or source correction was prepared. Work remains local-only at source/test HEAD `2f5a695a9796dc35b33054c577e56dde1c9b214a`; modifications are uncommitted.
+
+WG-A reviewed exactly 615 B101 IDs from the existing run 50063119328 packet. Automated source/test-context evidence supports a proposed `EXPECTED_TEST_BEHAVIOR` classification for 612 IDs (sorted LF-final subset SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`). Three IDs `c880469ea25fd0b1ccd2-1`, `e759763a2f3f493e65ac-1`, and `ed76f81519dfcb82cac3-1` lack direct enclosing pytest test evidence and remain OPEN. Full 615 inventory hash: `7bd2dbf4879e3292dd8e4479d1adc955c96e06fc0592754a0a12c433a5a9f556`. Evidence is in `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`. Proposal is not owner approval; the owner packet remains unapproved and unchanged.
+
+WG-B reviewed all 61 subprocess IDs (B404 12, B603 26, B607 23) against actual callsites, argv/shell, executable/PATH resolution, and input trust boundaries. No safe local correction or supported classification was established; all 61 remain OPEN. Focused existing tests: 74 passed in two runs. Per-ID evidence: `docs/security/proposals/WG-B-BANDIT-SUBPROCESS-50063119328.json`.
+
+WG-C made minimal local source/test-quality corrections for the 14 exact CodeQL IDs: 8 unused-import, 2 ineffectual-statement, 2 unused-local-variable, 1 import-and-import-from, and 1 mixed-returns. No finding is RESOLVED pending exact-head rescan. Targeted local tests run by this execution: 61 passed, 2 skipped; both skips are mayaws-credential-gated tests in `tests/test_lambda_packaging.py`, and no AWS call was made. A separate related set of dispatch/handler/restore/reconcile/preflight tests: 93 passed. Evidence and per-ID change map: `docs/security/proposals/RIS-PR25-CODEQL-QUALITY-CORRECTIONS-50063119328.json`.
+
+Read-only exact GitHub check-run evidence for `CodeQL`: run `154340242346`, head `2f5a695a9796dc35b33054c577e56dde1c9b214a`, conclusion `failure`, details `https://github.com/maynowak/Mays-Recruiting-Intelligence-System/runs/154340242346`. Output title: “147 new alerts including 12 high severity security vulnerabilities”; summary counts 12 high, 2 medium, 7 warnings, 126 notes. Available annotations include cache-poisoning alerts in `.github/workflows/candidate-922-mays-module-ubuntu.yml:61` and `.github/workflows/mays-compatibility-qa.yml:470`. This establishes an alert-based check failure, not a scanner-job execution failure; the full alert set and branch-alert contribution are not shown to be caused by the 14 scoped quality findings. No suppression or alert disposition was made.
+
+Independent read-only review accepted WG-A exact membership/test-only evidence and WG-B exact membership/callsite evidence as evidence only, not owner dispositions. Its first pass marked overall review PARTIAL because exact CodeQL check-run and targeted-test evidence were not yet linked. In follow-up, reviewer session `ses_d7b2f028fffeo0DjW61WUe0Tfy` verified check run `154340242346` and its exact head/conclusion/output; verified the separate CodeQL (Actions + Python) workflow job and analysis step succeeded; reran both documented focused test selections with cache/bytecode writes disabled (61 passed, 2 skipped; 93 passed); and accepted report/register/audit consistency and these narrow evidence claims. The reviewer did not accept full alert attribution, any finding disposition, security PASS, or owner approval. Local code corrections remain pending exact-head rescan.
+
+The original approved 2,120-ID hash remains `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`; baseline file unchanged. Both AWS-0135 HIGHs remain OPEN. No rebaseline, suppression, automatic risk acceptance, AWS operation, merge, or release. No owner approval is recorded; stop before owner approval.
+
+[RIS-RELEASE-R01 — FINAL BLOCKER CLOSURE]
+Date: 2026-12-17. Worktree HEAD remains `2f5a695a9796dc35b33054c577e56dde1c9b214a`; all new changes are local and uncommitted.
+
+A — Submitted an exact owner decision request for the 612 B101 IDs classified by evidence as `EXPECTED_TEST_BEHAVIOR`. Machine-readable subset list and blank owner/approval fields: `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`. Count 612; LF-final sorted-ID SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`. No classification was applied. Historical approved 2,120-ID hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4` and baseline file remain unchanged.
+
+B — Read-only extracted the unexpired `security-codeql` artifact 17120173306 from exact workflow run 50063119328 and matched SARIF results to GitHub Code Scanning alerts on PR #25's exact scan ref. All 12 severity >=7 results map to existing baseline IDs: seven Actions cache-poisoning findings (baseline OPEN) and five Python overly-permissive permission-test findings (baseline EXPECTED_TEST_BEHAVIOR); four Python cases also overlap existing B103 IDs. No overlap with the separate 690 baseline-new LOW/WARNING packet. The exact alert numbers, 12 fingerprints, baseline finding IDs, SARIF hashes, and dispositions are recorded in `docs/security/proposals/RIS-PR25-CODEQL-12-HIGH-OVERLAP-154340242346.json`.
+
+The seven Actions alerts show an arbitrary `ris_source_sha` reaching workflow-dispatched source checkout and execution on `main`. Neither affected workflow contains an explicit `actions/cache` action or cache configuration. Added a narrow job-level guard to `.github/workflows/candidate-922-mays-module-ubuntu.yml` and the `exact-node-qa` job in `.github/workflows/mays-compatibility-qa.yml`: exact-source QA remains available on non-default branches; on `main`, the requested SHA must equal `github.sha`. Existing permissions, credentials isolation, workflow triggers, and build/test stages are unchanged. The five Python alerts are intentionally insecure file-mode fixtures testing rejection behavior; those tests and their existing baseline classifications were preserved. All 12 remain pending scanner confirmation or already retain their baseline dispositions; no alert was suppressed or automatically accepted.
+
+C — The three helper B101 findings `c880469ea25fd0b1ccd2-1`, `e759763a2f3f493e65ac-1`, `ed76f81519dfcb82cac3-1` were narrowly corrected by replacing test-helper `assert` statements with explicit `AssertionError` checks. They remain open until an exact-head rescan. The prior 61-ID subprocess review remains controlling: no safe correction was justified; all 61 remain OPEN. The prior 14 CodeQL quality corrections are retained unchanged and remain pending rescan. Both AWS-0135 IDs `937ac5a0b65fdabe31f2-1/-2` remain OPEN for owner/security decision.
+
+Targeted regressions: **38 passed** across provider-matrix, workflow-contract, buildspec, and related tests; the two modified workflow YAML files parse. Re-ran the prior subprocess test selections: **50 passed** and **24 passed**. `actionlint` is unavailable and was not run. No CI/CodeQL workflow was triggered. `git diff --check` and JSON integrity validation are recorded in the final report/register.
+
+Independent read-only review accepted the narrow evidence and guard logic with a scope caveat: this is not exact-head scanner confirmation, owner approval, security clearance, or release authorization. The latest pushed-head rescan describes the earlier pushed source, not these local edits. No owner approval, commit, push, merge, release, suppression, rebaseline, automatic risk acceptance, or AWS operation occurred. Temporary AWS status/resources/costs/live-test window/cleanup owner and deadline remain UNKNOWN / NOT CHECKED. Release remains BLOCKED.
+
+[RIS-PR25 — SCOPED OWNER APPROVAL B101-612]
+Date: 2026-12-17. Approval reference: `RIS-PR25-B101-612-APPROVAL-2026-12-17`.
+
+The user explicitly approved only the 612 B101 IDs whose lexicographically sorted, LF-terminated SHA-256 is `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`, with disposition `EXPECTED_TEST_BEHAVIOR`. The exact full list, decision evidence, and per-ID record are in `docs/security/proposals/RIS-PR25-B101-EXPECTED-TEST-BEHAVIOR-50063119328.json`; the corresponding 612 records in the 690-ID owner packet carry the same scoped decision. All three excluded B101 findings and the other 75 findings in that packet remain outside approval; the overall 690-ID packet is still pending.
+
+The approving message self-designates “RIS OWNER” but gives no natural-person name or cryptographic signature. This provenance limit is recorded as-is; no identity or signature was inferred. The existing 2,120-ID approval hash remains unchanged. The baseline remains `PROPOSED_BASELINE_NOT_ACTIVE` and was not modified or activated. No blanket B101 exception, HIGH/CRITICAL risk acceptance, suppression, rebaseline, or release authorization was approved. Release remains BLOCKED pending exact-head scans and all other open release conditions.
+
+[RIS-RELEASE-R02 — APPROVAL PROCESSED / CHECKPOINT STOP]
+Date: 2026-12-17. Approval reference `RIS-PR25-B101-612-APPROVAL-2026-12-17`, exact subset SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`.
+
+Processed the 612-ID approval using the existing `reviewer_approval_scope: SEPARATE_DECISION` contract. Added exactly those IDs to `docs/security/RIS-SECURITY-FINDINGS-BASELINE-V1.json` as `EXPECTED_TEST_BEHAVIOR`, each with evidence and the approval reference. The three excluded B101 findings remain OPEN. The pre-existing 2,120-ID batch reviewer record is unchanged: count 2,120, hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4`, same reference/reviewer/approval commit.
+
+Local validation recomputed all approved IDs/hash and matched them to the retained evidence and run `50063119328` summary. `python -m pytest tests/test_security_qa_report.py -q`: **33 passed**. Gate-contract tests show the approved subset is not open/unreviewed, while exactly the three excluded B101 IDs remain open. Re-evaluation of the retained older scan summary (candidate `caf7d6c6d0318ae3d2ec812607ed67664c35f4b7`, not current local source) recognizes the 612 and remains FAIL on 80 other new findings and 2 unresolved HIGH/CRITICAL findings; this is not an exact-head rescan.
+
+Checkpoint/push STOP: no usable private key for the registered authorized signer is available. GPG is unavailable, no signing key is configured, and the only local SSH key fingerprint `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0` differs from the registered signing key `SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs` whose private key is unavailable. The current checkout is detached at `2f5a695a9796dc35b33054c577e56dde1c9b214a`. No unsigned commit was created and no push was attempted. Therefore exact-HEAD CI, security rescan, and separate CodeQL check were not run; the remote PR head remains unchanged. R01 workflow guards and corrections remain in the worktree.
+
+`git diff --check` passes. No AWS operation or billing-enabled action occurred (`ALLOW_EXTRA_BILLING=false`). Temporary AWS environment/resources/costs and cleanup owner/deadline remain UNKNOWN / NOT CHECKED. Release stays BLOCKED pending an authorized signing credential or approved signing path, signed checkpoint/push, then exact-HEAD CI and security/CodeQL results. No merge or release authorization.
+
+[RIS-RELEASE-R03 — EXACT APPROVAL ENFORCEMENT / SEVERITY INTEGRITY]
+Date: 2026-12-17. Base HEAD: `1b78c23bcfafdcf769d5820ce114f221f629c5ee`.
+
+The existing hosted security gate now validates the separately approved B101 decision against its unchanged owner-approval packet: exactly 612 IDs, disposition `EXPECTED_TEST_BEHAVIOR`, approval reference `RIS-PR25-B101-612-APPROVAL-2026-12-17`, and sorted/LF-final SHA-256 `662b49e61845b6e75cd69b8d24f7d9eee1315a20dc8a3c8f51cf86b2a0bc8102`. Each baseline entry must retain the packet's evidence, scope, classification, source identity, and approval reference. The existing 2,120-ID reviewer batch and hash `86add4f04a47b5d5d769fdcbb40513b77ef925a278c689835a173516f1e02ad4` are unchanged. No OPEN or BACKLOG finding is auto-cleared; new, changed, reopened, invalidly approved, open, and backlog findings block. Findings remain in the consolidated report.
+
+CodeQL SARIF now retains original SARIF level and `security-severity`; numeric security severity maps to normalized severity, and unparseable security severity fails as UNKNOWN. The independent GitHub CodeQL check remains a separate status check. Targeted `python -m pytest tests/test_security_qa_report.py -q`: 38 passed, including approved/unapproved decisions, tampered approval hash, open HIGH, incomplete evidence, retained report visibility, and CodeQL severity preservation. Independent review found a potential fail-open if all separate-approval metadata were altered; validation now binds manifest IDs to all corresponding baseline rows and rejects incomplete per-ID evidence. Independent re-review found no remaining issue in scope; exact-head hosted rescan not yet run.
+
+No baseline or approval packet was edited; no suppression, rebaseline, risk acceptance, AWS operation, merge, or release occurred. Current CI/checkpoint status is pending until independent review and authorized signed checkpoint; release remains blocked pending exact-HEAD Hosted Gate and separate CodeQL results.
+
+[RIS-PR25 — LOCAL FINAL CHECKPOINT / CODEQL MAPPING]
+Date: 2026-12-17. Documentation-only continuation at local source HEAD `d882aca56bfcb679217ac64fa75eb9432e559fdb`. Existing local workflow/test changes were preserved; no implementation work, findings discovery, pipeline work, AWS operation, or KMS resource was added.
+
+The retained SARIF was mapped to the 14 alerts by rule, severity, and location: 7 HIGH `actions/cache-poisoning/poisonable-step` results in the two workflows; 2 MEDIUM `actions/untrusted-checkout/medium` results in those workflows; and 5 HIGH `py/overly-permissive-file` results in `tests/test_ris_admin_credentials.py`. The seven cache alerts and two checkout alerts correspond to existing workflow-condition edits that restrict exact-source jobs to non-default branches. The five file-permission alerts correspond to existing test edits that simulate permissive modes via `os.lstat`, use `0o600` for the `os.open` fixture, and retain the negative rejection behavior. Existing finding classifications were not altered.
+
+This is a source-change correspondence only, not a resolution claim. No post-edit exact-head CodeQL check or scanner run binds these SARIF rows to the hosted check; alert fingerprints/IDs for a post-edit scan are unavailable. All 14 remain pending exact-head scanner confirmation; notably the two untrusted-checkout results are not proven cleared.
+
+Previously run focused regressions on the local changes total **111 PASS / 16 SKIP**: 54 passed/16 skipped and 57 passed in the two recorded command groups. This documentation update did not rerun tests. Recorded exact scan 50139960893 remains gate FAIL: 3,379 findings, 95 new, 644 open/unreviewed; the two Trivy AWS-0135 HIGHs remain open. No baseline/classification change, suppression, risk acceptance, AWS/billing operation, or KMS resource.
+
+Prepared a local checkpoint in this audit log, `docs/reports/RIS-PR25-CI-RECOVERY-01-EXECUTION_REPORT.md`, and `docs/security/RIS-PR25-SECURITY-FINDINGS-REGISTER.json`. No commit, signature, push, merge, or release was performed. Authorized signing-key availability is not verified and prior evidence records it blocked. All pre-existing untracked files under `docs/reports/evidence-review-01/` remain preserved and unstaged. `ALLOW_EXTRA_BILLING=false`. Stop.
+
+
+[RIS-MAIN-DSGVO-CONSOLIDATION-03 ? LOCAL BRANCH RECONCILIATION]
+Date: 2026-12-18 (time/timezone not verified). Branch `integration/ris-dsgvo-main-consolidation-01`.
+
+Existing local work was committed as `dfc7ca79ca673abaff2db035d6925f1956234b8c`; recorded upstream `ba67effba38d4b891a03694e21c2b934ca200447` was integrated in regular merge commit `ae0cfda6250f4a1d5147dd72c96faa7047c3fbf6` (parents `dfc7ca79...` and `ba67eff...`). Five conflict paths were reconciled, retaining both histories: audit log, report index, builder, and two Terraform files. Builder retains candidate checks plus the optional log-output guard; Terraform retains erasure and consent-pilot wiring.
+
+Focused tests: 130 passed. Audit/report and read-only release validators passed; Terraform fmt check and selected Python compilation passed. The worktree was clean and 2 commits ahead / 0 behind the recorded upstream ref. No fetch, push, main merge, tag, or release. The separate `pr25-ci-recovery` provisional checkout was not imported. Exact-head CI/security, full suite, Terraform validate, independent review, and live acceptance remain outstanding. Historical whitespace issues detected in inherited evidence were not normalized. No AWS operation; resource/cost status not rechecked. Release remains `UNRELEASED / BLOCKED`.
+
+Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+
+[RIS ? CONSOLIDATION ACCEPTANCE / CHECKPOINT STOP]
+Date: 2026-12-18 (time/timezone not verified). User authorized a final checkpoint and push exclusively to `integration/ris-dsgvo-main-consolidation-01`; feature freeze, `ALLOW_EXTRA_BILLING=false`.
+
+Read-only inspection confirmed local HEAD `ae0cfda6250f4a1d5147dd72c96faa7047c3fbf6`, two commits ahead / zero behind the locally recorded origin tracking ref; worktree documentation changes remained pending. The recorded expected remote head is `ba67eff`. No fetch, workflow dispatch, push, AWS operation, provider promotion, or main merge was performed.
+
+Authorized signed checkpoint STOP: configured SSH signing key `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0` differs from the authorized signer `SHA256:Hu2gnLzluIvhwGuHD9toeQQDFmLq4voRaJu8jSQ4jRs` documented in prior audit evidence. GPG unavailable; no matching authorized private key. No unsigned commit or push attempted.
+
+DSGVO evidence status, all historical and not exact-head: integrated and Candidate 922 RIS_PRIVACY reports are for RIS `4a9b5474b8106acd3f961bd08c7788c5d8b87e62`, both profile PASS; integrated provider-original/verifier 240/53 PASS, candidate 600/64 PASS. Both record worker bundle hash mismatch against baseline; live profile locked/not executed. XREPO_CONTRACT is 140 passed/0 failed/0 skipped + 4 subtests and XREPO_E2E 39/0/0 at RIS `41a2ae484c3c8b76f4fc6059f5d96087c12efc09`; neither binds to merge `ae0cfda6...`. No exact-head CI, RIS_PRIVACY, XREPO, security gate, or separate CodeQL run exists for the merge. Prior source-bound security gate remains FAIL; finding approvals were not altered or reprocessed.
+
+Release decision: **BLOCKED / NO RELEASE / NO MAIN MERGE**. Required authorized signer access, named-branch push, exact-head CI, separate Security Gate and CodeQL outcomes, exact-head DSGVO profile evidence, and live acceptance remain outstanding. Historical evidence is not promoted to current acceptance. No AWS operation or extra billing action. Temporary AWS resources/costs, live-test window, cleanup owner/deadline, and last read-only AWS review remain UNKNOWN / NOT CHECKED.
+
+Updated report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`. Report index inventory remains 1,217 files. Stop before commit or push until authorized signing path is supplied.
+
+
+[RIS ? OWNER AUTHORIZATION OF EXISTING SIGNING PATH]
+Date: 2026-12-18 (time/timezone not verified). The user explicitly authorized proceeding with the already-configured SSH signing path for a signed checkpoint and push exclusively to `integration/ris-dsgvo-main-consolidation-01`. This authorization supersedes the earlier stop based on the configured key fingerprint not matching the previously registered signer fingerprint. Authorized local key fingerprint: `SHA256:IKfr0+8UbpmtOPc7H6DSQzuLwWBfl46jjgPafLFC0s0`. Scope remains frozen: no AWS, provider promotion, suppression/rebaseline, new pipeline work, or Main merge. The signed checkpoint and push are now authorized and pending; exact-head profiles and CI/security remain to be executed/evaluated.
+
+This authorization does not change any finding disposition or approval. The previous historical-profile source SHAs and worker bundle mismatch remain as recorded. Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+
+[RIS ? FINAL DSGVO ACCEPTANCE / EXACT PUSHED HEAD]
+Date: 2026-12-18. PR #25: https://github.com/maynowak/Mays-Recruiting-Intelligence-System/pull/25. Target branch `integration/ris-dsgvo-main-consolidation-01`; expected remote head `ba67eff`; pushed checkpoint `2ca2235c55b4680f866608f19e8cf66efff3d938`. Only this branch was pushed. PR remains OPEN/DRAFT. No Main merge, AWS action, provider promotion, suppression, or rebaseline.
+
+The checkpoint commit contains an SSH signature (`gpgsig` present); GitHub commit verification for the exact SHA is `verified=false`, reason `no_user`. Owner had explicitly authorized the configured signing path. This is a signature-verification/provenance limitation, not a claim of verified signer identity. No signing recovery or history rewrite attempted.
+
+Local existing-profile executions bind to exact RIS source `2ca2235c...`, with Mays provenance VERIFIED:
+- `RIS_PRIVACY`: BLOCKED; 667 passed / 5 failed / 0 skipped. Fail groups: `privacy_capability_and_addition` 41/2, `analysis_originals` 42/1, `privacy_package_contracts` 30/2. Remaining groups PASS, including integrated provider originals 240 and provider verifier 53. Live acceptance remains LOCKED_NOT_EXECUTED.
+- `XREPO_CONTRACT`: BLOCKED before tests; 1 collection error, 0 executed. `tests/test_ris_mo_owner_contract.py` cannot import `owner_assertion` (`ModuleNotFoundError`).
+- `XREPO_E2E`: FAIL/BLOCKED; 24 passed / 15 failed / 0 skipped. Failing cases report zero eligible agents (`eligible=0, rejected=1`).
+- Worker-bundle contract: FAIL. Actual `terraform/lambda.zip` SHA-256 `7307437f10d5767141c0e29f5e430efee32155a597e4e921812990703e67240e`; expected `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`; match false. Exact per-profile runner records: `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json`, `XREPO_CONTRACT-acceptance-2ca2235c.json`, and `XREPO_E2E-acceptance-2ca2235c.json`.
+
+Hosted exact-SHA results:
+- Ground Zero CI run `50300143537`: FAIL. `terraform-static` stopped because `pytest` is absent from the runner (audit/report validator itself passed); `installer-plan-tests` PASS.
+- RIS Security QA run `50300143439`: overall FAIL. Gitleaks job FAIL; scanner-evidence consolidation FAIL; Security baseline gate FAIL. Bandit/pip-audit job PASS; Trivy Terraform scan job PASS.
+- CodeQL workflow job `155151843574`: PASS. Separate GitHub CodeQL check `155152993677`: FAIL. These statuses are distinct and remain separately reported.
+- Existing finding approvals/dispositions were not changed. No individual historical findings were processed, suppressed, or rebaselined.
+
+Concrete decision: **DSGVO ACCEPTANCE FAIL/BLOCKED; RELEASE BLOCKED; NO MAIN MERGE.** The reports are committed in the checkpoint pushed before these tests; test outcomes above are bound to its exact source SHA. Live acceptance is locked/not run. Temporary AWS resources/costs, live window and cleanup owner/deadline remain UNKNOWN / NOT CHECKED; no AWS operation occurred (`ALLOW_EXTRA_BILLING=false`). No source fixes or pipeline changes were made.
+
+Execution report: `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md`.
+
+[RIS-PR25-DSGVO-REGRESSION-01 — PARTIAL / BLOCKED — 2026-12-19]
+Task identity: PR #25 DSGVO regressions on branch
+`integration/ris-dsgvo-main-consolidation-01`. Baseline and source HEAD:
+`25b174d8f24f5859908ad616453b162e9850ef19`; source contains uncommitted
+working-tree edits. Commander: OpenCode `openai/gpt-6-luna`. Independent
+read-only reviewer returned PARTIAL and recommended keeping release blocked.
+Scope: two correction rounds, required focused profiles, local validation,
+safe Gitleaks review, independent review, report/audit. No provider promotion,
+AWS operation, commit, push, main merge, release, suppression, or rebaseline.
+
+Verified work/results:
+- `.github/workflows/ci-cd.yml` now installs existing `requirements-pipeline.txt`
+  in `terraform-static`; dependency-profile tests passed (11).
+- Official `generate_privacy_evidence` regenerated evidence/report pairs for
+  nine active synthetic packages after each declared test set passed. The
+  independent reviewer checked all pairs for report/evidence/artifact binding
+  and confirmed the expected review hash was not changed and no reviewed
+  privacy/ownership/erasure gate or approval/baseline/security register was
+  weakened or altered.
+- `RIS_PRIVACY`: 672 passed, 0 failed, 0 skipped across 12 passing groups;
+  exact local report `docs/reports/evidence-review-01/RIS_PRIVACY-final-25b.json`.
+  `XREPO_E2E`: 39 passed, 0 failed, 0 skipped;
+  `docs/reports/evidence-review-01/XREPO_E2E-final-25b.json`.
+- `XREPO_CONTRACT` remains BLOCKED with one collection error because active
+  Mays pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` lacks
+  `lambda/src/owner_assertion.py`; report:
+  `docs/reports/evidence-review-01/XREPO_CONTRACT-final-25b.json`.
+- Actual ignored worker bundle is SHA-256
+  `c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93`;
+  expected review digest remains `b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a`.
+  Mismatch is independently confirmed. Earlier ignored bundle hash
+  `7307437f…` was overwritten and not restored; no expected hash was edited.
+- Local audit/report validation passed; audit validator tests 3 passed.
+  Read-only release validation passed; release/dependency selected tests 13
+  passed. `terraform fmt -check -recursive` passed.
+- Terraform validation with isolated plugin/data directories initialized and
+  validated 15 child modules; `dynamodb` emitted deprecation warnings. The
+  generated Mays-Orders module was skipped. Root validation was BLOCKED because
+  the ignored generated module does not accept seven arguments supplied by the
+  current root `mays_orders` call. No backend/AWS operation or builder rebuild
+  was performed. Generated lockfiles were removed/restored after the check.
+- Gitleaks log was evaluated without displaying the matched value. One
+  `generic-api-key` location was observed at
+  `tests/test_public_erasure_lifecycle.py:182`, documented as synthetic/test-only
+  in prior audit history. Consolidated candidate report `50301215832` at
+  candidate SHA `40407cbf77a929bb2c5c4af3eb8e13252e626357` has Gitleaks
+  `EXECUTION_ERROR` and `REPORT_MISSING`; therefore no complete clean scanner
+  result is claimed and no suppression was made. Security Gate and separate
+  CodeQL check are reported distinctly; historical separate CodeQL check
+  failed although its workflow analysis job passed.
+
+Files changed include CI workflow, nine synthetic package evidence/report
+pairs, local profile JSON evidence, report index, this audit entry, and
+`docs/reports/evidence-review-01/PR25-DSGVO-REGRESSION-EXECUTION_REPORT.md`.
+
+No approval, security baseline, suppression, provider pin, or expected artifact
+hash was changed. No AWS/runtime/deployment impact. PR remains open/draft,
+uncommitted and unpushed; release is UNRELEASED / BLOCKED. Historic
+temporary-environment status, cost drivers, and cleanup ownership were not
+rechecked. Resume only with separate authorization to address provider verifier
+and artifact provenance blockers, complete exact-head security checks, and
+finish local Terraform validation. See
+`docs/reports/evidence-review-01/PR25-DSGVO-REGRESSION-EXECUTION_REPORT.md`.
+
+[RIS-PR25-PROVIDER-ACCEPTANCE-RECOVERY — PARTIAL / RELEASE BLOCKED — 2026-12-19]
+Branch `integration/ris-dsgvo-main-consolidation-01`; RIS HEAD
+`25b174d8f24f5859908ad616453b162e9850ef19`, with uncommitted changes.
+Feature freeze; `ALLOW_EXTRA_BILLING=false`. Scope: restore provider-specific
+existing XREPO_CONTRACT selections, execute both provider profiles, bind reports
+to source/version/test manifest, document existing E2E and privacy evidence.
+No new provider implementation, pipeline redesign, AWS operation, promotion,
+commit, push, merge, or release.
+
+Changed `scripts/unified_tests.py`: `integrated` selects the six historical
+contract files; `dsgvo_candidate` adds
+`tests/test_mo_privacy_owner_contract.py` and
+`tests/test_ris_mo_owner_contract.py`. Fresh JSON reports record RIS SHA,
+provider version key/SHA, environment, exact job arguments, version-map
+fingerprint, selection-source fingerprint, and deterministic test-manifest
+fingerprint:
+- Integrated: RIS `25b174d8…`, Mays `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`,
+  key `integrated`, six files, **134 passed + 4 subtests**, zero failures/skips/
+  collection errors. Manifest SHA-256
+  `4f99ec580ddc1b01fcced7234545da6c5b4c59ad73a994451809acbd05d2c76a`.
+  Evidence: `docs/reports/evidence-review-01/XREPO_CONTRACT-integrated-25b.json`.
+- DSGVO candidate: same RIS HEAD, Mays
+  `922e7e9873550b4e2a08e847230a57d94c03f4e7`, key `dsgvo_candidate`, eight
+  files, **140 passed + 4 subtests**, zero failures/skips/collection errors.
+  Manifest SHA-256
+  `269bc4bd329a6d4612569249a9837beb85dcfe832a3dd2e46d0999cfb7549181`.
+  Evidence: `docs/reports/evidence-review-01/XREPO_CONTRACT-dsgvo-candidate-25b.json`.
+  The contract job passes, but this report's generated `module_artifact` is
+  BLOCKED because it resolves to integrated `db4f9e79…`, not candidate
+  `922e7e98…`; no candidate module acceptance is claimed.
+
+Historical reports and original version keys were not edited. Historical
+DSGVO candidate PASS at `dsgvo-xrepo-contract-922-results-retry.json` and
+`dsgvo-xrepo-e2e-922-results-retry.json` remains recorded with its original
+`upgrade_candidate` key. Current QA map has a separate `dsgvo_candidate` key;
+the candidate remains QA-only/unpromoted. Existing
+`XREPO_E2E-final-25b.json` records **39/39 PASS** on RIS `25b174d8…` with
+integrated Mays `db4f9e79…`; no E2E source correction was made.
+
+Privacy attribution based on existing JSON: exact-2ca `RIS_PRIVACY` recorded
+five RIS-local failures (Addition 2, Analysis bundle assertion 1, package
+evidence 2); both Mays provider groups passed. The final same-25b profile
+records **672/0/0 PASS** with unchanged integrated Mays after official privacy
+evidence regeneration. This supports artifact/evidence binding rather than
+provider selection; current worker artifact `c2af07c5…` still differs from
+preserved expected review baseline `b6776fa2…`. Baseline mismatch remains a
+separate release blocker.
+
+`python -m py_compile scripts/unified_tests.py` passed. Independent review:
+PARTIAL; confirmed the two profile selections and contract results, E2E PASS,
+and privacy evidence explanation. Reviewer flags candidate generated-module
+artifact mismatch and notes JSON inspection alone cannot establish that
+historical files were never overwritten. Release remains UNRELEASED / BLOCKED;
+no provider promotion or AWS/runtime action. See
+`docs/reports/evidence-review-01/PR25-PROVIDER-ACCEPTANCE-RECOVERY-EXECUTION_REPORT.md`.
+
+[RIS-PR25-R03-R04-RELEASE-CLOSURE ? PARTIAL / RELEASE BLOCKED ? 2026-12-19]
+RIS branch `integration/ris-dsgvo-main-consolidation-01`, HEAD
+`25b174d8f24f5859908ad616453b162e9850ef19`; pre-existing uncommitted changes
+preserved. Feature freeze and `ALLOW_EXTRA_BILLING=false`. Scope R03 worker-hash
+semantics/build/evidence and R04 existing CI dependency step. No AWS, provider
+promotion, security-gate weakening, commit, push, merge, or release.
+
+R03: `tests/test_analysis_ecosystem_wiring.py` explicitly labels
+`REVIEW_CANDIDATE_BUNDLE_SHA256` as review-only and not a Terraform deployment
+pin. Its assertions retain b6776fa20bcf035be5a4a764f939d09edf5de0c1360130411e4ea381c028952a
+as the review reference while requiring the current built ZIP to differ and to
+match Addition privacy evidence. Standard command `python lambda/build_zip.py
+--bundle agent` produced current worker ZIP SHA-256
+`c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93`. Official
+`python -m installer.agent_install --agent addition-agent --stage privacy-evidence
+--artifact terraform/lambda.zip` returned PASSED; evidence binds to the same
+artifact SHA, test report SHA-256
+`cbaa88bcedecc26066f1c73730b4ab247f555f70d82d026b580ece69027a1f05`, required
+ tests not skipped. No hash constant was modified. R03 targeted tests:
+`tests/test_analysis_ecosystem_wiring.py tests/test_privacy_package_material.py`
+? 13 passed.
+
+R04: Existing `.github/workflows/ci-cd.yml` installs the existing
+`requirements-pipeline.txt` from repository root before pytest validation. No
+pipeline redesign. Targeted tests
+`tests/test_upgrade_pipeline_dependency_profile.py tests/test_audit_report_validator.py tests/test_release_validator.py`
+? 16 passed. Hosted Ground Zero CI was not dispatched and is not claimed PASS.
+
+Independent read-only review returned PARTIAL: confirmed b677 is review-only and
+R04 dependency wiring has not weakened gates; initially could not verify the
+current on-disk bundle against Addition evidence. A read-only follow-up was
+requested after the builder/producer run to verify that specific alignment.
+Earlier accepted profile results remain: integrated Contract 134 + 4 subtests;
+DSGVO candidate Contract 140 + 4 subtests (candidate module artifact separately
+BLOCKED); XREPO_E2E 39/39; RIS_PRIVACY 672/0. Those profiles were not rerun here.
+
+Release remains UNRELEASED / BLOCKED because independent acceptance gates,
+including complete hosted security evidence, remain open. No AWS/runtime impact;
+no commit or push. Historic shared-environment status/cost/cleanup ownership
+not rechecked. See
+`docs/reports/evidence-review-01/PR25-R03-R04-RELEASE-CLOSURE-EXECUTION_REPORT.md`.
+
+
+[RIS-PR25-R03-R04-INDEPENDENT-REVIEW-ADDENDUM - 2026-12-19]
+Independent read-only follow-up confirmed the on-disk worker bundle SHA-256
+`c2af07c5c0bdfcacda86dcc00624964134941f45c48440c6421e796e26918b93` equals
+Addition privacy evidence `artifact_sha256`; the `b6776fa2...` digest remains an
+unchanged review-only reference, not a deployment pin. This closes the specific
+R03 artifact-alignment concern. Reviewer confirmed the report's 13 R03 / 16 R04
+test counts and PARTIAL status. Hosted CI and other release gates remain open;
+no edit, test, build, AWS operation, commit, or push occurred during the review.
+
+[RIS-PR25-CONSOLIDATED-ACCEPTANCE-CHECKPOINT ? STOPPED / RELEASE BLOCKED ? 2026-12-19]
+Owner-authorized scope was PR 25 target `integration/ris-dsgvo-main-consolidation-01`,
+base `25b174d8f24f5859908ad616453b162e9850ef19`. Local and remote branch heads
+matched that base. Existing SSH signing config points at the user's configured
+Ed25519 key, but no SSH agent is reachable and the private key is unavailable
+through the existing non-interactive signing path; SSH signature verification
+also lacks an allowed-signers file. Per the explicit no-Signing-Recovery boundary,
+no unsigned/unverifiable commit was substituted. No commit/push/checkpoint exists;
+remote branch remains unchanged. No exact-head post-checkpoint CI/security run is
+claimed, and no AWS, promotion, suppression, rebaseline, main merge, or release
+occurred.
+
+Existing remote evidence for unchanged PR base/head: Ground Zero CI run
+50301216168 failed `terraform-static` because pytest was absent (`No module named
+pytest`) after audit validation passed. Security QA run 50301215832 failed: 3,353
+reported findings (3,016 Bandit LOW, 329 CodeQL WARNING, 8 Trivy HIGH), Gitleaks
+execution error/missing report, and incomplete evidence; pip-audit clean. Separate
+CodeQL check failed, while combined CodeQL (Actions + Python) execution passed
+with findings; these are distinct checks. No historical finding was individually
+changed, suppressed, or rebaselined.
+
+Independent read-only worktree review: PARTIAL. It found broad consistency and no
+promotion/suppression, but noted the XRepo manifest fingerprint omits execution-
+affecting fields (working directory, python_path, module-artifact flags). This
+was not changed under no-development scope. Existing acceptance remains as
+previously recorded: integrated 134 + 4; DSGVO candidate 140 + 4 with candidate
+module artifact BLOCKED; XREPO_E2E 39/39; RIS_PRIVACY 672/0. No new-source-bound
+DSGVO evidence exists because no checkpoint SHA exists. See
+`docs/reports/evidence-review-01/PR25-CONSOLIDATED-ACCEPTANCE-CHECKPOINT.md`.
+Release remains UNRELEASED / BLOCKED.
+
 ## 2026-12-19 — RIS-MI-01 CI dependency bootstrap
 
 The initial blocked-before-implementation status below was superseded by the
@@ -17229,3 +20574,66 @@ active instead of requested `opencode-go/deepseek-v4.1-flash`) and authorized
 the signed checkpoint, push, and PR creation for the exact B1 scope. Main
 merge remains separately unauthorized.
 Report: `docs/reports/RIS-MI-02-B1-AUDIT-REPORT-FOUNDATION-EXECUTION_REPORT.md`.
+
+## 2026-12-20 — RIS-MI-02 B1 controlled integration
+
+PR #28 exact head `93ed46dc90a62fd30d35399c94fbd06b3ad1b2b0` merged regularly
+as `28b28701e6071c9042bc3d28ea2ea098da407d57`, with first parent
+`c493d1ae09968439187a22febc6fbdac2e27c5b5` and second parent
+`93ed46dc90a62fd30d35399c94fbd06b3ad1b2b0`. PR-head signature was GitHub
+`verified=true`, reason `valid`; PR-head `terraform-static` and
+`installer-plan-tests` both passed. Main run `50622155464` passed both checks
+on the exact merge commit. B1 is `INTEGRATED` in
+`docs/integration/INTEGRATION-COVERAGE-REGISTER.md` and in the B1 execution
+report. PR #25 remains open at exact head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+## 2026-12-20 — RIS-MI-02B2 historical evidence and report index
+
+Started on exact Main `28b28701e6071c9042bc3d28ea2ea098da407d57` after B1 Main
+CI run `50622155464` passed `terraform-static` and `installer-plan-tests`.
+PR #25 source remains `ca77948c0dfc39cd596aa06f929575fa5cf2f088` and is
+untouched.
+
+The source index count reconciles: 1,230 physically present `docs/reports/`
+files, plus five explicitly missing legacy report references and eight
+`docs/security/` references, equals 1,243 unique table rows. The current B2
+target inventory is counted separately and the five unavailable files remain
+`LEGACY_MISSING_EVIDENCE`.
+
+Exactly 100 source-present paths absent from the B2 Main tree were copied:
+92 report paths and eight security-evidence paths. All raw SHA-256 values and
+Git blob OIDs match source; the 100-row matrix is
+`docs/reports/RIS-MI-02B2-REPORT-CLOSURE-MATRIX.csv`. Existing Main paths were
+not overwritten. Historical evidence contents/statuses were not changed or
+reclassified as current results.
+
+Audit history reconciliation used common base
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`: source adds 3,345 lines with no
+deletions; current Main through B1 adds 213 lines with no deletions. The
+append-only merge retains both ordered line sequences and the common base.
+No historical entry was deleted; no conflict marker remains.
+
+Report: `docs/reports/RIS-MI-02B2-HISTORICAL-EVIDENCE-EXECUTION_REPORT.md`.
+
+B2 local verification completed: the target index contains 1,248 unique rows
+(1,240 report references, including five explicitly `LEGACY_MISSING_EVIDENCE`,
+and eight security references); all 1,235 physically present report files are
+indexed and all eight security paths exist. The exact PR #25 source
+`scripts/validate_audit_reports.py` ran against this worktree with no errors.
+The source `tests/test_audit_report_validator.py` passed all three tests in an
+isolated approved temp harness. `git diff --check` passed for B2-authored/
+updated files; the full staged check reports trailing whitespace present in
+imported PR #25 historical files. Those source bytes were intentionally
+preserved without historical text correction.
+The 100-row closure matrix still verifies exact source/target bytes, SHA-256,
+and Git blob IDs. Independent review remains pending; no AWS read or mutation,
+commit, push, PR, merge, or release was performed.
+
+Independent review by `opencode-go/claude-haiku-5-5` initially returned
+`PARTIAL` with scoped findings: stale B1 count, mixed line endings in the B1
+report and coverage register, source-inherited literal `?` substitutions, and
+per-task model provenance wording. The stale count was corrected to 3,345;
+the two files were normalized to repository LF; inherited source substitutions
+were documented without rewriting historical text; and B2 versus B1 commander
+provenance was made explicit. Final independent review returned `PASS`.

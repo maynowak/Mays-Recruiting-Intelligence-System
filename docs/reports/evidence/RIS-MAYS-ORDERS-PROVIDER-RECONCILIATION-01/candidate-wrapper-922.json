@@ -1,0 +1,23 @@
+{
+  "created_date": "2026-12-16",
+  "repository": "maynowak/mays-order-aws",
+  "branch": "feature/mo-dsgvo-builder-integration-06",
+  "candidate_id": "mo-ris-dsgvo-integration-05",
+  "candidate_version": "0.1.0-alpha.2",
+  "source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+  "source_clean": true,
+  "active_ris_builder_pin_unchanged": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+  "candidate_wrapper_command": "python -m installer.build_mays_orders_module --project-name mays-ris --force --candidate-source <exact-clean-checkout> --candidate-id mo-ris-dsgvo-integration-05",
+  "candidate_wrapper_exit_code": 0,
+  "generated_manifest_source_commit": "922e7e9873550b4e2a08e847230a57d94c03f4e7",
+  "generated_module_manifest_sha256": "8191aac349093cc10c9eae1c76e9cd1214571c3e88d343032143b856f19cb235",
+  "generated_lambda_zip_sha256": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d",
+  "generated_inputs_count": 16,
+  "generated_outputs_count": 26,
+  "terraform_fmt_check": "PASS",
+  "terraform_init_backend_false": "PASS",
+  "terraform_validate": "PASS",
+  "target_isolated_from_active_module": true,
+  "aws_operations": "NOT RUN",
+  "details": "26 generated outputs include both erasure-ledger references; 16 inputs include the ledger enable/secret references. No AWS operation or active-pin mutation."
+}
