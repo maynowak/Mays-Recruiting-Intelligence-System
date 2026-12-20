@@ -17127,3 +17127,105 @@ and are assigned to B. The PR #25 audit/report templates and index are absent
 from Main; the prescribed templates are `LEGACY_MISSING_EVIDENCE` on this
 baseline. Report:
 `docs/reports/RIS-MI-02-A1-VERSION-ANCHOR-EXECUTION_REPORT.md`.
+
+Final read-only integration decision for PR #26: GitHub reports the exact
+expected head `d8e18cd9299a926613fa7d9c1e777436b3ed4195`, base `main` at
+`b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9`, state `OPEN`, non-draft,
+`MERGEABLE`, and `CLEAN`. Exact-head check runs both passed:
+`terraform-static` and `installer-plan-tests`. Main branch protection requires
+`terraform-static`; required approvals are zero; required signatures are
+disabled; no applicable rulesets were returned. No review decision is
+outstanding. Historical GitHub signature verification remains separately
+`verified=false`, reason `no_user`; the commit author is
+`DCI-Student <dci-student@localhost>`. This is not a configured merge
+requirement. PR #25 remains open and unchanged at
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. Conclusion:
+`READY FOR OWNER MERGE APPROVAL`. No merge was performed.
+
+Owner approval then authorized the regular merge of PR #26. Final integration
+verification: PR #26 merged as `3ed55efb9b14942b905a9fc5d949217fb138005e`,
+with parents `b1f8ddf57a3aff4a61c48ace7733beb3a236fbb9` and
+`d8e18cd9299a926613fa7d9c1e777436b3ed4195`. Main advanced to the merge commit.
+Main CI run `50521776495` on that exact SHA completed successfully:
+`installer-plan-tests` PASS and `terraform-static` PASS. GitHub marks the merge
+commit signature verified (`valid`). The historical PR-head signature remains
+separately `verified=false`, `no_user`; required-signature protection was
+disabled and this was not a merge gate. PR #25 remains open at
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. MI-01 is recorded as
+`INTEGRATED` in the local
+`docs/integration/INTEGRATION-COVERAGE-REGISTER.md`; this post-merge record is
+uncommitted and was not pushed. No AWS, force-push, history rewrite, version
+change, or product/runtime change occurred.
+
+## 2026-12-20 — RIS-MI-02 A1 integration verification
+
+PR #27 merged regularly to Main as
+`c493d1ae09968439187a22febc6fbdac2e27c5b5`, with first parent
+`3ed55efb9b14942b905a9fc5d949217fb138005e` and second parent
+`ed6aed9bdd30cf9f17bf70a792c6613e77aaabb4`. GitHub verified the PR-head SSH
+signature as valid. Exact PR-head checks both passed:
+`terraform-static` and `installer-plan-tests`. Main CI run `50612427211` passed
+both checks on the exact merge commit. A1 is `INTEGRATED` in
+`docs/integration/INTEGRATION-COVERAGE-REGISTER.md`. `VERSION` remains
+`0.1.0-rc.1`, changelog status `UNRELEASED`, and release status
+`OWNER_PENDING`; no release authorization follows. PR #25 remains open at
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+## 2026-12-20 — RIS-MI-02 B1 audit/report foundation (local preparation)
+
+Confirmed remote Main at `c493d1ae09968439187a22febc6fbdac2e27c5b5`, with
+`terraform-static` and `installer-plan-tests` passing in Main CI run
+`50612427211`. Verified A1 `VERSION` and matching `Unreleased` heading on
+Main. Preserved PR #25 at exact head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+Copied the two canonical templates byte-for-byte from PR #25. Carried the
+complete local MI-01 final report corrections and coverage register, added the
+A1 integration row, and retained this A1 report's exact post-merge verification
+evidence. The source report index has 1,243 unique indexed paths; 105 are
+absent on Main, including 100 real source-present report/evidence files and
+five source-missing items explicitly classified
+`LEGACY_MISSING_EVIDENCE`. The source audit file differs by 3,344 additions and
+110 deletions. The full index/source-audit closure is therefore B2, not silently
+dropped or imported as an incomplete index. No historical PASS was inferred.
+
+Requested commander `opencode-go/deepseek-v4.1-flash` is not the active
+session model (`openai/gpt-6-luna`); execution under that commander is not
+claimed. Focused B1 checks passed: both canonical templates match the exact
+source bytes, the full MI-01 audit delta and all prior coverage rows are
+preserved, execution-report fields are present, new audit report references
+resolve, and the A1 version/CI evidence remains exact. `git diff --check`
+passed. The first independent review by `opencode-go/claude-haiku-5-5` returned
+`PARTIAL` and confirmed the scope, template hashes, MI-01 preservation, merge
+graph, A1 evidence, and B2 closure counts. Requested corrections covered this
+handoff status, the now-historical A1 template note, the report-index count
+discrepancy, and recording exact test results. Corrections were applied;
+follow-up review is pending.
+
+Temporary-environment handoff: B1 created no AWS environment. Existing
+temporary-environment status and outstanding resources/cost drivers are
+`NOT CHECKED` because AWS reads are prohibited. No B1 live-test window is
+scheduled. No B1 cleanup owner/deadline applies because B1 created no
+resources; pre-existing cleanup responsibility remains unassessed. Last
+AWS read-only check: not performed. Blocked cleanup decision for B1: none;
+pre-existing environment cleanup is not assessed.
+
+No commit, push, PR, merge, AWS operation, release, or tag occurred for B1.
+
+Follow-up independent review by `opencode-go/claude-haiku-5-5`: `PASS` on
+the corrected B1 snapshot. Reviewer confirmed the prescribed temporary-
+environment handoff fields, the A1 report's historical/current template
+distinction, the source index header/table discrepancy, exact template blobs,
+complete MI-01 report/audit/coverage preservation, A1 integration evidence,
+source index closure counts, append-only audit delta, and `git diff --check`.
+The reviewer did not re-query GitHub run IDs or signatures; those remain the
+previously recorded exact-head/Main evidence. B1 is `LOCAL VERIFIED` only;
+the requested commander model `opencode-go/deepseek-v4.1-flash` was not active
+or used and no such execution is claimed. No commit, push, PR, merge, AWS
+operation, release, or tag occurred.
+
+Owner explicitly accepted the documented commander deviation (`openai/gpt-6-luna`
+active instead of requested `opencode-go/deepseek-v4.1-flash`) and authorized
+the signed checkpoint, push, and PR creation for the exact B1 scope. Main
+merge remains separately unauthorized.
+Report: `docs/reports/RIS-MI-02-B1-AUDIT-REPORT-FOUNDATION-EXECUTION_REPORT.md`.
