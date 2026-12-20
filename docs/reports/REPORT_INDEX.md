@@ -2,7 +2,7 @@
 
 > Inventory of files present in this repository snapshot. Listing a file is not a validation of its claims, provenance, or test status. Historical items without independently verified metadata are `LEGACY_UNCLASSIFIED`; no missing evidence is inferred.
 
-Files inventoried: 1237
+Files inventoried: 1239
 
 Count scope: physically present files under `docs/reports/`, excluding this index. The table separately includes five `LEGACY_MISSING_EVIDENCE` report references and eight `docs/security/` cross-references.
 
@@ -13,8 +13,10 @@ Count scope: physically present files under `docs/reports/`, excluding this inde
 | `docs/reports/RIS-MI-02-B1-AUDIT-REPORT-FOUNDATION-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT`; PR #28 integrated; Main CI run 50622155464 PASS on exact merge commit |
 | `docs/reports/RIS-MI-02B2-HISTORICAL-EVIDENCE-EXECUTION_REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #29 merged at `1a90d679`; Main CI run `50627431402` PASS on exact merge commit; 100-file closure verified on Main |
 | `docs/reports/RIS-MI-02B2-REPORT-CLOSURE-MATRIX.csv` | `CURRENT_TASK_EVIDENCE`; 100 source/target paths with SHA-256, Git blob IDs, byte lengths, and exact-byte comparison |
-| `docs/reports/RIS-MI-02A2-RELEASE-METADATA-EXECUTION-REPORT.md` | `CURRENT_TASK_REPORT`; A2 release metadata reconciliation; release remains `OWNER_PENDING` / `UNRELEASED` / `UNPUBLISHED`; no release approval or publication |
+| `docs/reports/RIS-MI-02A2-RELEASE-METADATA-EXECUTION-REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #30 merged at `6cc246279f285ff9752b749dcb72339120c479d3`; Main CI run `50663282522` PASS; release remains `OWNER_PENDING` / `UNRELEASED` / `UNPUBLISHED` |
 | `docs/reports/RIS-MI-02A2-RELEASE-METADATA-COVERAGE.csv` | `CURRENT_TASK_EVIDENCE`; source/target blob IDs, SHA-256, byte lengths, and disposition for release metadata plus B2 post-Main documentation transfer |
+| `docs/reports/RIS-MI-02C-VALIDATOR-INTEGRATION-EXECUTION-REPORT.md` | `CURRENT_TASK_REPORT`; C validator/tests PASS; independent Haiku review PASS; no CI binding; no release approval |
+| `docs/reports/RIS-MI-02C-VALIDATOR-INTEGRATION-COVERAGE.csv` | `CURRENT_TASK_EVIDENCE`; exact source blobs for four validators/tests plus four A2 post-Main evidence carry snapshots |
 | `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — documentation-only handoff snapshot; no branch integration or current-head QA claimed |
 | `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — pushed checkpoint `2ca2235c`; required DSGVO profiles blocked/failed, Ground Zero CI and Security Gate failed |
 | `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source RIS_PRIVACY profile; BLOCKED, 5 failures |
