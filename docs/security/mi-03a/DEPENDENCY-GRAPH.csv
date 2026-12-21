@@ -1,0 +1,17 @@
+source,target,dependency_reason,evidence_or_boundary,kind,status
+MI-03A,MI-03B,Inventory and provenance plan is input to scanner infrastructure work,PR25 exact source diff and workflow path inventory,sequence,PROPOSED
+MI-03B,MI-03C,Scanner artifacts/metadata must be specified before normalization and finding reconciliation,Artifact identity completeness and source SHA binding,sequence,PROPOSED
+MI-03C,MI-03D,Gate needs normalized evidence and explicit completeness semantics,Report summary and stable finding IDs feed gate evaluation,sequence,PROPOSED
+MI-03C,MI-03E,Approval decisions need canonical IDs and evidence before matching the current population,Exact 612 B101 approval binds sorted IDs/hash,sequence,PROPOSED
+MI-03D,MI-03G,Final CI acceptance depends on fail-closed gate behavior and evidence bindings,Aggregate gate and both governance tests,sequence,PROPOSED
+MI-03E,MI-03D,Exact owner decision packet must be validated by gate but cannot weaken it,Approval-set/hash/schema validation,sequence,PROPOSED
+MI-03F,MI-03C,Root-cause fixes must map to exact findings/IDs,Fresh scan and tests required to claim resolved,sequence,PROPOSED
+MI-03F,MI-03G,Remediation acceptance requires exact-candidate rerun,No finding resolved by source edit alone,sequence,PROPOSED
+Mays-Orders generated module,MI-03B,Scanner coverage/artifact scope must establish generated-module inclusion or explicit skip,Current Main CI explicitly skips absent generated module,external boundary,OPEN
+Mays-Orders builder artifact,MI-03B,Generated artifact must be bound to exact upstream pin/manifest before claiming scan coverage,Builder/provenance evidence is separate from RIS terraform scan,external boundary,OPEN
+Provider profiles,MI-03G,Provider/XRepo acceptance is separate from scanner workflow and must be source-bound,No provider promotion in 03A,external acceptance,OPEN
+Terraform root validation,MI-03G,Terraform static format/module validation do not replace root or generated-module acceptance,Current absent-module root validation explicitly skips,external acceptance,OPEN
+AWS live evidence,MI-03G,Static Trivy findings do not establish deployed resource state,No AWS operation authorized,external acceptance,NOT RUN
+Runtime and DSGVO,MI-03F,Security code changes can intersect tenant/privacy/runtime contracts,Addition evidence bootstrap cycle documented; must preserve fail-closed behavior,domain dependency,OPEN
+MI-04..MI-09 labels,MI-03B..MI-03G,Repository does not define the MI-04..09 identifiers; exact owner mapping is required,Repository-wide search found no definitions,owner mapping,UNSPECIFIED
+Release and source contract,MI-03G,Security acceptance is separate from release metadata/approval,VERSION 0.1.0-rc.1 and RELEASE_STATUS OWNER_PENDING remain unchanged,release boundary,OPEN
