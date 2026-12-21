@@ -20706,3 +20706,55 @@ AWS operation, or PR #25 change.
 
 Report:
 `docs/reports/RIS-MI-02A2-RELEASE-METADATA-EXECUTION-REPORT.md`.
+
+## 2026-12-20 - RIS-MI-02A2 Main integration verification
+
+Owner approval was received for PR #30, and final pre-merge checks confirmed
+the expected head `b1cc191d2d0f040ff1ae06ab01b1e094f59a3149`, approved base
+`1a90d6791e77238d5b8ac7c190ca934bfca837f8`, GitHub-verified signature, and
+PASS results for both exact-head checks (`terraform-static` and
+`installer-plan-tests`, run `50661732205`). Branch protection required
+`terraform-static`; there were zero required review approvals and no extra
+repository rulesets.
+
+PR #30 was merged using the regular merge method at
+`6cc246279f285ff9752b749dcb72339120c479d3`. The merge commit has exactly the
+approved Main base and expected A2 head as parents. Main CI run `50663282522`
+passed both `terraform-static` and `installer-plan-tests` on that exact merge
+commit. On Main, release metadata remains `0.1.0-rc.1`,
+`OWNER_PENDING` / `UNRELEASED` / `UNPUBLISHED`; no tag, release, deployment,
+or live acceptance occurred. The B2 closure matrix matches all 100 target
+blob IDs on Main. PR #25 remains OPEN at its unchanged source head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+A2 is `INTEGRATED`. This post-Main audit/report/register reconciliation is
+local evidence only; no follow-up push or PR was created. No AWS operation,
+release publication, version change, or C/D/E work occurred.
+
+## 2026-12-20 - RIS-MI-02C validator integration preparation
+
+Started C in an isolated Workspace-Manager worktree and branch
+`feature/ris-mi-02-c-validator-integration` at exact Main
+`6cc246279f285ff9752b749dcb72339120c479d3`. Carried the local A2 post-Main
+audit, integration register, report index, and A2 execution report byte-for-byte
+before adding C-specific records. Reused the exact PR #25 source blobs for
+`scripts/validate_release.py`, `scripts/validate_audit_reports.py`,
+`tests/test_release_validator.py`, and `tests/test_audit_report_validator.py`.
+
+Both validator CLIs pass; the existing focused test suite passes 5/5, including
+positive valid-state checks and negative invalid-SemVer/missing-reference
+checks. No validator or test was edited. No workflow/CI binding was added;
+that remains MI-02D. Version and release state remain unchanged:
+`0.1.0-rc.1`, `OWNER_PENDING`, `UNRELEASED`, and `UNPUBLISHED`. No AWS,
+Signing-Recovery, push, merge, or PR #25 change.
+
+Report:
+`docs/reports/RIS-MI-02C-VALIDATOR-INTEGRATION-EXECUTION-REPORT.md`.
+
+Independent review `opencode-go/claude-haiku-5-5`: PASS, no blocking
+findings. Reviewer verified exact PR #25 source blobs, A2 carry, test coverage,
+fail-closed behavior, C scope, and index closure. The optional note that three
+coverage hashes describe A2 carry snapshots before C appends is addressed by
+the execution report's explicit snapshot semantics; the CSV is not presented as
+a hash of the post-append working copy. A2/C entries remain local-only; no push
+or merge occurred.
