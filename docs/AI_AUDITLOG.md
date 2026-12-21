@@ -20758,3 +20758,59 @@ coverage hashes describe A2 carry snapshots before C appends is addressed by
 the execution report's explicit snapshot semantics; the CSV is not presented as
 a hash of the post-append working copy. A2/C entries remain local-only; no push
 or merge occurred.
+
+## 2026-12-21 - RIS-MI-02C Main integration verification
+
+Owner approval was received for PR #31. Final pre-merge checks confirmed exact
+head `dbbe5ea40e19f09ff2837a8d81ce2cc43ac33d82`, approved Main base
+`6cc246279f285ff9752b749dcb72339120c479d3`, GitHub-verified signature, and
+PASS results for both exact-head checks (`terraform-static` and
+`installer-plan-tests`, run `50665254148`). Main protection required
+`terraform-static`; no additional repository rulesets were returned.
+
+PR #31 was merged using the regular merge method at
+`c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`. The merge commit has exactly the
+approved base and expected C head as parents. Main CI run `50730982105` passed
+both `terraform-static` and `installer-plan-tests` on that exact merge commit.
+Both validator CLIs pass on a tree identical to Main; the focused validator
+tests pass 5/5. The B2 closure matrix matches all 100 target blobs on Main.
+PR #25 remains OPEN at its unchanged source head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+
+C is `INTEGRATED`. These post-Main report/register/audit updates are local
+evidence only; no follow-up push or PR was created. No validator CI binding,
+release publication, version change, AWS operation, or signing recovery
+occurred; validator CI binding remains MI-02D.
+
+## 2026-12-21 - RIS-MI-02D governance CI integration local verification
+
+Started D in an isolated Workspace-Manager worktree and branch
+`feature/ris-mi-02-d-governance-ci` at exact Main
+`c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`. Carried C's local post-Main audit,
+integration register, report index, and C execution report byte-for-byte before
+adding D evidence.
+
+Integrated only the two existing governance validator/test invocations from
+PR #25 into the current `terraform-static` job, after the existing root
+dependency install and before Terraform setup. The audit/report and release
+steps both explicitly run from the repository root. Kept Main's install step
+name/command, Terraform action reference, formatting and validate steps, and
+the separate installer-plan-tests job unchanged. Excluded PR #25's unrelated
+install-step rename and Terraform action SHA pin. No new job, conditional skip,
+failure suppression, or permission expansion; nonzero validator/test results
+remain job failures.
+
+Both validator CLIs pass; the existing focused suite passes 5/5 positive and
+negative tests. No validator/test changes, release/version changes, AWS,
+Signing-Recovery, push, merge, or PR #25 modification. Hosted exact-head CI
+remains unrun in this local task.
+
+Independent `opencode-go/claude-haiku-5-5` review: PASS, no blockers. The
+reviewer confirmed workflow scope, commands, preserved gates, and local checks;
+historical C/Main CI claims were not independently checked against GitHub.
+The YAML/structure check passed: parsed workflow, checked jobs and ordered
+steps, exact validator command lists, root working directories, read-only
+permissions, and absence of failure suppression.
+
+Report:
+`docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md`.
