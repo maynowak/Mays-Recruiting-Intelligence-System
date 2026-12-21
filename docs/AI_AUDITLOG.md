@@ -20841,7 +20841,7 @@ documentation updates are local evidence only; no follow-up push was made.
 Report:
 `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md`.
 
-## 2026-12-21 — RIS-MI-02E Governance Final Acceptance (local)
+## 2026-12-21 — RIS-MI-02E Governance Final Acceptance (Main integrated)
 
 Scope: consolidate MI-01 and MI-02 A1/B1/B2/A2/C/D evidence at exact Main
 `219973ec59083710d9a52d18c368ebe356864c31`; reconcile PR #26–#32 source-head,
@@ -20855,10 +20855,58 @@ remains OPEN at unchanged head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`;
 security run `50499404168` and aggregate baseline gate FAIL. MI-03 handover
 separates gate results, scanner evidence, and finding dispositions; no
 disposition, rebaseline, suppression, risk acceptance, security implementation,
-AWS operation, release, version/tag change, commit, push, merge, or PR #25
-change. At the end of local acceptance status was `LOCAL VERIFIED`; no commit,
-push, or merge had yet occurred. Independent `opencode-go/claude-haiku-5-5`
-review PASS with non-blocking nits after two correction rounds. The subsequent
-controlled-integration authorization is limited to the E signed documentation
-checkpoint, push, PR, and exact-head CI. Evidence:
+AWS operation, release, version/tag change, or PR #25 change. At the end of
+local acceptance status was `LOCAL VERIFIED`; no commit, push, or merge had yet
+occurred. Independent `opencode-go/claude-haiku-5-5` review PASS with
+non-blocking nits after two correction rounds.
+
+Owner-approved controlled integration: signed checkpoint
+`2a57dc366ba0f0c8dea56999192b8eb63711d940` is GitHub-verified (`valid`), PR #33
+was regularly merged as `bab642e04b3fe8a776599d6b609e80f9ce71ddb6` with exact
+parents `219973ec59083710d9a52d18c368ebe356864c31` and the signed checkpoint,
+and Main CI run `50770877652` passed `terraform-static` and
+`installer-plan-tests`. Both governance validator steps executed and passed on
+PR-head run `50764343387` and Main: audit/report 3 tests, release 2 tests. B2
+closure is 100/100 on the merge tree. Generated Mays-Orders module and absent
+root-module validation remain explicit skips. PR #25 remains OPEN at unchanged
+head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`; its security gate FAIL remains
+historical and unchanged. E and MI-02 are `INTEGRATED`; no post-Main push,
+security disposition change, release, version/tag change, or AWS operation.
+Evidence:
 `docs/reports/RIS-MI-02E-GOVERNANCE-FINAL-ACCEPTANCE-EXECUTION-REPORT.md`.
+
+## 2026-12-21 — RIS-MI-03A security inventory and integration plan
+
+Started MI-03A in isolated worktree `feature/ris-mi-03-a-security-inventory`
+at exact Main `bab642e04b3fe8a776599d6b609e80f9ce71ddb6`; preserved the four
+local post-MI-02E documentation deltas without changing the merged base.
+Compared Main directly with unchanged PR #25 head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. The path provenance table covers
+339 paths and records change status, Git blob OIDs and byte SHA-256 for both
+revisions. Path-based labels are explicitly non-semantic triage aids.
+
+Prepared the source-bound historical approval register, gate-contract matrix,
+root-cause grouping proposal, dependency graph, and MI-03A inventory/plan.
+Historical 2,684 and 2,120 populations, PR #25 690 packet, exact 612-ID B101
+subset, separate CodeQL check, AWS-0135 entries and exact-head run
+`50499404168` remain distinct. The latest exact PR #25 security evidence is
+still a source-bound incomplete-evidence FAIL and is not reported as a current
+Main finding. MI-04..MI-09 scopes/owners remain unspecified.
+
+No scanner was run; no finding disposition, baseline activation, suppression,
+risk acceptance, security implementation, provider promotion, Terraform/AWS
+operation, release/version change, or PR #25 change was made. MI-03B has not
+started. Audit/report and release validator CLIs both passed; their focused
+tests passed 5/5. Provenance checks verified all 339 rows against both
+revisions, B2 closure verified 100/100 against this Main tree, and
+`git diff --check` passed (Git emitted only existing LF-to-CRLF working-copy
+warnings). The independent Haiku review requested removal of an unreconciled
+current/prior B101 overlap figure and clarification that the historical
+2,120-ID hash was not independently recomputed; both were corrected, and an
+unsupported comparison to an earlier path-classifier count was removed. The
+second review passed with no blockers. Its optional recommendation to align
+the plan wording with the register was applied; final validators and closure
+checks passed again.
+
+Report:
+`docs/security/mi-03a/SECURITY-INVENTORY-AND-INTEGRATION-PLAN.md`.

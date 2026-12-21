@@ -1,6 +1,6 @@
 # RIS-MI-02E — Governance Final Acceptance
 
-- Status: `LOCAL VERIFIED`
+- Status: `INTEGRATED`
 - Date: 2026-12-21 (UTC+01:00)
 - Repository / branch: Mays Recruiting Intelligence System /
   `feature/ris-mi-02-e-governance-acceptance`
@@ -14,15 +14,15 @@
 - Local-acceptance exclusions: no AWS, Terraform plan/apply, deployment,
   release/tag or version change, PR #25 change, security
   disposition/rebaseline/suppression, risk acceptance, or implementation.
-  Separate controlled-integration authorization now permits only the signed E
-  documentation checkpoint, push, PR against Main, and exact-head CI described
-  by the current instruction. `ALLOW_EXTRA_BILLING=false`.
+  The controlled-integration instruction and subsequent explicit owner approval
+  authorized the signed E checkpoint, push, PR, regular merge, and exact-head/
+  Main CI verification. `ALLOW_EXTRA_BILLING=false`.
 
 ## Acceptance evidence
 
 | Area | Result | Evidence |
 |---|---|---|
-| Main baseline | PASS | Main is exact signed merge `219973ec59083710d9a52d18c368ebe356864c31`; Main CI run `50759414134` is PASS/PASS. |
+| Main baseline | PASS | Initial E base `219973ec59083710d9a52d18c368ebe356864c31`; E merge `bab642e04b3fe8a776599d6b609e80f9ce71ddb6` is current Main, with exact expected parents and GitHub-valid merge signature. |
 | PR integration chain | PASS | PRs #26–#32 are regular two-parent merges. Each exact PR-head run and exact Main-merge run passed `terraform-static` and `installer-plan-tests`; merge target blobs match every changed source path. Details are in `docs/integration/INTEGRATION-COVERAGE-REGISTER.md`. |
 | D governance workflow | PASS | On Main run `50759414134`, audit/report validation executed (3 tests passed) and release validation executed (2 tests passed); no conditional skip or failure suppression. |
 | Release validator | PASS | `python scripts/validate_release.py` — read-only validation passed. |
@@ -33,6 +33,30 @@
 | Working diff | PASS | `git diff --check` passed. No implementation files changed. |
 | Terraform generated-module checks | EXPLICIT SKIP | Existing CI explicitly skips builder-owned `modules/mays_orders`; root validation explicitly skips when that generated module is absent. These are not Terraform acceptance passes for the omitted generated module. |
 | AWS/live acceptance | NOT RUN | Prohibited and outside this local governance task. |
+
+## E Main integration verification
+
+- PR #33 was regularly merged at `2026-12-21T09:32:32Z` as
+  `bab642e04b3fe8a776599d6b609e80f9ce71ddb6`.
+- Merge parents are exact base Main
+  `219973ec59083710d9a52d18c368ebe356864c31` and signed PR head
+  `2a57dc366ba0f0c8dea56999192b8eb63711d940`. GitHub reports the merge
+  signature `verified=true`, reason `valid`; `origin/main` equals the merge.
+- PR-head CI run `50764343387` passed both `terraform-static` and
+  `installer-plan-tests`. The audit/report governance step executed and passed
+  with 3 tests; the release governance step executed and passed with 2 tests.
+- Main CI run `50770877652` completed successfully on exact merge
+  `bab642e04b3fe8a776599d6b609e80f9ce71ddb6`: `terraform-static` and
+  `installer-plan-tests` both passed. On Main, audit/report validation executed
+  and passed with 3 tests, and release validation executed and passed with 2
+  tests.
+- Main Terraform Format and module validation passed. Generated
+  `modules/mays_orders` was explicitly skipped as builder-owned; root
+  validation explicitly skipped because that generated module is absent. These
+  remain skips, not generated-module or infrastructure acceptance.
+- B2 closure matrix: all 100 target blob IDs match the post-merge Main tree.
+- PR #25 remains OPEN at unchanged head
+  `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
 
 ### PR/Main provenance
 
@@ -144,9 +168,9 @@ marked unverified in this repository snapshot. E further updated the
 integration register and report index and added this E report. These are
 documentation evidence changes only. At the end of local acceptance, no commit,
 push, merge, release, version/tag change, PR #25 modification, or AWS operation
-had been made. The later controlled-integration authorization is limited to the
-E checkpoint, push, PR, and exact-head CI; it does not authorize merge, AWS,
-security changes, release, or version/tag changes.
+had been made. Subsequent owner-approved integration created the signed E
+checkpoint, pushed PR #33, regularly merged it, and verified exact-head/Main
+CI. No AWS, security change, release, or version/tag change occurred.
 
-**Stop point:** `LOCAL VERIFIED`. Independent review passed; no further
-correction round is authorized or required.
+**Stop point:** `INTEGRATED`. Exact merge and Main CI are verified. No
+post-Main push or further merge was made.
