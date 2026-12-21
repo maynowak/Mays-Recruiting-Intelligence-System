@@ -20782,7 +20782,7 @@ evidence only; no follow-up push or PR was created. No validator CI binding,
 release publication, version change, AWS operation, or signing recovery
 occurred; validator CI binding remains MI-02D.
 
-## 2026-12-21 - RIS-MI-02D governance CI integration controlled acceptance
+## 2026-12-21 - RIS-MI-02D governance CI integration — Main verified
 
 Started D in an isolated Workspace-Manager worktree and branch
 `feature/ris-mi-02-d-governance-ci` at exact Main
@@ -20816,9 +20816,49 @@ steps, exact validator command lists, root working directories, read-only
 permissions, and absence of failure suppression. Hosted run `50735203763`
 executed both validator steps: audit/report CLI PASS with 3 tests passed;
 release CLI PASS with 2 tests passed. Terraform format/module/root gates and
-the installer plan/metadata gate also passed. No skipped steps or suppressed
-failures were observed. This evidence update creates a new PR head; exact-head
-CI must pass again before readiness for owner merge approval.
+the installer plan/metadata gate also passed. No skipped governance steps or
+suppressed failures were observed.
+
+The D execution record states that PR #32 final head
+`99afc45040427370bd2373af92d25f3b61b398e6` was approved; the underlying
+owner-approval record is not present in this repository snapshot and is not
+independently verifiable here. The commit was GitHub-verified (`valid`) and
+regularly merged as
+`219973ec59083710d9a52d18c368ebe356864c31`, with exact parents D base
+`c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5` and the approved PR head. Main CI
+run `50759414134` passed both `terraform-static` and `installer-plan-tests`.
+On Main, both governance steps executed: audit/report validator PASS with 3
+tests; release validator PASS with 2 tests. Terraform Format and module
+validation passed; the generated Mays-Orders module was explicitly skipped as
+builder-owned and root validation was explicitly skipped because that ignored
+generated module is absent. The installer plan/metadata tests passed.
+
+B2 report closure was rechecked against post-merge Main: 100/100 target blob
+IDs match. PR #25 remains open at unchanged head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. D is `INTEGRATED`. These post-Main
+documentation updates are local evidence only; no follow-up push was made.
 
 Report:
 `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md`.
+
+## 2026-12-21 — RIS-MI-02E Governance Final Acceptance (local)
+
+Scope: consolidate MI-01 and MI-02 A1/B1/B2/A2/C/D evidence at exact Main
+`219973ec59083710d9a52d18c368ebe356864c31`; reconcile PR #26–#32 source-head,
+regular-merge, and Main-CI evidence; run release/audit validator CLIs and
+focused positive/negative tests; preserve five `LEGACY_MISSING_EVIDENCE`
+classifications; assess DX and hand over PR #25 security evidence read-only.
+Results: Main run `50759414134` PASS/PASS; validator CLIs PASS; focused tests
+5/5 PASS; B2 closure 100/100. Generated Mays-Orders module validation and
+absent-module root validation remain explicit skips, not acceptance. PR #25
+remains OPEN at unchanged head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`;
+security run `50499404168` and aggregate baseline gate FAIL. MI-03 handover
+separates gate results, scanner evidence, and finding dispositions; no
+disposition, rebaseline, suppression, risk acceptance, security implementation,
+AWS operation, release, version/tag change, commit, push, merge, or PR #25
+change. At the end of local acceptance status was `LOCAL VERIFIED`; no commit,
+push, or merge had yet occurred. Independent `opencode-go/claude-haiku-5-5`
+review PASS with non-blocking nits after two correction rounds. The subsequent
+controlled-integration authorization is limited to the E signed documentation
+checkpoint, push, PR, and exact-head CI. Evidence:
+`docs/reports/RIS-MI-02E-GOVERNANCE-FINAL-ACCEPTANCE-EXECUTION-REPORT.md`.

@@ -1,6 +1,6 @@
 # RIS-MI-02D — Governance CI Integration Execution Report
 
-- Status: `HOSTED ACCEPTANCE PASS; FINAL EXACT-HEAD RUN PENDING`
+- Status: `INTEGRATED`
 - Date/time and timezone: 2026-12-21, UTC+01:00
 - Repository / branch: Mays Recruiting Intelligence System / `feature/ris-mi-02-d-governance-ci`
 - Baseline commit: `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`
@@ -8,7 +8,7 @@
 - Commander / model provenance: `openai/gpt-6-luna`, explicitly authorized for RIS commander execution.
 - Reviewer / model provenance: independent review by `opencode-go/claude-haiku-5-5`; PASS, no blockers.
 - Scope and exclusions: integrate the existing PR #25 audit/report and release validator/test invocations in the existing `terraform-static` job; carry local C post-Main audit/report/register evidence. No new job, validator/test changes, gate weakening, release publication, version change, AWS operation, signing discovery, push/merge, or PR #25 change.
-- Owner authorization and boundaries: local D implementation and verification authorized. `ALLOW_INCLUDED_QUOTA=true`; `ALLOW_EXTRA_BILLING=false`. Push and merge require separate approval.
+- Owner authorization and boundaries: the D execution record states that local implementation, signed push, PR #32, and regular merge were authorized; the underlying owner-approval record is not present in this repository snapshot and is not independently verifiable here. `ALLOW_INCLUDED_QUOTA=true`; `ALLOW_EXTRA_BILLING=false`. No AWS or PR #25 change.
 - Required audit settings: `AUDIT_REQUIRED=true`; `REPORT_REQUIRED=true`; `REPORT_DIRECTORY=docs/reports/`; `REPORT_TEMPLATE=docs/templates/EXECUTION_REPORT_TEMPLATE.md`; `AUDIT_TEMPLATE=docs/templates/AI_AUDITLOG_TEMPLATE.md`.
 
 ## DID / DONE / OPEN / BLOCKED
@@ -24,8 +24,11 @@
   - No `continue-on-error`, conditional skip, failure suppression, or workflow permission expansion was added; nonzero validator/test exits fail the job.
   - Local validator CLIs and focused positive/negative tests pass; no code or test file was changed.
   - Independent Haiku review passed with no blockers. Reviewer confirmed the workflow scope, exact commands, preserved gates, and local validator/test results.
+  - Signed checkpoint `99afc45040427370bd2373af92d25f3b61b398e6` passed GitHub signature verification and was regularly merged by PR #32.
+  - Main CI run `50759414134` passed on exact merge commit `219973ec59083710d9a52d18c368ebe356864c31`; both governance steps were executed and passed on Main.
+  - Independently verified B2 closure matrix 100/100 against the post-merge Main tree.
 - OPEN:
-  - The hosted acceptance run passed on checkpoint `42eb57c08b6f4404a0a6307852302aa0f880ab3a`; this report update creates a new PR head which must pass exact-head CI before stopping.
+  - None. Post-Main D documentation updates are local evidence only; no follow-up push/PR was created.
 - BLOCKED:
   - None currently.
 
@@ -41,6 +44,17 @@ The source PR also renamed the existing dependency-install step and pinned `hash
 `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-COVERAGE.csv` records the selected workflow integration and C post-Main carry snapshots. Its carried audit/register/index rows describe their byte-identical state before D's audit/report entries were appended.
 
 Release state remains `VERSION=0.1.0-rc.1`, `RELEASE_STATUS=OWNER_PENDING`, `CHANGELOG_STATUS=UNRELEASED`, and `UNPUBLISHED`.
+
+## Main integration verification
+
+- PR #32 was regularly merged at `2026-12-21T08:22:28Z` as `219973ec59083710d9a52d18c368ebe356864c31`.
+- Merge parents are exact Main base `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5` and approved PR head `99afc45040427370bd2373af92d25f3b61b398e6`; GitHub reports the merge commit signature `verified=true`, reason `valid`.
+- Main points to the exact merge commit. Main CI run `50759414134` completed successfully: required `terraform-static` PASS and `installer-plan-tests` PASS.
+- On Main, `Validate audit and report references` executed and passed with 3 tests; `Validate source release contract` executed and passed with 2 tests. Logs show both commands in each step and `/usr/bin/bash -e`; no skip or failure suppression.
+- Existing Terraform checks: format PASS; module validation PASS, with the existing explicit skip for builder-owned generated `modules/mays_orders`; the existing root-validation step succeeded with its explicit notice/skip because the generated module is absent. No workflow gate was changed.
+- B2 closure matrix: all 100 target blob IDs match the post-merge Main tree.
+- PR #25 remains OPEN at unchanged head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`.
+- No release publication, version change, AWS operation, gate/ruleset change, or MI-03 work.
 
 ## Verification evidence
 
@@ -59,14 +73,19 @@ Release state remains `VERSION=0.1.0-rc.1`, `RELEASE_STATUS=OWNER_PENDING`, `CHA
 | Fail-closed workflow behavior | PASS | Sequential shell commands have no `continue-on-error`, `|| true`, or conditional skip; failure exits fail the job |
 | Workflow syntax/structure | PASS | The exact reproducible command is recorded below; it parses YAML and asserts job set, ordered steps, exact validator commands, repo-root working directories, read-only permissions, and no failure suppression. Exit 0: `workflow structure PASS`. |
 | Independent review | PASS | `opencode-go/claude-haiku-5-5`; workflow scope/gates and local checks confirmed, no blockers. Reviewer noted the inherited C/Main CI claims were not independently checked against GitHub. |
-| Signed checkpoint | PASS | `42eb57c08b6f4404a0a6307852302aa0f880ab3a`, parent exact Main `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; GitHub commit verification `verified=true`, reason `valid` |
-| PR base/head | PASS | PR #32 targets `main` at exact base `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; first hosted run head `42eb57c08b6f4404a0a6307852302aa0f880ab3a` |
+| Signed checkpoint | PASS | Final PR head `99afc45040427370bd2373af92d25f3b61b398e6`; GitHub commit verification `verified=true`, reason `valid` |
+| PR base/head | PASS | PR #32 exact base `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; final head `99afc45040427370bd2373af92d25f3b61b398e6` |
 | Hosted audit/report validator step | PASS | Run `50735203763`, job `terraform-static`, step `Validate audit and report references`: validator passed; test output `3 passed in 0.08s` |
 | Hosted release validator step | PASS | Run `50735203763`, job `terraform-static`, step `Validate source release contract`: validator passed (read-only); test output `2 passed in 0.04s` |
 | Hosted Terraform gates | PASS | Run `50735203763`, `terraform-static`: `Terraform Format`, `Terraform Validate Modules`, and `Terraform Validate Root` succeeded |
 | Hosted installer gate | PASS | Run `50735203763`, `installer-plan-tests`: `Installer plan and metadata tests` succeeded |
 | Hosted skips/failure suppression | PASS | Both validator steps appear as executed/successful in the run log; their commands used `/usr/bin/bash -e`; no skip or suppressed failure observed |
-| Final exact-head CI | PENDING | Documentation-only acceptance-evidence commit will change PR head; both required checks must pass on that new exact head |
+| Final exact-head CI | PASS | Run `50735670224` on exact final PR head `99afc45040427370bd2373af92d25f3b61b398e6`: `terraform-static` PASS; `installer-plan-tests` PASS |
+| Regular merge integrity | PASS | Merge `219973ec59083710d9a52d18c368ebe356864c31`; exact parents are base `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5` and head `99afc45040427370bd2373af92d25f3b61b398e6`; `origin/main` equals merge |
+| Main CI | PASS | Run `50759414134` on exact merge commit `219973ec59083710d9a52d18c368ebe356864c31`; `terraform-static` and `installer-plan-tests` PASS |
+| Governance steps on Main | PASS | Run `50759414134`: audit/report validator PASS, 3 tests; release validator PASS, 2 tests; both steps executed and logs show no skip/suppression |
+| B2 closure on post-merge Main | PASS | All 100 closure-matrix target blob IDs match exact merge tree `219973ec59083710d9a52d18c368ebe356864c31` |
+| PR #25 unchanged | PASS | Still OPEN at exact source head `ca77948c0dfc39cd596aa06f929575fa5cf2f088` |
 | AWS | NOT RUN | Explicitly prohibited |
 
 ### Workflow structure check command
@@ -79,16 +98,16 @@ python -c "import yaml; p='.github/workflows/ci-cd.yml'; w=yaml.safe_load(open(p
 
 - Release classification: `release-candidate-proposal`; release remains unpublished.
 - Version / tag impact: no version change; `0.1.0-rc.1` remains `OWNER_PENDING` / `UNRELEASED`; no tag.
-- Commit / push / PR / merge impact: signed checkpoint `42eb57c0` pushed to `feature/ris-mi-02-d-governance-ci`; PR #32 open; merge not performed.
+- Commit / push / PR / merge impact: signed checkpoints `42eb57c0` and `99afc450` pushed; PR #32 regularly merged at `219973ec`; no follow-up post-Main evidence push.
 - Deployment and live-acceptance status: no deployment, live test, or AWS operation.
 
 ## Risks and evidence gaps
 
-- Initial hosted PR-head CI passed, but the report update creates a new head; final exact-head CI must pass before stopping.
+- Terraform module validation explicitly skips generated `modules/mays_orders`, and root validation explicitly skips when it is absent; these existing conditions were unchanged.
 - Existing validator/test files are reused unchanged from C; validator behavior and fail-closed semantics are not modified.
 - C's local post-Main evidence is carried; post-D audit/report changes are described as local evidence snapshots.
 - C/Main CI run identifiers and results in the carried C report/register are inherited C evidence, not re-queried from GitHub during D or independently verified by the D reviewer.
 
 ## Resume point and next actions
 
-The first hosted exact-head run passed all governance, Terraform, and installer checks. Record the evidence, verify the resulting new PR head and repeat exact-head CI checks. Stop at `READY FOR OWNER MERGE APPROVAL`; do not merge.
+PR #32 is regularly merged. Main CI and both governance steps passed on exact merge commit `219973ec59083710d9a52d18c368ebe356864c31`; B2 closure is 100/100 on Main. D is `INTEGRATED`. Stop after Main verification; no follow-up push, release, or AWS operation.

@@ -2,7 +2,7 @@
 
 > Inventory of files present in this repository snapshot. Listing a file is not a validation of its claims, provenance, or test status. Historical items without independently verified metadata are `LEGACY_UNCLASSIFIED`; no missing evidence is inferred.
 
-Files inventoried: 1241
+Files inventoried: 1242
 
 Count scope: physically present files under `docs/reports/`, excluding this index. The table separately includes five `LEGACY_MISSING_EVIDENCE` report references and eight `docs/security/` cross-references.
 
@@ -17,8 +17,9 @@ Count scope: physically present files under `docs/reports/`, excluding this inde
 | `docs/reports/RIS-MI-02A2-RELEASE-METADATA-COVERAGE.csv` | `CURRENT_TASK_EVIDENCE`; source/target blob IDs, SHA-256, byte lengths, and disposition for release metadata plus B2 post-Main documentation transfer |
 | `docs/reports/RIS-MI-02C-VALIDATOR-INTEGRATION-EXECUTION-REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #31 merged at `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; Main CI run `50730982105` PASS; validator CI binding remains deferred to MI-02D |
 | `docs/reports/RIS-MI-02C-VALIDATOR-INTEGRATION-COVERAGE.csv` | `CURRENT_TASK_EVIDENCE`; exact source blobs for four validators/tests plus four A2 post-Main evidence carry snapshots |
-| `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md` | `CURRENT_TASK_REPORT`; two existing governance validator/test invocations integrated in `terraform-static`; no gate weakening or release approval |
-| `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-COVERAGE.csv` | `CURRENT_TASK_EVIDENCE`; selected PR #25 workflow-step provenance and C post-Main evidence carry snapshots |
+| `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #32 regular merge `219973ec59083710d9a52d18c368ebe356864c31`; Main CI `50759414134` PASS/PASS; both governance steps PASS on Main; B2 closure 100/100 |
+| `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-COVERAGE.csv` | `INTEGRATED_TASK_EVIDENCE`; selected PR #25 workflow-step provenance and C post-Main evidence carry snapshots |
+| `docs/reports/RIS-MI-02E-GOVERNANCE-FINAL-ACCEPTANCE-EXECUTION-REPORT.md` | `LOCAL_VERIFIED_TASK_REPORT`; exact Main base `219973ec`; PR #26–#32 provenance, local checks, explicit generated-module skips, DX assessment, and read-only MI-03 security handover; independent Haiku review PASS with non-blocking nits |
 | `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — documentation-only handoff snapshot; no branch integration or current-head QA claimed |
 | `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — pushed checkpoint `2ca2235c`; required DSGVO profiles blocked/failed, Ground Zero CI and Security Gate failed |
 | `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source RIS_PRIVACY profile; BLOCKED, 5 failures |
