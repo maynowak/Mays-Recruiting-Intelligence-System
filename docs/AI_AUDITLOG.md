@@ -20782,7 +20782,7 @@ evidence only; no follow-up push or PR was created. No validator CI binding,
 release publication, version change, AWS operation, or signing recovery
 occurred; validator CI binding remains MI-02D.
 
-## 2026-12-21 - RIS-MI-02D governance CI integration local verification
+## 2026-12-21 - RIS-MI-02D governance CI integration controlled acceptance
 
 Started D in an isolated Workspace-Manager worktree and branch
 `feature/ris-mi-02-d-governance-ci` at exact Main
@@ -20803,14 +20803,22 @@ remain job failures.
 Both validator CLIs pass; the existing focused suite passes 5/5 positive and
 negative tests. No validator/test changes, release/version changes, AWS,
 Signing-Recovery, push, merge, or PR #25 modification. Hosted exact-head CI
-remains unrun in this local task.
+was subsequently run on signed checkpoint
+`42eb57c08b6f4404a0a6307852302aa0f880ab3a` in PR #32, based on exact Main
+`c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`. GitHub reports the checkpoint
+verified (`reason=valid`).
 
 Independent `opencode-go/claude-haiku-5-5` review: PASS, no blockers. The
 reviewer confirmed workflow scope, commands, preserved gates, and local checks;
 historical C/Main CI claims were not independently checked against GitHub.
 The YAML/structure check passed: parsed workflow, checked jobs and ordered
 steps, exact validator command lists, root working directories, read-only
-permissions, and absence of failure suppression.
+permissions, and absence of failure suppression. Hosted run `50735203763`
+executed both validator steps: audit/report CLI PASS with 3 tests passed;
+release CLI PASS with 2 tests passed. Terraform format/module/root gates and
+the installer plan/metadata gate also passed. No skipped steps or suppressed
+failures were observed. This evidence update creates a new PR head; exact-head
+CI must pass again before readiness for owner merge approval.
 
 Report:
 `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md`.

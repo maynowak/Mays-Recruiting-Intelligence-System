@@ -1,6 +1,6 @@
 # RIS-MI-02D — Governance CI Integration Execution Report
 
-- Status: `LOCAL VERIFIED`
+- Status: `HOSTED ACCEPTANCE PASS; FINAL EXACT-HEAD RUN PENDING`
 - Date/time and timezone: 2026-12-21, UTC+01:00
 - Repository / branch: Mays Recruiting Intelligence System / `feature/ris-mi-02-d-governance-ci`
 - Baseline commit: `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`
@@ -25,7 +25,7 @@
   - Local validator CLIs and focused positive/negative tests pass; no code or test file was changed.
   - Independent Haiku review passed with no blockers. Reviewer confirmed the workflow scope, exact commands, preserved gates, and local validator/test results.
 - OPEN:
-  - Hosted exact-head CI is not run from this local-only task.
+  - The hosted acceptance run passed on checkpoint `42eb57c08b6f4404a0a6307852302aa0f880ab3a`; this report update creates a new PR head which must pass exact-head CI before stopping.
 - BLOCKED:
   - None currently.
 
@@ -59,7 +59,14 @@ Release state remains `VERSION=0.1.0-rc.1`, `RELEASE_STATUS=OWNER_PENDING`, `CHA
 | Fail-closed workflow behavior | PASS | Sequential shell commands have no `continue-on-error`, `|| true`, or conditional skip; failure exits fail the job |
 | Workflow syntax/structure | PASS | The exact reproducible command is recorded below; it parses YAML and asserts job set, ordered steps, exact validator commands, repo-root working directories, read-only permissions, and no failure suppression. Exit 0: `workflow structure PASS`. |
 | Independent review | PASS | `opencode-go/claude-haiku-5-5`; workflow scope/gates and local checks confirmed, no blockers. Reviewer noted the inherited C/Main CI claims were not independently checked against GitHub. |
-| Hosted exact-head CI | NOT RUN | Local-only D; no push or PR |
+| Signed checkpoint | PASS | `42eb57c08b6f4404a0a6307852302aa0f880ab3a`, parent exact Main `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; GitHub commit verification `verified=true`, reason `valid` |
+| PR base/head | PASS | PR #32 targets `main` at exact base `c5fdbf3b2c15358fb13d4f53972a5d6eea1921c5`; first hosted run head `42eb57c08b6f4404a0a6307852302aa0f880ab3a` |
+| Hosted audit/report validator step | PASS | Run `50735203763`, job `terraform-static`, step `Validate audit and report references`: validator passed; test output `3 passed in 0.08s` |
+| Hosted release validator step | PASS | Run `50735203763`, job `terraform-static`, step `Validate source release contract`: validator passed (read-only); test output `2 passed in 0.04s` |
+| Hosted Terraform gates | PASS | Run `50735203763`, `terraform-static`: `Terraform Format`, `Terraform Validate Modules`, and `Terraform Validate Root` succeeded |
+| Hosted installer gate | PASS | Run `50735203763`, `installer-plan-tests`: `Installer plan and metadata tests` succeeded |
+| Hosted skips/failure suppression | PASS | Both validator steps appear as executed/successful in the run log; their commands used `/usr/bin/bash -e`; no skip or suppressed failure observed |
+| Final exact-head CI | PENDING | Documentation-only acceptance-evidence commit will change PR head; both required checks must pass on that new exact head |
 | AWS | NOT RUN | Explicitly prohibited |
 
 ### Workflow structure check command
@@ -72,16 +79,16 @@ python -c "import yaml; p='.github/workflows/ci-cd.yml'; w=yaml.safe_load(open(p
 
 - Release classification: `release-candidate-proposal`; release remains unpublished.
 - Version / tag impact: no version change; `0.1.0-rc.1` remains `OWNER_PENDING` / `UNRELEASED`; no tag.
-- Commit / push / PR / merge impact: local D worktree only; no commit, push, PR, or merge.
+- Commit / push / PR / merge impact: signed checkpoint `42eb57c0` pushed to `feature/ris-mi-02-d-governance-ci`; PR #32 open; merge not performed.
 - Deployment and live-acceptance status: no deployment, live test, or AWS operation.
 
 ## Risks and evidence gaps
 
-- Hosted PR-head CI remains unrun because D is local-only.
+- Initial hosted PR-head CI passed, but the report update creates a new head; final exact-head CI must pass before stopping.
 - Existing validator/test files are reused unchanged from C; validator behavior and fail-closed semantics are not modified.
 - C's local post-Main evidence is carried; post-D audit/report changes are described as local evidence snapshots.
 - C/Main CI run identifiers and results in the carried C report/register are inherited C evidence, not re-queried from GitHub during D or independently verified by the D reviewer.
 
 ## Resume point and next actions
 
-Local verification and independent review are complete. Hosted exact-head CI remains unrun. Stop at `LOCAL VERIFIED`; do not push or merge without separate approval.
+The first hosted exact-head run passed all governance, Terraform, and installer checks. Record the evidence, verify the resulting new PR head and repeat exact-head CI checks. Stop at `READY FOR OWNER MERGE APPROVAL`; do not merge.
