@@ -2,7 +2,7 @@
 
 import json
 
-from scripts.security_qa_report import write_report
+from provenance_test_support import write_report_with_synthetic_context as write_report
 
 
 def _write_minimal_complete_artifacts(artifacts, monkeypatch):
