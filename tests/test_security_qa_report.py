@@ -5,7 +5,10 @@ from unittest import TestCase
 from scripts.security_qa_report import (
     _finding, _stable_ids, collect, compare_baseline, evaluate_gate,
 )
-from provenance_test_support import write_report_with_synthetic_context as write_report
+from provenance_test_support import (
+    npm_applicability_record,
+    write_report_with_synthetic_context as write_report,
+)
 
 
 def _write_complete_artifacts(artifacts, monkeypatch, *, bandit=None,
@@ -28,7 +31,7 @@ def _write_complete_artifacts(artifacts, monkeypatch, *, bandit=None,
         "bandit_exit": bandit_exit, "pip_audit_exit": pip_audit_exit,
     }))
     (artifacts / "npm-applicability.json").write_text(
-        '{"status": "NOT_APPLICABLE", "manifests": []}')
+        json.dumps(npm_applicability_record()))
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
     for key in ("CODEQL_RESULT", "GITLEAKS_RESULT", "TERRAFORM_RESULT"):
         monkeypatch.setenv(key, "success")
@@ -124,7 +127,7 @@ def test_all_scanner_reports_and_mode_audit_are_required(tmp_path, monkeypatch):
         "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
                   "results": []}]}))
     (artifacts / "npm-applicability.json").write_text(
-        '{"status": "NOT_APPLICABLE", "manifests": []}')
+        json.dumps(npm_applicability_record()))
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":0,"pip_audit_exit":0}')
@@ -174,7 +177,7 @@ def test_failed_scanner_job_blocks_gate_even_when_reports_exist(tmp_path, monkey
         "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
                   "results": []}]}))
     (artifacts / "npm-applicability.json").write_text(
-        '{"status": "NOT_APPLICABLE", "manifests": []}')
+        json.dumps(npm_applicability_record()))
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
     for key in ("CODEQL_RESULT", "PYTHON_RESULT", "GITLEAKS_RESULT",
                 "TERRAFORM_RESULT"):
@@ -212,7 +215,7 @@ def test_finding_exit_does_not_make_valid_report_incomplete(tmp_path, monkeypatc
         "runs": [{"tool": {"driver": {"name": "CodeQL", "rules": []}},
                   "results": []}]}))
     (artifacts / "npm-applicability.json").write_text(
-        '{"status": "NOT_APPLICABLE", "manifests": []}')
+        json.dumps(npm_applicability_record()))
     (artifacts / "git-mode-audit.json").write_text('{"passed": true}')
     monkeypatch.setenv("CODEQL_RESULT", "success")
     monkeypatch.setenv("PYTHON_RESULT", "success")
@@ -322,7 +325,9 @@ def test_scanner_abort_with_report_blocks_gate_as_execution_error(
 
     result = write_report(artifacts, tmp_path / "out", "candidate", baseline)
 
-    assert result["reports_complete"] is True
+    assert result["reports_complete"] is False
+    assert "applicability_producer_job_not_successful" in (
+        result["npm_applicability_evaluation"]["errors"])
     assert result["scanner_outcomes"]["bandit"] == "EXECUTION_ERROR_EXIT_2"
     assert "scanner_execution_failed" in result["gate"]["blockers"]
     assert "python-security" in result["scanner_failures"]
@@ -401,16 +406,24 @@ def test_cli_returns_nonzero_when_enforced_gate_fails(
     assert '"status": "FAIL"' in capsys.readouterr().out
 
 
-def test_nonempty_npm_applicability_is_not_misreported_not_applicable(tmp_path):
+def test_nonempty_npm_applicability_is_not_misreported_not_applicable(
+        tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
     (artifacts / "npm-applicability.json").write_text(
-        '{"status": "SCANNED", "manifests": ["package.json"]}')
+        json.dumps(npm_applicability_record(["package.json"])))
+    monkeypatch.setenv("PYTHON_RESULT", "success")
     result = write_report(artifacts, tmp_path / "out", "candidate")
 
     assert result["npm_applicability"] == "SCANNED"
     assert result["npm_manifests"] == ["package.json"]
     assert result["reports_complete"] is False
+    assert result["npm_applicability_evaluation"]["valid"] is True
+    assert result["npm_applicability_evaluation"][
+        "completeness_satisfied"] is False
+    assert result["npm_applicability_evaluation"]["completeness_blockers"] == [
+        "npm_audit_not_run_for_applicable_inventory",
+    ]
 
 
 def test_gitleaks_sarif_message_is_redacted(tmp_path):

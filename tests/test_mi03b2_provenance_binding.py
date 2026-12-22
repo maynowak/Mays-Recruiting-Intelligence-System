@@ -5,6 +5,7 @@ import json
 from scripts.security_qa_report import write_report
 from provenance_test_support import (
     build_synthetic_provenance, current_checkout_sha,
+    npm_applicability_record,
 )
 
 
@@ -26,7 +27,7 @@ def _complete_artifacts(tmp_path, monkeypatch, *, gitleaks_payload=None):
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":0,"pip_audit_exit":0}', encoding="utf-8")
     (artifacts / "npm-applicability.json").write_text(
-        '{"status":"NOT_APPLICABLE","manifests":[]}', encoding="utf-8")
+        json.dumps(npm_applicability_record()), encoding="utf-8")
     (artifacts / "git-mode-audit.json").write_text(
         '{"passed":true}', encoding="utf-8")
     if gitleaks_payload is not None:

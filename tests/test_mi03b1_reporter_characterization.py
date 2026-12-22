@@ -2,7 +2,10 @@
 
 import json
 
-from provenance_test_support import write_report_with_synthetic_context as write_report
+from provenance_test_support import (
+    npm_applicability_record,
+    write_report_with_synthetic_context as write_report,
+)
 
 
 def _write_minimal_complete_artifacts(artifacts, monkeypatch):
@@ -22,7 +25,7 @@ def _write_minimal_complete_artifacts(artifacts, monkeypatch):
     (artifacts / "scanner-status.json").write_text(
         '{"bandit_exit":0,"pip_audit_exit":0}', encoding="utf-8")
     (artifacts / "npm-applicability.json").write_text(
-        '{"status":"NOT_APPLICABLE","manifests":[]}', encoding="utf-8")
+        json.dumps(npm_applicability_record()), encoding="utf-8")
     (artifacts / "git-mode-audit.json").write_text(
         '{"passed":true}', encoding="utf-8")
     for key in ("CODEQL_RESULT", "PYTHON_RESULT", "GITLEAKS_RESULT",
@@ -30,17 +33,22 @@ def _write_minimal_complete_artifacts(artifacts, monkeypatch):
         monkeypatch.setenv(key, "success")
 
 
-def test_t07_historical_not_applicable_without_reason_is_accepted(tmp_path,
-                                                                  monkeypatch):
+def test_t07_not_applicable_without_reason_is_blocking(tmp_path, monkeypatch):
     artifacts = tmp_path / "artifacts"
     _write_minimal_complete_artifacts(artifacts, monkeypatch)
+    applicability_path = artifacts / "npm-applicability.json"
+    applicability_record = json.loads(applicability_path.read_text(
+        encoding="utf-8"))
+    applicability_record.pop("applicability")
+    applicability_path.write_text(json.dumps(applicability_record),
+                                  encoding="utf-8")
 
     result = write_report(artifacts, tmp_path / "out", "synthetic-candidate")
 
-    # This records the historical contract only. It does not satisfy the
-    # separate B3 requirement for a mandatory machine-readable rationale.
-    assert result["npm_applicability"] == "NOT_APPLICABLE"
-    assert result["reports_complete"] is True
+    assert result["npm_applicability"] == "BLOCKED_APPLICABILITY"
+    assert result["reports_complete"] is False
+    assert "applicability_contract_missing" in (
+        result["npm_applicability_evaluation"]["errors"])
     assert "gate" not in result
 
 

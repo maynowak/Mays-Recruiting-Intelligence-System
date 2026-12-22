@@ -23,12 +23,48 @@ JOB_ENV = {
 }
 PROVENANCE_SCHEMA_VERSION = 1
 PROVENANCE_FILENAME = "provenance.json"
+EXECUTION_MANIFEST_SCHEMA_VERSION = 1
+EXECUTION_MANIFEST_FILENAME = "execution-manifest.json"
 PRODUCER_JOB_ENV = {
     "codeql": "CODEQL_RESULT",
     "python-security": "PYTHON_RESULT",
     "gitleaks": "GITLEAKS_RESULT",
     "terraform-security": "TERRAFORM_RESULT",
 }
+NPM_APPLICABILITY_RULES = {
+    "npm-manifest-inventory-present-v1": {
+        "status": "APPLICABLE",
+        "reason_code": "SUPPORTED_NPM_MANIFESTS_PRESENT",
+        "rationale": (
+            "Supported npm manifests were inventoried; this reporter does not "
+            "execute npm audit."
+        ),
+    },
+    "npm-manifest-inventory-empty-v1": {
+        "status": "NOT_APPLICABLE",
+        "reason_code": "NO_SUPPORTED_NPM_MANIFESTS",
+        "rationale": "No supported npm manifest files were inventoried.",
+    },
+}
+SCANNER_LABELS = {
+    "codeql": "CodeQL",
+    "bandit": "Bandit",
+    "pip-audit": "pip-audit",
+    "gitleaks": "Gitleaks",
+    "trivy": "Trivy",
+}
+REDACTION_PATTERNS = (
+    re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,})\b"),
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+    re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]+=*\b", re.IGNORECASE),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(
+        r"\b(password|passwd|secret|token|api[_-]?key)\b"
+        r"\s*[:=]\s*['\"]?[^\s,'\";}]+",
+        re.IGNORECASE,
+    ),
+)
 
 
 def _actual_checkout_identity() -> tuple[str | None, str | None]:
@@ -65,6 +101,16 @@ def _actual_checkout_identity() -> tuple[str | None, str | None]:
 def _provenance_error(code: str) -> dict[str, Any]:
     return {"valid": False, "status": "BLOCKED", "errors": [code],
             "validation_basis": "none", "independently_authenticated": False}
+
+
+def _redact_output_text(value: Any, *, limit: int = 500) -> str:
+    """Bound and redact common credential forms before report serialization."""
+    if not isinstance(value, str):
+        return ""
+    text = value[:limit]
+    for pattern in REDACTION_PATTERNS:
+        text = pattern.sub("[REDACTED]", text)
+    return text
 
 
 def _validate_provenance(
@@ -896,6 +942,566 @@ def _python_scanner_outcome(scanner: str, exit_code: Any,
     return f"EXECUTION_ERROR_EXIT_{exit_code}"
 
 
+def _evaluate_npm_applicability(
+        data: Any, provenance_validation: dict[str, Any],
+        producer_job_result: str) -> dict[str, Any]:
+    """Validate the existing manifest-inventory applicability evidence."""
+    errors: set[str] = set()
+    if not isinstance(data, dict):
+        return {
+            "valid": False, "status": "UNKNOWN",
+            "completeness_satisfied": False,
+            "completeness_blockers": ["applicability_record_missing"],
+            "rule_id": None, "reason_code": "APPLICABILITY_RECORD_MISSING",
+            "manifest_count": None, "manifest_paths": [],
+            "scanner_execution": "NOT_RUN",
+            "errors": ["applicability_record_missing"],
+        }
+
+    manifests = data.get("manifests")
+    if (data.get("schema_version") != 1
+            or not isinstance(manifests, list)
+            or any(not isinstance(path, str) or not path
+                   or Path(path).is_absolute() or "\\" in path
+                   or ".." in Path(path).parts for path in manifests)
+            or len(set(manifests)) != len(manifests)):
+        errors.add("applicability_inventory_invalid")
+        manifests = []
+    status_data = data.get("applicability")
+    if not isinstance(status_data, dict):
+        errors.add("applicability_contract_missing")
+        status_data = {}
+
+    status = status_data.get("status")
+    rule_id = status_data.get("rule_id")
+    rule = NPM_APPLICABILITY_RULES.get(rule_id)
+    if rule is None:
+        errors.add("applicability_rule_unknown")
+    else:
+        if status != rule["status"]:
+            errors.add("applicability_rule_status_mismatch")
+        if status_data.get("reason_code") != rule["reason_code"]:
+            errors.add("applicability_rationale_code_invalid")
+        if status_data.get("rationale") != rule["rationale"]:
+            errors.add("applicability_rationale_invalid")
+
+    evidence = status_data.get("evidence")
+    if not isinstance(evidence, dict):
+        errors.add("applicability_supporting_evidence_missing")
+    else:
+        if evidence.get("manifest_count") != len(manifests):
+            errors.add("applicability_manifest_count_mismatch")
+        if evidence.get("manifest_paths") != manifests:
+            errors.add("applicability_manifest_inventory_mismatch")
+
+    if status == "NOT_APPLICABLE" and manifests:
+        errors.add("not_applicable_conflicts_with_manifest_inventory")
+    if status == "APPLICABLE" and not manifests:
+        errors.add("applicable_conflicts_with_empty_manifest_inventory")
+    if status not in {"APPLICABLE", "NOT_APPLICABLE"}:
+        errors.add("applicability_status_unknown")
+    if producer_job_result != "success":
+        errors.add("applicability_producer_job_not_successful")
+    if (status == "NOT_APPLICABLE"
+            and not provenance_validation.get("valid", False)):
+        errors.add("applicability_provenance_unverified")
+
+    valid = not errors
+    evaluated_status = (
+        status if valid else
+        "BLOCKED" if errors else "UNKNOWN"
+    )
+    completeness_blockers = (
+        ["npm_audit_not_run_for_applicable_inventory"]
+        if status == "APPLICABLE"
+        else ["applicability_evidence_invalid"] if not valid
+        else []
+    )
+    return {
+        "valid": valid,
+        "completeness_satisfied": valid and not completeness_blockers,
+        "completeness_blockers": completeness_blockers,
+        "status": evaluated_status,
+        "rule_id": rule_id if rule is not None else None,
+        "reason_code": (
+            rule["reason_code"] if valid and rule is not None
+            else "APPLICABILITY_EVIDENCE_BLOCKED"
+        ),
+        # Always use the allowlisted explanation, never caller-provided prose.
+        "rationale": rule["rationale"] if valid and rule is not None else None,
+        "manifest_count": len(manifests) if not errors else None,
+        "manifest_paths": sorted(manifests) if not errors else [],
+        "scanner_execution": "NOT_RUN",
+        "execution_note": "No npm audit command or producer is implemented.",
+        "errors": sorted(errors),
+    }
+
+
+def _artifact_scanner(path: str) -> str | None:
+    name = Path(path).name.lower()
+    if "bandit" in name:
+        return "bandit"
+    if "pip-audit" in name:
+        return "pip-audit"
+    if "trivy" in name:
+        return "trivy"
+    if "codeql" in name and name.endswith(".sarif"):
+        return "codeql"
+    if "gitleaks" in name:
+        return "gitleaks"
+    if "npm-applicability" in name:
+        return "npm-applicability"
+    return None
+
+
+def _build_artifact_evidence(
+        artifacts: Path, trusted_context: Any,
+        provenance_validation: dict[str, Any],
+        scanner_evidence_status: dict[str, str],
+        applicability: dict[str, Any],
+        mode_audit: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    expected_records = (
+        trusted_context.get("artifacts", [])
+        if isinstance(trusted_context, dict) else []
+    )
+    expected_by_path = {
+        item.get("path"): item for item in expected_records
+        if isinstance(item, dict) and isinstance(item.get("path"), str)
+    }
+    integrity = provenance_validation.get("artifact_integrity", {})
+    records: list[dict[str, Any]] = []
+    actual_paths = sorted(
+        path for path in artifacts.rglob("*")
+        if path.is_file() and path.name != PROVENANCE_FILENAME
+    )
+    for file_path in actual_paths:
+        relative = str(file_path.relative_to(artifacts)).replace("\\", "/")
+        expected = expected_by_path.get(relative, {})
+        artifact_id = expected.get("artifact_id")
+        scanner = _artifact_scanner(relative)
+        if scanner in scanner_evidence_status:
+            parse_validity = scanner_evidence_status[scanner]
+        elif scanner == "npm-applicability":
+            parse_validity = "VALID" if applicability.get("valid") else "INVALID_OR_UNVERIFIED"
+        elif "scanner-status" in Path(relative).name.lower():
+            parse_validity = scanner_evidence_status.get("scanner-status", "UNKNOWN")
+        elif "git-mode-audit" in Path(relative).name.lower():
+            parse_validity = (
+                "VALID" if isinstance(mode_audit, dict)
+                and type(mode_audit.get("passed")) is bool else "INVALID_OR_UNVERIFIED"
+            )
+        else:
+            parse_validity = "UNASSESSED"
+        try:
+            file_digest = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        except OSError:
+            file_digest = None
+        integrity_state = (
+            integrity.get(artifact_id, {}).get("digest", "NOT_VERIFIED")
+            if isinstance(integrity, dict) and isinstance(artifact_id, str)
+            else "NOT_VERIFIED"
+        )
+        records.append({
+            "artifact_id": _redact_output_text(artifact_id, limit=200) or None,
+            "report_file_identity": _redact_output_text(relative, limit=500),
+            "format": file_path.suffix.lower().lstrip(".") or "UNKNOWN",
+            "presence": "PRESENT",
+            "parse_validity": parse_validity,
+            "producer_identity": {
+                "job": _redact_output_text(expected.get("producer_job"), limit=100) or None,
+                "job_id": _redact_output_text(expected.get("producer_job_id"), limit=200) or None,
+                "validation": integrity_state,
+            },
+            "scanner_identity": _redact_output_text(expected.get("scanner"), limit=100) or None,
+            "tool_identity": _redact_output_text(expected.get("tool_ref"), limit=200) or None,
+            "file_digest": {
+                "scope": "report_file_bytes",
+                "sha256": file_digest,
+                "validation": integrity_state,
+            },
+            "archive_digest": {
+                "status": "NOT_PROVIDED",
+                "sha256": None,
+            },
+            "provenance_validation": (
+                "VALID" if provenance_validation.get("valid")
+                and integrity_state == "MATCH" else "UNVERIFIED_OR_INVALID"
+            ),
+            "original_evidence_reference": _redact_output_text(relative, limit=500),
+        })
+
+    for expected in expected_records:
+        if (not isinstance(expected, dict) or expected.get("path") is not None):
+            continue
+        artifact_id = expected.get("artifact_id")
+        records.append({
+            "artifact_id": _redact_output_text(artifact_id, limit=200) or None,
+            "report_file_identity": None,
+            "format": None,
+            "presence": "NOT_EMITTED",
+            "parse_validity": "NOT_APPLICABLE",
+            "producer_identity": {
+                "job": _redact_output_text(expected.get("producer_job"), limit=100) or None,
+                "job_id": _redact_output_text(expected.get("producer_job_id"), limit=200) or None,
+                "validation": (
+                    "NOT_EMITTED" if provenance_validation.get("valid")
+                    else "UNVERIFIED_OR_INVALID"
+                ),
+            },
+            "scanner_identity": _redact_output_text(expected.get("scanner"), limit=100) or None,
+            "tool_identity": _redact_output_text(expected.get("tool_ref"), limit=200) or None,
+            "file_digest": {
+                "scope": "not_applicable",
+                "sha256": None,
+                "validation": "NOT_APPLICABLE",
+            },
+            "archive_digest": {
+                "status": "NOT_PROVIDED",
+                "sha256": None,
+            },
+            "provenance_validation": (
+                "VALID" if provenance_validation.get("valid")
+                else "UNVERIFIED_OR_INVALID"
+            ),
+            "original_evidence_reference": None,
+        })
+    records.sort(key=lambda item: (
+        item["report_file_identity"] or "",
+        item["artifact_id"] or "",
+    ))
+
+    provenance_path = artifacts / PROVENANCE_FILENAME
+    try:
+        provenance_digest = hashlib.sha256(provenance_path.read_bytes()).hexdigest()
+        provenance_presence = "PRESENT"
+    except OSError:
+        provenance_digest = None
+        provenance_presence = "MISSING"
+    provenance_record = {
+        "identity": PROVENANCE_FILENAME,
+        "presence": provenance_presence,
+        "file_digest": {
+            "scope": "sidecar_file_bytes",
+            "sha256": provenance_digest,
+            "validation": (
+                "CONTEXT_MATCHED" if provenance_validation.get("valid")
+                else "UNVERIFIED_OR_INVALID"
+            ),
+        },
+        "archive_digest": {"status": "NOT_PROVIDED", "sha256": None},
+        "validation_status": provenance_validation.get("status", "UNKNOWN"),
+        "authenticated": bool(
+            provenance_validation.get("independently_authenticated", False)),
+        "original_evidence_reference": PROVENANCE_FILENAME,
+    }
+    return records, provenance_record
+
+
+def _build_execution_manifest(
+        summary: dict[str, Any], artifacts: Path,
+        trusted_context: Any) -> dict[str, Any]:
+    provenance = summary["provenance_validation"]
+    applicability = summary["npm_applicability_evaluation"]
+    expected_artifacts = (
+        trusted_context.get("artifacts", [])
+        if isinstance(trusted_context, dict) else []
+    )
+    artifact_evidence, provenance_evidence = _build_artifact_evidence(
+        artifacts, trusted_context, provenance,
+        summary["scanner_evidence_status"], applicability,
+        summary["git_index_mode_audit"],
+    )
+
+    scanner_inventory: list[dict[str, Any]] = []
+    for scanner in sorted(JOB_ENV):
+        related = [
+            item for item in expected_artifacts
+            if isinstance(item, dict)
+            and (
+                item.get("scanner", "").lower() == scanner
+                if isinstance(item.get("scanner"), str) else False
+            )
+        ]
+        job_key = JOB_ENV[scanner]
+        if scanner in {"bandit", "pip-audit"}:
+            producer_job = "python-security"
+        elif scanner == "trivy":
+            producer_job = "terraform-security"
+        else:
+            producer_job = scanner
+        job_records = (
+            trusted_context.get("producer_jobs", {})
+            if isinstance(trusted_context, dict) else {}
+        )
+        producer = job_records.get(producer_job, {}) if isinstance(job_records, dict) else {}
+        if not isinstance(producer, dict):
+            producer = {}
+        finding_rows = [
+            item for item in summary["findings"]
+            if str(item.get("tool", "")).lower() == scanner
+        ]
+        evidence_state = summary["scanner_evidence_status"].get(scanner, "UNKNOWN")
+        known_count = (
+            len(finding_rows)
+            if evidence_state == "REPORT_FOUND"
+            or scanner == "gitleaks"
+            and summary["scanner_outcomes"].get(scanner) == "CLEAN_NO_REPORT"
+            else None
+        )
+        count_basis = (
+            "PARSED_REPORT" if evidence_state == "REPORT_FOUND"
+            else "R03_SUCCESS_NO_REPORT_EXCEPTION"
+            if scanner == "gitleaks" and known_count == 0
+            else "UNKNOWN_NOT_ZERO" if known_count is None
+            else "UNKNOWN"
+        )
+        scanner_inventory.append({
+            "scanner_id": scanner,
+            "display_name": SCANNER_LABELS[scanner],
+            "required": True,
+            "applicability": "EXPECTED",
+            "producer_job": producer_job,
+            "producer_job_id": _redact_output_text(
+                producer.get("job_id"), limit=200) or None,
+            "job_outcome": _redact_output_text(
+                summary["producer_job_results"].get(job_key, "UNKNOWN"),
+                limit=100) or "UNKNOWN",
+            "scanner_outcome": summary["scanner_outcomes"].get(scanner, "UNKNOWN"),
+            "command_exit_code": summary["scanner_exit_codes"].get(scanner),
+            "evidence_status": evidence_state,
+            "finding_count": known_count,
+            "finding_count_basis": count_basis,
+            "scanner_identity": sorted({
+                _redact_output_text(item.get("scanner"), limit=100) for item in related
+                if isinstance(item.get("scanner"), str)
+            }) or None,
+            "tool_identity": sorted({
+                _redact_output_text(item.get("tool_ref"), limit=200) for item in related
+                if isinstance(item.get("tool_ref"), str)
+            }) or None,
+            "report_files": sorted(
+                item["report_file_identity"] for item in artifact_evidence
+                if item.get("report_file_identity")
+                and _artifact_scanner(item["report_file_identity"]) == scanner
+            ),
+        })
+
+    diagnostic_codes: set[str] = set()
+    if not provenance.get("valid"):
+        diagnostic_codes.add("MANDATORY_PROVENANCE_INVALID")
+    if not summary["reports_complete"]:
+        diagnostic_codes.add("MANDATORY_EVIDENCE_INCOMPLETE")
+    for code in provenance.get("errors", []):
+        normalized = re.sub(r"[^A-Za-z0-9]+", "_", str(code)).strip("_").upper()
+        if normalized:
+            diagnostic_codes.add(normalized)
+    for code in applicability.get("errors", []):
+        normalized = re.sub(r"[^A-Za-z0-9]+", "_", str(code)).strip("_").upper()
+        if normalized:
+            diagnostic_codes.add(normalized)
+    for code in applicability.get("completeness_blockers", []):
+        normalized = re.sub(r"[^A-Za-z0-9]+", "_", str(code)).strip("_").upper()
+        if normalized:
+            diagnostic_codes.add(normalized)
+    gate = summary.get("gate")
+    if isinstance(gate, dict):
+        for code in gate.get("blockers", []):
+            normalized = re.sub(r"[^A-Za-z0-9]+", "_", str(code)).strip("_").upper()
+            if normalized:
+                diagnostic_codes.add(normalized)
+    elif summary.get("baseline_comparison") is None:
+        diagnostic_codes.add("BASELINE_NOT_SUPPLIED")
+    descriptions = {
+        "MANDATORY_PROVENANCE_INVALID":
+            "Expected provenance did not validate against artifact metadata and file bytes.",
+        "MANDATORY_EVIDENCE_INCOMPLETE":
+            "One or more mandatory report, status, applicability, or mode-audit inputs are incomplete.",
+        "BASELINE_NOT_SUPPLIED":
+            "The reporter was invoked without a baseline; aggregate gate evaluation was not performed.",
+        "APPLICABILITY_PROVENANCE_UNVERIFIED":
+            "Applicability evidence did not pass the reporter provenance contract.",
+        "APPLICABILITY_PRODUCER_JOB_NOT_SUCCESSFUL":
+            "The producer job for applicability evidence did not succeed.",
+        "APPLICABILITY_RATIONALE_INVALID":
+            "Applicability rationale did not match the authorized rule contract.",
+        "APPLICABILITY_RULE_UNKNOWN":
+            "Applicability rule is unknown or not authorized by this reporter contract.",
+        "APPLICABILITY_CONTRACT_MISSING":
+            "Required machine-readable applicability fields are missing.",
+        "NOT_APPLICABLE_CONFLICTS_WITH_MANIFEST_INVENTORY":
+            "NOT_APPLICABLE conflicts with the non-empty manifest inventory.",
+        "APPLICABLE_CONFLICTS_WITH_EMPTY_MANIFEST_INVENTORY":
+            "APPLICABLE conflicts with an empty manifest inventory.",
+        "NPM_AUDIT_NOT_RUN_FOR_APPLICABLE_INVENTORY":
+            "npm manifests are applicable, but no npm audit producer ran.",
+    }
+    diagnostics = [
+        {
+            "reason_code": code,
+            "severity": "INFO" if code == "BASELINE_NOT_SUPPLIED" else "BLOCKER",
+            "description": descriptions.get(
+                code, "Required evidence did not satisfy the reporter contract."),
+            "evidence_references": (
+                ["npm-applicability.json"]
+                if code.startswith("APPLICABILITY_")
+                or code.startswith("NOT_APPLICABLE_")
+                else ["provenance.json"] if "PROVENANCE" in code else []
+            ),
+        }
+        for code in sorted(diagnostic_codes)
+    ]
+
+    candidate = summary.get("candidate_sha")
+    context = trusted_context if isinstance(trusted_context, dict) else {}
+    trust_status = (
+        "AUTHENTICATED" if provenance.get("independently_authenticated") is True
+        else "SYNTHETIC_UNAUTHENTICATED"
+        if provenance.get("validation_basis") == "synthetic_test_context"
+        else "CALLER_CONTEXT_UNAUTHENTICATED"
+        if provenance.get("valid")
+        else "UNVERIFIED"
+    )
+    baseline_comparison = summary.get("baseline_comparison")
+    gate_status = gate.get("status") if isinstance(gate, dict) else "NOT_EVALUATED"
+    blocker_codes = (
+        sorted(gate.get("blockers", [])) if isinstance(gate, dict) else []
+    )
+    return {
+        "schema_version": EXECUTION_MANIFEST_SCHEMA_VERSION,
+        "manifest_type": "ris.security.execution",
+        "execution_identity": {
+            "repository": provenance.get("repository"),
+            "candidate_sha": (
+                candidate if isinstance(candidate, str)
+                and re.fullmatch(r"[0-9a-f]{40,64}", candidate.lower()) else None
+            ),
+            "checkout_sha": provenance.get("checkout_sha"),
+            "workflow_identity": _redact_output_text(
+                context.get("workflow_identity"), limit=500) or None,
+            "workflow_run_id": _redact_output_text(
+                context.get("workflow_run_id"), limit=200) or None,
+            "run_attempt": context.get("run_attempt"),
+            "evidence_mode": provenance.get("validation_basis", "unverified"),
+            "trust_status": trust_status,
+            "provenance_validation_status": provenance.get("status", "UNKNOWN"),
+        },
+        "scanner_inventory": scanner_inventory,
+        "applicability_evaluation": applicability,
+        "artifact_evidence": artifact_evidence,
+        "provenance_evidence": provenance_evidence,
+        "security_evaluation": {
+            "finding_count": summary.get("finding_count"),
+            "finding_state": (
+                "FINDINGS_PRESENT" if summary.get("finding_count", 0) > 0
+                else "NO_FINDINGS_IN_AVAILABLE_VALID_REPORTS"
+                if summary.get("reports_complete") else "UNKNOWN_OR_INCOMPLETE"
+            ),
+            "reports_complete": summary.get("reports_complete", False),
+            "existing_reports_complete": summary.get(
+                "existing_reports_complete", False),
+            "baseline_disposition_state": (
+                baseline_comparison.get("status", "UNKNOWN")
+                if isinstance(baseline_comparison, dict) else "NOT_EVALUATED"
+            ),
+            "aggregate_gate_state": gate_status,
+            "blocking_reason_codes": blocker_codes,
+        },
+        "diagnostics": diagnostics,
+    }
+
+
+def _render_summary_markdown(summary: dict[str, Any]) -> str:
+    manifest = summary["execution_manifest"]
+    identity = manifest["execution_identity"]
+    applicability = manifest["applicability_evaluation"]
+    evaluation = manifest["security_evaluation"]
+    lines = [
+        "# RIS consolidated security execution",
+        "",
+        f"Candidate: `{identity['candidate_sha'] or 'UNKNOWN'}`",
+        f"Checkout: `{identity['checkout_sha'] or 'UNKNOWN'}`",
+        f"Evidence trust: **{identity['trust_status']}** "
+        f"({identity['provenance_validation_status']})",
+        f"Aggregate gate: **{evaluation['aggregate_gate_state']}**",
+        f"Evidence complete: **{str(evaluation['reports_complete']).lower()}**",
+        "",
+        "## Scanner execution and evidence",
+        "",
+        "| Scanner | Applicability | Job outcome | Scanner outcome | Evidence | Findings |",
+        "|---|---|---|---|---|---:|",
+    ]
+    for scanner in manifest["scanner_inventory"]:
+        count = (
+            str(scanner["finding_count"])
+            if scanner["finding_count"] is not None else "UNKNOWN"
+        )
+        lines.append(
+            f"| {scanner['display_name']} | {scanner['applicability']} | "
+            f"{scanner['job_outcome']} | {scanner['scanner_outcome']} | "
+            f"{scanner['evidence_status']} | {count} |"
+        )
+    npm_status = applicability["status"]
+    lines.extend([
+        "",
+        "## npm applicability",
+        "",
+        f"- Status: **{npm_status}**",
+        f"- Rule: `{applicability['rule_id'] or 'UNKNOWN'}`",
+        f"- Reason: `{applicability['reason_code']}`",
+        f"- Explanation: {applicability.get('rationale') or 'Unavailable; evidence is blocked.'}",
+        f"- Manifest count: "
+        f"{applicability['manifest_count'] if applicability['manifest_count'] is not None else 'UNKNOWN'}",
+        "- npm audit execution: **NOT RUN** (inventory is applicability evidence only)",
+        "",
+        "## Artifact evidence",
+        "",
+        "| File | Format | Presence | Parse | File digest | Provenance |",
+        "|---|---|---|---|---|---|",
+    ])
+    for artifact in manifest["artifact_evidence"]:
+        digest = artifact["file_digest"]["sha256"] or "UNKNOWN"
+        lines.append(
+            f"| `{artifact['report_file_identity'] or artifact['artifact_id'] or 'UNKNOWN'}` "
+            f"| {artifact['format'] or 'UNKNOWN'} | {artifact['presence']} "
+            f"| {artifact['parse_validity']} | `{digest}` "
+            f"| {artifact['provenance_validation']} |"
+        )
+    lines.extend(["", "## Blocking and diagnostic reasons", ""])
+    if manifest["diagnostics"]:
+        lines.extend(
+            f"- `{item['reason_code']}` — {item['description']}"
+            for item in manifest["diagnostics"]
+        )
+    else:
+        lines.append("No reporter diagnostic reason was recorded.")
+    lines.extend([
+        "",
+        "## Findings",
+        "",
+        f"Total findings: **{summary.get('finding_count', 'UNKNOWN')}**",
+        "",
+        "| Severity | Scanner | Rule | File:line | Root cause |",
+        "|---|---|---|---|---|",
+    ])
+    findings = summary.get("findings", [])
+    if findings:
+        for finding in findings:
+            location = finding["path"]
+            if finding["line"] is not None:
+                location += f":{finding['line']}"
+            cause = finding["root_cause"].replace("|", "\\|").replace("\n", " ")
+            lines.append(
+                f"| {finding['severity']} | {finding['tool']} | "
+                f"{finding['rule']} | `{location}` | {cause} |"
+            )
+    else:
+        lines.append(
+            "| — | — | — | — | No finding was present in available reports; "
+            "this is not a clean result unless mandatory evidence is complete. |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def write_report(artifacts: Path, output: Path, candidate: str,
                  baseline_path: Path | None = None,
                  approval_path: Path | None = None,
@@ -994,7 +1600,8 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             statuses[scanner] += ":REPORT_MISSING"
         else:
             scanner_outcomes[scanner] = "CLEAN_NO_REPORT"
-    npm_data = _load(next(iter(artifacts.rglob("npm-applicability.json")), Path("")))
+    npm_path = next(artifacts.rglob("npm-applicability.json"), None)
+    npm_data = _load(npm_path) if npm_path is not None else None
     npm_status = "BLOCKED_MISSING_REPORT"
     if isinstance(npm_data, dict):
         manifests = npm_data.get("manifests")
@@ -1003,7 +1610,26 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     existing_completeness = (
         existing_completeness and npm_status != "BLOCKED_MISSING_REPORT"
     )
-    reports_complete = existing_completeness and provenance_validation["valid"]
+    applicability_evaluation = _evaluate_npm_applicability(
+        npm_data, provenance_validation,
+        job_results.get("PYTHON_RESULT", "UNKNOWN"),
+    )
+    if not applicability_evaluation["valid"]:
+        npm_status = (
+            "BLOCKED_MISSING_REPORT" if npm_data is None
+            else "BLOCKED_APPLICABILITY"
+        )
+    elif applicability_evaluation["status"] == "APPLICABLE":
+        # Compatibility field only: this means manifests were inventoried,
+        # not that an npm audit scanner ran.
+        npm_status = "SCANNED"
+    else:
+        npm_status = "NOT_APPLICABLE"
+    reports_complete = (
+        existing_completeness
+        and provenance_validation["valid"]
+        and applicability_evaluation["completeness_satisfied"]
+    )
     job_names = {
         "CODEQL_RESULT": "codeql",
         "PYTHON_RESULT": "python-security",
@@ -1021,9 +1647,28 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         if outcome.startswith("EXECUTION_ERROR")
     )
     scanner_failures = sorted(set(scanner_failures))
+    safe_findings = [
+        {
+            key: _redact_output_text(value)
+            if isinstance(value, str) else value
+            for key, value in finding.items()
+        }
+        for finding in findings
+    ]
+    allowed_job_statuses = {
+        "success", "failure", "cancelled", "skipped", "timed_out",
+        "action_required", "neutral", "unknown",
+    }
     summary = {
-        "candidate_sha": candidate or "UNKNOWN",
-        "scan_coverage": statuses,
+        "candidate_sha": (
+            candidate.lower() if isinstance(candidate, str)
+            and re.fullmatch(r"[0-9a-f]{40,64}", candidate.lower())
+            else "UNKNOWN"
+        ),
+        "scan_coverage": {
+            scanner: _redact_output_text(state, limit=120)
+            for scanner, state in statuses.items()
+        },
         "scanner_outcomes": scanner_outcomes,
         "scanner_exit_codes": scanner_exit_codes,
         "scanner_failures": scanner_failures,
@@ -1031,14 +1676,38 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             "REPORT_FOUND" if scanner_status_valid
             else "REPORT_INVALID" if scanner_status_path else "REPORT_MISSING"
         ),
+        "scanner_evidence_status": {
+            **report_status,
+            "scanner-status": (
+                "REPORT_FOUND" if scanner_status_valid
+                else "REPORT_INVALID" if scanner_status_path
+                else "REPORT_MISSING"
+            ),
+            "git-mode-audit": (
+                "REPORT_FOUND" if isinstance(mode_data, dict)
+                and type(mode_data.get("passed")) is bool
+                else "REPORT_INVALID" if mode_report else "REPORT_MISSING"
+            ),
+            "npm-applicability": (
+                "REPORT_FOUND" if npm_data is not None else "REPORT_MISSING"
+            ),
+        },
+        "producer_job_results": {
+            key: (
+                value.lower() if isinstance(value, str)
+                and value.lower() in allowed_job_statuses else "UNKNOWN"
+            )
+            for key, value in job_results.items()
+        },
         "finding_count": len(findings),
         "reports_complete": reports_complete,
         "existing_reports_complete": existing_completeness,
         "provenance_validation": provenance_validation,
         "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
-        "findings": findings,
+        "findings": safe_findings,
         "npm_applicability": npm_status,
-        "npm_manifests": npm_data.get("manifests", []) if isinstance(npm_data, dict) else [],
+        "npm_manifests": applicability_evaluation["manifest_paths"],
+        "npm_applicability_evaluation": applicability_evaluation,
     }
     if baseline_path is not None:
         baseline = _load(baseline_path)
@@ -1075,35 +1744,17 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             summary["gate"] = {
                 "status": "FAIL", "blockers": sorted(set(blockers)),
             }
+    summary["execution_manifest"] = _build_execution_manifest(
+        summary, artifacts, trusted_context)
     output.mkdir(parents=True, exist_ok=True)
     (output / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    lines = ["# RIS consolidated security scan", "",
-             f"Candidate: `{summary['candidate_sha']}`", "",
-             f"Total findings: **{len(findings)}**", "",
-             f"Provenance validation: **{provenance_validation['status']}**", "",
-             "## Scanner coverage", "", "| Scanner | Status |", "|---|---|"]
-    lines.extend(f"| {name} | `{state}` |" for name, state in statuses.items())
-    if scanner_exit_codes:
-        lines.extend(["", "Scanner exit codes: " + ", ".join(
-            f"{name}={code}" for name, code in sorted(scanner_exit_codes.items()))])
-    lines.extend(["", "Git index mode audit: **" +
-                  ("PASS" if mode_complete else "BLOCKED") + "**", ""])
-    lines.extend(["", "## Findings", "",
-                  "| Severity | Scanner | Rule | File:line | Root cause |",
-                  "|---|---|---|---|---|"])
-    if findings:
-        for finding in findings:
-            location = finding["path"]
-            if finding["line"] is not None:
-                location += f":{finding['line']}"
-            cause = finding["root_cause"].replace("|", "\\|").replace("\n", " ")
-            lines.append(f"| {finding['severity']} | {finding['tool']} | "
-                         f"{finding['rule']} | `{location}` | {cause} |")
-    else:
-        lines.append("| — | — | — | — | No finding was present in available machine-readable reports. This is not a clean scan unless all mandatory report statuses are complete. |")
-    lines.extend(["", f"npm applicability: **{npm_status}**", ""])
-    (output / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+    (output / EXECUTION_MANIFEST_FILENAME).write_text(
+        json.dumps(summary["execution_manifest"], indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    (output / "summary.md").write_text(
+        _render_summary_markdown(summary), encoding="utf-8")
     return summary
 
 

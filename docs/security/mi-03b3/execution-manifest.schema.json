@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mays-job-matcher.app/schemas/ris-security-execution-manifest-v1.json",
+  "title": "RIS Security Execution Manifest",
+  "description": "Deterministic reporter output. Null and UNKNOWN values are intentionally distinct from zero or successful evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_type",
+    "execution_identity",
+    "scanner_inventory",
+    "applicability_evaluation",
+    "artifact_evidence",
+    "provenance_evidence",
+    "security_evaluation",
+    "diagnostics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "manifest_type": {
+      "const": "ris.security.execution"
+    },
+    "execution_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "candidate_sha",
+        "checkout_sha",
+        "workflow_identity",
+        "workflow_run_id",
+        "run_attempt",
+        "evidence_mode",
+        "trust_status",
+        "provenance_validation_status"
+      ],
+      "properties": {
+        "repository": {
+          "type": ["string", "null"]
+        },
+        "candidate_sha": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "checkout_sha": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "workflow_identity": {
+          "type": ["string", "null"]
+        },
+        "workflow_run_id": {
+          "type": ["string", "null"]
+        },
+        "run_attempt": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "evidence_mode": {
+          "type": "string"
+        },
+        "trust_status": {
+          "enum": [
+            "AUTHENTICATED",
+            "SYNTHETIC_UNAUTHENTICATED",
+            "CALLER_CONTEXT_UNAUTHENTICATED",
+            "UNVERIFIED"
+          ]
+        },
+        "provenance_validation_status": {
+          "type": "string"
+        }
+      }
+    },
+    "scanner_inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scanner_id",
+          "display_name",
+          "required",
+          "applicability",
+          "producer_job",
+          "producer_job_id",
+          "job_outcome",
+          "scanner_outcome",
+          "command_exit_code",
+          "evidence_status",
+          "finding_count",
+          "finding_count_basis",
+          "scanner_identity",
+          "tool_identity",
+          "report_files"
+        ],
+        "properties": {
+          "scanner_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "applicability": {
+            "type": "string"
+          },
+          "producer_job": {
+            "type": ["string", "null"]
+          },
+          "producer_job_id": {
+            "type": ["string", "null"]
+          },
+          "job_outcome": {
+            "type": "string"
+          },
+          "scanner_outcome": {
+            "type": "string"
+          },
+          "command_exit_code": {
+            "type": ["integer", "null"]
+          },
+          "evidence_status": {
+            "type": "string"
+          },
+          "finding_count": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "finding_count_basis": {
+            "type": "string"
+          },
+          "scanner_identity": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "tool_identity": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "report_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "applicability_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "completeness_satisfied",
+        "completeness_blockers",
+        "status",
+        "rule_id",
+        "reason_code",
+        "rationale",
+        "manifest_count",
+        "manifest_paths",
+        "scanner_execution",
+        "errors"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "completeness_satisfied": {
+          "type": "boolean"
+        },
+        "completeness_blockers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": ["APPLICABLE", "NOT_APPLICABLE", "BLOCKED", "UNKNOWN"]
+        },
+        "rule_id": {
+          "type": ["string", "null"]
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": ["string", "null"]
+        },
+        "manifest_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "manifest_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scanner_execution": {
+          "const": "NOT_RUN"
+        },
+        "execution_note": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "artifact_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "artifact_id",
+          "report_file_identity",
+          "format",
+          "presence",
+          "parse_validity",
+          "producer_identity",
+          "scanner_identity",
+          "tool_identity",
+          "file_digest",
+          "archive_digest",
+          "provenance_validation",
+          "original_evidence_reference"
+        ],
+        "properties": {
+          "artifact_id": {
+            "type": ["string", "null"]
+          },
+          "report_file_identity": {
+            "type": ["string", "null"]
+          },
+          "format": {
+            "type": ["string", "null"]
+          },
+          "presence": {
+            "enum": ["PRESENT", "NOT_EMITTED"]
+          },
+          "parse_validity": {
+            "type": "string"
+          },
+          "producer_identity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["job", "job_id", "validation"],
+            "properties": {
+              "job": {
+                "type": ["string", "null"]
+              },
+              "job_id": {
+                "type": ["string", "null"]
+              },
+              "validation": {
+                "type": "string"
+              }
+            }
+          },
+          "scanner_identity": {
+            "type": ["string", "null"]
+          },
+          "tool_identity": {
+            "type": ["string", "null"]
+          },
+          "file_digest": {
+            "$ref": "#/$defs/digest"
+          },
+          "archive_digest": {
+            "$ref": "#/$defs/archiveDigest"
+          },
+          "provenance_validation": {
+            "type": "string"
+          },
+          "original_evidence_reference": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "provenance_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "presence",
+        "file_digest",
+        "archive_digest",
+        "validation_status",
+        "authenticated",
+        "original_evidence_reference"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string"
+        },
+        "presence": {
+          "enum": ["PRESENT", "MISSING"]
+        },
+        "file_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "archive_digest": {
+          "$ref": "#/$defs/archiveDigest"
+        },
+        "validation_status": {
+          "type": "string"
+        },
+        "authenticated": {
+          "type": "boolean"
+        },
+        "original_evidence_reference": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "security_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_count",
+        "finding_state",
+        "reports_complete",
+        "existing_reports_complete",
+        "baseline_disposition_state",
+        "aggregate_gate_state",
+        "blocking_reason_codes"
+      ],
+      "properties": {
+        "finding_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "finding_state": {
+          "enum": [
+            "FINDINGS_PRESENT",
+            "NO_FINDINGS_IN_AVAILABLE_VALID_REPORTS",
+            "UNKNOWN_OR_INCOMPLETE"
+          ]
+        },
+        "reports_complete": {
+          "type": "boolean"
+        },
+        "existing_reports_complete": {
+          "type": "boolean"
+        },
+        "baseline_disposition_state": {
+          "type": "string"
+        },
+        "aggregate_gate_state": {
+          "enum": ["PASS", "FAIL", "NOT_EVALUATED"]
+        },
+        "blocking_reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason_code", "severity", "description", "evidence_references"],
+        "properties": {
+          "reason_code": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": ["INFO", "BLOCKER"]
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence_references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "sha256", "validation"],
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "validation": {
+          "type": "string"
+        }
+      }
+    },
+    "archiveDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "sha256"],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

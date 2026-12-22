@@ -33,6 +33,37 @@ RESULT_ENVS = {
 }
 
 
+def npm_applicability_record(manifests=()):
+    manifests = list(manifests)
+    if manifests:
+        rule_id = "npm-manifest-inventory-present-v1"
+        status = "APPLICABLE"
+        reason_code = "SUPPORTED_NPM_MANIFESTS_PRESENT"
+        rationale = (
+            "Supported npm manifests were inventoried; this reporter does not "
+            "execute npm audit."
+        )
+    else:
+        rule_id = "npm-manifest-inventory-empty-v1"
+        status = "NOT_APPLICABLE"
+        reason_code = "NO_SUPPORTED_NPM_MANIFESTS"
+        rationale = "No supported npm manifest files were inventoried."
+    return {
+        "schema_version": 1,
+        "manifests": manifests,
+        "applicability": {
+            "status": status,
+            "rule_id": rule_id,
+            "reason_code": reason_code,
+            "rationale": rationale,
+            "evidence": {
+                "manifest_count": len(manifests),
+                "manifest_paths": manifests,
+            },
+        },
+    }
+
+
 def current_checkout_sha() -> str:
     return subprocess.check_output(
         ["git", "rev-parse", "--verify", "HEAD"], text=True,
