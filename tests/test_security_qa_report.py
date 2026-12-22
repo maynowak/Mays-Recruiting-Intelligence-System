@@ -3,8 +3,9 @@ import sys
 from unittest import TestCase
 
 from scripts.security_qa_report import (
-    _finding, _stable_ids, collect, compare_baseline, evaluate_gate, write_report,
+    _finding, _stable_ids, collect, compare_baseline, evaluate_gate,
 )
+from provenance_test_support import write_report_with_synthetic_context as write_report
 
 
 def _write_complete_artifacts(artifacts, monkeypatch, *, bandit=None,
@@ -56,7 +57,7 @@ def test_report_normalizes_findings_without_secret_values(tmp_path):
 
     output = tmp_path / "report"
     result = write_report(artifacts, output, "abc123")
-    assert result["candidate_sha"] == "abc123"
+    assert result["candidate_sha"] == result["provenance_validation"]["checkout_sha"]
     assert result["finding_count"] == 2
     assert (output / "summary.md").is_file()
 

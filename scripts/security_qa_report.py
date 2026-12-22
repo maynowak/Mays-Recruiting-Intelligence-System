@@ -6,9 +6,12 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import subprocess
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 JOB_ENV = {
@@ -18,6 +21,352 @@ JOB_ENV = {
     "gitleaks": "GITLEAKS_RESULT",
     "trivy": "TERRAFORM_RESULT",
 }
+PROVENANCE_SCHEMA_VERSION = 1
+PROVENANCE_FILENAME = "provenance.json"
+PRODUCER_JOB_ENV = {
+    "codeql": "CODEQL_RESULT",
+    "python-security": "PYTHON_RESULT",
+    "gitleaks": "GITLEAKS_RESULT",
+    "terraform-security": "TERRAFORM_RESULT",
+}
+
+
+def _actual_checkout_identity() -> tuple[str | None, str | None]:
+    """Return repository identity and HEAD from this reporter's checkout."""
+    root = Path(__file__).resolve().parents[1]
+    try:
+        commit = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+            check=True, capture_output=True, text=True, timeout=5,
+        ).stdout.strip().lower()
+        remote = subprocess.run(
+            ["git", "-C", str(root), "remote", "get-url", "origin"],
+            check=True, capture_output=True, text=True, timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+    if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+        return None, None
+
+    if "://" in remote:
+        parsed = urlparse(remote)
+        host, path = (parsed.hostname or "").lower(), parsed.path
+    elif "@" in remote and ":" in remote:
+        host, path = remote.rsplit("@", 1)[1].split(":", 1)
+        host = host.lower()
+    else:
+        return None, None
+    path = path.strip("/").removesuffix(".git")
+    if not host or not path or path.count("/") != 1:
+        return None, None
+    return f"{host}/{path}".lower(), commit
+
+
+def _provenance_error(code: str) -> dict[str, Any]:
+    return {"valid": False, "status": "BLOCKED", "errors": [code],
+            "validation_basis": "none", "independently_authenticated": False}
+
+
+def _validate_provenance(
+        artifacts: Path, candidate: str, trusted_context: Any,
+        job_results: dict[str, str]) -> dict[str, Any]:
+    """Compare artifact declarations with a separate expected-context input.
+
+    `trusted_context` must be obtained by a trusted caller. This function
+    validates equality and file bytes; it does not authenticate that caller.
+    """
+    errors: set[str] = set()
+    if not isinstance(trusted_context, dict):
+        return _provenance_error("missing_trusted_provenance_context")
+
+    repository, checkout_sha = _actual_checkout_identity()
+    if repository is None or checkout_sha is None:
+        errors.add("actual_checkout_identity_unavailable")
+    context_kind = trusted_context.get("context_kind")
+    if trusted_context.get("schema_version") != PROVENANCE_SCHEMA_VERSION:
+        errors.add("provenance_schema_version_invalid")
+    expected = {
+        "workflow_identity": os.environ.get("GITHUB_WORKFLOW_REF"),
+        "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+    }
+    if not isinstance(candidate, str) or not re.fullmatch(
+            r"[0-9a-f]{40,64}", candidate.lower()):
+        errors.add("candidate_sha_invalid")
+    if repository is None or trusted_context.get("repository") != repository:
+        errors.add("repository_identity_mismatch")
+    if (not isinstance(candidate, str)
+            or trusted_context.get("candidate_sha") != candidate.lower()
+            or candidate.lower() != checkout_sha):
+        errors.add("candidate_or_checkout_sha_mismatch")
+    if trusted_context.get("checkout_sha") != checkout_sha:
+        errors.add("checkout_sha_mismatch")
+
+    workflow_identity = trusted_context.get("workflow_identity")
+    workflow_run_id = trusted_context.get("workflow_run_id")
+    run_attempt = trusted_context.get("run_attempt")
+    if (not isinstance(workflow_identity, str) or not workflow_identity
+            or (expected["workflow_identity"] is not None
+                and workflow_identity != expected["workflow_identity"])):
+        errors.add("workflow_identity_mismatch")
+    if (not isinstance(workflow_run_id, str) or not workflow_run_id
+            or (expected["workflow_run_id"] is not None
+                and workflow_run_id != expected["workflow_run_id"])):
+        errors.add("workflow_run_id_mismatch")
+    if (type(run_attempt) is not int or run_attempt < 1
+            or (expected["run_attempt"] is not None
+                and str(run_attempt) != expected["run_attempt"])):
+        errors.add("workflow_run_attempt_mismatch")
+    if context_kind == "trusted_provider":
+        required_runtime = {
+            "GITHUB_REPOSITORY": repository,
+            "GITHUB_SHA": checkout_sha,
+            "GITHUB_WORKFLOW_REF": workflow_identity,
+            "GITHUB_RUN_ID": workflow_run_id,
+            "GITHUB_RUN_ATTEMPT": str(run_attempt),
+        }
+        for env_key, expected_value in required_runtime.items():
+            if (not os.environ.get(env_key)
+                    or os.environ.get(env_key) != expected_value):
+                errors.add(f"trusted_runtime_context_mismatch:{env_key}")
+    elif context_kind == "synthetic_test" and os.environ.get("GITHUB_ACTIONS") == "true":
+        errors.add("synthetic_context_rejected_in_hosted_actions")
+
+    producers = trusted_context.get("producer_jobs")
+    if not isinstance(producers, dict) or set(producers) != set(PRODUCER_JOB_ENV):
+        errors.add("producer_job_set_invalid")
+        producers = {}
+    producers = {
+        key: value for key, value in producers.items()
+        if isinstance(value, dict)
+    }
+    for producer, env_key in PRODUCER_JOB_ENV.items():
+        record = producers.get(producer)
+        if (not isinstance(record, dict)
+                or not isinstance(record.get("job_id"), str)
+                or not record["job_id"]
+                or not isinstance(record.get("result"), str)):
+            errors.add(f"producer_identity_invalid:{producer}")
+            continue
+        if record["result"] != job_results.get(env_key, "UNKNOWN"):
+            errors.add(f"producer_result_mismatch:{producer}")
+
+    manifest_path = artifacts / PROVENANCE_FILENAME
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {
+            "valid": False, "status": "BLOCKED",
+            "errors": sorted(errors | {"provenance_manifest_missing_or_invalid"}),
+            "validation_basis": "caller_supplied_expected_context",
+            "independently_authenticated": False,
+        }
+    if not isinstance(manifest, dict):
+        errors.add("provenance_manifest_invalid")
+        manifest = {}
+
+    for field in ("schema_version", "repository", "candidate_sha",
+                  "checkout_sha", "workflow_identity", "workflow_run_id",
+                  "run_attempt", "producer_jobs"):
+        if manifest.get(field) != trusted_context.get(field):
+            errors.add(f"manifest_context_mismatch:{field}")
+
+    expected_records = trusted_context.get("artifacts")
+    declared_records = manifest.get("artifacts")
+    if not isinstance(expected_records, list) or not isinstance(declared_records, list):
+        errors.add("artifact_records_invalid")
+        expected_records = []
+        declared_records = []
+
+    def index_records(records: list[Any], label: str) -> dict[str, dict[str, Any]]:
+        indexed: dict[str, dict[str, Any]] = {}
+        seen_paths: set[str] = set()
+        for item in records:
+            if not isinstance(item, dict):
+                errors.add(f"{label}_record_invalid")
+                continue
+            artifact_id = item.get("artifact_id")
+            path = item.get("path")
+            if not isinstance(artifact_id, str) or not artifact_id:
+                errors.add(f"{label}_artifact_identity_invalid")
+                continue
+            if artifact_id in indexed:
+                errors.add(f"{label}_duplicate_artifact_identity")
+                continue
+            if path is not None:
+                if (not isinstance(path, str) or Path(path).is_absolute()
+                        or "\\" in path or ".." in Path(path).parts
+                        or path in seen_paths):
+                    errors.add(f"{label}_artifact_path_ambiguous")
+                    continue
+                seen_paths.add(path)
+            indexed[artifact_id] = item
+        return indexed
+
+    trusted_by_id = index_records(expected_records, "trusted")
+    declared_by_id = index_records(declared_records, "manifest")
+    if set(trusted_by_id) != set(declared_by_id):
+        errors.add("artifact_identity_set_mismatch")
+
+    actual_files = {
+        str(path.relative_to(artifacts)).replace("\\", "/")
+        for path in artifacts.rglob("*")
+        if path.is_file() and path != manifest_path
+    }
+    declared_paths = {
+        str(item.get("path")).replace("\\", "/")
+        for item in declared_records
+        if isinstance(item, dict) and isinstance(item.get("path"), str)
+    }
+    if actual_files != declared_paths:
+        errors.add("artifact_file_set_mismatch")
+
+    artifact_integrity: dict[str, dict[str, str]] = {}
+    compared_fields = (
+        "artifact_id", "artifact_name", "path", "presence", "repository",
+        "candidate_sha", "checkout_sha", "workflow_identity",
+        "workflow_run_id", "run_attempt", "producer_job", "producer_job_id",
+        "scanner", "tool_ref", "digest_scope", "sha256",
+    )
+    for artifact_id in sorted(set(trusted_by_id) & set(declared_by_id)):
+        trusted = trusted_by_id[artifact_id]
+        declared = declared_by_id[artifact_id]
+        for field in compared_fields:
+            if declared.get(field) != trusted.get(field):
+                errors.add(f"artifact_metadata_mismatch:{field}")
+        for field in ("repository", "candidate_sha", "checkout_sha",
+                      "workflow_identity", "workflow_run_id", "run_attempt"):
+            expected_value = (
+                checkout_sha if field == "checkout_sha" else
+                candidate.lower() if field == "candidate_sha"
+                and isinstance(candidate, str) else
+                trusted_context.get(field)
+            )
+            if trusted.get(field) != expected_value:
+                errors.add(f"artifact_run_binding_mismatch:{field}")
+        producer = trusted.get("producer_job")
+        if producer not in producers:
+            errors.add("artifact_producer_unknown")
+        else:
+            producer_data = producers[producer]
+            if trusted.get("producer_job_id") != producer_data.get("job_id"):
+                errors.add("artifact_producer_job_mismatch")
+            if not isinstance(trusted.get("tool_ref"), str) or not trusted["tool_ref"]:
+                errors.add("artifact_tool_identity_missing")
+            path = trusted.get("path")
+            if isinstance(path, str):
+                name = Path(path).name.lower()
+                expected_producer = (
+                    "python-security" if any(marker in name for marker in (
+                        "bandit", "pip-audit", "scanner-status",
+                        "git-mode-audit", "npm-applicability",
+                    )) else
+                    "terraform-security" if "trivy" in name else
+                    "codeql" if "codeql" in name and name.endswith(".sarif") else
+                    "gitleaks" if "gitleaks" in name else None
+                )
+                if expected_producer is None or producer != expected_producer:
+                    errors.add("artifact_scanner_producer_mismatch")
+                expected_artifact_name = {
+                    "python-security": "security-python",
+                    "terraform-security": "security-terraform",
+                    "codeql": "security-codeql",
+                    "gitleaks": "gitleaks-report",
+                }.get(producer)
+                if trusted.get("artifact_name") != expected_artifact_name:
+                    errors.add("artifact_name_producer_mismatch")
+                if (not isinstance(trusted.get("scanner"), str)
+                        or not trusted["scanner"]
+                        or not isinstance(trusted.get("tool_ref"), str)
+                        or not trusted["tool_ref"]):
+                    errors.add("artifact_scanner_tool_identity_missing")
+        path = trusted.get("path")
+        if path is None:
+            artifact_integrity[artifact_id] = {
+                "presence": "NOT_EMITTED", "digest": "NOT_APPLICABLE",
+            }
+            if (trusted.get("presence") != "not_emitted"
+                    or trusted.get("digest_scope") != "not_applicable"
+                    or trusted.get("sha256") is not None):
+                errors.add("no_report_sentinel_invalid")
+            continue
+        artifact_path = artifacts / path
+        if (artifact_path.is_symlink()
+                or not artifact_path.resolve().is_relative_to(artifacts.resolve())
+                or not artifact_path.is_file()):
+            artifact_integrity[artifact_id] = {
+                "presence": "MISSING_OR_UNSAFE", "digest": "NOT_VERIFIED",
+            }
+            errors.add("mandatory_artifact_missing")
+            continue
+        if trusted.get("presence") != "present":
+            errors.add("artifact_presence_invalid")
+        if trusted.get("digest_scope") != "report_file_bytes":
+            errors.add("artifact_digest_scope_invalid")
+        expected_digest = trusted.get("sha256")
+        if (not isinstance(expected_digest, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_digest)):
+            errors.add("artifact_digest_invalid")
+            continue
+        try:
+            actual_digest = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+        except OSError:
+            errors.add("artifact_unreadable")
+            continue
+        if actual_digest != expected_digest:
+            artifact_integrity[artifact_id] = {
+                "presence": "PRESENT", "digest": "MISMATCH",
+            }
+            errors.add("artifact_digest_mismatch")
+        else:
+            artifact_integrity[artifact_id] = {
+                "presence": "PRESENT", "digest": "MATCH",
+            }
+
+    # A Gitleaks file, if present, must be producer-bound; otherwise only the
+    # explicit no-report record can authorize the R03 clean/no-SARIF exception.
+    gitleaks_files = [
+        item for item in trusted_by_id.values()
+        if isinstance(item.get("path"), str)
+        and "gitleaks" in Path(item["path"]).name.lower()
+    ]
+    gitleaks_sentinels = [
+        item for item in trusted_by_id.values()
+        if item.get("path") is None and item.get("scanner") == "gitleaks"
+    ]
+    if bool(gitleaks_files) == bool(gitleaks_sentinels):
+        errors.add("gitleaks_report_presence_ambiguous")
+    if gitleaks_sentinels:
+        sentinel = gitleaks_sentinels[0]
+        if (sentinel.get("artifact_name") != "gitleaks-no-report"
+                or sentinel.get("producer_job") != "gitleaks"
+                or sentinel.get("producer_job_id")
+                != producers.get("gitleaks", {}).get("job_id")):
+            errors.add("gitleaks_no_report_producer_mismatch")
+        gitleaks_result = job_results.get("GITLEAKS_RESULT", "UNKNOWN")
+        producer = producers.get("gitleaks", {})
+        if producer.get("result") != gitleaks_result:
+            errors.add("gitleaks_producer_result_mismatch")
+
+    if context_kind not in {"synthetic_test", "trusted_provider"}:
+        errors.add("trusted_context_kind_invalid")
+    return {
+        "valid": not errors,
+        "status": ("VALIDATED_SYNTHETIC_CONTEXT" if not errors
+                   and context_kind == "synthetic_test"
+                   else "VALIDATED_AGAINST_CALLER_CONTEXT" if not errors
+                   else "BLOCKED"),
+        "errors": sorted(errors),
+        "artifact_integrity": artifact_integrity,
+        "validation_basis": ("synthetic_test_context" if context_kind == "synthetic_test"
+                             else "caller_supplied_expected_context"),
+        "independently_authenticated": False,
+        "repository": repository,
+        "candidate_sha": candidate.lower() if isinstance(candidate, str) else None,
+        "checkout_sha": checkout_sha,
+        "workflow_run_id": workflow_run_id if isinstance(workflow_run_id, str) else None,
+        "run_attempt": run_attempt if type(run_attempt) is int else None,
+    }
 
 
 def _load(path: Path) -> Any:
@@ -152,11 +501,14 @@ def compare_baseline(findings: list[dict[str, Any]], baseline: Any) -> dict[str,
 def evaluate_gate(findings: list[dict[str, Any]], baseline: Any,
                   comparison: dict[str, Any], reports_complete: bool,
                   scanner_failures: list[str] | None = None,
-                  approval_manifest: Any = None) -> dict[str, Any]:
+                  approval_manifest: Any = None,
+                  provenance_errors: list[str] | None = None) -> dict[str, Any]:
     """Fail closed on evidence gaps and policy blockers; never suppress findings."""
     blockers: list[str] = []
     if not reports_complete:
         blockers.append("mandatory_scanner_evidence_incomplete")
+    if provenance_errors:
+        blockers.append("mandatory_provenance_invalid")
     if scanner_failures:
         blockers.append("scanner_execution_failed")
     reviewed_ids = sorted(
@@ -546,12 +898,15 @@ def _python_scanner_outcome(scanner: str, exit_code: Any,
 
 def write_report(artifacts: Path, output: Path, candidate: str,
                  baseline_path: Path | None = None,
-                 approval_path: Path | None = None) -> dict[str, Any]:
+                 approval_path: Path | None = None,
+                 trusted_context: Any = None) -> dict[str, Any]:
     findings, report_status = collect(artifacts)
     job_results = {
         env_key: os.environ.get(env_key, "UNKNOWN")
         for env_key in set(JOB_ENV.values())
     }
+    provenance_validation = _validate_provenance(
+        artifacts, candidate, trusted_context, job_results)
     statuses = {
         scanner: job_results[env_key]
         for scanner, env_key in JOB_ENV.items()
@@ -587,7 +942,7 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     )
     # Artifact completeness is independent of scanner verdicts, but requires
     # the explicit exit-status artifact used to distinguish findings from aborts.
-    reports_complete = (
+    existing_completeness = (
         mode_complete and scanner_artifacts_complete and scanner_status_valid
     )
     # This workflow's Gitleaks job is the scanner action itself; successful
@@ -645,7 +1000,10 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         manifests = npm_data.get("manifests")
         if isinstance(manifests, list):
             npm_status = "SCANNED" if manifests else "NOT_APPLICABLE"
-    reports_complete = reports_complete and npm_status != "BLOCKED_MISSING_REPORT"
+    existing_completeness = (
+        existing_completeness and npm_status != "BLOCKED_MISSING_REPORT"
+    )
+    reports_complete = existing_completeness and provenance_validation["valid"]
     job_names = {
         "CODEQL_RESULT": "codeql",
         "PYTHON_RESULT": "python-security",
@@ -675,6 +1033,8 @@ def write_report(artifacts: Path, output: Path, candidate: str,
         ),
         "finding_count": len(findings),
         "reports_complete": reports_complete,
+        "existing_reports_complete": existing_completeness,
+        "provenance_validation": provenance_validation,
         "git_index_mode_audit": mode_data or {"status": "BLOCKED_MISSING_REPORT"},
         "findings": findings,
         "npm_applicability": npm_status,
@@ -692,6 +1052,7 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             summary["gate"] = evaluate_gate(
                 findings, baseline, summary["baseline_comparison"], reports_complete,
                 scanner_failures=scanner_failures,
+                provenance_errors=provenance_validation["errors"],
                 approval_manifest=approval_manifest)
         except (TypeError, ValueError, KeyError):
             summary["baseline_comparison"] = {
@@ -707,6 +1068,8 @@ def write_report(artifacts: Path, output: Path, candidate: str,
             blockers = ["invalid_security_baseline"]
             if not reports_complete:
                 blockers.append("mandatory_scanner_evidence_incomplete")
+            if not provenance_validation["valid"]:
+                blockers.append("mandatory_provenance_invalid")
             if scanner_failures:
                 blockers.append("scanner_execution_failed")
             summary["gate"] = {
@@ -718,6 +1081,7 @@ def write_report(artifacts: Path, output: Path, candidate: str,
     lines = ["# RIS consolidated security scan", "",
              f"Candidate: `{summary['candidate_sha']}`", "",
              f"Total findings: **{len(findings)}**", "",
+             f"Provenance validation: **{provenance_validation['status']}**", "",
              "## Scanner coverage", "", "| Scanner | Status |", "|---|---|"]
     lines.extend(f"| {name} | `{state}` |" for name, state in statuses.items())
     if scanner_exit_codes:
@@ -751,15 +1115,25 @@ def main() -> int:
                         help="Versioned reviewed baseline used by the enforced security gate")
     parser.add_argument("--approval-manifest", type=Path,
                         help="Exact-set approval packet for separately approved findings")
+    parser.add_argument("--trusted-provenance-context", type=Path,
+                        help="Expected context from the trusted producer-context provider")
     args = parser.parse_args()
+    trusted_context = (
+        _load(args.trusted_provenance_context)
+        if args.trusted_provenance_context is not None else None
+    )
+    if (isinstance(trusted_context, dict)
+            and trusted_context.get("context_kind") == "synthetic_test"):
+        trusted_context = None
     summary = write_report(args.artifacts, args.output,
                            os.environ.get("CANDIDATE_SHA", ""), args.baseline,
-                           args.approval_manifest)
+                           args.approval_manifest, trusted_context)
     print(json.dumps({"candidate_sha": summary["candidate_sha"],
                       "finding_count": summary["finding_count"],
                       "scan_coverage": summary["scan_coverage"],
                       "gate": summary.get("gate")}, sort_keys=True))
-    return 1 if summary.get("gate", {}).get("status") == "FAIL" else 0
+    return 1 if (not summary["provenance_validation"]["valid"]
+                 or summary.get("gate", {}).get("status") == "FAIL") else 0
 
 
 if __name__ == "__main__":

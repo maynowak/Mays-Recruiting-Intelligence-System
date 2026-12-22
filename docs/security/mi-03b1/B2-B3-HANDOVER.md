@@ -97,3 +97,19 @@ T15's separate-check contract is undefined, and workflow producer contracts
 are assigned to proposed B4. B2 must not silently turn source/target tests
 into semantic acceptance. No B2/B3 code, manifest, CI activation, baseline or
 gate logic was added.
+
+## B2 local verification addendum
+
+The bounded owner-authorized reporter change is implemented in the isolated
+B2 worktree. `write_report` now requires a separately supplied expected
+provenance context for completeness/gate PASS and validates actual checkout
+identity, producer/job/result binding, artifact identity and report-file
+digests. P01–P18 pass against synthetic contexts; the context is explicitly
+unauthenticated and is not hosted-producer evidence. See
+`../mi-03b2/LOCAL-VERIFICATION.md`.
+
+The Security workflow and operational gate remain inactive. B4 still owns
+trusted hosted producer-context acquisition and workflow integration. The
+separate CodeQL check producer/API/permissions question remains an MI-03G
+handoff; B2 binds only the existing SARIF plus `CODEQL_RESULT` producer pair.
+The three historical artifact-dependent tests remain `DESELECTED_NOT_PASS`.
