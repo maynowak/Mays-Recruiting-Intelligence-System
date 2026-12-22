@@ -20908,5 +20908,154 @@ second review passed with no blockers. Its optional recommendation to align
 the plan wording with the register was applied; final validators and closure
 checks passed again.
 
+## 2026-12-21 — RIS-MI-03A controlled Main integration verified
+
+Owner approval was granted for PR #34 with expected head
+`115917621abf0ff8bfbec1b65e2a66bd0d9c86a8` and expected Main
+`bab642e04b3fe8a776599d6b609e80f9ce71ddb6`. Immediately before merge, PR #34
+was OPEN, based on `main`, at the exact approved head, CLEAN, and both required
+checks passed on exact-head run `50793491137`: `terraform-static` and
+`installer-plan-tests`. GitHub verified the SSH signature (`valid`). PR #34 was
+merged using the regular merge method as
+`df7f50dc7ca0eddb0817b7f659297ed23c3541f3`. Its exact parents are the expected
+Main base and approved head; remote `main` advanced to this merge commit.
+
+Main CI run `50804500462` completed successfully on the exact merge commit:
+`terraform-static` and `installer-plan-tests` both PASS. The audit/report and
+release validator workflow steps passed; Terraform format, module/root
+validation, and installer plan/metadata tests passed. No scanner workflow was
+run. The 339-path provenance file was revalidated against exact comparison
+revisions Main `bab642e…` and PR #25 `ca77948…`; B2 closure verified 100/100
+against the merged Main tree. PR #25 remains unchanged. No security
+implementation, finding disposition, rebaseline/suppression, AWS operation,
+ruleset change, or version change occurred.
+
+MI-03A is `INTEGRATED`. The integration coverage register and report index
+were updated as local post-Main evidence only; no follow-up commit or push was
+made. Stop after Main verification. Next proposed work is MI-03B1 — Scanner
+Inventory and Contract Tests; it has not started.
+
 Report:
 `docs/security/mi-03a/SECURITY-INVENTORY-AND-INTEGRATION-PLAN.md`.
+
+## 2026-12-21 — RIS-MI-03B1 scanner contracts (local partial/block)
+
+Started B1 in the isolated Workspace Manager worktree
+`C:\Users\DCI-Student\.local\share\opencode\worktree\1ce6b8\ris-mi-03-b1-scanner-contracts`
+at exact Main `df7f50dc7ca0eddb0817b7f659297ed23c3541f3`. Confirmed Main CI
+`50804500462` PASS/PASS on that exact SHA and PR #25 OPEN at unchanged head
+`ca77948c0dfc39cd596aa06f929575fa5cf2f088`. Preserved the three local MI-03A
+post-Main audit/register/index deltas.
+
+Workgroups A–C produced source-bound scanner/producer contracts, an exact
+T01–T15 contract-test matrix, and completeness/redaction/DX review. The
+security workflow, report producer and source tests are absent from Main but
+present at the PR #25 source. The source reporter includes finding
+normalization, baseline, disposition and aggregate-gate behavior; it was not
+copied. The standalone stdlib-only `scripts/git_mode_audit.py` and its two
+synthetic unit tests were copied byte-for-byte, with exact source/target blob
+OIDs and SHA-256 recorded. Targeted result: 2 passed, 0 failed, 0 skipped.
+T01–T15 remain individually BLOCKED and not run on B1 Main; PR #25 source tests
+are evidence references, not executions. No test claims a complete
+Security-Gate PASS.
+
+Audit/report and release validator CLIs passed; the five focused governance
+tests passed. B2 closure is 100/100 on Main. The existing MI-03A 339-path
+provenance file remains unchanged and source-bound; no path rediscovery was
+performed. `git diff --check` passed. No actual scanner, AWS or Terraform
+operation, baseline/gate implementation, disposition, suppression, CI
+activation, release/version change or PR #25 change occurred. This initial
+pre-R01 `PARTIAL / BLOCKED` result is superseded by the R01 owner-decision
+status below. The initial independent
+`opencode-go/claude-haiku-5-5` review PASS with no blockers; three non-blocking
+traceability notes were corrected and recorded in
+`docs/security/mi-03b1/INDEPENDENT-REVIEW.md`. Final governance validators,
+five governance regression tests, focused Git-mode tests, CSV/source-byte
+checks, B2 closure and `git diff --check` all passed. B1 is
+`PARTIAL / BLOCKED`; no commit, push, PR or merge was made.
+
+Report:
+`docs/security/mi-03b1/RIS-MI-03B1-EXECUTION-REPORT.md`.
+
+## 2026-12-21 — RIS-MI-03B1-R01 dependency resolution
+
+Resumed the existing B1 worktree without repeating path discovery. Function-
+level analysis of PR #25 source maps the reporter call graph and contract
+dependencies in `docs/security/mi-03b1/FUNCTION-DEPENDENCY-MATRIX.csv`.
+Executed 15 named PR #25 source tests plus three temporary synthetic probes:
+18 passed in an isolated Temp directory. These results are source-only and do
+not count as B1/Main target passes or real scanner runs. The T07 probe
+confirmed that PR #25 currently accepts `NOT_APPLICABLE` without a rationale;
+the requested rejection is not implemented.
+
+Variant A cannot supply T01–T15 because the reporter functions are not an
+independently packaged component. Variant B imports baseline, disposition and
+aggregate-gate code; Variant C needs extraction and parity review, changes the
+call boundary, and cannot preserve the requested T07 behavior without an
+explicit decision. T15 also lacks a defined separate CodeQL producer. The
+execution report now asks the owner to approve/reject a bounded extraction
+scope and resolve T07/T15. No files were copied from PR #25 beyond the
+previously approved Git-mode unit; no workflow, gate, baseline or CI change was
+made.
+
+**R01 result: `MI-03B1 OWNER DECISION REQUIRED`.** Git-mode tests remain 2/2;
+both governance validators and five governance tests pass; B2 closure remains
+100/100. No scanner, AWS or Terraform was run. No commit, push, PR, merge or
+MI-03B2 work occurred. Extra billing: none.
+
+The R01 Haiku second review returned BLOCK on the scanner-matrix CSV row
+structure and these documentation consistency items. The malformed row was
+fixed; test/probe counts, review status, and index wording were reconciled.
+No third review/correction round is initiated; current test/validator results
+remain as recorded in the execution report.
+
+## 2026-12-22 — RIS-MI-03B1-R02 reporter recovery stop
+
+Owner authorized variant B in the existing worktree. Recovered
+`scripts/security_qa_report.py` and `tests/test_security_qa_report.py` from
+exact PR #25 source byte-for-byte, with source blobs/SHA-256 recorded. No
+workflow was copied. The reporter import is stdlib-only and guarded by its
+main entrypoint; no Main runtime or workflow references it. No scanner/AWS/
+Terraform operation occurred.
+
+Target regression run: 35 passed using synthetic fixtures; three tests that
+directly load the historical baseline/approval artifacts were deselected. The
+baseline file is absent from Main and was not copied/read. Other synthetic-
+baseline tests can load the Main approval packet through the reporter's
+repository-relative default, but no synthetic baseline entries reference its
+approved IDs, so no approval was applied. A target-authored
+characterization suite ran 3 passed/1 failed. The failing test proves that a
+malformed Gitleaks report with successful job status can produce
+`reports_complete=true` and synthetic gate `PASS`, despite scanner outcome
+`EVIDENCE_ERROR`. This violates fail-closed completeness. Source remains
+byte-identical; proposed one-condition correction is documented but not
+applied pending owner approval because it changes reporter gate behavior.
+
+T07 is characterized as historical missing-rationale acceptance; register
+`MI-03B3-DX-NA-RATIONALE` for B3. T15 consumes SARIF and `CODEQL_RESULT` from
+one workflow job; a separate GitHub CodeQL check producer is undefined.
+`MI-03B2-CODEQL-PROVENANCE` is proposed. R01 review history remains
+unchanged. Current status: `REPORTER RECOVERY BLOCKED`; aggregate B1 is not
+accepted. No commit/push/PR/merge, workflow/gate/baseline activation, or
+MI-03B2 execution occurred. Release impact: none; extra billing: none.
+
+## 2026-12-22 — RIS-MI-03B1-R03 targeted fail-closed correction
+
+Applied the owner-authorized single-condition correction in
+`scripts/security_qa_report.py`: successful Gitleaks/no-SARIF counts as complete
+only when the report state is `BLOCKED_MISSING_REPORT`. No other reporter
+logic changed. Added synthetic regression cases for malformed+success,
+malformed+failure, missing+success, missing+failure/unknown, valid empty
+report, and redaction. Characterization suite: **8 passed**.
+
+Recovered reporter regression suite: **35 passed, 3 deselected** (three tests
+directly consume historical baseline/approval artifacts); the tests that ran
+use synthetic artifacts/baselines and no actual finding disposition. Git-mode
+tests **2 passed**; both governance validators PASS; governance regressions
+**5 passed**; B2 closure **100/100**; CSV/source provenance/index and
+`git diff --check` pass. The independent R03 Haiku review is pending. No
+scanner/AWS/Terraform/CI operation. T07 `MI-03B3-DX-NA-RATIONALE`, T15
+`MI-03B2-CODEQL-PROVENANCE`, and workflow-contract follow-up B4 remain open.
+Reporter recovery is locally verified; B1 aggregate is not fully accepted.
+No commit, push, PR, merge or B2 execution. Release impact: none; extra
+billing: none.

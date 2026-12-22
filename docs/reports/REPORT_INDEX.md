@@ -4,7 +4,7 @@
 
 Files inventoried: 1242
 
-Count scope: physically present files under `docs/reports/`, excluding this index. The table separately includes five `LEGACY_MISSING_EVIDENCE` report references and eight `docs/security/` cross-references.
+Count scope: physically present files under `docs/reports/`, excluding this index. The table separately includes five `LEGACY_MISSING_EVIDENCE` report references and twenty-eight `docs/security/` cross-references.
 
 | Repository path | Evidence status |
 |---|---|
@@ -20,12 +20,26 @@ Count scope: physically present files under `docs/reports/`, excluding this inde
 | `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-EXECUTION-REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #32 regular merge `219973ec59083710d9a52d18c368ebe356864c31`; Main CI `50759414134` PASS/PASS; both governance steps PASS on Main; B2 closure 100/100 |
 | `docs/reports/RIS-MI-02D-GOVERNANCE-CI-INTEGRATION-COVERAGE.csv` | `INTEGRATED_TASK_EVIDENCE`; selected PR #25 workflow-step provenance and C post-Main evidence carry snapshots |
 | `docs/reports/RIS-MI-02E-GOVERNANCE-FINAL-ACCEPTANCE-EXECUTION-REPORT.md` | `INTEGRATED_TASK_REPORT`; PR #33 regular merge `bab642e04b3fe8a776599d6b609e80f9ce71ddb6`; exact-head CI `50764343387` and Main CI `50770877652` PASS/PASS; both governance steps passed on Main; B2 closure 100/100; MI-03 security handover records PR #25 FAIL unchanged |
-| `docs/security/mi-03a/SECURITY-INVENTORY-AND-INTEGRATION-PLAN.md` | `CURRENT_TASK_REPORT`; read-only MI-03A inventory comparing exact Main `bab642e04b3fe8a776599d6b609e80f9ce71ddb6` with PR #25 head `ca77948c0dfc39cd596aa06f929575fa5cf2f088`; no scanner run, finding disposition, security implementation, AWS operation, or PR #25 change |
-| `docs/security/mi-03a/PR25-MAIN-PATH-PROVENANCE.csv` | `CURRENT_TASK_EVIDENCE`; direct two-revision 339-path inventory with source/target Git blob OIDs and per-blob SHA-256; path labels are triage aids only |
+| `docs/security/mi-03a/SECURITY-INVENTORY-AND-INTEGRATION-PLAN.md` | `INTEGRATED_TASK_REPORT`; PR #34 regular merge `df7f50dc7ca0eddb0817b7f659297ed23c3541f3`; exact-head CI `50793491137` PASS/PASS and Main CI `50804500462` PASS/PASS; B–G sequence and MI-03B proposal included; no scanner run, finding disposition, security implementation, AWS operation, or PR #25 change |
+| `docs/security/mi-03a/PR25-MAIN-PATH-PROVENANCE.csv` | `INTEGRATED_TASK_EVIDENCE`; 339-path direct two-revision inventory with source/target Git blob OIDs and per-blob SHA-256, revalidated against exact Main/PR #25 revisions; path labels are triage aids only |
 | `docs/security/mi-03a/HISTORICAL-APPROVAL-REGISTER.csv` | `HISTORICAL_TASK_EVIDENCE`; separate source/run-bound populations and exact approval scopes; no historical population treated as current Main findings |
 | `docs/security/mi-03a/SECURITY-GATE-CONTRACT-MATRIX.csv` | `CURRENT_TASK_EVIDENCE`; observed scanner, report, normalization, baseline, disposition, aggregate-gate and CI-protection distinctions |
 | `docs/security/mi-03a/ROOT-CAUSE-GROUPING-PROPOSAL.csv` | `PROPOSAL_NOT_DISPOSITION`; evidence populations grouped for future review without changing finding status |
 | `docs/security/mi-03a/DEPENDENCY-GRAPH.csv` | `PROPOSED_SEQUENCE`; dependency and external acceptance boundaries; MI-04..MI-09 ownership mapping remains unresolved |
+| `docs/security/mi-03b1/RIS-MI-03B1-EXECUTION-REPORT.md` | `R01_HISTORICAL_RECORD`; retains dependency analysis and original owner-decision request; see `REPORTER-RECOVERY-R02.md` for current stop/status |
+| `docs/security/mi-03b1/REPORTER-RECOVERY-R02.md` | `REPORTER_RECOVERY_BLOCKED`; exact reporter/test recovered byte-identically but T05 synthetic negative case exposes fail-open Gitleaks evidence; 35 existing target tests pass, three historical-artifact tests deselected; no activation |
+| `docs/security/mi-03b1/REPORTER-RECOVERY-R02-REVIEW.md` | `R02_INDEPENDENT_REVIEW_BLOCK`; Haiku confirms malformed Gitleaks artifact + successful job can produce synthetic gate PASS; proposed correction not applied |
+| `docs/security/mi-03b1/REPORTER-RECOVERY-R03.md` | `REPORTER_RECOVERY_LOCAL_VERIFIED`; single authorized condition fix; 35 reporter regressions and 8 target characterizations pass; no activation; B1 aggregate residuals retained |
+| `docs/security/mi-03b1/REPORTER-RECOVERY-R03-REVIEW.md` | `R03_REVIEW_PASS`; independent Haiku review confirms one-condition source diff, synthetic regression coverage, no activation, and preserved R01/R02 history |
+| `docs/security/mi-03b1/LIMITED-INTEGRATION-R04.md` | Owner-accepted bounded recovery integration; original B1 aggregate remains incomplete; residuals and three artifact-dependent deselections preserved |
+| `docs/security/mi-03b1/SCANNER-CONTRACT-MATRIX.csv` | `SOURCE_BOUND_INVENTORY`; producer, tool pin, workflow job, inputs, artifact, exit and redaction evidence bound to PR #25 source `ca77948c0dfc39cd596aa06f929575fa5cf2f088`; missing Main implementation explicitly marked |
+| `docs/security/mi-03b1/CONTRACT-TEST-MATRIX.csv` | `LOCAL_CONTRACT_STATUS`; T01–T15 mapped to exact cases; source tests marked present/not run or partial; Main implementations blocked; independent Git-mode tests recorded separately |
+| `docs/security/mi-03b1/SOURCE-TO-TARGET-COVERAGE.csv` | `LOCAL_SOURCE_COVERAGE`; exact source blob IDs/SHA-256 and copy/omit decision for the five focused PR #25 security paths; only the stand-alone Git-mode audit and its tests copied byte-for-byte |
+| `docs/security/mi-03b1/DEPENDENCY-AND-RESIDUAL-REGISTER.csv` | `LOCAL_BLOCKER_REGISTER`; T01–T15 blockers, smallest bounded resolution proposals, and out-of-scope baseline/gate/workflow dependencies |
+| `docs/security/mi-03b1/COMPLETENESS-DX-REVIEW.md` | `SOURCE_REVIEW_ONLY`; fail-closed, redaction and status-separation analysis; selected source tests ran in temporary isolation and are not target passes; B2/B3 requirements remain proposals |
+| `docs/security/mi-03b1/B2-B3-HANDOVER.md` | `PROPOSAL_NOT_IMPLEMENTED`; source-supported provenance and execution-manifest requirements for B2/B3; no manifest or gate implementation |
+| `docs/security/mi-03b1/INDEPENDENT-REVIEW.md` | `INITIAL_REVIEW_PASS; R01_REVIEW_ROUND_1_BLOCK; R01_REVIEW_ROUND_2_BLOCK`; reported documentation/CSV issues corrected locally; no further review round authorized |
+| `docs/security/mi-03b1/FUNCTION-DEPENDENCY-MATRIX.csv` | `R01_SOURCE_ANALYSIS`; function-level A–F dependencies and source-only results; T01–T15 remain blocked on Main; owner decision required for B/C |
 | `docs/reports/RIS-DSGVO-WORKSPACE-STATE-CONSOLIDATION-01-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — documentation-only handoff snapshot; no branch integration or current-head QA claimed |
 | `docs/reports/RIS-MAIN-DSGVO-CONSOLIDATION-03-EXECUTION_REPORT.md` | `CURRENT_TASK_REPORT` — pushed checkpoint `2ca2235c`; required DSGVO profiles blocked/failed, Ground Zero CI and Security Gate failed |
 | `docs/reports/evidence-review-01/RIS_PRIVACY-acceptance-2ca2235c.json` | `CURRENT_TASK_EVIDENCE` — exact-source RIS_PRIVACY profile; BLOCKED, 5 failures |
