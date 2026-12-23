@@ -9,9 +9,13 @@
 * PR #25 remains OPEN at exact source head
   `ca77948c0dfc39cd596aa06f929575fa5cf2f088`; it was not modified.
 * Historical workflow source `.github/workflows/security.yml` is blob
-  `22690901449632af3fbcc49defbcf9090b6e9076`, 12,089 bytes,
+  `22690901449632af3fbcc49defbcf9090b6e9076`, 12,089 canonical Git-blob bytes,
   SHA-256 `3d6a0782cb3c9279f9e0499da64b0fed321c8b0f07c2b855f4ed2034abf6e6f9`.
-  The staged file is byte-identical.
+  W01 reads and hashes the actual source blob bytes, checks that the staged
+  target blob and index resolve to the same blob, and then checks the
+  working-tree representation. An LF-to-CRLF view is accepted only when the
+  bytes are exactly that conversion and active Git EOL metadata/config explain
+  it; scanner artifact bytes are never normalized.
 * The active Main workflow inventory contains no staged Security workflow
   reference. The staged file is outside `.github/workflows/` and ends in
   `.disabled`; it is not registered as a GitHub Actions workflow.

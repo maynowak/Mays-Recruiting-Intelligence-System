@@ -5,7 +5,7 @@
 This package recovers the exact Security workflow source from PR #25 at
 `ca77948c0dfc39cd596aa06f929575fa5cf2f088` into
 `.github/workflow-staging/security.yml.disabled`. This is the only staged
-workflow copy. The staged file is byte-identical to source blob
+workflow copy. The staged Git blob is byte-identical to source blob
 `22690901449632af3fbcc49defbcf9090b6e9076` (12,089 bytes,
 SHA-256 `3d6a0782cb3c9279f9e0499da64b0fed321c8b0f07c2b855f4ed2034abf6e6f9`).
 No scanner action, tool pin, producer, reporter policy, baseline or gate logic
@@ -95,7 +95,7 @@ workflow triggers, baseline gate, or AWS operations.
 
 | Case | Local assertion |
 |---|---|
-| W01 | Pinned source commit, blob, byte length, and SHA-256 match the staged bytes. |
+| W01 | Pinned source and target Git blobs have the expected identity, canonical byte length, and SHA-256; index is unchanged and the worktree is exact or matches only an allowed Git EOL checkout conversion. |
 | W02 | Staged workflow parses as YAML and contains the six source jobs. |
 | W03 | CodeQL, Python/Bandit/pip-audit, Git Mode, npm inventory, Gitleaks, Trivy, report, and gate source jobs/steps remain represented. |
 | W04 | Existing action pins and scanner versions/policy literals are present and source bytes remain unchanged. |
