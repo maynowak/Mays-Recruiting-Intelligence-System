@@ -113,3 +113,26 @@ provenance remains unverified until B4 demonstrates those bindings from actual
 hosted producer evidence. Full Security-CI acceptance remains separate; no
 AWS/Terraform, baseline, disposition, suppression or risk-acceptance change is
 authorized by this handover.
+
+## B4.2 local implementation update
+
+The local provider and exact endpoint contract are documented in
+`docs/security/mi-03b4.2/TRUSTED-CONTEXT-PROVIDER.md`. It validates actual
+checkout `HEAD`, runtime identity and a separately fetched exact run attempt,
+then paginates that attempt's jobs. It retains B2's context field names and
+producer record shape. The provider has no artifact records until B4.3 binds
+run artifacts to individual jobs, extracted file paths and report-file bytes.
+
+Important limitation: the GitHub Jobs endpoint returns numeric run-scoped job
+IDs and display names, but does not return the static YAML `jobs.<id>` key.
+B4.2 therefore requires a unique exact display-name match and marks its
+mapping basis as non-authenticated. B4.5 must bind that exact mapping to the
+workflow source and negative-test renamed/duplicate names. Do not describe the
+static-id mapping itself as platform authenticated.
+
+Local TC01–TC30 pass only against synthetic API responses. The code does not
+perform authenticated hosted API calls, and its context explicitly says
+`hosted_authentication=NOT_CLAIMED`. B4.3 artifact/job ownership plus separate
+archive and report-file digest validation, B4.4 npm audit, B4.5 integration,
+and B4.6 hosted acceptance remain open. No Security workflow activation or
+permission change is authorized by this handover.

@@ -1,10 +1,12 @@
 """Static W01-W15 contracts for the inactive PR #25 workflow staging copy."""
 
-import hashlib
 import re
+import subprocess
 from pathlib import Path
 
 import yaml
+
+from workflow_source_provenance import verify_workflow_source
 
 
 ROOT = Path(__file__).parents[1]
@@ -12,6 +14,7 @@ STAGED_WORKFLOW = ROOT / ".github" / "workflow-staging" / "security.yml.disabled
 ACTIVE_WORKFLOW_DIR = ROOT / ".github" / "workflows"
 PINNED_SOURCE_SHA = "ca77948c0dfc39cd596aa06f929575fa5cf2f088"
 PINNED_SOURCE_BLOB = "22690901449632af3fbcc49defbcf9090b6e9076"
+STAGED_WORKFLOW_PATH = ".github/workflow-staging/security.yml.disabled"
 PINNED_SOURCE_SHA256 = (
     "3d6a0782cb3c9279f9e0499da64b0fed321c8b0f07c2b855f4ed2034abf6e6f9"
 )
@@ -50,15 +53,28 @@ def _uploads():
 
 
 def test_w01_exact_historical_source_provenance():
-    content = STAGED_WORKFLOW.read_bytes()
     doc = (ROOT / "docs/security/mi-03b4.1/WORKFLOW-RECOVERY.md").read_text(
         encoding="utf-8"
     )
+    target_revision = subprocess.check_output(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True,
+    ).strip()
 
     assert PINNED_SOURCE_SHA in doc
     assert PINNED_SOURCE_BLOB in doc
-    assert hashlib.sha256(content).hexdigest() == PINNED_SOURCE_SHA256
-    assert len(content) == 12089
+    result = verify_workflow_source(
+        ROOT,
+        source_revision=PINNED_SOURCE_SHA,
+        target_revision=target_revision,
+        path=STAGED_WORKFLOW_PATH,
+        source_path=".github/workflows/security.yml",
+        expected_blob=PINNED_SOURCE_BLOB,
+        expected_sha256=PINNED_SOURCE_SHA256,
+        expected_length=12089,
+    )
+    assert result["source_blob"] == result["target_blob"] == PINNED_SOURCE_BLOB
+    assert result["canonical_sha256"] == PINNED_SOURCE_SHA256
+    assert result["canonical_length"] == 12089
 
 
 def test_w02_staged_workflow_definition_parses():
